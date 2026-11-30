@@ -28,7 +28,7 @@ const int8_t KEEP_DTYPE = 0;
 
 static inline void matmul_implement_npu(at::Tensor& out, const at::Tensor& self, const at::Tensor& mat2) {
   // allow dicrease precision
-  int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
+  int8_t cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(self, mat2);
   EXEC_NPU_CMD(aclnnMatmul, self, mat2, out, cube_math_type);
   FLOP_COUNT(FlopCounter::mm_flop, self, mat2);
   return;

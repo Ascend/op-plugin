@@ -83,7 +83,7 @@ at::Tensor &addmm_out(
 {
     DO_ADDMM_COMPATIBILITY(aclnnAddmmWeightNz, aclnnAddmm, self, mat1, mat2,
                            acl_op::addmm_out(self, mat1, mat2, beta, alpha, out));
-    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
+    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(mat1, mat2);
     auto output_size = op_infer::addmm_npu_output_size(self, mat1, mat2);
     npu_preparation::check_tensor({self, mat1, mat2}, out, out.scalar_type(), output_size);
     if (is_nd_nd_nz_format(self, mat1, mat2)) {
@@ -108,7 +108,7 @@ at::Tensor &addmm_out(
 {
     DO_ADDMM_COMPATIBILITY(aclnnAddmmWeightNz, aclnnAddmm, self, mat1, mat2,
                            acl_op::addmm_out(self, mat1, mat2, beta, alpha, out));
-    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
+    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(mat1, mat2);
     auto output_size = op_infer::addmm_npu_output_size(self, mat1, mat2);
     npu_preparation::check_tensor({self, mat1, mat2}, out, output_dtype, output_size);
     if (is_nd_nd_nz_format(self, mat1, mat2)) {
@@ -134,7 +134,7 @@ at::Tensor addmm(
                            acl_op::addmm(self, mat1, mat2, beta, alpha));
     auto output_size = op_infer::addmm_npu_output_size(self, mat1, mat2);
     at::Tensor result = npu_preparation::apply_tensor_without_format(output_size, self.options().dtype(output_dtype));
-    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
+    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(mat1, mat2);
     if (is_nd_nd_nz_format(self, mat1, mat2)) {
         EXEC_NPU_CMD(aclnnAddmmWeightNz, self, mat1, mat2, beta, alpha, result, cube_math_type);
     } else {
@@ -157,7 +157,7 @@ at::Tensor addmm(
                            acl_op::addmm(self, mat1, mat2, beta, alpha));
     auto output_size = op_infer::addmm_npu_output_size(self, mat1, mat2);
     at::Tensor result = npu_preparation::apply_tensor_without_format(output_size, self.options());
-    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
+    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(mat1, mat2);
     if (is_nd_nd_nz_format(self, mat1, mat2)) {
         EXEC_NPU_CMD(aclnnAddmmWeightNz, self, mat1, mat2, beta, alpha, result, cube_math_type);
     } else {
@@ -180,7 +180,7 @@ at::Tensor &addmm_(
     auto output_size = op_infer::addmm_npu_output_size(self, mat1, mat2);
     npu_preparation::check_tensor({self, mat1, mat2}, self, self.scalar_type(), output_size);
 
-    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
+    int8_t cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(mat1, mat2);
     EXEC_NPU_CMD(aclnnInplaceAddmm, self, mat1, mat2, beta, alpha, cube_math_type);
 
     auto names = at::namedinference::propagate_names_for_addmm(mat1, mat2, self);
