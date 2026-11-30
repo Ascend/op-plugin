@@ -155,8 +155,7 @@ at::Tensor& bmm_out(
         mat2.size(1),
         mat2.size(2));
     auto mat2_input = mat2[0];
-    int8_t cube_math_type_matmul = op_plugin::utils::get_cube_math_type_by_matmul(self, mat2_input);
-    EXEC_NPU_CMD(aclnnMatmul, self, mat2_input, result, cube_math_type_matmul);
+    EXEC_NPU_CMD(aclnnMatmul, self, mat2_input, result, cube_math_type);
   } else {
     auto [self_input, mat2_input] = maybe_restore_broadcast(self, mat2);
     EXEC_NPU_CMD(aclnnBatchMatMul, self_input, mat2_input, result, cube_math_type);
@@ -193,8 +192,7 @@ at::Tensor& bmm_out(const at::Tensor& self, const at::Tensor& mat2, at::Tensor& 
         mat2.size(1),
         mat2.size(2));
     auto mat2_input = mat2[0];
-    int8_t cube_math_type_matmul = op_plugin::utils::get_cube_math_type_by_matmul(self, mat2_input);
-    EXEC_NPU_CMD(aclnnMatmul, self, mat2_input, result, cube_math_type_matmul);
+    EXEC_NPU_CMD(aclnnMatmul, self, mat2_input, result, cube_math_type);
   } else {
     auto [self_input, mat2_input] = maybe_restore_broadcast(self, mat2);
     EXEC_NPU_CMD(aclnnBatchMatMul, self_input, mat2_input, result, cube_math_type);
@@ -232,8 +230,7 @@ at::Tensor bmm(const at::Tensor& self, const at::Tensor& mat2, const at::ScalarT
         mat2.size(1),
         mat2.size(2));
     auto mat2_input = mat2[0];
-    int8_t cube_math_type_matmul = op_plugin::utils::get_cube_math_type_by_matmul(self, mat2_input);
-    EXEC_NPU_CMD(aclnnMatmul, self, mat2_input, result, cube_math_type_matmul);
+    EXEC_NPU_CMD(aclnnMatmul, self, mat2_input, result, cube_math_type);
   } else {
     auto [self_input, mat2_input] = maybe_restore_broadcast(self, mat2);
     EXEC_NPU_CMD(aclnnBatchMatMul, self_input, mat2_input, result, cube_math_type);
@@ -272,8 +269,7 @@ at::Tensor bmm(const at::Tensor& self, const at::Tensor& mat2) {
         mat2.size(1),
         mat2.size(2));
     auto mat2_input = mat2[0];
-    int8_t cube_math_type_matmul = op_plugin::utils::get_cube_math_type_by_matmul(self, mat2_input);
-    EXEC_NPU_CMD(aclnnMatmul, self, mat2_input, result, cube_math_type_matmul);
+    EXEC_NPU_CMD(aclnnMatmul, self, mat2_input, result, cube_math_type);
   } else {
     auto [self_input, mat2_input] = maybe_restore_broadcast(self, mat2);
     EXEC_NPU_CMD(aclnnBatchMatMul, self_input, mat2_input, result, cube_math_type);
