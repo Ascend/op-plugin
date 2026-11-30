@@ -257,7 +257,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     <!-- end id23 -->
     <!-- npu="950" id24 -->
     - <term>Ascend 950PR&950DT系列产品</term>：
-      - $ND$格式：当`group_list`输入类型为`torch.Tensor`时，支持`torch.int64`、`torch.bfloat16`、`torch.float32`、`torch.float8_e8m0fnu`（`x`为`torch.float16`/`torch.bfloat16`时的支持类型详见[约束说明](#约束说明)）。其中`torch.float8_e8m0fnu`需配置`scale_dtype`为`torch_npu.float8_e8m0fnu`，此时`scale`本身的`dtype`不再生效，但仍需保证`scale`本身的`dtype`为8bit的数据类型，以保证shape正确；各量化场景下支持的具体类型详见[约束说明](#约束说明)。
+      - $ND$格式：当`group_list`输入类型为`torch.Tensor`时，支持`torch.int64`、`torch.bfloat16`、`torch.float32`、`torch.float8_e8m0fnu`（`x`为`torch.float16`/`torch.bfloat16`时的支持类型详见[约束说明](#约束说明)）。其中，当`x`和`weight`均为`torch_npu.int4`时，K-C动态量化和K-G量化场景使用`torch.uint64`；S8S4 K-C伪量化场景也使用`torch.uint64`。`torch.float8_e8m0fnu`需配置`scale_dtype`为`torch_npu.float8_e8m0fnu`，此时`scale`本身的`dtype`不再生效，但仍需保证`scale`本身的`dtype`为8bit的数据类型，以保证shape正确；各量化场景下支持的具体类型详见[约束说明](#约束说明)。
       - $FRACTAL\_NZ$格式：仅支持`torch.float8_e8m0fnu`，且需配置`scale_dtype`为`torch_npu.float8_e8m0fnu`。
     <!-- end id24 -->
 
@@ -276,7 +276,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas推理系列产品</term>：仅支持传入None。
   <!-- end id111 -->
   <!-- npu="950" id27 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：仅S8S4 K-C伪量化场景支持`torch.float32`，详见[伪量化场景约束](#伪量化perchannelpergroup场景约束)。
+  - <term>Ascend 950PR&950DT系列产品</term>：S8S4 K-C伪量化场景下，`offset`列表包含一个shape为\(g, 1, N\)的`torch.float32`张量。详见[伪量化场景约束](#伪量化perchannelpergroup场景约束)。
   <!-- end id27 -->
 
 - **`antiquant_scale`**（`List[Tensor]`）：**可选参数**，用于缩放原数值以匹配伪量化后的范围值，代表伪量化参数中的缩放因子。
@@ -410,7 +410,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   - `group_list`输入类型为`Tensor`时，支持的枚举值包括：0代表NONE，不启用激活；1代表RELU激活；2代表GELU\_TANH激活；3代表GELU\_ERF\_FUNC激活，目前暂不支持；4代表FAST\_GELU激活；5代表SILU激活。
 
     <!-- npu="A3,910b" id49 -->
-    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：取值范围为0-5。
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：支持传入0、1、2、4、5。
     <!-- end id49 -->
     <!-- npu="310p" id50 -->
     - <term>Atlas推理系列产品</term>：当前只支持传入0。
@@ -604,7 +604,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     | x | weight | bias | output_dtype | y |
     | --- | --- | --- | --- | --- |
     | `torch.float16` | `torch.float16` | `torch.float16`/`torch.float32` | None | `torch.float16` |
-    | `torch.bfloat16` | `torch.bfloat16` | `torch.float16`/`torch.float32` | None | `torch.bfloat16` |
+    | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16`/`torch.float32` | None | `torch.bfloat16` |
     | `torch.float32` | `torch.float32` | `torch.float32` | None | `torch.float32` |
 
     - 列表支持的最大长度为1024。
@@ -639,7 +639,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
       | `torch.float32` | `torch.float32` | `torch.float32` | None/`torch.float32`（仅x/weight/y均为单张量） | `torch.float32` |
 
     - `group_type`支持取-1、0、2，`x`不支持转置。
-    - `act_type`取值范围为0-5。
+    - `act_type`支持传入0、1、2、4、5。
   <!-- end id70 -->
 
   <!-- npu="310p" id71 -->

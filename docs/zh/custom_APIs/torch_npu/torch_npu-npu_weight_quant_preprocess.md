@@ -42,7 +42,7 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
 - **weight\_scale\_dtype**（`int`）：**必选参数**，用于指定`weight_scale`中实际承载的数据类型，取值需与`weight_scale`的实际数据类型一致。
   - 支持`torch.float8_e8m0fnu`、`torch.float16`、`torch.bfloat16`。
 - **weight\_offset**（`Tensor`）：**可选参数**，权重的反量化offset参数，默认值为`None`。
-  - A16S4/A16INT8数据流支持透传，其shape和数据类型需与`weight_scale`保持一致；A16FP8HIF8/A8W4数据流请传入`None`。
+  - MM_A16S4和MM_A16INT8数据流支持透传，其shape和数据类型需与`weight_scale`保持一致。其他数据流传入`None`。
 - **bias**（`Tensor`）：**可选参数**，Matmul的偏置矩阵，必须为连续的`Tensor`。
   - 数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据格式支持$ND$。支持1维或2维输入，shape为$(N)$、$(1, N)$或$(G, N)$。
 - **x\_scale\_dtype**（`int`）：**可选参数**，激活的量化scale参数的数据类型，默认值为`None`。
@@ -66,7 +66,7 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
   - A16F4数据流下MX量化场景：`weight`转置输入时输出为$ND$直拷，与输入保持相同的sizes/strides；非转置输入时由$ND$转为$FRACTAL\_NZ\_C0\_8$。
   - A8F4数据流下T-CG伪量化场景：`weight`转置输入时输出为$ND$直拷，与输入保持相同的sizes/strides；非转置输入时由$ND$转为$FRACTAL\_NZ\_C0\_32$，storage shape为$\{ceil\_div(N, 32), ceil\_div(K, 16), 16, 32\}$（N块在前）。
 - **out\_weight\_scale**（`Tensor`）：预处理后的`weight_scale`，数据类型与输入`weight_scale`相同。A8W4数据流下MX量化场景转换为$FRACTAL\_NZ\_C0\_2$格式（ScaleNZ），view shape与输入`weight_scale`相同，storage shape为$\{ceil\_div(N, 16), ceil\_div(K, 64), 16, 2\}$，可作为`torch_npu.npu_quant_matmul`的ScaleNZ输入。
-- **out\_weight\_offset**（`Tensor`）：预处理后的`weight_offset`，未传入`weight_offset`时返回空`Tensor`；A16S4数据流传入时透传，与输入保持相同的sizes/strides。
+- **out\_weight\_offset**（`Tensor`）：预处理后的`weight_offset`，未传入`weight_offset`时返回空`Tensor`；在MM_A16S4和MM_A16INT8数据流中传入时透传，与输入保持相同的sizes/strides。
 - **out\_bias**（`Tensor`）：预处理后的`bias`，数据类型与输入`bias`相同（若提供了`bias`）。
 
 ## 约束说明
