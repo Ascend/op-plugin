@@ -98,7 +98,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
 
     - pertensor模式：输入shape为\(1,\)或\(1, 1\)。
     - perchannel模式：输入shape为\(1, N\)或\(N,\)。
-    - pergroup模式：输入shape为\(ceil\(K, antiquant\_group\_size\), N\)。
+    - pergroup模式：输入shape为\(\lceil K / antiquant\_group\_size \rceil, N\)。
     - MX模式：输入shape为\(⌈K/antiquant\_group\_size⌉, N\)，其中`antiquant_group_size`表示k被分组的每组大小，仅支持32。
 
     `antiquant_scale`支持的dtype如下：
@@ -170,14 +170,14 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - <term>Atlas A3系列产品</term>：数据类型支持`torch.float16`、`torch.float32`。当`x`数据类型为`torch.bfloat16`，`bias`需为`torch.float32`；当`x`数据类型为`torch.float16`，`bias`需为`torch.float16`。
     <!-- end id23 -->
     <!-- npu="950" id24 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.float32`、`torch.bfloat16`。当`x`的数据类型为`torch.bfloat16`时，`bias`可为`torch.float32`、`torch.bfloat16`；当`x`数据类型为`torch.float16`时，`bias`需为`torch.float16`。当`x`的数据类型为`torch.bfloat16`时，同时`weight`的数据类型为`torch.float8_e4m3fn`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch.float8_e5m2`时，`bias`需为`torch.bfloat16`。当`x`的数据类型为`torch.bfloat16`时，同时`weight`的数据类型为`torch.int8`，数据格式为$FRACTAL\_NZ$格式时，`bias`需为`torch.float32`。
+    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.float32`、`torch.bfloat16`。当`x`的数据类型为`torch.bfloat16`时，`bias`可为`torch.float32`、`torch.bfloat16`；当`x`数据类型为`torch.float16`时，`bias`需为`torch.float16`。当`x`的数据类型为`torch.bfloat16`时，同时`weight`的数据类型为`torch.float8_e4m3fn`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`时，`bias`需为`torch.bfloat16`。当`x`的数据类型为`torch.bfloat16`时，同时`weight`的数据类型为`torch.int8`，数据格式为$FRACTAL\_NZ$格式时，`bias`需为`torch.float32`。
     <!-- end id24 -->
 
 - **antiquant\_group\_size** (`int`)：可选参数。用于控制pergroup场景下group大小，其他量化场景不生效，默认值为0。
   - pergroup场景下要求传入值的范围为\[32, K-1\]且必须是32的倍数。
   - MX场景下要求`antiquant_group_size`取值为32。
 - **inner\_precise** (`int`)：可选参数。计算模式选择，默认为0。0表示高精度模式，1表示高性能模式，可能会影响精度。当`weight`以`torch.int32`类型且以$FRACTAL\_NZ$格式输入，M不大于16的pergroup场景下可以设置为1，提升性能。其他场景不建议使用高性能模式。
-- **weight\_dtype** (`int`)：可选参数，表示torch\_npu对`weight`的扩展数据类型。
+- **weight\_dtype**（`torch.dtype`或`int`）：可选参数，默认值为`None`，表示torch\_npu对`weight`的扩展数据类型。
 
   <!-- npu="310p" id25 -->
   - <term>Atlas推理系列产品</term>：暂不支持此参数。
@@ -265,7 +265,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     <!-- end id35 -->
       
     <!-- npu="A3,910b" id36 -->
-    - weight transpose+antiquant\_scale场景（`torch.float16`/`torch.bfloat16`类型），仅支持如下产品：
+    - weight transpose+antiquant\_scale场景（通过`npu_trans_quant_param`将浮点缩放系数转换为`torch.int64`），仅支持如下产品：
         - <term>Atlas A2系列产品</term>
         - <term>Atlas A3系列产品</term>
 
@@ -342,6 +342,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - weight输入为ND格式。
 
         ```python
+        # 使用 TorchAir 编译权重反量化矩阵乘。此示例的 weight 为 ND 格式，antiquant_scale 用于反量化。
         # 图模式
         import torch
         import torch_npu
@@ -530,8 +531,6 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
         cpu_bias = torch.randn((1, n), dtype=torch.float16)
         cpu_antiquantscale = torch.randn((k // group_size, n), dtype=torch.float16)
         cpu_antiquantoffset = torch.randn((k // group_size, n), dtype=torch.float16)
-        cpu_antiquantscale = cpu_antiquantscale
-        cpu_antiquantoffset = cpu_antiquantoffset
         model = NPUQuantizedLinearA16W8(cpu_weight.npu(), cpu_antiquantscale.npu(), cpu_antiquantoffset.npu(),
                                         transpose_weight=transpose_weight, bias=cpu_bias.npu(),
                                         antiquant_group_size=group_size)

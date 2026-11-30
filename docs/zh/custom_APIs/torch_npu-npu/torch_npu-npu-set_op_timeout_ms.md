@@ -33,7 +33,7 @@ torch_npu.npu.set_op_timeout_ms(timeout)
 
 ## 参数说明
 
-**timeout**（`int`）：根据传入的timeout值，设置算子的执行超时时间，单位为毫秒（ms）。
+**timeout**（`int`）：必选参数，无默认值，表示算子的执行超时时间，单位为毫秒。
 
 ## 返回值说明
 
@@ -49,5 +49,6 @@ torch_npu.npu.set_op_timeout_ms(timeout)
 import torch
 import torch_npu
 
+# 将算子执行超时设置为 1000 毫秒。
 torch_npu.npu.set_op_timeout_ms(1000)
 ```

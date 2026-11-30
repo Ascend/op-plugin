@@ -60,7 +60,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.float`、`torch.bfloat16`。
         <!-- end id9 -->
 
-    - `div_mode`为`False`时，数据格式支持$ND$。支持1维或多维（1维时，对应轴的大小需要与`self`中第`axis`维相等或等于1；多维时，`scales`的shape需要与`self`的shape维度相等，除`axis`指定的维度，其他维度为1，`axis`指定的维度必须和`self`对应的维度相等或等于1）。数据类型、数据格式需要和`self`的数据类型和数据格式一致。
+    - `div_mode`为`False`时，数据格式支持$ND$。支持1维或多维。按`axis`条目确定实际量化轴：1维输入的长度应为该轴的大小或1。多维输入与`self`维数一致，量化轴大小为`self`对应轴的大小或1，其余轴大小均为1。数据类型、数据格式需要和`self`的数据类型和数据格式一致。
 
         <!-- npu="310p" id10 -->
         - <term>Atlas推理系列产品</term>：数据类型支持`torch.float`、`torch.float16`。
@@ -79,7 +79,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`、`torch.uint8`、`torch.int32`、`torch.bfloat16`。
         <!-- end id13 -->
 
-    - `div_mode`为`False`时，数据格式支持$ND$。支持1维或多维（1维时，对应轴的大小需要与`self`中第`axis`维相等或等于1；多维时，`scales`的shape需要与`self`维度相等，除`axis`指定的维度，其他维度为1，`axis`指定的维度必须和`self`对应的维度相等）。`zero_points`的shape和dtype需要和`scales`一致。
+    - `div_mode`为`False`时，数据格式支持$ND$。支持1维或多维。按`axis`条目确定实际量化轴：1维输入的长度应为该轴的大小或1。多维输入与`self`维数一致，量化轴大小为`self`对应轴的大小或1，其余轴大小均为1。`zero_points`的shape和dtype需要和`scales`一致。
 
         <!-- npu="310p" id14 -->
         - <term>Atlas推理系列产品</term>：数据类型支持`torch.float`、`torch.float16`。
@@ -88,7 +88,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.float`、`torch.float16`、`torch.bfloat16`。当`self`的数据格式为$NZ$时，值为空。
         <!-- end id15 -->
 
-- **dtype** (`int`)：必选参数，指定输出参数的类型。
+- **dtype** (`torch.dtype`或`int`)：必选参数，指定输出张量的数据类型。
     - `div_mode`为`True`时：
 
         <!-- npu="310p" id16 -->
@@ -125,7 +125,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
 
 `Tensor`
 
-对应公式中的`result`。数据类型由参数`dtype`指定，如果参数`dtype`为`torch.quint4x2`，输出的`dtype`是`torch.int32`，shape的最后一维是`self`的shape最后一维的1/8，shape其他维度和`self`的shape其他维度保持一致；如果参数`dtype`不为`torch.quint4x2`时，shape与输入`self`的shape保持一致。输出的数据格式与输入`self`的数据格式保持一致，且当数据格式为$NZ$时，数据类型仅支持`torch.int32`。支持空Tensor，支持非连续的Tensor。
+对应公式中的`result`。数据类型由参数`dtype`决定。`torch.qint8`对应`torch.int8`输出，`torch.quint8`对应`torch.uint8`输出。如果参数`dtype`为`torch.quint4x2`，输出的`dtype`是`torch.int32`，shape的最后一维是`self`的shape最后一维的1/8，shape其他维度和`self`的shape其他维度保持一致；如果参数`dtype`不为`torch.quint4x2`时，shape与输入`self`的shape保持一致。输出的数据格式与输入`self`的数据格式保持一致，且当数据格式为$NZ$时，数据类型仅支持`torch.int32`。支持空Tensor，支持非连续的Tensor。
 
 <!-- npu="950" id22 -->
 - <term>Ascend 950PR&950DT系列产品</term>：
@@ -215,6 +215,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
 - 图模式调用
 
     ```python
+    # 把量化调用封装为模型，通过 TorchAir 编译。调用中的 scale 和 zero_points 控制量化映射。
     import torch
     import torch_npu
     import torchair as tng
@@ -245,10 +246,11 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
     print("shape of output_data:", output_data.shape)
     print("x:", x)
     print("output_data:", output_data)
+    ```
 
+    输出示例如下：
 
-
-    # 执行上述代码的输出类似如下
+    ```text
     shape of x: torch.Size([2, 3, 12])
     shape of output_data: torch.Size([2, 3, 12])
     x: tensor([[[ 0.2600,  0.6782,  0.5024,  0.9492,  0.6089,  0.7461,  1.5332,
@@ -265,7 +267,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
             [-0.3147, -0.4446, -1.0508,  0.8325,  1.4590,  0.2096, -0.9961,
             0.6089, -0.2460,  1.1543,  0.9277,  0.1079]]], device='npu:0',
         dtype=torch.float16)
-        
+
     output_data: tensor([[[ 1,  2,  2,  3,  2,  2,  5, -1,  2, -3, -2, -2],
             [-1,  1,  0,  0,  1, -2,  2, -1,  5,  4, -1,  5],
             [-2,  2,  1,  3, -4, -2,  2, -2,  2, -6, -3, -4]],
@@ -274,5 +276,4 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
             [ 2, -3, -3,  3, -2,  0,  1, -2,  1,  4, -5,  3],
             [-1, -1, -3,  2,  4,  1, -3,  2, -1,  3,  3,  0]]], device='npu:0',
         dtype=torch.int8)
-
     ```

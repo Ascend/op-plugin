@@ -73,6 +73,7 @@ print(f"res: {res}")
 
 with torch.no_grad():
     g = torch_npu.npu.NPUGraph()
+    # 捕获图时把 attention 调用放进任务组，结束任务组后取得可更新的句柄。
     with torch.npu.graph(g):
         stream = torch_npu.npu.current_stream()
         workspace = torch_npu._npu_fused_infer_attention_score_get_max_workspace(
@@ -90,6 +91,7 @@ with torch.no_grad():
             actual_seq_lengths=length, out=[output, softmax_lse])
         handle = torch.npu.graph_task_group_end(stream)
 
+    # 切换到更新流，使用保存的句柄更新已捕获的任务。
     with torch.npu.stream(update_stream):
         torch.npu.graph_task_update_begin(update_stream, handle)
         torch_npu.npu_fused_infer_attention_score.out(
@@ -99,6 +101,7 @@ with torch.no_grad():
         torch.npu.graph_task_update_end(update_stream)
         event.record(update_stream)
 
+    # 重放包含更新后任务的图。
     g.replay()
 
     print(f"output: {output}")

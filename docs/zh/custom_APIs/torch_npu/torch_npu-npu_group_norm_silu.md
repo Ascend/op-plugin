@@ -136,11 +136,10 @@ torch_npu.npu_group_norm_silu(input, weight, bias, group, eps=0.00001) -> (Tenso
 - 单算子模式调用
 
     ```python
+    # 将输入的通道划分为 num_groups 组，使用 gamma 和 beta 做仿射变换，再执行 SiLU。
     import torch
-    import numpy as np
     import torch_npu
         
-    dtype = np.float32
     shape_x = [24,320,48,48]
     num_groups = 32
     shape_c = [320]
@@ -167,6 +166,7 @@ torch_npu.npu_group_norm_silu(input, weight, bias, group, eps=0.00001) -> (Tenso
 - 图模式调用：仅适用于<term>Ascend 950PR&950DT系列产品</term>。
 
     ```python
+    # 将输入的通道划分为 num_groups 组，使用 gamma 和 beta 做仿射变换，再执行 SiLU。
     import torch
     import torch_npu
     import torchair

@@ -33,7 +33,7 @@ torch_npu.npu_format_cast(input, acl_format, *, customize_dtype=None, input_dtyp
 - **input**（`Tensor`）：必选参数，待处理的输入张量。
 
   <!-- npu="950" id6 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：数据维度支持2-6维，数据类型支持`torch.int8`、`torch.uint8`、`torch.float8_e4m3fn`、`torch.float8_e8m0fnu`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`、`torch.int32`、`torch.float16`、`torch.bfloat16`。
+  - <term>Ascend 950PR&950DT系列产品</term>：数据维度支持2-6维，数据类型支持`torch.int8`、`torch.uint8`、`torch.float8_e4m3fn`、`torch.float8_e8m0fnu`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`、`torch.int32`、`torch.float16`、`torch.bfloat16`、`torch.float32`。
   <!-- end id6 -->
 
 - **acl_format**（`int`/`Format`）：必选参数，目标格式。可输入整数或torch_npu.Format类型，torch_npu.Format类型会被自动转换为对应格式的整数值。例如将`input`的数据格式修改为ND格式时，此处既可以输入`2`，也可以输入`torch_npu.Format.ND`。torch_npu.Format表示torch_npu的数据格式。

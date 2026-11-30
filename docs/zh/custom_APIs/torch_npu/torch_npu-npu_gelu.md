@@ -70,13 +70,21 @@ torch_npu.npu_gelu(self, *, approximate='none') -> Tensor
 - 单算子模式调用
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>>
-    >>> input_tensor = torch.randn(100, 200)
-    >>> output_tensor = torch_npu.npu_gelu(input_tensor.npu(), approximate='tanh')
-    >>>
-    >>> print(output_tensor)
+    # 在 NPU 上对输入张量执行 GELU，通过输出的形状与 dtype 检查结果。
+    import torch
+    import torch_npu
+
+    input_tensor = torch.randn(100, 200)
+    output_tensor = torch_npu.npu_gelu(input_tensor.npu(), approximate='tanh')
+
+    print(output_tensor)
+    print(output_tensor.shape)
+    print(output_tensor.dtype)
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[ 0.5795, -0.0274, -0.1477,  ...,  0.2422, -0.0843, -0.1154],
             [-0.0385,  0.8736,  0.1809,  ..., -0.0676,  0.2404,  0.4038],
             [ 0.0438,  0.0205, -0.1536,  ...,  0.2910,  1.1553,  0.3319],
@@ -85,9 +93,7 @@ torch_npu.npu_gelu(self, *, approximate='none') -> Tensor
             [ 0.1980,  0.0535, -0.1685,  ..., -0.1528, -0.1484,  1.0703],
             [-0.1351,  1.5851, -0.0222,  ..., -0.0230,  1.4319, -0.1700]],
         device='npu:0')
-    >>> print(output_tensor.shape)
     torch.Size([100, 200])
-    >>> print(output_tensor.dtype)
     torch.float32
     ```
 
@@ -102,17 +108,17 @@ torch_npu.npu_gelu(self, *, approximate='none') -> Tensor
     import torch.nn as nn
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig
-    
+
     torch_npu.npu.set_compile_mode(jit_compile=True)
-    
+
     class Net(torch.nn.Module):
-    
+
         def __init__(self):
             super().__init__()
         def forward(self, self_0, approximate):
             out = torch_npu.npu_gelu(self_0, approximate=approximate)
             return out
-    
+
     x = torch.randn(100, 10, 20).npu()
     model = Net()
     config = CompilerConfig()
@@ -120,7 +126,10 @@ torch_npu.npu_gelu(self, *, approximate='none') -> Tensor
     model = torch.compile(model, fullgraph=True, backend=npu_backend, dynamic=False)
     npu_out = model(x, approximate="none")    
     print(npu_out.shape, npu_out.dtype)
+    ```
 
-    # 执行上述代码的输出类似如下
+    输出示例如下：
+
+    ```text
     torch.Size([100, 10, 20]) torch.float32
     ```

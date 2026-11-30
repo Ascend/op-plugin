@@ -19,79 +19,69 @@
 - 计算公式：
 
   $$
-  topK\_num= permutedTokens.size(0) // routingMapOptional.size(0)
+  topK\_num = permuted\_tokens.size(0) // restore\_shape[0]
   $$
 
   其中`topK_num`表示每个token预留的最大专家槽位数。`drop_and_pad`为`False`时，每个token实际选择的专家数可以小于等于`topK_num`；未使用的槽位在`sorted_indices`中以`-1`表示，计算时跳过该槽位。
 
-  $$
-  numExperts = probs.size(1)
-  $$
-
-  $$
-  numTokens = probs.size(0)
-  $$
-
-  $$
-  capacity = sortedIndices.size(0) // numExperts
-  $$
-
   （1）probs不为None，drop_and_pad为`True`时：
 
+  `num_experts = probs.shape[1]`，`capacity = sorted_indices.shape[0] // num_experts`。
+
   $$
-  permuteProbs[i//capacity,sortedIndices[i]]=probs[i]
+  permuteProbs[i//capacity,sorted\_indices[i]]=probs[i]
   $$
 
   $$
-  permutedTokens = permutedTokens * permuteProbs
+  permuted\_tokens = permuted\_tokens * permuteProbs
   $$
 
   $$
-  unpermutedTokens = zeros(restoreShape, dtype=permutedTokens.dtype, device=permutedTokens.device)
+  unpermuted\_tokens = zeros(restore\_shape, dtype=permuted\_tokens.dtype, device=permuted\_tokens.device)
   $$
 
   $$
-  permuteTokenId, outIndex= sortedIndices.sort(dim=-1)
+  permuteTokenId, outIndex= sorted\_indices.sort(dim=-1)
   $$
 
   $$
-  unpermutedTokens[permuteTokenId[i]] += permutedTokens[outIndex[i]]
+  unpermuted\_tokens[permuteTokenId[i]] += permuted\_tokens[outIndex[i]]
   $$
 
   （2）probs不为None，drop_and_pad为`False`时（T为转置操作）：
 
   $$
-  permuteProbs = probs.T.maskedSelect(routingMap.T)
+  permuteProbs = probs.T.maskedSelect(routing\_map.T)
   $$
 
   $$
-  permutedTokens = permutedTokens * permuteProbs
+  permuted\_tokens = permuted\_tokens * permuteProbs
   $$
 
   $$
-  unpermutedTokens = zeros(restoreShape, dtype=permutedTokens.dtype, device=permutedTokens.device)
+  unpermuted\_tokens = zeros(restore\_shape, dtype=permuted\_tokens.dtype, device=permuted\_tokens.device)
   $$
 
   $$
-  if \space sortedIndices[i] >= 0:
-      unpermutedTokens[i//topK\_num] += permutedTokens[sortedIndices[i]] * permuteProbs[i]
+  if \space sorted\_indices[i] >= 0:
+      unpermuted\_tokens[i//topK\_num] += permuted\_tokens[sorted\_indices[i]] * permuteProbs[i]
   $$
 
   （3）probs为None，drop_and_pad为`True`时：
 
   $$
-  permuteTokenId, outIndex= sortedIndices.sort(dim=-1)
+  permuteTokenId, outIndex= sorted\_indices.sort(dim=-1)
   $$
 
   $$
-  unpermutedTokens[permuteTokenId[i]] += permutedTokens[outIndex[i]]
+  unpermuted\_tokens[permuteTokenId[i]] += permuted\_tokens[outIndex[i]]
   $$
 
   （4）probs为None，drop_and_pad为`False`时：
 
   $$
-  if \space sortedIndices[i] >= 0:
-      unpermutedTokens[i//topK\_num] += permutedTokens[sortedIndices[i]]
+  if \space sorted\_indices[i] >= 0:
+      unpermuted\_tokens[i//topK\_num] += permuted\_tokens[sorted\_indices[i]]
   $$
 
 > [!NOTE]
@@ -141,16 +131,21 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
 - 单算子模式调用
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>>
-    >>> permuted_tokens = torch.tensor([[1, 1, 1, 1], [2, 2, 2, 2]], dtype=torch.float16, device='npu')
-    >>> sorted_indices = torch.tensor([0, 1], dtype=torch.int32, device='npu')
-    >>> routing_map = torch.tensor([[1, 0], [0, 1]], dtype=torch.int8, device='npu')
-    >>> probs = torch.tensor([[1, 0], [0, 1]], dtype=torch.float16, device='npu')
-    >>> unpermuted_tokens = torch_npu.npu_moe_token_unpermute_with_routing_map(
-    ...     permuted_tokens, sorted_indices, [2, 4], probs=probs, routing_map=routing_map)
-    >>> unpermuted_tokens
+    import torch
+    import torch_npu
+
+    permuted_tokens = torch.tensor([[1, 1, 1, 1], [2, 2, 2, 2]], dtype=torch.float16, device='npu')
+    sorted_indices = torch.tensor([0, 1], dtype=torch.int32, device='npu')
+    routing_map = torch.tensor([[1, 0], [0, 1]], dtype=torch.int8, device='npu')
+    probs = torch.tensor([[1, 0], [0, 1]], dtype=torch.float16, device='npu')
+    unpermuted_tokens = torch_npu.npu_moe_token_unpermute_with_routing_map(
+        permuted_tokens, sorted_indices, [2, 4], probs=probs, routing_map=routing_map)
+    print(unpermuted_tokens)
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[1., 1., 1., 1.],
             [2., 2., 2., 2.]], device='npu:0', dtype=torch.float16)
     ```
@@ -158,12 +153,21 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
     drop_and_pad模式调用：
 
     ```python
-    >>> permuted_tokens = torch.tensor([[1, 1, 1, 1], [2, 2, 2, 2]], dtype=torch.float16, device='npu')
-    >>> sorted_indices = torch.tensor([0, 1], dtype=torch.int32, device='npu')
-    >>> probs = torch.tensor([[0.5, 0], [0, 0.5]], dtype=torch.float16, device='npu')
-    >>> unpermuted_tokens = torch_npu.npu_moe_token_unpermute_with_routing_map(
-    ...     permuted_tokens, sorted_indices, [2, 4], probs=probs, routing_map=routing_map, drop_and_pad=True)
-    >>> unpermuted_tokens
+    import torch
+    import torch_npu
+
+    permuted_tokens = torch.tensor([[1, 1, 1, 1], [2, 2, 2, 2]], dtype=torch.float16, device='npu')
+    sorted_indices = torch.tensor([0, 1], dtype=torch.int32, device='npu')
+    routing_map = torch.tensor([[1, 0], [0, 1]], dtype=torch.int8, device='npu')
+    probs = torch.tensor([[0.5, 0], [0, 0.5]], dtype=torch.float16, device='npu')
+    unpermuted_tokens = torch_npu.npu_moe_token_unpermute_with_routing_map(
+        permuted_tokens, sorted_indices, [2, 4], probs=probs, routing_map=routing_map, drop_and_pad=True)
+    print(unpermuted_tokens)
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[0.5000, 0.5000, 0.5000, 0.5000],
             [1.0000, 1.0000, 1.0000, 1.0000]], device='npu:0', dtype=torch.float16)
     ```

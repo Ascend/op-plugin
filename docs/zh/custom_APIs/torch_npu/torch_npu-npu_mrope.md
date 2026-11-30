@@ -98,11 +98,11 @@
         $$
 
         $$
-        cos [..., 1:mropeSection[1] * 3:3] = cosTmp[1, ..., 1:mropeSection[1] * 3:3]
+        cos[0, ..., 1:mropeSection[1] * 3:3] = cosTmp[1, ..., 1:mropeSection[1] * 3:3]
         $$
 
         $$
-        cos[..., 2:mropeSection[1] * 3:3] = cosTmp[2, ..., 2:mropeSection[1] * 3:3]
+        cos[0, ..., 2:mropeSection[1] * 3:3] = cosTmp[2, ..., 2:mropeSection[1] * 3:3]
         $$
 
         $$
@@ -110,11 +110,17 @@
         $$
 
         $$
-        sin[..., 1:mropeSection[1] * 3:3] = sinTmp [1, ..., 1:mropeSection[1] * 3:3]
+        sin[0, ..., 1:mropeSection[1] * 3:3] = sinTmp [1, ..., 1:mropeSection[1] * 3:3]
         $$
 
         $$
-        sin[..., 2:mropeSection[1] * 3:3] = sinTmp [2, ..., 2:mropeSection[1] * 3:3]
+        sin[0, ..., 2:mropeSection[1] * 3:3] = sinTmp [2, ..., 2:mropeSection[1] * 3:3]
+        $$
+
+        取`cos[0]`和`sin[0]`作为合并后的余弦和正弦张量。删除首维后得到每个token对应的旋转编码。
+
+        $$
+        (cos, sin) = (cos[0], sin[0])
         $$
 
         $$
@@ -144,7 +150,7 @@
       $$
 
       $$
-      query = torch.cat((queryRot, queryPass), dim=-1)
+      queryOut = torch.cat((queryRot, queryPass), dim=-1)
       $$
 
     - `rotary_mode`为`interleave`（GPT-J style）计算模式：
@@ -166,11 +172,11 @@
       $$
 
       $$
-      queryRot = torch.stack((o1, o2), dim=-1)
+      queryRot = torch.stack((o1, o2), dim=-1).flatten(-2)
       $$
 
       $$
-      query = torch.cat((queryRot, queryPass), dim=-1)
+      queryOut = torch.cat((queryRot, queryPass), dim=-1)
       $$
 
   **RoPE模式**：
@@ -212,7 +218,7 @@
     $$
 
     $$
-    query = torch.cat((queryRot, queryPass), dim=-1)
+    queryOut = torch.cat((queryRot, queryPass), dim=-1)
     $$
 
   - `rotary_mode`为`interleave`（GPT-J style）计算模式：
@@ -234,7 +240,7 @@
     $$
 
     $$
-    queryRot = torch.stack((o1, o2), dim=-1)
+    queryRot = torch.stack((o1, o2), dim=-1).flatten(-2)
     $$
 
     $$

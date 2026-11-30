@@ -67,16 +67,13 @@ torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type, model
 import torch
 import torch_npu
 
-device = "npu:0"
-hidden_size = int(3584)
-cmd = 1
-data_type = torch.bfloat16
-model_obf_seed = 0
-data_obf_seed = 0
-thread_num = 4
-tp_rank = 0
-i = 0
-hidden_states = torch.randn((1024,3584), dtype=torch.bfloat16, device=device)
-obf_cft = 1.0
-fd = torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type=data_type, thread_num= thread_num, obf_coefficient=obf_cft)
+
+def initialize_example(model_obf_seed_id, data_obf_seed_id):
+    # 由调用方传入已注册的两个混淆因子 ID。
+    torch.npu.set_device(0)
+    return torch_npu.npu.obfuscation_initialize(
+        3584, 0, 1, data_type=torch.float16,
+        model_obf_seed_id=model_obf_seed_id, data_obf_seed_id=data_obf_seed_id,
+        thread_num=4, obf_coefficient=1.0,
+    )
 ```

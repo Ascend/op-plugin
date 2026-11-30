@@ -33,7 +33,7 @@
         $$
 
         $$
-        x = Sum(expert\_scales * ata\_out + expert\_scales * shared\_expert\_x)
+        x = Sum(expert\_scales * ata\_out) + shared\_expert\_x
         $$
 
     - 特殊专家场景：
@@ -69,7 +69,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     - Atlas A2系列产品不支持共享专家场景。
     <!-- end id69 -->
 
-- **expert\_ids**（`Tensor`）：**必选参数**，每个token的topK个专家索引，要求为2维张量，shape为\(BS, K\)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)的`expert_ids`输入，张量里value取值范围为\[0, moe\_expert\_num\)，且同一行中的K个value不能重复。
+- **expert\_ids**（`Tensor`）：**必选参数**，每个token的topK个专家索引，要求为2维张量，shape为\(BS, K\)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)的`expert_ids`输入，索引范围为$[0, moe\_expert\_num + zero\_expert\_num + copy\_expert\_num + const\_expert\_num)$，同一行中的K个索引不能重复。
 - **assist\_info\_for\_combine**（`Tensor`）：**必选参数**，表示给同一专家发送的token个数，要求为1维张量，shape为\(A \* 128, \)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)的`assist_info_for_combine`输出。
 - **ep\_send\_counts**（`Tensor`）：**必选参数**，表示本卡每个专家发给EP（Expert Parallelism）域每个卡的token数（token数以前缀和的形式表示），要求为1维张量。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)的`ep_recv_counts`输出。
 
@@ -302,7 +302,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     - <term>Atlas A2系列产品</term>：当前版本不支持，传0即可。
     <!-- end id51 -->
     <!-- npu="950,A3" id52 -->
-    - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：取值范围\[0, MAX\_INT32\)，MAX\_INT32 = 2^31 - 1，合法的拷贝专家的ID值是\[moe\_expert\_num, moe\_expert\_num+zero\_expert\_num+copy\_expert\_num\)。
+    - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：取值范围\[0, MAX\_INT32\)，MAX\_INT32 = 2^31 - 1，合法的拷贝专家的ID值是\[moe\_expert\_num+zero\_expert\_num, moe\_expert\_num+zero\_expert\_num+copy\_expert\_num\)。
     <!-- end id52 -->
 
 - **const\_expert\_num**（`int`）：**可选参数**，表示常量专家的数量。
@@ -311,7 +311,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     - <term>Atlas A2系列产品</term>：当前版本不支持，传0即可。
     <!-- end id53 -->
     <!-- npu="950,A3" id54 -->
-    - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：取值范围\[0, MAX\_INT32\)，MAX\_INT32 = 2^31 - 1，合法的常量专家的ID值是\[moe\_expert\_num, moe\_expert\_num+zero\_expert\_num+copy\_expert\_num+const\_expert\_num\)。
+    - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：取值范围\[0, MAX\_INT32\)，MAX\_INT32 = 2^31 - 1，合法的常量专家的ID值是\[moe\_expert\_num+zero\_expert\_num+copy\_expert\_num, moe\_expert\_num+zero\_expert\_num+copy\_expert\_num+const\_expert\_num\)。
     <!-- end id54 -->
 
 ## 返回值说明
@@ -427,7 +427,10 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 
 - 单算子模式调用
 
+  示例中的Dispatch使用`quant_mode=2`进行动态量化。`is_dispatch_scales=True`时传入可选的`scales`。`input_dtype`设置为`torch.bfloat16`，用于准备输入张量和将反量化结果转回该类型。
+
     ```python
+    # 先 dispatch 将 token 分配到各专家，随后用返回的路由信息和计数执行 combine。
     import os
     import torch
     import random
@@ -438,9 +441,9 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     from torch.distributed import ReduceOp
 
     # 控制模式
-    quant_mode = 2  # 2为动态量化
-    is_dispatch_scales = True  # 动态量化可选择是否传scales
-    input_dtype = torch.bfloat16  # 输出dtype
+    quant_mode = 2
+    is_dispatch_scales = True
+    input_dtype = torch.bfloat16
     server_num = 1
     server_index = 0
     port = 50001
@@ -544,7 +547,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 
     def run_npu_process(rank):
         torch_npu.npu.set_device(rank)
-        rank = rank + 16 * server_index
+        rank = rank + dev_num * server_index
         dist.init_process_group(backend='hccl', rank=rank, world_size=world_size, init_method=f'tcp://{master_ip}:{port}')
         ep_group, tp_group = get_new_group(rank)
         ep_hcomm_info = get_hcomm_info(rank, ep_group)
@@ -656,6 +659,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 - 图模式调用
 
     ```python
+    # 先 dispatch 将 token 分配到各专家，随后用返回的路由信息和计数执行 combine。
     # 仅支持静态图
     import os
     import torch
@@ -669,9 +673,9 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     import time
 
     # 控制模式
-    quant_mode = 2  # 2为动态量化
-    is_dispatch_scales = True  # 动态量化可选择是否传scales
-    input_dtype = torch.bfloat16  # 输出dtype
+    quant_mode = 2
+    is_dispatch_scales = True
+    input_dtype = torch.bfloat16
     server_num = 1
     server_index = 0
     port = 50001
@@ -838,7 +842,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 
     def run_npu_process(rank):
         torch_npu.npu.set_device(rank)
-        rank = rank + 16 * server_index
+        rank = rank + dev_num * server_index
         dist.init_process_group(
             backend='hccl',
             rank=rank,

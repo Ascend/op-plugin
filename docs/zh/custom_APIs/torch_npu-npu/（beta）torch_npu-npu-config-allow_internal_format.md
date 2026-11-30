@@ -54,7 +54,7 @@ torch_npu.npu.config.allow_internal_format = bool
 ## 调用示例
 
 ```python
->>> import torch
->>> import torch_npu
->>> torch_npu.npu.config.allow_internal_format = False
+import torch
+import torch_npu
+torch_npu.npu.config.allow_internal_format = False
 ```

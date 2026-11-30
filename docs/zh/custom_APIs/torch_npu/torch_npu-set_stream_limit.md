@@ -46,39 +46,43 @@ torch.npu.set_stream_limit(stream, cube_num=-1, vector_num=-1) -> None
 ## 调用示例
 
  ```python
->>> import torch
->>> import torch_npu
->>> torch.npu.set_device(0)
->>> torch.npu.set_stream_limit(torch.npu.current_stream(), 12, 24)
->>> torch.npu.set_stream_limit(torch.npu.Stream(), 13, 23)
+ # 通过 set_stream_limit 分别设置当前流可使用的 Cube 和 Vector 核数。
+ import torch
+ import torch_npu
+ torch.npu.set_device(0)
+ torch.npu.set_stream_limit(torch.npu.current_stream(), 12, 24)
+ torch.npu.set_stream_limit(torch.npu.Stream(), 13, 23)
  ```
 
 **控核生效示例**
+
+示例中`with_stack=False`关闭调用栈采集，`warmup=0`跳过预热，`on_trace_ready`将采集结果导出到`./result_dir`，供TensorBoard查看。
 
 1. 使用Ascend PyTorch Profiler接口采集性能数据，主要包括PyTorch层算子信息、CANN层算子信息、底层NPU算子信息以及算子内存占用信息等。
    > **说明**：Ascend PyTorch Profiler是CANN针对PyTorch框架开发的性能分析工具，通过在PyTorch脚本中添加Ascend PyTorch Profiler接口（推荐torch_npu.profiler.profile接口）采集指定指标数据，模型执行时同步采集性能数据，详细的使用方法和结果文件介绍请参见“<a href="https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md">Ascend PyTorch调优工具</a>”。
 
      ```python
-     >>> import torch
-     >>> import torch_npu
-     >>> torch.npu.set_device(0)
-     >>> stream1 = torch.npu.current_stream()
-     >>> stream2 = torch.npu.Stream()
-     >>> x1 = torch.randn(1024, 1960).npu()
-     >>> experimental_config = torch_npu.profiler._ExperimentalConfig(profiler_level=torch_npu.profiler.ProfilerLevel.Level2)
-     >>> with torch_npu.profiler.profile(
-     >>>    with_stack=False,                # 采集算子的函数调用栈开关，默认关闭
-     >>>    record_shapes=False,             # 采集算子的input shape和input type开关，默认关闭
-     >>>    profile_memory=False,            # 采集memory相关数据开关，默认关闭
-     >>>    schedule=torch_npu.profiler.schedule(wait=0, warmup=0, active=1),           # warmup默认为0，老版本TorchNPU包该参数为必填项
-     >>>    experimental_config=experimental_config,                                   
-     >>>    on_trace_ready=torch_npu.profiler.tensorboard_trace_handler("./result_dir") # 导出tensorboard可视化数据
-     >>>    ) as prof:
-     >>>    torch.npu.set_stream_limit(stream1, 12, 22)
-     >>>    torch.npu.set_stream_limit(stream2, 13, 23)
-     >>>    output = torch_npu.npu_swiglu(x1, dim=-1)
-     >>>    with torch.npu.stream(stream2):
-     >>>       output = torch_npu.npu_swiglu(x1, dim=-1)
+     import torch
+     import torch_npu
+     torch_npu.npu.config.allow_internal_format = False
+     torch.npu.set_device(0)
+     stream1 = torch.npu.current_stream()
+     stream2 = torch.npu.Stream()
+     x1 = torch.randn(1024, 1960).npu()
+     experimental_config = torch_npu.profiler._ExperimentalConfig(profiler_level=torch_npu.profiler.ProfilerLevel.Level2)
+     with torch_npu.profiler.profile(
+        with_stack=False,
+        record_shapes=False,             # 采集算子的input shape和input type开关，默认关闭
+        profile_memory=False,            # 采集memory相关数据开关，默认关闭
+        schedule=torch_npu.profiler.schedule(wait=0, warmup=0, active=1),
+        experimental_config=experimental_config,
+        on_trace_ready=torch_npu.profiler.tensorboard_trace_handler("./result_dir")
+        ) as prof:
+        torch.npu.set_stream_limit(stream1, 12, 22)
+        torch.npu.set_stream_limit(stream2, 13, 23)
+        output = torch_npu.npu_swiglu(x1, dim=-1)
+        with torch.npu.stream(stream2):
+           output = torch_npu.npu_swiglu(x1, dim=-1)
      ```
 
    当显示如下打印信息时，代表采集正常，“Start parsing profiling data”信息表示采集结果路径。

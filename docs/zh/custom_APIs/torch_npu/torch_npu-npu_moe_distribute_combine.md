@@ -306,6 +306,8 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
 
 - 单算子模式调用
 
+  示例中的Dispatch使用`quant_mode=2`进行动态量化。`is_dispatch_scales=True`时传入可选的`scales`。`input_dtype`设置为`torch.bfloat16`，用于准备输入张量和将反量化结果转回该类型。
+
     ```python
     import os
     import torch
@@ -317,9 +319,9 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     from torch.distributed import ReduceOp
 
     # 控制模式
-    quant_mode = 2                       # 2为动态量化
-    is_dispatch_scales = True            # 动态量化可选择是否传scales
-    input_dtype = torch.bfloat16         # 输出dtype
+    quant_mode = 2
+    is_dispatch_scales = True
+    input_dtype = torch.bfloat16
     server_num = 1
     server_index = 0
     port = 50001
@@ -375,7 +377,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
 
     def run_npu_process(rank):
         torch_npu.npu.set_device(rank)
-        rank = rank + 16 * server_index
+        rank = rank + dev_num * server_index
         dist.init_process_group(backend='hccl', rank=rank, world_size=world_size, init_method=f'tcp://{master_ip}:{port}')
         ep_group, tp_group = get_new_group(rank)
         ep_hcomm_info = get_hcomm_info(rank, ep_group)
@@ -481,9 +483,9 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     from torch.distributed import ReduceOp
 
     # 控制模式
-    quant_mode = 2                         # 2为动态量化
-    is_dispatch_scales = True              # 动态量化可选择是否传scales
-    input_dtype = torch.bfloat16           # 输出dtype
+    quant_mode = 2
+    is_dispatch_scales = True
+    input_dtype = torch.bfloat16
     server_num = 1
     server_index = 0
     port = 50001
@@ -582,7 +584,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
 
     def run_npu_process(rank):
         torch_npu.npu.set_device(rank)
-        rank = rank + 16 * server_index
+        rank = rank + dev_num * server_index
         dist.init_process_group(backend='hccl', rank=rank, world_size=world_size, init_method=f'tcp://{master_ip}:{port}')
         ep_group, tp_group = get_new_group(rank)
         ep_hcomm_info = get_hcomm_info(rank, ep_group)

@@ -48,7 +48,7 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
 - **x\_scale\_dtype**（`int`）：**可选参数**，激活的量化scale参数的数据类型，默认值为`None`。
   - A8W4数据流仅支持`torch.float8_e8m0fnu`；A16S4/A16F4/A16INT8/A16FP8HIF8/A8F4数据流请传入`None`。
 - **k\_group\_size**（`int`）：**可选参数**，权重在pergroup量化时K维度的group大小，默认值为`0`。
-  - A8W4/A16F4数据流MX量化场景下取值为`32`；A8F4数据流T-CG伪量化场景下取值为`32`；A16S4/A16F4/A16INT8数据流pergroup量化场景取值为大于`0`的整数；其余场景使用默认值`0`。
+  - MM_MX_A8W4/MM_MX_A16F4数据流MX量化场景下取值为`32`；MM_A8F4_TCG数据流T-CG伪量化场景下取值为`32`；MM_A16S4/MM_A16F4/MM_A16INT8数据流pergroup量化场景取值为大于`0`的整数；其余场景使用默认值`0`。
 
 ## 返回值说明
 
@@ -444,12 +444,15 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
 - MM_A8F4_TCG数据流场景
 
   ```python
+  import torch
+  import torch_npu
+
   # MM_A8F4_TCG 数据流示例
   # 开关：weight 转置状态（True：out_weight 为 ND 直拷；False：out_weight 为 FRACTAL_NZ_C0_32）
   weight_trans = True
 
   m, k, n = 64, 256, 128
-  k_group_size = 32  # T-CG 伪量化场景 k_group_size 固定为 32
+  k_group_size = 32
   g = k // k_group_size
 
   x1 = torch.randint(-5, 5, (m, k), dtype=torch.int8).to(torch.float8_e4m3fn).npu()

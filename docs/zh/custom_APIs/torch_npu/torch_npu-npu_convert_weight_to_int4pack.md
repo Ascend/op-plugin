@@ -46,7 +46,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
 
 ## 返回值说明
 
-**out**(`Tensor`)：代表打包后的输出张量，shape为$(k, n/8)$、$(n, k/8)$或$(g, k, n/8)$，数据格式和`weight`一致。
+**out**(`Tensor`)：代表打包后的输出张量，shape为$(k, n/8)$、$(n, k/8)$、$(g, k, n/8)$或$(g, n, k/8)$，数据格式和`weight`一致。
 
 <!-- npu="A3,910b" id6 -->
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int32`。
@@ -67,6 +67,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
   - 输入为`torch.int32`场景
 
     ```python
+    # 将 int32 张量中的 int4 范围数值打包成权重，再作为矩阵乘的权重输入。
     import torch
     import torch_npu
 
@@ -99,6 +100,8 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
   <!-- npu="950" id8 -->
   - 输入为`torch.float32`场景：该示例仅<term>Ascend 950PR&950DT系列产品</term>支持
 
+    示例使用`torch.uint8`张量承载`cpu_antiquantscale`的数据。
+
     ```python
     import torch
     import torch_npu
@@ -117,11 +120,11 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     if trans_weight:
         cpu_weight = (E2M1_MIN + (E2M1_MAX - E2M1_MIN) * np.random.random(k * n).reshape((n, k))).astype(float4_e2m1fn)
         cpu_weight = torch.from_numpy(cpu_weight.astype(np.float32))
-        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (n, k // antiquant_group_size), dtype=torch.uint8) # 使用uint8类型承载scale数据
+        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (n, k // antiquant_group_size), dtype=torch.uint8)
     else:
         cpu_weight = (E2M1_MIN + (E2M1_MAX - E2M1_MIN) * np.random.random(k * n).reshape((k, n))).astype(float4_e2m1fn)
         cpu_weight = torch.from_numpy(cpu_weight.astype(np.float32))
-        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (k // antiquant_group_size, n), dtype=torch.uint8) # 使用uint8类型承载scale数据
+        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (k // antiquant_group_size, n), dtype=torch.uint8)
 
     weight_packed = torch_npu.npu_convert_weight_to_int4pack(cpu_weight.npu())
 
@@ -165,7 +168,8 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
 
     # 判断是否进行ND格式转NZ格式
     if is_weight_nz:
-        npu_weight = torch_npu.npu_format_cast(npu_weight, 29)
+        FRACTAL_NZ = 29
+        npu_weight = torch_npu.npu_format_cast(npu_weight, FRACTAL_NZ)
     # int32 to int4pack
     weight_int4pack = torch_npu.npu_convert_weight_to_int4pack(npu_weight)
 
@@ -217,7 +221,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     # 判断是否进行ND格式转NZ格式
     if is_weight_nz:
         # nd to fractal_nz
-            npu_weight = torch_npu.npu_format_cast(npu_weight.npu(), 29, customize_dtype=cpu_x.dtype)
+        npu_weight = torch_npu.npu_format_cast(npu_weight.npu(), 29, customize_dtype=cpu_x.dtype)
 
     # int32 to int4pack
     weight_int4pack = torch_npu.npu_convert_weight_to_int4pack(npu_weight)
@@ -261,11 +265,11 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     if trans_weight:
         cpu_weight = (E2M1_MIN + (E2M1_MAX - E2M1_MIN) * np.random.random(k * n).reshape((n, k))).astype(float4_e2m1fn)
         cpu_weight = torch.from_numpy(cpu_weight.astype(np.float32))
-        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (n, k // antiquant_group_size), dtype=torch.uint8) # 使用uint8类型承载scale数据
+        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (n, k // antiquant_group_size), dtype=torch.uint8)
     else:
         cpu_weight = (E2M1_MIN + (E2M1_MAX - E2M1_MIN) * np.random.random(k * n).reshape((k, n))).astype(float4_e2m1fn)
         cpu_weight = torch.from_numpy(cpu_weight.astype(np.float32))
-        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (k // antiquant_group_size, n), dtype=torch.uint8) # 使用uint8类型承载scale数据
+        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (k // antiquant_group_size, n), dtype=torch.uint8)
     npu_weight = cpu_weight.npu()
 
     # 判断是否进行ND格式转NZ格式
@@ -314,11 +318,11 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     if trans_weight:
         cpu_weight = (E2M1_MIN + (E2M1_MAX - E2M1_MIN) * np.random.random(k * n).reshape((n, k))).astype(float4_e2m1fn)
         cpu_weight = torch.from_numpy(cpu_weight.astype(np.float32))
-        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (n, k // antiquant_group_size), dtype=torch.uint8) # 使用uint8类型承载scale数据
+        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (n, k // antiquant_group_size), dtype=torch.uint8)
     else:
         cpu_weight = (E2M1_MIN + (E2M1_MAX - E2M1_MIN) * np.random.random(k * n).reshape((k, n))).astype(float4_e2m1fn)
         cpu_weight = torch.from_numpy(cpu_weight.astype(np.float32))
-        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (k // antiquant_group_size, n), dtype=torch.uint8) # 使用uint8类型承载scale数据
+        cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (k // antiquant_group_size, n), dtype=torch.uint8)
     npu_weight = cpu_weight.npu()
 
     # 判断是否进行ND格式转NZ格式

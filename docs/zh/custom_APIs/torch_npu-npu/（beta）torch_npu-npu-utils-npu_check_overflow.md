@@ -50,7 +50,8 @@ from torch_npu.testing.testcase import TestCase, run_tests
 class TestCheckOverFlow(TestCase):
 
     def test_check_over_flow(self):
-        a = torch.Tensor([65535]).npu().half()
+        # 从 float16 最大的有限值开始，下一次加法将超出 float16 的表示范围。
+        a = torch.full((1,), torch.finfo(torch.float16).max, dtype=torch.float16, device="npu")
         a = a + a
         ret = utils.npu_check_overflow(a)
         self.assertTrue(ret)

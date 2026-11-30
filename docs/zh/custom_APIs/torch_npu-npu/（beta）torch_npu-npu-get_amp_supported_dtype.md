@@ -38,6 +38,7 @@ torch_npu.npu.get_amp_supported_dtype()
 import torch
 import torch_npu
 
+# 查询并打印当前 NPU 自动混合精度所支持的数据类型列表。
 supported_dtypes = torch_npu.npu.get_amp_supported_dtype()
 print(f"NPU支持的AMP数据类型:{supported_dtypes}")
 

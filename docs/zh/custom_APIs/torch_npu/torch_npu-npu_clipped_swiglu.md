@@ -20,9 +20,9 @@
 
     对给定的输入张量`x`，其维度为[a,b,c,d,e,f,g…]，进行以下计算：
 
-    1. 将`x`基于输入参数`dim`进行合轴，合轴后维度为[pre, cut, after]。其中cut轴为合轴之后需要切分为两个张量的轴，切分方式分为前后切分或者奇偶切分；pre、after可以等于1。例如当`dim`为3时，合轴后`x`的维度为[a \* b \* c, d, e \* f \* g \*…]。此外，由于after轴的元素为连续存放，且计算操作为逐元素的，因此将cut轴与after轴合并，得到`x`的维度为[pre, cut \* after]。
+    1. 将`x`基于输入参数`dim`进行合轴，合轴后维度为[pre, cut, after]。其中cut轴对应`dim`指定的维度，pre、after可以等于1。例如当`dim`为3时，合轴后`x`的维度为[a \* b \* c, d, e \* f \* g \*…]。此外，由于after轴的元素为连续存放，且计算操作为逐元素的，因此将cut轴与after轴合并，得到`x`的维度为[pre, cut \* after]。
 
-    2. 根据输入参数`group_index`，对`x`的pre轴进行过滤处理，公式如下：
+    2. 根据输入参数`group_index`，只对合轴后的前$\mathrm{Sum}(group\_index)$行执行激活，公式如下：
         $$
         sum = \text{Sum}(group\_index)
         $$
@@ -34,7 +34,7 @@
 
     3. 根据输入参数`interleaved`，对`x`进行切分，公式如下：
 
-        当`interleaved`为True时，表示奇偶切分：
+        当`interleaved`为True时，按合轴后第二维上的元素位置进行奇偶切分：
         $$
         A = x[ : , : : 2]
         $$
@@ -88,7 +88,7 @@ torch_npu.npu_clipped_swiglu(x, *, group_index=None, dim=-1, alpha=1.702, limit=
 - **group_index** (`Tensor`)：可选参数，表示对`x`进行分组的情况。要求为1维张量，第i个元素代表第i组需要处理的`x`合轴后的token数量，数据类型支持`torch.int64`，数据格式$ND$。默认值为None，表示不对`x`进行分组处理。
 - **dim** (`int`)：可选参数，表示需要对`x`进行切分的维度序号，取值范围为[-x.dim(), x.dim()-1]，默认值为-1。
 - **alpha** (`float`)：可选参数，表示GLU激活函数系数，默认值为1.702。
-- **limit** (`float`)：可选参数，表示变体SwiGLU输入门限，默认值为7.0。
+- **limit** (`float`)：可选参数，表示变体SwiGLU的截断门限，默认值为7.0。按计算公式，门控分支`A`以`limit`为上界，线性分支`B`截断到`[-limit, limit]`。
 - **bias** (`float`)：可选参数，表示变体SwiGLU计算中的偏置，默认值为1.0。
 - **interleaved** (`bool`)：可选参数，表示输入`x`是否按奇偶方式切分，True表示为奇偶方式切分，False表示为前后方式切分，默认值为True。
 
@@ -96,18 +96,19 @@ torch_npu.npu_clipped_swiglu(x, *, group_index=None, dim=-1, alpha=1.702, limit=
 
 `Tensor`
 
-代表公式中的`y`，表示激活函数的输出，数据类型同输入`x`，在维度上，第`dim`维是输入`x`的1/2，其余维度与输入`x`相同，数据格式为$ND$。
+代表公式中的`y`，表示激活函数的输出，数据类型同输入`x`，在维度上，第`dim`维是输入`x`的1/2，其余维度与输入`x`相同，数据格式为$ND$。传入`group_index`时，只有合轴后的前$\mathrm{Sum}(group\_index)$行包含有效结果。
 
 ## 约束说明
 
 - 该接口支持推理场景下使用。
-- 该接口支持单算子模式和图模式。
+- 该接口支持单算子模式（直接调用算子）和图模式（在编译后的计算图中调用）。
 
 ## 调用示例
 
 - 单算子模式调用
 
     ```python
+    # 将输入拆分成门控和线性两部分；alpha 是门控系数，limit 控制截断，bias 加到线性分支。
     import torch
     import torch_npu
 
@@ -129,6 +130,7 @@ torch_npu.npu_clipped_swiglu(x, *, group_index=None, dim=-1, alpha=1.702, limit=
 - 图模式调用
 
     ```python
+    # 将输入拆分成门控和线性两部分；alpha 是门控系数，limit 控制截断，bias 加到线性分支。
     import torch
     import torch_npu
     import torchair as tng

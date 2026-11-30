@@ -71,7 +71,7 @@ torch_npu.npu_anti_quant(x, scale, *, offset=None, dst_dtype=None, src_dtype=Non
 
 - **offset** (`Tensor`)：可选参数，反量化中的`offset`值。数据类型和形状必须与`scale`一致。数据格式支持$ND$，支持非连续的Tensor。
 
-- **dst_dtype** (`int`)：可选参数，指定输出的数据类型，默认值为`torch.float16`。
+- **dst_dtype** (`torch.dtype`或`int`)：可选参数，指定输出的数据类型，默认值为`torch.float16`。
 
   <!-- npu="310p" id13 -->
   - <term>Atlas推理系列产品</term>：数据类型支持`torch.float16`。
@@ -86,7 +86,7 @@ torch_npu.npu_anti_quant(x, scale, *, offset=None, dst_dtype=None, src_dtype=Non
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.bfloat16`。
   <!-- end id16 -->
 
-- **src_dtype** (`int`)：可选参数，指定源输入的数据类型，默认值为`torch.int8`。当不传入时，根据`x`的数据类型自动推断。`src_dtype`必须与`x`的实际数据类型匹配。
+- **src_dtype** (`torch.dtype`或`int`)：可选参数，指定`x`的逻辑数据类型，默认值为`None`，此时从输入推断。当`x`为`torch.int32`打包张量时，推断为4位整数。显式传参时，使用下列对应产品支持的4位整数类型（如`torch.quint4x2`）。
 
   <!-- npu="310p" id17 -->
   - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`。
@@ -118,20 +118,26 @@ torch_npu.npu_anti_quant(x, scale, *, offset=None, dst_dtype=None, src_dtype=Non
 - 单算子模式调用
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>>
-    >>> x_tensor = torch.tensor([1, 2, 3, 4], dtype=torch.int8).npu()
-    >>> scale = torch.tensor([2.0], dtype=torch.float).npu()
-    >>> offset = torch.tensor([2.0], dtype=torch.float).npu()
-    >>> out = torch_npu.npu_anti_quant(x_tensor, scale, offset=offset, dst_dtype=torch.float16)
-    >>> print(out)
+    import torch
+    import torch_npu
+
+    x_tensor = torch.tensor([1, 2, 3, 4], dtype=torch.int8).npu()
+    scale = torch.tensor([2.0], dtype=torch.float).npu()
+    offset = torch.tensor([2.0], dtype=torch.float).npu()
+    out = torch_npu.npu_anti_quant(x_tensor, scale, offset=offset, dst_dtype=torch.float16)
+    print(out)
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([ 6.,  8., 10., 12.], device='npu:0', dtype=torch.float16)
     ```
 
 - 图模式调用
 
     ```python
+    # 将整型量化输入按 scale 与 offset 反量化，用编译后的模型检查结果。
     import torch
     import torch_npu
     import torchair as tng

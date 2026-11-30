@@ -34,7 +34,7 @@
 | :---------------------------------------- | :-------------------------------------------------------------------------------------------- | :--------- | :------------------------|
 | 0                        | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 0)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 0) | 关闭确定性 | torch.use_deterministic_algorithms(False) |
 | 1                        | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 1)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 0) | 仅开启确定性 | torch.use_deterministic_algorithms(True) |
-| 2                        | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 1)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 1) | 开启强一致性 | 用于解决部分场景下，某些算子因为累加顺序不一致而导致结果不一致的问题。|
+| 2                        | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 1)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 1) | 开启强一致性 | 无直接对应的原生接口。等级 2 在开启确定性的基础上开启 NPU 强一致性，处理累加顺序不同引起的结果差异。|
 | 3                        | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 1) | 开启batch一致性 | 用于保证无论批处理大小如何变化，都能产生相同的输出结果。 |
 
 开启强一致性计算后，会导致算子执行速度变慢，影响性能。仅建议在需要严格保证不同位置上的相同数据计算结果一致，或进行精度调优时，才开启强一致性计算，以辅助模型调试和优化。
@@ -59,7 +59,7 @@ torch_npu.npu.set_deterministic_level(level)
 
 - 该接口支持动态修改，后续新下发算子按新的确定性等级生效。
 
-- 调用该接口时，会根据所配置的`level`值，推导出应该下发的`torch.use_deterministic_algorithms`的bool值。
+- 调用本接口时，显式传入的`level`决定确定性等级。接口会同步更新`torch.use_deterministic_algorithms`的开关状态，等级为0时关闭，等级为1、2或3时开启。
 
 - 该接口不支持多线程配置。
 
@@ -70,5 +70,6 @@ torch_npu.npu.set_deterministic_level(level)
 ```python
 import torch
 import torch_npu
+# 等级 2 开启确定性与强一致性。
 torch_npu.npu.set_deterministic_level(2)
 ```

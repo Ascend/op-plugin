@@ -27,7 +27,7 @@
 
 ### 操作步骤
 
-1. 在算子适配层C++代码目录（csrc）中的`add_custom.cpp`完成C++侧算子代码适配、注册自定义算子schema、meta及绑定具体实现。PyTorch提供TORCH_LIBRARY宏来定义新的命名空间，并在该命名空间里注册schema。注意命名空间的名字必须是唯一的。具体示例如下：
+1. 在算子适配层C++代码目录（csrc）中的`add_custom.cpp`完成C++侧算子代码适配、注册自定义算子schema、meta及绑定具体实现。PyTorch提供TORCH_LIBRARY宏来定义新的命名空间，并在该命名空间里注册schema。注意命名空间的名字必须是唯一的。以下片段展示算子实现和注册方式。编译时请使用完整的 [add_custom.cpp](csrc/add_custom.cpp)，其中包含 `add_custom_autograd` 和 `add_custom_autograd_meta` 的定义。
 
     > [!NOTE]
     > 

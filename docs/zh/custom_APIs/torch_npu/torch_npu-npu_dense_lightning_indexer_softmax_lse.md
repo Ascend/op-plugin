@@ -40,7 +40,7 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 ## 参数说明
 
-- **query_index**(`Tensor`)：必选参数，表示Lightning Indexer正向的输入query，对应公式中的$\tilde{Q}$。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`。shape支持$(B, S1, N1index, D)$、$(T1, N1index, D)$。
+- **query_index**(`Tensor`)：必选参数，表示Lightning Indexer正向的输入query，对应公式中的$\tilde{Q}$。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`。shape支持$(B, S1, N1index, D)$、$(T1, N1index, D)$。 其中B表示batch大小，S1表示Query序列长度，T1表示合并后的Query token数，N1index表示索引头数，D表示每个头的特征维度。
 
 - **key_index**(`Tensor`)：必选参数，表示Lightning Indexer正向的输入key，对应公式中的$\tilde{K}$。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`。shape支持$(B, S2, N2index, D)$、$(T2, N2index, D)$。
 
@@ -52,7 +52,7 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 - **layout**(`str`)：可选参数，用于标识输入`query_index`的数据排布格式。当前支持$BSND$、$TND$，默认值为$BSND$。
 
-- **sparse_mode**(`int`)：可选参数，表示稀疏的模式，数据类型支持`int32`，默认值为`3`。当前仅支持模式`3`。
+- **sparse_mode**(`int`)：可选参数，表示稀疏模式，数据类型支持`int32`，默认值为`3`。当前仅支持模式`3`，使用右下角对齐的因果掩码（`rightDownCausal`）。
 
 - **pre_tokens**(`int`)：可选参数，用于稀疏计算，表示Attention需要和前几个token计算关联。数据类型支持`int64`，默认值为$2^{63}-1$。
 
@@ -82,6 +82,7 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 - 单算子模式调用
 
     ```python
+    # gen_inputs 构造索引器的 query、key 与权重。接口输出后续计算所需的 softmax 最大值和指数和。
     import torch
     import torch_npu
 
@@ -110,8 +111,8 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
             actual_seq_klen = None
 
         sparse_mode = 3
-        pre_tokens = 9223372036854775807
-        next_tokens = 9223372036854775807
+        pre_tokens = torch.iinfo(torch.int64).max
+        next_tokens = torch.iinfo(torch.int64).max
 
         return query_index, key_index, weights, actual_seq_qlen, actual_seq_klen, layout, sparse_mode, pre_tokens, next_tokens
 

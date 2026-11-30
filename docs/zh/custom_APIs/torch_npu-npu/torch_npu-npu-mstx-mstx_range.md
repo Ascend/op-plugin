@@ -40,7 +40,7 @@ torch_npu.npu.mstx.mstx_range(msg: str, stream=None, domain: str='default')
 - **stream** (`torch_npu.npu.Stream`)：可选参数，用于执行打点任务的stream，默认为None。
   - 配置为None时，只标记Host侧的时间段事件。
   - 配置为有效的stream时，标记Host侧和对应Device侧的时间段事件。
-- **domain** (`str`)：可选参数，指定的domain名称，表示在指定的domain内，标识时间段事件。默认为'default'，表示默认domain，不设置也为默认domain。
+- **domain** (`str`)：可选参数，指定时间段事件所属的域名。可以使用自定义字符串，例如`"training"`，便于按域过滤采集记录。默认值为`"default"`。
 
 ## 返回值说明
 
@@ -50,10 +50,13 @@ torch_npu.npu.mstx.mstx_range(msg: str, stream=None, domain: str='default')
 
 以下是关键步骤的代码示例，不可直接拷贝运行，仅供参考。
 
+在训练脚本中提供`epochs`（训练轮数）、`steps`（每轮步数）以及数据加载器、模型、优化器和损失函数，再运行以下采集逻辑。
+
 ```python
 import torch
 import torch_npu
 
+# 为每次训练步打点，在开启 mstx 的 profiler 采集结果中查看该范围。
 @torch_npu.npu.mstx.mstx_range("train_one_step")
 def train_one_step(step, steps, train_loader, model, optimizer, criterion):
     # 函数代码
@@ -61,6 +64,7 @@ def train_one_step(step, steps, train_loader, model, optimizer, criterion):
 
 experimental_config = torch_npu.profiler._ExperimentalConfig(
     profiler_level=torch_npu.profiler.ProfilerLevel.Level_none,
+    # 使 profiler 采集 MSTX 打点。
     mstx=True,
     export_type=[
         torch_npu.profiler.ExportType.Db

@@ -55,17 +55,19 @@ torch_npu.save_npugraph_tensor(input, save_path=None, overwrite=False) -> None
 - 单算子模式调用
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>> x = torch.randn([5, 5]).npu()
-    >>> torch_npu.save_npugraph_tensor(x, save_path = "./x.bin")
-    >>> y = torch.add(x, x)
-    >>> torch_npu.save_npugraph_tensor(y)
+    # 演示在单算子模式把指定张量保存到文件，并展示默认保存路径的用法。
+    import torch
+    import torch_npu
+    x = torch.randn([5, 5]).npu()
+    torch_npu.save_npugraph_tensor(x, save_path="./x.pt")
+    y = torch.add(x, x)
+    torch_npu.save_npugraph_tensor(y)
     ```
 
 - 基于`torch.npu.graph`调用
 
     ```python
+    # 在捕获图时插入张量保存操作，重放后可读取输入及计算结果的文件。
     import torch
     import torch_npu
 
@@ -83,6 +85,7 @@ torch_npu.save_npugraph_tensor(input, save_path=None, overwrite=False) -> None
 - 基于`torch.compile`调用
 
     ```python
+    # 在编译模型的 forward 中保存中间张量，便于回查模型执行结果。
     import torch
     import torch_npu
 
@@ -106,7 +109,8 @@ torch_npu.save_npugraph_tensor(input, save_path=None, overwrite=False) -> None
 - 保存文件解析
 
     ```python
-    >>> x = torch.load("./x_device_0.pt")
-    >>> print(x)
-    >>> print(x.shape)
+    # 读取示例在 0 号设备首次保存的 PyTorch 张量文件。
+    x = torch.load("./x_device_0_0.pt")
+    print(x)
+    print(x.shape)
     ```

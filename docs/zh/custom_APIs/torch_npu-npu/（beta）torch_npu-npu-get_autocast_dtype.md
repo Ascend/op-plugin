@@ -38,6 +38,7 @@ torch_npu.npu.get_autocast_dtype()
 import torch
 import torch_npu
 
+# 读取当前 NPU autocast 用于计算的数据类型。
 current_dtype = torch_npu.npu.get_autocast_dtype()
 
 ```

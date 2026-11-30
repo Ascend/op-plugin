@@ -84,6 +84,7 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
 - 单算子模式调用
 
     ```python
+    # 以 var 为待更新张量，按 indices 指定的切片写入 updates，返回更新后的张量。
     import torch
     import torch_npu
     import numpy as np
@@ -99,6 +100,12 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
 
     out = torch_npu.npu_scatter_nd_update(var, indices, updates)
     print(out)
+    print(out.shape)
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[0.6475, 0.3469, 0.2915,  ..., 0.7368, 0.8301, 0.1155],
             [0.5308, 0.7754, 0.5967,  ..., 0.2219, 0.0421, 0.2339],
             [1.7646, 1.1406, 1.5127,  ..., 1.3438, 1.8018, 1.0361],
@@ -107,7 +114,6 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
             [0.0737, 0.0457, 0.4727,  ..., 0.5068, 0.8418, 0.6104],
             [0.4180, 0.9102, 0.1122,  ..., 0.0540, 0.4041, 0.3889]],
             device = 'npu:0', dtype=torch.float16)
-    print(out.shape)
     torch.Size([24, 128])
     ```
 
@@ -123,13 +129,13 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
     import numpy as np
     import numpy
     torch_npu.npu.set_compile_mode(jit_compile = True)
-    
+
     os.environ["ENABLE_ACLNN"] = "false"
-    
+
     class Network(nn.Module):
         def __init__(self):
             super(Network, self).__init__()
-    
+
         def forward(self, var, indices, update):
             # 调用目标接口
             res = torch_npu.npu_scatter_nd_update(var, indices, update)
@@ -139,25 +145,27 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
     config = CompilerConfig()
     npu_backend = tng.get_npu_backend(compiler_config = config)
     npu_mode = torch.compile(npu_mode, fullgraph = True, backend = npu_backend, dynamic = False)
-    
+
     dtype = np.float32
     x = [33 ,5]
     indices = [33,25,1]
     update = [33,25,5]
-    
+
     data_x = np.random.uniform(0, 1, x).astype(dtype)
     data_indices = np.random.uniform(0, 10, indices).astype(dtype)
     data_update = np.random.uniform(0, 1, update).astype(dtype)
-    
+
     tensor_x = torch.from_numpy(data_x).to(torch.float16)
     tensor_indices = torch.from_numpy(data_indices).to(torch.int32)
     tensor_update = torch.from_numpy(data_update).to(torch.float16)
-    
+
     # 传参
     print(npu_mode(tensor_x.npu(), tensor_indices.npu(), tensor_update.npu()))
+    ```
 
+    输出示例如下：
 
-    # 执行上述代码的输出类似如下   
+    ```text
     tensor([[0.6602, 0.4719, 0.8823, 0.8369, 0.8833],
             [0.7993, 0.2986, 0.0251, 0.8555, 0.7559],
             [0.1278, 0.9434, 0.9409, 0.0586, 0.1710],
@@ -166,7 +174,7 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
             [0.1333, 0.9614, 0.6128, 0.8457, 0.0269],
             [0.2491, 0.0362, 0.5776, 0.6094, 0.1281],
             [0.2092, 0.7417, 0.8862, 0.1210, 0.8130],
-            [0.2910, 0.2468, 0.5488, 0.9761, 0.9785]], 
+            [0.2910, 0.2468, 0.5488, 0.9761, 0.9785]],
             device='npu:0',dtype=torch.float16)
     ```
     

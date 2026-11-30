@@ -24,7 +24,7 @@
 
 - 计算公式：
   - 对输入`logits`按最后一轴进行升序排序，得到对应的排序结果sortedValue和sortedIndices。
-  $$sortedValue, sortedIndices = sort(logits, dim=-1, descend=false, stable=true)$$
+  $$sortedValue, sortedIndices = sort(logits, dim=-1, descending=False, stable=True)$$
   - 计算保留的阈值（第k大的值）。
   $$topKValue[b][v] = sortedValue[b][sortedValue.size(1) - k[b]]$$
   - 生成top-k需要过滤的mask。
@@ -53,7 +53,7 @@
   \end{cases}
   $$
   - 将过滤后的结果按sortedIndices还原到原始顺序。
-  $$out[b][v] = sortedValue[b][sortedIndices[b][v]]$$
+  $$out[b][sortedIndices[b][v]] = sortedValue[b][v]$$
   其中$0 \le b \lt logits.size(0), 0 \le v \lt logits.size(1)$。
 
 ## 函数原型
@@ -83,16 +83,22 @@ torch_npu.npu_top_k_top_p(logits, p, k) -> torch.Tensor
 单算子模式调用：
 
   ```python
-   >>> import torch
-   >>> import torch_npu
-   >>>
-   >>> logits = torch.randn(16, 2048).npu()
-   >>> p = torch.rand(16).npu()
-   >>>
-   >>> k = torch.randint(10, 1024, (16,)).npu().to(torch.int32)
-   >>> out = torch_npu.npu_top_k_top_p(logits, p, k)
-   >>>
-   >>> print(out)
+  # 输入 logits 是各 token 的分数，k 与 p 分别控制 Top-K 和 Top-P 过滤范围。
+  import torch
+  import torch_npu
+
+  logits = torch.randn(16, 2048).npu()
+  p = torch.rand(16).npu()
+
+  k = torch.randint(10, 1024, (16,)).npu().to(torch.int32)
+  out = torch_npu.npu_top_k_top_p(logits, p, k)
+
+  print(out)
+  ```
+
+  输出示例如下：
+
+  ```text
    tensor([[0.0000, 0.0000, 0.0000,  ...,   -inf,   -inf,   -inf],
         [0.0000, 0.0000, 0.0000,  ...,   -inf,   -inf,   -inf],
         [0.0000, 0.0000, 0.0000,  ...,   -inf,   -inf,   -inf],

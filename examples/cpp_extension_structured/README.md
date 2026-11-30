@@ -43,6 +43,8 @@ cpp_extension_structured/
 
     - `exec`：指定实际调用的底层aclnn接口名称。
 
+    - `op_api`：指定启用该算子接口的 PyTorch 版本范围。`all_version` 表示配置中列出的所有版本。
+
     具体示例如下：
 
     ```yaml

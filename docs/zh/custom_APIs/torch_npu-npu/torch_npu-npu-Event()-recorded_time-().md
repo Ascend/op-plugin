@@ -28,9 +28,9 @@ torch_npu.npu.Event().recorded_time() -> int
 
 ## 返回值说明
 
-- **int**：输出被记录的时间，是一个无符号的整数（`torch.uint64`），单位为微秒。
+- **int**：事件被记录时的时间戳，单位为微秒。
 
-- 若返回“InternalError”，则表示Event对象必须在获取记录的时间戳之前被记录。
+- 若Event尚未被记录，调用时抛出`RuntimeError`。
 
 ## 约束说明
 
@@ -43,6 +43,7 @@ import torch
 import torch_npu
  
 event = torch_npu.npu.Event(enable_timing=True)
+# 先记录启用了计时的 Event，再读取其记录时间戳（微秒）。
 event.record()
 res = event.recorded_time()
 ```

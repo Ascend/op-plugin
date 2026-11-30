@@ -41,14 +41,19 @@ torch_npu.npu.matmul.allow_hf32 = bool
 ## 调用示例
 
 ```python
->>>import torch
->>>import torch_npu
->>>print(torch_npu.npu.matmul.allow_hf32)
+import torch
+import torch_npu
+print(torch_npu.npu.matmul.allow_hf32)
+torch_npu.npu.matmul.allow_hf32=True
+print(torch_npu.npu.matmul.allow_hf32)
+torch_npu.npu.matmul.allow_hf32=False
+print(torch_npu.npu.matmul.allow_hf32)
+```
+
+输出示例如下：
+
+```text
 False
->>>torch_npu.npu.matmul.allow_hf32=True
->>>print(torch_npu.npu.matmul.allow_hf32)
 True
->>>torch_npu.npu.matmul.allow_hf32=False
->>>print(torch_npu.npu.matmul.allow_hf32)
 False
 ```

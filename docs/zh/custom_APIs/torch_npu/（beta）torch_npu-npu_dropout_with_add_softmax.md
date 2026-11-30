@@ -44,9 +44,9 @@ torch_npu.npu_dropout_with_add_softmax(self, x1, alpha, prob, dim) -> (Tensor, T
 
 ## 返回值说明
 
-- **mask**（`Tensor`）：一维`torch.uint8`张量，长度为`x1.numel()`向上对齐到128的倍数。掩码作用于`result_softmax`，0表示丢弃，1表示保留。
-- **result_softmax** (`Tensor`)：输出张量，shape为(N, C, H, W)。融合计算的最终 Softmax 结果。指定维度dim上的所有元素求和结果为1。
-- **result_dropout** (`Tensor`)：输出张量，shape为(N, C, H, W)。对result_softmax执行Dropout后的结果。
+- **mask** (`Tensor`)：`DropOutGenMaskV3`按保留概率`1 - prob`生成的一维`torch.uint8`掩码，长度为`ceilDiv(x1.numel(), 128) * 128`，供融合算子对Softmax结果应用Dropout。
+- **result_softmax** (`Tensor`)：应用Dropout前的Softmax结果，形状为`(N, C, H, W)`，沿`dim`指定的轴求和为1。
+- **result_dropout** (`Tensor`)：应用Dropout后的Softmax结果，形状为`(N, C, H, W)`。
 
 ## 约束说明
 

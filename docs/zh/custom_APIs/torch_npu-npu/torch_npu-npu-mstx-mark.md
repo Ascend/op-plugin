@@ -55,16 +55,16 @@ torch_npu.npu.mstx.mark(message: str, stream=None, domain: str='default') -> Non
 
 以下是关键步骤的代码示例，不可直接拷贝运行，仅供参考。
 
+示例开启MSTX采集，并通过`mstx_domain_include`收集`default`和`domain1`两个域的打点。也可改用`mstx_domain_exclude`排除指定域，例如`domain2`。两个过滤参数不可同时配置。
+
 ```python
 import torch
 import torch_npu
 import time
 experimental_config = torch_npu.profiler._ExperimentalConfig(
     data_simplification=False,
-    # 开启mstx，并设置mstx_domain_include或mstx_domain_exclude的domain过滤属性
     mstx=True,
-    mstx_domain_include=['default','domain1']    # 配置采集'default'和'domain1'打点数据
-    # mstx_domain_exclude=['domain2']    # 配置不采集'domain2'的打点数据，与mstx_domain_include不同时配置
+    mstx_domain_include=['default','domain1']
 )
 with torch_npu.profiler.profile(
     activities=[torch_npu.profiler.ProfilerActivity.CPU, torch_npu.profiler.ProfilerActivity.NPU],

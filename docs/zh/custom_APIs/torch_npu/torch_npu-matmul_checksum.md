@@ -24,9 +24,11 @@ torch_npu.matmul_checksum(a, b, c) -> Tensor
 
 ## 参数说明
 
-- **a** (`Tensor`)：必选输入，进行原生matmul计算的输入input。
-- **b** (`Tensor`)：必选输入，进行原生matmul计算的输入other。
-- **c** (`Tensor`)：必选输入，原生matmul计算的输出out。
+- **a** (`Tensor`)：必选参数，原矩阵乘法的左输入。二维矩阵乘法中，形状为`(M, K)`。
+- **b** (`Tensor`)：必选参数，原矩阵乘法的右输入。二维矩阵乘法中，形状为`(K, N)`。
+- **c** (`Tensor`)：必选参数，调用前已用`a`和`b`计算得到的待校验结果。纯PyTorch校验路径发现异常时，可能会重新计算并写入`c`。二维矩阵乘法中，形状为`(M, N)`。
+
+`a`、`b`和`c`均为NPU张量，数据类型支持`torch.bfloat16`和`torch.float32`。
 
 ## 返回值说明
 
@@ -42,12 +44,18 @@ torch_npu.matmul_checksum(a, b, c) -> Tensor
 ## 调用示例
 
    ```python
-   >>> import torch
-   >>> import torch_npu
-   >>> matrix1 = torch.randn(2000, 2000, device='npu', dtype=torch.bfloat16)
-   >>> matrix2 = torch.randn(2000, 2000, device='npu', dtype=torch.bfloat16)
-   >>> product = torch.matmul(matrix1, matrix2)
-   >>> checksum = torch_npu.matmul_checksum(matrix1, matrix2, product)
-   >>> print(checksum)
+   # 构造可相乘的 matrix1 和 matrix2，并调用接口取得矩阵乘校验结果。
+   import torch
+   import torch_npu
+   matrix1 = torch.randn(2000, 2000, device='npu', dtype=torch.bfloat16)
+   matrix2 = torch.randn(2000, 2000, device='npu', dtype=torch.bfloat16)
+   product = torch.matmul(matrix1, matrix2)
+   checksum = torch_npu.matmul_checksum(matrix1, matrix2, product)
+   print(checksum)
+   ```
+
+   输出示例如下：
+
+   ```text
    tensor(False, device='npu:0')
    ```

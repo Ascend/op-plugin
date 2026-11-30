@@ -184,6 +184,7 @@ torch_npu.npu_fusion_attention_v3(query, key, value, head_num, input_layout, pse
 单算子模式调用：
 
 ```python
+# 对相同 Q/K/V 分别执行参考注意力和 NPU 融合实现，比较各稀疏模式的输出。
 import math
 import unittest
 import numpy as np
@@ -211,6 +212,8 @@ class TestNPUFlashAttention(TestCase):
             atten_mask_u = torch.triu(mask, diagonal=sparse_params[1] + 1)
             atten_mask_l = torch.tril(mask, diagonal=-sparse_params[2] - 1)
             atten_mask = atten_mask_u | atten_mask_l
+        if sparse_params[0] == 1:
+            atten_mask = torch.zeros(query.size(-2), key.size(-2), dtype=torch.bool, device=query.device)
         if sparse_params[0] == 2 or sparse_params[0] == 3 or sparse_params[0] == 4:
             atten_mask = torch.triu(torch.ones(2048, 2048, dtype=torch.bool, device='npu'), diagonal=1)
         return torch_npu.npu_fusion_attention_v3(

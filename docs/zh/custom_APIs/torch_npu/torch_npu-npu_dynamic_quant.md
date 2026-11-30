@@ -31,13 +31,15 @@
     y = \text{round}\left(\frac{\mathbf{x}}{\text{scale}}\right)
     $$
 
-    - 若`smooth_scales`存在：
+    - 若`smooth_scales`存在，先将其扩展为与输入可广播的$S$。`pertensor`或`pertoken`模式下，按输入最后一维应用。`perchannel`模式下，沿末维扩展为`smooth_scales[..., None]`后逐行应用。MoE场景中，按`group_index`为token行选择对应的平滑向量。
     $$
-    \text{scale} = \frac{\text{rowMax}(\text{abs}(\mathbf{x} * smooth\_scales))}{DTYPE\_MAX} \\
-    y = \text{round}\left(\frac{\mathbf{x} * smooth\_scales}{\text{scale}}\right)
+    \text{scale} = \frac{\text{rowMax}(\text{abs}(\mathbf{x} \odot S))}{DTYPE\_MAX}  \\
+    y = \text{round}\left(\frac{\mathbf{x} \odot S}{\text{scale}}\right)
     $$
 
     rowMax表示求最大值的模式：在`pertoken`模式下表示求一行的最大值，在`pertensor`模式下表示求整个张量的最大值，在`perchannel`模式下表示求一列的最大值。DTYPE_MAX表示常量，是y输出对应的数据类型的最大值。当`dst_type_max`不为0时，使用`dst_type_max`的值作为DTYPE_MAX。
+
+    量化时按归约轴广播`scale`。`pertoken`模式用`scale[..., None]`对每行相除，`perchannel`模式沿倒数第二维扩展`scale`后逐列相除。`pertensor`模式直接使用单个标量。
 
 ## 函数原型
 
@@ -51,7 +53,7 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **smooth_scales** (`Tensor`)：可选参数，用于对`input`进行缩放的张量，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$，支持非连续的Tensor。shape见约束说明。
 - **group_index** (`Tensor`)：可选参数，对`smooth_scales`进行分组的下标，仅在MoE场景下生效。数据类型支持`torch.int32`，数据格式支持$ND$，支持非连续的Tensor。`group_index`为1维Tensor，元素数量与`smooth_scales`的第一维一致；`group_index`不为`None`时，`smooth_scales`必须不为`None`。
-- **dst_type** (`int`)：可选参数，指定量化输出的类型，传`None`时当作`torch.int8`处理。
+- **dst_type** (`torch.dtype`或`int`)：可选参数，指定量化输出的类型，传`None`时当作`torch.int8`处理。
     <!-- npu="A3,910b" id4 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：支持取值`torch.int8`、`torch.quint4x2`。
     <!-- end id4 -->
@@ -152,6 +154,7 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 - 图模式调用
 
     ```python
+    # 通过 TorchAir 编译动态量化模型，查看量化张量与对应的 scale。
     import torch
     import torch_npu
     import torchair as tng
@@ -163,11 +166,11 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 
     device = torch.device(f'npu:0')
     torch_npu.npu.set_device(device)
-    
+
     class DynamicQuantModel(torch.nn.Module):
         def __init__(self):
             super().__init__()
-    
+
         def forward(self, input_tensor, smooth_scales=None, group_index=None, dst_type=None):
             out, scale = torch_npu.npu_dynamic_quant(input_tensor, smooth_scales=smooth_scales, group_index=group_index,dst_type=dst_type)
             return out, scale
@@ -179,13 +182,16 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
     out, scale = dynamic_quant_model(x, smooth_scales=smooth_scales)
     print(out)
     print(scale)
-    
-    # 执行上述代码的输出类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[[-116,  127,   14, -105,   12,  -44],
             [   7, -127,  -49,  -27,   -4,   -7],
             [ -49,   18,  127,   39,   14,   13],
             [  12,  -47,  127,   73,   28,    1]],
-    
+
             [[  62,  127,  -61,  -15,   -9,   -8],
             [ 127,  -74,  -66,  117,   27,   27],
             [   3,   65,   29,  127,  -27,   20],

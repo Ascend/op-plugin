@@ -159,7 +159,7 @@ torch_npu.npu_fused_infer_attention_score(
 
 #### 伪量化参数
 
-- **antiquant_scale** (`Tensor`,可选)：伪量化因子，pertensor或perchannel或pertoken。数据类型：`torch.float16`、`torch.bfloat16`（Q_S ≥ 2时仅`torch.float16`；Q_S = 1时perchannel与`query`同类型，pertoken为`torch.float32`），默认值：None。建议使用KV伪量化分离模式（`key_antiquant_scale`和`value_antiquant_scale`）。
+- **antiquant_scale** (`Tensor`,可选)：伪量化因子，pertensor或perchannel或pertoken。数据类型和适用场景见[伪量化约束](#pseudo_quant_constraints)，默认值：None。建议使用KV伪量化分离模式（`key_antiquant_scale`和`value_antiquant_scale`）。
 
   <!-- npu="950" id12 -->
   - <term>Ascend 950PR&950DT系列产品</term>：不支持此参数。
@@ -187,7 +187,7 @@ torch_npu.npu_fused_infer_attention_score(
 - **block_size** (`int`,可选)：PagedAttention中每个block最多token个数，以 Python `int` 传入。Q_S > 1：最小128，最大512，须为128倍数。Q_S = 1： 非0值，最大512。`torch.float16`/`torch.bfloat16`需16字节对齐，`torch.int8`需32字节对齐，推荐128。默认值：0（不开启PagedAttention）。
 
   <!-- npu="950" id16 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：Q_S = 1： key、value输入类型是`torch_npu.int4(torch.int32)`时需要64对齐。
+  - <term>Ascend 950PR&950DT系列产品</term>：Q_S = 1： key、value输入类型是`torch_npu.int4`（由`torch.int32`承载）时需要64对齐。
   <!-- end id16 -->
 
 #### Padding参数
@@ -263,11 +263,14 @@ torch_npu.npu_fused_infer_attention_score(
   | `"BSND"` | (B, Q_S, Q_N, D) | (B, KV_S, KV_N, D) | (B, Q_S, Q_N, D) | 通用，N/D分离 |
   | `"BNSD"` | (B, Q_N, Q_S, D) | (B, KV_N, KV_S, D) | (B, Q_N, Q_S, D) | 通用，N轴在前 |
   | `"BNSD_BSND"` | (B, Q_N, Q_S, D) | (B, KV_N, KV_S, D) | (B, Q_S, Q_N, D) | 仅Q_S > 1 |
-  | `"BSH_NBSD"` | (B, Q_S, H) | (B, KV_S, H) | (B, Q_N, Q_S, D) | layout转换 |
-  | `"BSND_NBSD"` | (B, Q_S, Q_N, D) | (B, KV_S, KV_N, D) | (B, Q_N, Q_S, D) | layout转换 |
-  | `"BNSD_NBSD"` | (B, Q_N, Q_S, D) | (B, KV_N, KV_S, D) | (B, Q_N, Q_S, D) | 仅Q_S > 1且Q_S ≤ 16 |
+  | `"BSH_BNSD"` | (B, Q_S, H) | (B, KV_S, H) | (B, Q_N, Q_S, D) | layout转换 |
+  | `"BSND_BNSD"` | (B, Q_S, Q_N, D) | (B, KV_S, KV_N, D) | (B, Q_N, Q_S, D) | layout转换 |
+  | `"BSH_NBSD"` | (B, Q_S, H) | (B, KV_S, H) | (Q_N, B, Q_S, D) | layout转换 |
+  | `"BSND_NBSD"` | (B, Q_S, Q_N, D) | (B, KV_S, KV_N, D) | (Q_N, B, Q_S, D) | layout转换 |
+  | `"BNSD_NBSD"` | (B, Q_N, Q_S, D) | (B, KV_N, KV_S, D) | (Q_N, B, Q_S, D) | 仅Q_S > 1且Q_S ≤ 16 |
   | `"TND"` | (T, Q_N, D) | (T, KV_N, D) | (T, Q_N, D) | 变长序列，T = Σseqlen |
   | `"TND_NTD"` | (T, Q_N, D) | (T, KV_N, D) | (Q_N, T, D) | 变长序列+ transpose |
+  | `"NTD"` | (Q_N, T, D) | (KV_N, T, D) | (Q_N, T, D) | 变长序列，N 轴在前 |
   | `"NTD_TND"` | (Q_N, T, D) | (KV_N, T, D) | (T, Q_N, D) | 变长序列+ transpose |
 
 <!-- npu="950" id46 -->
@@ -373,6 +376,7 @@ torch_npu.npu_fused_infer_attention_score(
 ### <a id="pseudo_quant_constraints"></a>伪量化约束（antiquant_scale / antiquant_offset）
 
 - 仅支持kv dtype为`torch.int8`。
+- 对于<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>，合并传入伪量化参数时，Q_S ≥ 2的perchannel和pertensor场景中，`query`和`antiquant_scale`均使用`torch.float16`。Q_S = 1时，按以下各模式的类型和形状要求设置。
 - perchannel：shape为(2, KV_N, 1, D)或(2, KV_N, D)或(2, H)，dtype与`query`相同。`antiquant_mode`=0。
 - pertensor：shape为(2,)，dtype与`query`相同。`antiquant_mode`=0。
 - pertoken：shape为(2, B, KV_S)，dtype固定为`torch.float32`。`antiquant_mode`=1。
@@ -386,7 +390,7 @@ torch_npu.npu_fused_infer_attention_score(
 
 | 约束项 | Q_S > 1 | Q_S = 1 |
 | ------ | ------- | ------- |
-| `block_size` | 最小128，最大512，须128倍数 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：非0，最大512，推荐128。</li><li><term>Ascend 950PR&950DT系列产品</term>：`key`、`value`输入类型为`torch.float16`、`torch.bfloat16`时需要16对齐，`key`、`value`输入类型为`torch.int8`时需要32对齐，推荐使用128，`key`、`value`输入类型是`torch_npu.int4（torch.int32）`时需要64对齐。</li> |
+| `block_size` | 最小128，最大512，须128倍数 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：非0，最大512，推荐128。</li><li><term>Ascend 950PR&950DT系列产品</term>：`key`、`value`输入类型为`torch.float16`、`torch.bfloat16`时需要16对齐，`key`、`value`输入类型为`torch.int8`时需要32对齐，推荐使用128，`key`、`value`输入类型是`torch_npu.int4`（由 `torch.int32` 承载）时需要64对齐。</li> |
 | kv dtype | `torch.float16`、`torch.bfloat16` | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：`torch.float16`、`torch.bfloat16`、`torch.int8`。</li><li><term>Ascend 950PR&950DT系列产品</term>：`torch.float16`、`torch.bfloat16`、`torch.int8`、`torch_npu.int4`（`torch.int32`）</li> |
 | `query` `torch.int8` | 不支持 | 不支持 |
 | kv cache排布 | BSH/BSND仅BnBsH；BNSD/TND支持BnBsH和BnNBsD | 同左 |
@@ -733,7 +737,7 @@ print(out.shape)  # torch.Size([1, 8, 164, 128])
 
 ### 示例2：GQA + Decode + PagedAttention
 
-分组查询注意力+ KV Cache + PagedAttention的增量推理场景。
+带KV Cache和PagedAttention的分组查询注意力（GQA）增量推理。用`num_key_value_heads=KV_N`指定KV头数。
 
 ```python
 import torch
@@ -771,8 +775,8 @@ out, _ = torch_npu.npu_fused_infer_attention_score(
     q, k, v,
     actual_seq_lengths_kv=act_seq_len_kv,
     num_heads=Q_N,
-     num_key_value_heads=KV_N,   # GQA:指定KV head数
-    input_layout="BSH",          # kv cache为BnBsH时用BSH
+    num_key_value_heads=KV_N,
+    input_layout="BSH",
     scale=scale,
     block_table=block_table,
     block_size=block_size
@@ -795,7 +799,7 @@ print(out.shape)  # torch.Size([1, 1, 1024])
 
 ### 示例3：MHA + Causal Mask（带atten_mask）
 
-使用causal attention mask的标准decoder场景。
+使用因果掩码的解码示例。`sparse_mode=0`表示传入完整的`atten_mask`。
 
 ```python
 import torch
@@ -820,7 +824,7 @@ out, _ = torch_npu.npu_fused_infer_attention_score(
     num_heads=Q_N,
     input_layout="BNSD",
     scale=scale,
-    sparse_mode=0,     # defaultMask:使用完整mask矩阵
+    sparse_mode=0,
     pre_tokens=65535,
     next_tokens=65535
 )
@@ -1006,7 +1010,7 @@ out, _ = torch_npu.npu_fused_infer_attention_score(
     q, k, v,
     key_antiquant_scale=key_antiquant_scale,
     value_antiquant_scale=value_antiquant_scale,
-    key_antiquant_mode=0,     # perchannel
+    key_antiquant_mode=0,
     value_antiquant_mode=0,
     num_heads=Q_N,
     num_key_value_heads=KV_N,

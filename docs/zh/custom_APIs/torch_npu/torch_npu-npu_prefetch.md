@@ -39,25 +39,29 @@ torch_npu.npu_prefetch(input, dependency, max_size, offset=0) -> None
 - 单算子多流并发调用
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>>
-    >>> s_cmo = torch.npu.Stream()
-    >>> x = torch.randn(10000, 10000, dtype=torch.float32).npu()
-    >>> y = torch.randn(10000, 1, dtype=torch.float32).npu()
-    tensor_size = 元素个数 × 每个元素的字节数
-            = (10000 × 1) × 4    # float32 占 4 字节
-            = 40000 字节
-    >>> add = torch.add(x, 1)
-    >>>
-    >>> with torch.npu.stream(s_cmo):
-    ...     torch_npu.npu_prefetch(y, None, 40000)
-    ...     torch_npu.npu_prefetch(y, None, 20000, offset=20000)
-    ...
-    >>> abs = torch.abs(add)
-    >>> mul = torch.matmul(abs, abs)
-    >>> out = torch.matmul(mul, y)
-    >>> print(out)
+    import torch
+    import torch_npu
+
+    s_cmo = torch.npu.Stream()
+    x = torch.randn(10000, 10000, dtype=torch.float32).npu()
+    y = torch.randn(10000, 1, dtype=torch.float32).npu()
+    # y 有 10000 个 float32 元素，共占 40000 字节。
+    add = torch.add(x, 1)
+
+    with torch.npu.stream(s_cmo):
+        torch_npu.npu_prefetch(y, None, 40000)
+        torch_npu.npu_prefetch(y, None, 20000, offset=20000)
+
+    abs = torch.abs(add)
+    mul = torch.matmul(abs, abs)
+    out = torch.matmul(mul, y)
+    print(out)
+    print(out.shape)
+    ```
+
+    输出示例如下：
+
+    ```text
     [W428 20:51:15.589252880 ToKernelNpu.cpp:41] Warning: Device do not support double dtype now, dtype cast replace with float. (function operator())
     tensor([[-993366.4375],
             [-987970.6250],
@@ -66,13 +70,13 @@ torch_npu.npu_prefetch(input, dependency, max_size, offset=0) -> None
             [-992221.5625],
             [-980903.0000],
             [-999433.1875]], device='npu:0')
-    >>> print(out.shape)
     torch.Size([10000, 1])
     ```
 
 - 图模式调用
 
     ```python
+    # y 的 10000 个 float32 元素共占 40000 字节。两次调用分别演示预取全部数据和从偏移 20000 开始预取。
     import torch
     import torch_npu
     import torchair as tng
@@ -106,8 +110,11 @@ torch_npu.npu_prefetch(input, dependency, max_size, offset=0) -> None
     output = model(x, y)
     print(output)
     print(output.shape)
+    ```
 
-    # 执行上述代码的输出类似如下    
+    输出示例如下：
+
+    ```text
     tensor([[-516592.8438],
             [-510890.9375],
             [-518402.5938],

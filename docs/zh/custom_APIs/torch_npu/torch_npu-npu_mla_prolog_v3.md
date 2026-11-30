@@ -28,6 +28,8 @@
     - 新增可选参数`weight_quant_mode`、`kv_cache_quant_mode`、`query_quant_mode`、`ckvkr_repo_mode`、`quant_scale_repo_mode`，用于配置量化场景。
     - 调整`cache_index`为可选参数。
 
+    从v2迁移调用时，按v3原型传递`kv_cache`和`kr_cache`，并以关键字传入`cache_index`。v2返回四项，v3返回五项，解包时应按各接口的返回值说明调整。
+
 - 计算公式：
     - RmsNorm公式。
         $$
@@ -109,7 +111,7 @@
 ## 函数原型
 
 ```python
-torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_dkv_kr, rmsnorm_gamma_cq, rmsnorm_gamma_ckv, rope_sin, rope_cos, kv_cache, kr_cache, cache_index=None, dequant_scale_x=None, dequant_scale_w_dq=None, dequant_scale_w_uq_qr=None, dequant_scale_w_dkv_kr=None, quant_scale_ckv=None, quant_scale_ckr=None, smooth_scales_cq=None, actual_seq_len=None, k_nope_clip_alpha=None, rmsnorm_epsilon_cq=1e-05, rmsnorm_epsilon_ckv=1e-05, cache_mode='PA_BSND', query_norm_flag=False, weight_quant_mode=0, kv_cache_quant_mode=0, query_quant_mode=0, ckvkr_repo_mode=0, quant_scale_repo_mode=0, tile_size=128, qc_qr_scale=1.0, kc_scale=1.0, token_x_dtype=None, weight_dq_dtype=None, weight_uq_qr_dtype=None, weight_dkv_kr_dtype=None, kv_cache_dtype=None) -> (Tensor, Tensor, Tensor, Tensor, Tensor)
+torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_dkv_kr, rmsnorm_gamma_cq, rmsnorm_gamma_ckv, rope_sin, rope_cos, kv_cache, kr_cache, *, cache_index=None, dequant_scale_x=None, dequant_scale_w_dq=None, dequant_scale_w_uq_qr=None, dequant_scale_w_dkv_kr=None, quant_scale_ckv=None, quant_scale_ckr=None, smooth_scales_cq=None, actual_seq_len=None, k_nope_clip_alpha=None, rmsnorm_epsilon_cq=1e-05, rmsnorm_epsilon_ckv=1e-05, cache_mode='PA_BSND', query_norm_flag=False, weight_quant_mode=0, kv_cache_quant_mode=0, query_quant_mode=0, ckvkr_repo_mode=0, quant_scale_repo_mode=0, tile_size=128, qc_qr_scale=1.0, kc_scale=1.0, token_x_dtype=None, weight_dq_dtype=None, weight_uq_qr_dtype=None, weight_dkv_kr_dtype=None, kv_cache_dtype=None) -> (Tensor, Tensor, Tensor, Tensor, Tensor)
 ```
 
 ## 参数说明
@@ -246,7 +248,7 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     | D            | qk 不含位置编码维度            | 取值固定为：128、 192                                                             |
     | Dr           | qk 位置编码维度                | 取值固定为：64                                                              |
     | Nkv          | kv 的 head 数                  | 取值固定为：1                                                               |
-    | BlockNum     | PagedAttention 场景下pertoken-pergroup量化的块数    | 取值为计算 `B*Skv/BlockSize` 的结果后向上取整（Skv 表示 kv 的序列长度，允许取 0） |
+    | BlockNum     | PagedAttention 场景下 KV 缓存的块数    | 取值为计算 `B*Skv/BlockSize` 的结果后向上取整（Skv 表示 kv 的序列长度，允许取 0） |
     | BlockSize    | PagedAttention 场景下的块大小  | 取值范围：16-1024，且为16的倍数                                                           |
     | T            | BS 合轴后的大小                | 取值范围：不限制；注：若采用 BS 合轴，此时 token_x、rope_sin、rope_cos、query_norm 均为 2 维，query_out、query_rope_out 为 3维，cache_index 为 1 维 |
 
@@ -779,10 +781,10 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
       <td>无需赋值</td>
       <td>无需赋值</td>
       <td>无需赋值</td>
-      <td><code>torch.float</code></td>
       <td>无需赋值</td>
       <td>无需赋值</td>
-      <td><code>torch.float</code></td>
+      <td>无需赋值</td>
+      <td>无需赋值</td>
     </tr>
     <tr>
       <td> query_out </td>
@@ -906,7 +908,8 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     BlockNum = 64
     token_x = torch.rand(B, S, He, dtype=torch.bfloat16).npu()
     w_dq = torch.rand(He, Hcq, dtype=torch.bfloat16).npu()
-    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), 29)
+    FRACTAL_NZ = 29
+    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
     w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
@@ -926,7 +929,11 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     # 调用MlaProlog算子
     query_mla, query_rope_mla, dequant_scale_q_nope_mla, query_norm_mla, dequant_scale_q_norm_mla = torch_npu.npu_mla_prolog_v3(token_x, w_dq_cast, w_uq_qr_cast, w_uk, w_dkv_kr_cast, rmsnorm_gamma_cq, rmsnorm_gamma_ckv, rope_sin, rope_cos, kv_cache, kr_cache, cache_index=cache_index, rmsnorm_epsilon_cq=rmsnorm_epsilon_cq, rmsnorm_epsilon_ckv=rmsnorm_epsilon_ckv, cache_mode=cache_mode)
     print(query_mla)
-    # 执行上述代码的输出类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
@@ -976,7 +983,8 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     BlockNum = 64
     token_x = torch.rand(B, S, He, dtype=torch.bfloat16).npu()
     w_dq = torch.rand(He, Hcq, dtype=torch.bfloat16).npu()
-    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), 29)
+    FRACTAL_NZ = 29
+    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
     w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
@@ -1009,7 +1017,11 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     if __name__ == "__main__":
         MetaInfershape()
 
-    # 执行上述代码的输出类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     single op output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],

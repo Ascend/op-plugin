@@ -27,7 +27,7 @@
 
   - swish：swish计算公式的$x$为GroupNorm公式得到的$y$。
   $$
-  y = \frac{x}{1 + e^{-scale \cdot x}}
+  y = \frac{x}{1 + e^{-swish\_scale \cdot x}}
   $$
   
 > [!NOTE]
@@ -83,6 +83,7 @@ torch_npu.npu_group_norm_swish(input, num_groups, weight, bias, eps=1e-5, swish_
 ## 调用示例
 
 ```python
+# 输入按组归一化后执行 Swish；mean 和 rstd 是各组的均值与归一化用的倒数标准差。
 import torch
 import torch_npu
  

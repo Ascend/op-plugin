@@ -54,6 +54,8 @@ event = torch_npu.npu.ExternalEvent()
 default_stream = torch_npu.npu.current_stream()
 stream = torch.npu.Stream()
 
+# 在当前流上登记等待，直到另一条流记录此事件。
 event.wait(default_stream)
+# 在另一条流上记录事件，使等待方可在事件到达后继续执行。
 event.record(stream)
 ```

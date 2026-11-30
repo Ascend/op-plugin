@@ -26,7 +26,7 @@
         $$
     
         - $W_{t,:}$是$W$矩阵中第$t$个token对应的$weights$。
-        - $\tilde{q}_{t,:}$是$\tilde{Q}$矩阵第$t$个token对应的$G$个query头合轴后的结果。
+        - $\tilde{q}_{t,:}$是$\tilde{Q}$矩阵第$t$个token对应的$N_{1\mathrm{index}}$个query头合轴后的结果。
         - $\tilde{K}_{:t,:}$为$t$行$\tilde{K}$矩阵。
   
     2. 正向的Softmax对应公式：
@@ -73,7 +73,7 @@
 ## 函数原型
 
 ```python
-npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, weights, softmax_max, softmax_sum, softmax_max_index, softmax_sum_index, scale_value, *, query_rope=None, key_rope=None, actual_seq_qlen=None, actual_seq_klen=None, layout='BSND', sparse_mode=3, pre_tokens=2^63-1, next_tokens=2^63-1) -> (Tensor, Tensor, Tensor, Tensor)
+npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, weights, softmax_max, softmax_sum, softmax_max_index, softmax_sum_index, scale_value, *, query_rope=None, key_rope=None, actual_seq_qlen=None, actual_seq_klen=None, layout='BSND', sparse_mode=3, pre_tokens=2**63-1, next_tokens=2**63-1) -> (Tensor, Tensor, Tensor, Tensor)
 ```
 
 ## 参数说明
@@ -96,7 +96,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 
 - **softmax_sum_index**(`Tensor`)：必选参数，表示Index attention softmax结果的求和。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2index, S1)$、$(N2index, T1)$。
 
-- **scale_value**(`float`)：必选参数，表示缩放系数，数据类型支持`float32`。
+- **scale_value**(`float`)：必选参数，表示缩放系数，传入Python浮点数。
 
 - **query_rope**(`Tensor`)：可选参数，表示MLA结构中的query的RoPE信息。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`。shape支持$(B, S1, N1, Dr)$、$(T1, N1, Dr)$。
 
@@ -143,6 +143,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 - 单算子模式调用：
 
     ```python
+    # 构造索引器及注意力计算所需的张量，调用接口取得 KL 散度及索引器反向梯度。
     import torch
     import torch_npu
 

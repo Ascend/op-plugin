@@ -74,7 +74,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - **comm\_mode**（`str`）：**可选参数**，表示通信模式，默认值为`None`。
 
     <!-- npu="A3" id5 -->
-    - <term>Atlas A3系列产品</term>：默认值为None。支持`"ai_cpu"`和None。传入任意值都将使用AI CPU通信。
+    - <term>Atlas A3系列产品</term>：默认值为None。支持`"ai_cpu"`和`None`。这两个取值均使用AI CPU通信。
     <!-- end id5 -->
     <!-- npu="950" id6 -->
     - <term>Ascend 950DT系列产品</term>：默认值为None。支持`"ai_cpu"`、`"ccu"`和None。当为None时，默认走AI CPU通信。
@@ -84,7 +84,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 
 - **gmm\_y**（`Tensor`）：计算输出，表示最终的计算结果，数据类型与输入`gmm_x`保持一致，支持2维，shape为\(A, N1\)。
 - **mm\_y**（`Tensor`）：计算输出，共享专家MatMul的输出，数据类型与`mm_x`保持一致，支持2维，shape为\(BS, N2\)。仅当传入`mm_x`与`mm_weight`才输出。
-- **permute\_out**（`Tensor`）：计算输出，Permute之后的输出，数据类型与`gmm_x`保持一致。
+- **permute\_out**（`Tensor`）：Permute的输出张量。当`permute_out_flag=True`时返回，数据类型与`gmm_x`一致；否则返回`None`。
 
 ## 约束说明
 
@@ -118,6 +118,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - 单算子模式调用
 
     ```python
+    # 按通信组的收发计数交换输入 token，由各 rank 对收到的输入执行分组矩阵乘。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -169,6 +170,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - 图模式调用
 
     ```python
+    # 按通信组的收发计数交换输入 token，由各 rank 对收到的输入执行分组矩阵乘。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -211,7 +213,6 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
         input = torch.randn(gmm_x, dtype=dtype).npu()
         weight = torch.randn(gmm_w, dtype=dtype).npu()
 
-        model = ALLTOALLV_GMM_GRAPH_Model()
         npu_backend = torchair.get_npu_backend(compiler_config=None)
         # 静态图：dynamic=False；动态图：dynamic=True
         model = torch.compile(ALLTOALLV_GMM_GRAPH_Model(), backend=npu_backend, dynamic=False)

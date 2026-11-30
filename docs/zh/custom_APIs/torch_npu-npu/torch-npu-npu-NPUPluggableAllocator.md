@@ -78,6 +78,7 @@ torch_npu.npu.memory.NPUPluggableAllocator(path_to_so_file, alloc_fn_name, free_
  
 extern "C" {
  
+// 分配回调接收申请字节数以及调用方传入的设备和流。
 void* my_malloc(ssize_t size, int device, aclrtStream stream)
 {
     void *ptr;
@@ -86,6 +87,7 @@ void* my_malloc(ssize_t size, int device, aclrtStream stream)
     return ptr;
 }
  
+// 释放回调通过 aclrtFree 归还申请到的设备内存。
 void my_free(void* ptr, ssize_t size, int device, aclrtStream stream)
 {
     std::cout<<"free ptr = "<<ptr<<std::endl;

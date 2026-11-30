@@ -27,6 +27,7 @@
     ```python
     import numpy as np
 
+    # CPU 参考计算：将 token 按专家编号稳定排序，再生成扩展后的行和专家索引。
     def cpu_op_exec( x, row_idx, expert_idx, active_num):
         num_rows = x.shape[0]
         hidden_size = x.shape[-1]
@@ -72,13 +73,13 @@ torch_npu.npu_moe_init_routing(x, row_idx, expert_idx, active_num) -> (Tensor, T
 - **x** (`Tensor`)：必选参数，MoE的输入（即token特征输入），要求为一个2维张量，shape为(NUM_ROWS, H)。数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据格式要求为$ND$。shape大小需要小于2^24。
 - **row_idx** (`Tensor`)：必选参数，指示每个位置对应的原始行位置，shape要求与`expert_idx`一致。数据类型支持`torch.int32`，数据格式要求为$ND$。
 - **expert_idx** (`Tensor`)：必选参数，[torch_npu.npu_moe_gating_top_k_softmax](torch_npu-npu_moe_gating_top_k_softmax.md)的输出，即每一行特征对应的K个处理专家，要求是2维，shape为(NUM_ROWS, K)，数据类型支持`torch.int32`，数据格式为$ND$。
-- **active_num** (`int`)：必选参数，表示总的最大处理行数，输出`expanded_x`仅支持此处设置的最大处理行数。
+- **active_num** (`int`)：必选参数，表示总的最大处理row数，输出`expanded_x`的行数为`min(x.shape[0], active_num) * row_idx.shape[1]`。
 
 ## 返回值说明
 
 - **expanded_x** (`Tensor`)：根据`expert_idx`进行扩展过的特征，要求是一个2维张量，shape为(min(NUM_ROWS, active_num) \* K, H)。数据类型同`x`，数据格式要求为$ND$。
 - **expanded_row_idx** (`Tensor`)：`expanded_x`和`x`的映射关系，要求是一个1维张量，shape为(NUM_ROWS\*K, )，数据类型支持`torch.int32`，数据格式要求为$ND$。
-- **expanded_expert_idx** (`Tensor`)：输出`expert_idx`排序后的结果。
+- **expanded_expert_idx** (`Tensor`)：`expert_idx`排序后的结果。一维`torch.int32`张量，形状为`(NUM_ROWS * K,)`，数据格式为 $ND$。
 
 ## 约束说明
 

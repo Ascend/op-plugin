@@ -82,6 +82,7 @@ torch_npu.npu_apply_adam_w(beta1_power, beta2_power, lr, weight_decay, beta1, be
 ## 调用示例
 
 ```python
+# 用给定梯度和优化器状态执行一步 AdamW，更新参数及一阶、二阶动量。
 import torch
 import torch_npu
 

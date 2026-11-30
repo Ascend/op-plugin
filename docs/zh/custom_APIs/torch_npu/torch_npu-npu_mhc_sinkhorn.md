@@ -48,7 +48,7 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
 - **x**（`Tensor`）：必选参数，待计算的张量，表示网络中mHC层的输入数据，数据类型支持`torch.float32`，shape为\[B, S, n, n\]或\[T, n, n\]，数据格式支持ND，支持非连续Tensor，不支持空Tensor。shape的n仅支持4、6、8三个值。
 - **eps**（`float`）：可选参数，归一化防除零的参数，数据类型支持`float32`，默认值为1e-6。
 - **num\_iters**（`int`）：可选参数，指定迭代次数，默认值20，数据范围\[1,100\]。
-- **out\_flag**（`int`）：可选参数，决定是否输出中间结果。支持取值0（默认）和1，当值为0时，仅输出`y`最终变换结果；当值为1时，额外输出`norm_out`和`sum_out`。
+- **out\_flag**（`int`）：可选参数，默认值为`0`，控制是否计算中间结果。接口始终返回三元组。设为`0`时返回`(y, None, None)`；设为`1`时返回`(y, norm_out, sum_out)`。
 
 ## 返回值说明
 
@@ -78,7 +78,7 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
     eps = 1e-6
     num_iters = 20
     out_flag = 0
-    y = torch_npu.npu_mhc_sinkhorn(x_npu, eps=eps, num_iters=num_iters, out_flag=out_flag)
+    y, _, _ = torch_npu.npu_mhc_sinkhorn(x_npu, eps=eps, num_iters=num_iters, out_flag=out_flag)
     ```
 
 - TorchAir图模式调用（aclgraph）
@@ -108,5 +108,5 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
     out_flag = 0
     mhc_sinkhorn_model = MhcSinkhornModel().npu()
     mhc_sinkhorn_model = torch.compile(mhc_sinkhorn_model, backend=npu_backend)
-    y = mhc_sinkhorn_model(x, eps=eps, num_iters=num_iters, out_flag=out_flag)
+    y, _, _ = mhc_sinkhorn_model(x, eps=eps, num_iters=num_iters, out_flag=out_flag)
     ```

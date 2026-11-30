@@ -8,7 +8,7 @@
 
 ## 功能说明
 
-- API功能：完成张量x1与张量x2量化的矩阵乘计算。仅支持3维的Tensor传入。Tensor支持转置，转置序列根据传入的序列进行变更。perm\_x1代表张量x1的转置序列，perm\_x2代表张量x2的转置序列，序列值为0的是batch维度，其余两个维度做矩阵乘法。
+- API功能：完成张量x1与张量x2量化的矩阵乘计算。仅支持三维的Tensor传入。Tensor支持转置，转置序列根据传入的序列进行变更。perm\_x1代表张量x1的转置序列，perm\_x2代表张量x2的转置序列，按转置序列重排后，第一维是batch维度，其余两维用于矩阵乘法。例如`perm_x1=[1, 0, 2]`时，`x1`原来的第1维（从0计数）是batch维度。
 - 计算公式：
 
     T1、T2、Ty分别通过参数perm\_x1、perm\_x2、perm\_y描述转置序列。
@@ -27,9 +27,9 @@ torch_npu.npu_transpose_quant_batchmatmul(x1, x2, dtype, *, bias=None, x1_scale=
 
 - **x1**（`Tensor`）：必选参数，表示矩阵乘的第一个矩阵。数据格式支持ND。仅支持3维输入，shape要求为（m, b, k）。数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。
 - **x2**（`Tensor`）：必选参数，表示矩阵乘的第二个矩阵。数据格式支持ND和NZ。仅支持3维输入，shape要求为（b, k, n）或（b, n, k）。`x2`的k维度需要与`x1`的k维度大小相等。数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。
-- **dtype**（`int`）：必选参数，表示输出的数据类型，支持传值`torch.float16`、`torch.bfloat16`和`torch_npu.hifloat8`。
+- **dtype**（`torch.dtype`或`int`）：必选参数，表示输出的数据类型，支持传值`torch.float16`、`torch.bfloat16`和`torch_npu.hifloat8`。
 - \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **bias**（`Tensor`）：可选参数，表示矩阵乘的偏置矩阵，当前版本暂不支持该参数，使用默认值即可。
+- **bias**（`Tensor`）：可选参数，表示矩阵乘的偏置矩阵，当前版本暂不支持该参数，使用默认值`None`即可。
 - **x1\_scale**（`Tensor`）：可选参数，表示左矩阵的量化系数。数据格式支持ND。数据类型支持`torch.float32`、`torch.float8_e8m0fnu`和`torch.int64`。shape支持1维或4维。
 - **x2\_scale**（`Tensor`）：可选参数，表示右矩阵的量化系数。数据格式支持ND。数据类型支持`torch.float32`、`torch.float8_e8m0fnu`和`torch.int64`。shape支持1维或4维。
 - **group\_sizes**（`List[int]`）：可选参数，表示量化分组大小，数据类型为`torch.int32`。默认值为None。
@@ -75,6 +75,7 @@ torch_npu.npu_transpose_quant_batchmatmul(x1, x2, dtype, *, bias=None, x1_scale=
   - K-C量化场景：
 
   ```python
+  # K-C 量化示例同时构造输入矩阵及它们的缩放张量，直接执行转置量化批量矩阵乘。
   import torch
   import torch_npu
 
@@ -93,6 +94,7 @@ torch_npu.npu_transpose_quant_batchmatmul(x1, x2, dtype, *, bias=None, x1_scale=
   - K-C量化场景：
 
     ```python
+    # 使用 TorchAir 编译包含转置量化批量矩阵乘的模型，并以 K-C 量化输入验证图调用。
     import torch
     import torch_npu
     import torchair as tng

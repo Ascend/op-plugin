@@ -43,6 +43,7 @@
 
     ```cpp
     constexpr uint32_t BUFFER_NUM = 2;  //tensor num for each queue
+    // 实现 Ascend C 逐元素加法。x、y 为输入，z 保存其和。
     class KernelAdd {
     public:
         __aicore__ inline KernelAdd() {}
@@ -51,6 +52,7 @@
             this->blockLength = totalLength / AscendC::GetBlockNum();
             this->tileNum = 8;
             this->tileLength = this->blockLength / this->tileNum / BUFFER_NUM;
+            // 按当前核编号定位本核负责的数据段。
             xGm.SetGlobalBuffer((__gm__ int32_t *)x + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
             yGm.SetGlobalBuffer((__gm__ int32_t *)y + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
             zGm.SetGlobalBuffer((__gm__ int32_t *)z + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
@@ -62,6 +64,7 @@
         {
             int32_t loopCount = this->tileNum * BUFFER_NUM;
             for (int32_t i = 0; i < loopCount; i++) {
+                // 每个 tile 依次从全局内存搬入、计算并写回。
                 CopyIn(i);
                 Compute(i);
                 CopyOut(i);

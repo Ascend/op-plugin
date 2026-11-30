@@ -25,7 +25,7 @@
         $$
         - 当`bias`为None时：
         $$
-        qbmmout = x1@x2 * x2Scale * x1Scale
+        qbmmout = x1 \mathbin{@} x2 * x2Scale * x1Scale
         $$
 
     - GELU激活函数，GELU类型由`approximate`输入指定：
@@ -57,7 +57,7 @@ A8W8量化场景下，支持昇腾亲和的$NZ$数据排布格式，可通过`to
 
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 
-- **bias** (`Tensor`)：可选参数，默认值为`None`，偏置项，数据格式支持$ND$。数据类型支持`torch.int32`、`torch.float32`、`torch.bfloat16`、`torch.float16`。
+- **bias** (`Tensor`)：可选参数，默认值为`None`，偏置项，数据格式支持$ND$。数据类型支持`torch.int32`、`torch.float32`、`torch.bfloat16`、`torch.float16`。 不同量化场景支持的输入数据类型组合见约束说明中的数据类型表。
 
     - A4W4量化场景下：shape仅支持1维$(n,)$，$n$与`x2`的$n$一致。
     - A8W8量化场景下：shape支持1维$(n,)$或3维$(batch, 1, n)$，$n$与`x2`的$n$一致，同时batch值需要等于`x1`和`x2` broadcast后推导得出的batch值。
@@ -71,9 +71,8 @@ A8W8量化场景下，支持昇腾亲和的$NZ$数据排布格式，可通过`to
 代表量化矩阵乘融合GELU激活的计算结果。
 
 - 输出数据类型的确定规则：
-  - 如果`x2_scale`的数据类型为`torch.float32`，输出的数据类型为`torch.float16`。
-  - 如果`x2_scale`的数据类型为`torch.bfloat16`，输出的数据类型为`torch.bfloat16`。
-  - 如果`bias`的数据类型为`torch.bfloat16`，输出的数据类型强制为`torch.bfloat16`（优先级高于`x2_scale`）。
+  - `bias`或`x2_scale`为`torch.bfloat16`时，输出`torch.bfloat16`。
+  - 其余受支持的组合输出`torch.float16`。
 - 输出shape为$(batch, m, n)$，其中$batch$根据`x1`和`x2`的batch通过broadcast推导得出。
 
 ## 约束说明
@@ -109,7 +108,8 @@ A8W8量化场景下，支持昇腾亲和的$NZ$数据排布格式，可通过`to
 
     | x1    | x2    | x1_scale | x2_scale  | bias                                | 输出数据类型    |
     |-------|-------|----------|-----------|-------------------------------------|-----------|
-    | `torch.int8`  | `torch.int8`  | `torch.float32`  | `torch.float32`   | `torch.int32`/`torch.float32`/`torch.bfloat16`/`torch.float16`/None | `torch.float16`   |
+    | `torch.int8`  | `torch.int8`  | `torch.float32`  | `torch.float32`   | `torch.int32`/`torch.float32`/`torch.float16`/None | `torch.float16`   |
+    | `torch.int8`  | `torch.int8`  | `torch.float32`  | `torch.float32`   | `torch.bfloat16` | `torch.bfloat16` |
     | `torch.int8`  | `torch.int8`  | `torch.float32`  | `torch.bfloat16`  | `torch.int32`/`torch.float32`/`torch.bfloat16`/`torch.float16`/None | `torch.bfloat16`  |
     | `torch.int32` | `torch.int32` | `torch.float32`  | `torch.float32`   | `torch.int32`/None                          | `torch.float16`   |
     | `torch.int32` | `torch.int32` | `torch.float32`  | `torch.bfloat16`  | `torch.int32`/None                          | `torch.bfloat16`  |

@@ -38,7 +38,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.bfloat16`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`。
     <!-- end id4 -->
 
-- **x2**（`Tensor`）：**必选参数**，数据类型需要和`x1`保持一致，输入shape第0维度和`x1`的最后一维保持一致。
+- **x2**（`Tensor`）：**必选参数**，非量化场景中，数据类型与`x1`一致。量化与伪量化场景中的组合见约束说明。输入shape第0维和`x1`的最后一维保持一致。
 
     <!-- npu="910b" id5 -->
     - <term>Atlas A2系列产品</term>：数据格式支持$NZ$（昇腾亲和排布格式）、$ND$。
@@ -59,7 +59,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int32`、`torch.float16`、`torch.bfloat16`、`torch.float32`。perblock场景，仅支持bias输入为空。
     <!-- end id8 -->
 
-- **antiquant\_scale**（`Tensor`）：**可选参数**，默认值为`None`，伪量化场景对`x2`进行去量化的系数，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$。伪量化场景数据类型需要和`x1`保持一致。
+- **antiquant\_scale**（`Tensor`）：**可选参数**，默认值为`None`，伪量化场景对`x2`进行反量化的系数，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$。伪量化场景数据类型需要和`x1`保持一致。
     - pertensor场景：shape为\[1\]。
     - perchannel场景：shape为\[1,n\]或者\[n\]，n为`x2`最后一维的大小。
     - pergroup场景：shape为\[ceil\(k, antiquant\_group\_size\), n\]。其中k为`x2`第一维的大小，n为`x2`最后一维的大小，`antiquant_group_size`为伪量化场景对输入`x2`进行反量化计算的groupSize输入。
@@ -67,7 +67,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
         > [!NOTE]
         > ceil\(k, antiquant\_group\_size\)的计算逻辑为：\(k+antiquant\_group\_size-1\)/antiquant\_group\_size，并对计算结果取整数部分。
 
-- **antiquant\_offset**（`Tensor`）：**可选参数**，默认值为`None`，伪量化场景对`x2`进行去量化的系数，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$。数据类型、shape需要和`antiquant_scale`保持一致。
+- **antiquant\_offset**（`Tensor`）：**可选参数**，默认值为`None`，伪量化场景对`x2`进行反量化的系数，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$。数据类型、shape需要和`antiquant_scale`保持一致。
 - **x3**（`Tensor`）：**可选参数**，默认值为`None`，matmul计算后的偏移。数据格式支持$ND$。数据类型、shape需要和输出`output`保持一致。
 
     <!-- npu="910b" id9 -->
@@ -80,8 +80,8 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 - **dequant\_scale**（`Tensor`）：**可选参数**，默认值为`None`，matmul计算后的去量化系数。数据格式支持$ND$。支持的量化场景如下：
     - pertensor场景：shape为\[1\]。
     - perchannel场景：shape为\[n\]/\[1,n\]，n为`x2`最后一维的大小。
-    - mx量化场景：数据类型为`torch.float8_e8m0fnu`时，仅支持转置，`x2` shape为\[n, k\]时，x2Scale的shape为\[n, ceilDiv\(k, 64\), 2\]，且必须保证ceilDiv\(k, 32\)为偶数。
-    - perblock场景：shape为\[ceilDiv\(n, 128\), ceilDiv\(k, 128\)\]。
+    - MXFP量化场景：数据类型为`torch.float8_e8m0fnu`时，仅支持转置，`x2` shape为\[n, k\]时，x2Scale的shape为\[n, ceilDiv\(k, 64\), 2\]，且必须保证ceilDiv\(k, 32\)为偶数。
+    - Perblock量化时，`x2`为`(k, n)`对应`[ceilDiv(k, 128), ceilDiv(n, 128)]`，`x2`为`(n, k)`对应`[ceilDiv(n, 128), ceilDiv(k, 128)]`。
 
     <!-- npu="910b" id11 -->
     - <term>Atlas A2系列产品</term>：支持pertensor、perchannel场景。数据类型支持`torch.int64`、`torch.uint64`、`torch.bfloat16`、`torch.float32`。
@@ -96,14 +96,14 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
     - <term>Atlas A2系列产品</term>：数据类型支持`torch.float32`。
     <!-- end id13 -->
     <!-- npu="950" id14 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`、`torch.float8_e8m0fnu`。若数据类型为`torch.float8_e8m0fnu`，mx场景：shape为\[s, ceilDiv\(k, 64\), 2\]或者\[m, ceilDiv\(k, 64\), 2\]，且必须保证ceilDiv\(k, 32\)为偶数；perblock场景：shape为\[ceilDiv\(m, 128\), ceilDiv\(k, 128\)\]。
+    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`、`torch.float8_e8m0fnu`。若数据类型为`torch.float8_e8m0fnu`，MXFP量化场景：shape为\[s, ceilDiv\(k, 64\), 2\]或者\[m, ceilDiv\(k, 64\), 2\]，且必须保证ceilDiv\(k, 32\)为偶数。Perblock量化时，`x1`为`(m, k)`对应`[ceilDiv(m, 128), ceilDiv(k, 128)]`，`x1`为`(b, s, k)`对应`[b, ceilDiv(s, 128), ceilDiv(k, 128)]`。
     <!-- end id14 -->
 
 - **comm\_quant\_scale\_1**（`Tensor`）：**可选参数**，默认值为`None`，alltoall通信前后的量化、去量化系数。支持`torch.float16`、`torch.bfloat16`，支持$ND$格式。`x2`为\[k, n\]时shape为\[1, n\]或\[n\]，用户需保证每张卡上数据保持一致且正确。
 - **comm\_quant\_scale\_2**（`Tensor`）：**可选参数**，默认值为`None`，allgather通信前后的量化、去量化系数。支持`torch.float16`、`torch.bfloat16`，支持$ND$格式。`x2`为\[k, n\]时shape为\[1, n\]或\[n\]，用户需保证每张卡上数据保持一致且正确。
 - **comm\_turn**（`int`）：**可选参数**，表示rank间通信切分粒度，默认值为0，表示默认的切分方式。**当前版本仅支持输入0。**
 - **antiquant\_group\_size**（`int`）：**可选参数**，表示伪量化pergroup算法模式下，对输入`x2`进行反量化计算的groupSize输入，描述一组反量化参数对应的待反量化数据量在k轴方向的大小。当伪量化算法模式不为pergroup时传入0；当伪量化算法模式为pergroup时传入值的范围为\[32, min\(k-1, INT\_MAX\)\]且值要求是32的倍数，其中k为`x2`第一维的大小。默认值0，为0则表示非pergroup场景。
-- **group\_sizes**（`List[int]`）：**可选参数**，默认值为`None`，用于表示反量化中x1Scale/x2Scale输入的一个数在其所在的对应维度方向上可以用于该方向`x1`/`x2`输入的多少个数的反量化。group\_sizes为\[groupSizeM，groupSizeN，groupSizeK\]。groupSizeM，groupSizeN，groupSizeK表示一个反量化系数在各个维度对应的数的个数。支持参数自动推导，当根据计算公式分解的groupSizeM/groupSizeN/groupSizeK任一或多个参数为0时，算子自动推导对应的参数值，推导原理为：假设groupSizeM=0，表示m方向量化分组值由接口推断，推断公式为groupSizeM = m / scaleM（需保证m能被scaleM整除），其中m与`x1` shape中的m一致，scaleM与`x1Scale` shape中的m一致。
+- **group\_sizes**（`List[int]`）：**可选参数**，默认值为`None`，用于表示反量化中`pertoken_scale`（公式中的`x1Scale`）和`dequant_scale`（公式中的`x2Scale`）输入的一个数在其所在的对应维度方向上可以用于该方向`x1`/`x2`输入的多少个数的反量化。group\_sizes为\[groupSizeM，groupSizeN，groupSizeK\]。groupSizeM，groupSizeN，groupSizeK表示一个反量化系数在各个维度对应的数的个数。支持参数自动推导，当根据计算公式分解的groupSizeM/groupSizeN/groupSizeK任一或多个参数为0时，算子自动推导对应的参数值，推导原理为：假设groupSizeM=0，表示m方向量化分组值由接口推断，推断公式为groupSizeM = m / scaleM（需保证m能被scaleM整除），其中m与`x1` shape中的m一致，scaleM与`x1Scale` shape中的m一致。
 
     <!-- npu="910b" id15 -->
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
@@ -115,25 +115,25 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
     <!-- end id16 -->
 
-- **x1\_dtype**（`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`x1` tensor的数据类型为`torch_npu.hifloat8`时，需要输入`torch_npu.hifloat8`，类型为`torch_npu.float4_e2m1fn_x2`时输入`torch_npu.float4_e2m1fn_x2`。
+- **x1\_dtype**（`torch.dtype`或`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`x1` tensor的数据类型为`torch_npu.hifloat8`时，需要输入`torch_npu.hifloat8`，类型为`torch_npu.float4_e2m1fn_x2`时输入`torch_npu.float4_e2m1fn_x2`。
 
     <!-- npu="910b" id17 -->
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
     <!-- end id17 -->
 
-- **x2\_dtype**（`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`x2` tensor的数据类型为`torch_npu.hifloat8`时，需要输入`torch_npu.hifloat8`，类型为`torch_npu.float4_e2m1fn_x2`时输入`torch_npu.float4_e2m1fn_x2`。
+- **x2\_dtype**（`torch.dtype`或`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`x2` tensor的数据类型为`torch_npu.hifloat8`时，需要输入`torch_npu.hifloat8`，类型为`torch_npu.float4_e2m1fn_x2`时输入`torch_npu.float4_e2m1fn_x2`。
 
     <!-- npu="910b" id18 -->
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
     <!-- end id18 -->
 
-- **dequant\_scale\_dtype**（`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`dequant_scale`数据类型为`torch.float8_e8m0fnu`时，需输入`torch.float8_e8m0fnu`类型。
+- **dequant\_scale\_dtype**（`torch.dtype`或`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`dequant_scale`数据类型为`torch.float8_e8m0fnu`时，需输入`torch.float8_e8m0fnu`类型。
 
     <!-- npu="910b" id19 -->
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
     <!-- end id19 -->
 
-- **pertoken\_scale\_dtype**（`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`pertoken_scale`数据类型为`torch.float8_e8m0fnu`时，需输入`torch.float8_e8m0fnu`类型。
+- **pertoken\_scale\_dtype**（`torch.dtype`或`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`pertoken_scale`数据类型为`torch.float8_e8m0fnu`时，需输入`torch.float8_e8m0fnu`类型。
 
     <!-- npu="910b" id20 -->
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
@@ -158,7 +158,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 
 `Tensor`
 
-输出张量。数据类型非量化场景以及伪量化场景与`x1`保持一致，全量化场景输出数据类型为`torch.float16`或`torch.bfloat16`。shape第0维度和`x1`的0维保持一致，若`x1`为2维，shape第1维度和`x2`的1维保持一致，若`x1`为3维，shape第1维度和`x1`的1维保持一致，shape第2维度和`x2`的1维保持一致。
+输出张量。非量化和伪量化场景的数据类型与`x1`一致。全量化场景的数据类型取决于输入组合，支持`torch.float16`、`torch.bfloat16`和`torch.float32`，具体组合见约束说明。shape第0维度和`x1`的0维保持一致，若`x1`为2维，shape第1维度和`x2`的1维保持一致，若`x1`为3维，shape第1维度和`x1`的1维保持一致，shape第2维度和`x2`的1维保持一致。
 
 ## 约束说明
 
@@ -257,7 +257,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 
     | 量化类型 | x1 | x2 | dequant_scale | pertoken_scale | [groupSizeM,groupSizeN,groupSizeK] | 约束 |
     | --- | --- | --- | --- | --- | --- | --- |
-    | perblock量化 | (b,s,k) | (k,n)/(n,k) | (ceilDiv(k,128),ceilDiv(n,128))/(ceilDiv(n,128),ceilDiv(k,128)) | (b,ceilDiv(m,128),ceilDiv(k,128)) | [128,128,128] | - |
+    | perblock量化 | (b,s,k) | (k,n)/(n,k) | (ceilDiv(k,128),ceilDiv(n,128))/(ceilDiv(n,128),ceilDiv(k,128)) | (b,ceilDiv(s,128),ceilDiv(k,128)) | [128,128,128] | - |
     | perblock量化 | (m,k) | (k,n)/(n,k) | (ceilDiv(k,128),ceilDiv(n,128))/(ceilDiv(n,128),ceilDiv(k,128)) | (ceilDiv(m,128),ceilDiv(k,128)) | [128,128,128] | - |
     | MXFP量化 | (b,s,k) | (n,k) | (n,ceilDiv(k,64),2) | (s,ceilDiv(k,64),2) | [1,1,32] | x1、x2输入类型为`torch_npu.float4_e2m1fn_x2`时，必须保证ceilDiv\(k, 32\)为偶数。 |
     | MXFP量化 | (m,k) | (n,k) | (n,ceilDiv(k,64),2) | (m,ceilDiv(k,64),2) | [1,1,32] | x1、x2输入类型为`torch_npu.float4_e2m1fn_x2`时，必须保证ceilDiv\(k, 32\)为偶数。 |
@@ -267,6 +267,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 - 单算子模式调用
 
     ```python
+    # 每个 rank 绑定对应 NPU，初始化 HCCL 通信组，再对本卡的矩阵乘结果做 AllReduce。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -299,6 +300,8 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
     ```
 
 - 图模式调用
+
+  辅助函数`define_model`的`graph_type`取`1`时使用静态形状、在线编译，取`2`时使用支持动态形状的ACLNN入图。本例用`op_type`在`a16w16`、`a16w8`、`a8w8`三种矩阵乘场景中选择。
 
     非量化、伪量化、全量化场景下FRACTAL\_NZ格式示例如下：
 
@@ -352,10 +355,10 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
             print("Error type")
         return model
 
-    def get_graph(input, weight, hcomm_info, dequant_scale, bias, antiquant_scale, antiquant_offset, x3):
+    def get_graph(input, weight, hcom_info, dequant_scale, bias, antiquant_scale, antiquant_offset, x3):
         model = MM_ALLREDUCE_A8W8_GRAPH_Model()
-        model = define_model(model, 2) # 1:静态入图;2:动态入图;
-        output = model(x1=input, x2=weight, hcom=hcomm_info, reduce_op="sum", bias=bias, antiquant_scale=antiquant_scale,
+        model = define_model(model, 2)
+        output = model(x1=input, x2=weight, hcom=hcom_info, reduce_op="sum", bias=bias, antiquant_scale=antiquant_scale,
                        antiquant_offset=antiquant_offset, x3=x3, dequant_scale=dequant_scale)
         return output
 
@@ -416,6 +419,6 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
         master_port = '50001'
         x1_shape = [1280, 5120]
         x2_shape = [640, 5120]
-        op_type = "a16w16" # Options: a16w16, a16w8, a8w8
+        op_type = "a16w16"
         mp.spawn(run_mm_all_reduce_base, args=(worksize, master_ip, master_port, x1_shape, x2_shape, op_type), nprocs=worksize)
     ```

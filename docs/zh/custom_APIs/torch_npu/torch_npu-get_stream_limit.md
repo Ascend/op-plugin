@@ -41,10 +41,16 @@ torch.npu.get_stream_limit(stream) ->Dict
 ## 调用示例
 
  ```python
->>> import torch
->>> import torch_npu
+ # 设置指定流的计算核限制后再查询：本例的 12 和 20 分别是 Cube 核数和 Vector 核数。
+ import torch
+ import torch_npu
 
->>> torch.npu.set_stream_limit(torch.npu.current_stream(),12,20)
->>> print(torch.npu.get_stream_limit(torch.npu.current_stream()))
-{"cube_core_num":12, "vector_core_num":20}
+ torch.npu.set_stream_limit(torch.npu.current_stream(),12,20)
+ print(torch.npu.get_stream_limit(torch.npu.current_stream()))
+ ```
+
+ 输出示例如下：
+
+ ```text
+ {"cube_core_num":12, "vector_core_num":20}
  ```

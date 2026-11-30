@@ -46,10 +46,10 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
 | x1 | Tensor | 必选 | 表示矩阵乘法中的左矩阵，对应逻辑矩阵shape为(M, K)，须通过shape为(K, M)的连续Tensor执行`transpose(0, 1)`传入，传入后`x1.shape`为(M, K)，如[调用示例](#调用示例)所示；MXFP4量化场景下打包Tensor的shape为(K, M/2)，执行`transpose(0, 1)`后`x1.shape`为(M/2, K)，逻辑矩阵shape仍为(M, K)。数据格式支持ND。 | torch.float8_e5m2、torch.float8_e4m3fn、torch_npu.hifloat8、torch_npu.float4_e2m1fn_x2 | (M, K)（MXFP4量化场景为(M/2, K)） |
 | x2 | Tensor | 必选 | 表示矩阵乘法中的右矩阵，`x2.shape`须为(K, N)（对应逻辑矩阵(K, N)），不支持前两维转置的输入；MXFP4量化场景下打包Tensor的`x2.shape`为(K, N/2)。数据格式支持ND。 | torch.float8_e5m2、torch.float8_e4m3fn、torch_npu.hifloat8、torch_npu.float4_e2m1fn_x2 | (K, N)（MXFP4量化场景为(K, N/2)） |
 | x2_scale | Tensor | 必选 | 表示矩阵乘法中的右矩阵的缩放因子。MX量化场景数据类型为`torch.float8_e8m0fnu`：传入原生dtype为`torch.float8_e8m0fnu`的Tensor时，`x2_scale_dtype`可保留默认值None；使用`torch.uint8`或`torch.int8`承载E8M0编码时，需配置可选参数`x2_scale_dtype`为`torch_npu.float8_e8m0fnu`，此时`x2_scale`本身的dtype不再生效，但仍需保证`x2_scale`本身的dtype为8bit数据类型，以保证shape正确。T-T量化场景数据类型为`torch.float32`。数据格式支持ND。 | torch.float8_e8m0fnu、torch.float32 | MX量化场景为(ceil(K/64), N, 2)；T-T量化场景为(1, ) |
-| x1_scale | Tensor | 可选 | 表示矩阵乘法中的左矩阵的缩放因子，默认值为None。当前支持的MX量化与T-T量化场景均必须提供该参数，不能传入None。MX量化场景数据类型为`torch.float8_e8m0fnu`：传入原生dtype为`torch.float8_e8m0fnu`的Tensor时，`x1_scale_dtype`可保留默认值None；使用`torch.uint8`或`torch.int8`承载E8M0编码时，需配置可选参数`x1_scale_dtype`为`torch_npu.float8_e8m0fnu`，此时`x1_scale`本身的dtype不再生效，但仍需保证`x1_scale`本身的dtype为8bit数据类型，以保证shape正确。T-T量化场景数据类型为`torch.float32`。数据格式支持ND。 | torch.float8_e8m0fnu、torch.float32 | MX量化场景为(ceil(K/64), M, 2)；T-T量化场景为(1, ) |
+| x1_scale | Tensor | 可选 | 表示矩阵乘法中的左矩阵的缩放因子，默认值为None。当前支持的MX量化与T-T量化场景均必须提供该参数，不能传入None。MX量化场景数据类型为`torch.float8_e8m0fnu`：传入原生dtype为`torch.float8_e8m0fnu`的Tensor时，`x1_scale_dtype`可保留默认值None；使用`torch.uint8`或`torch.int8`承载E8M0编码时，需配置可选参数`x1_scale_dtype`为`torch_npu.float8_e8m0fnu`，此时`x1_scale`本身的dtype不再生效，但仍需保证`x1_scale`本身的dtype为8bit数据类型，以保证shape正确。T-T量化场景数据类型为`torch.float32`。数据格式支持ND。 | torch.float8_e8m0fnu、torch.float32 | MX量化场景为(ceil(K/64), M, 2)或(M, ceil(K/64), 2)（前两维转置视图）；T-T量化场景为(1, ) |
 | group_sizes | List[int] | 可选 | 表示在m、n、k维度上的量化分组情况，默认值为None。非None时，仅支持含3个整数的一维列表，形如[group_m, group_n, group_k]，前两项可填0（0表示由接口根据`x1`、`x2`、`x1_scale`、`x2_scale`输入shape重新推导，假设group_m=0，表示m方向量化分组值由接口推断，推断公式为group_m=m/scale_m，m与x1 shape中的m一致，scale_m与x1_scale shape中的m一致）。MX量化场景要求推导后的分组为[1,1,32]：eager模式下group_k在K为64的整数倍时可由shape推导（如K=64时传入None即可推导为[1,1,32]），K非64的整数倍时（如K=96会推导为24）须显式传入32；T-T量化场景可传入None或[0,0,0]。 | int | - |
-| x1_dtype | int | 可选 | 用于显式指定`x1`的实际数据类型。传入值时表示忽略x1本身的dtype，将x1中的数据视为x1_dtype传入的类型进行计算，不传入时则直接取x1的dtype进行计算；传入时仍需保证x1本身的dtype为8bit数据类型，以保证shape正确。默认值为None。 | torch.float8_e4m3fn、torch.float8_e5m2、torch_npu.hifloat8、torch_npu.float4_e2m1fn_x2 | - |
-| x2_dtype | int | 可选 | 用于显式指定`x2`的实际数据类型，使用方式同`x1_dtype`。默认值为None。 | torch.float8_e4m3fn、torch.float8_e5m2、torch_npu.hifloat8、torch_npu.float4_e2m1fn_x2 | - |
+| x1_dtype | torch.dtype或int | 可选 | 用于显式指定`x1`的实际数据类型。传入值时表示忽略x1本身的dtype，将x1中的数据视为x1_dtype传入的类型进行计算，不传入时则直接取x1的dtype进行计算；传入时仍需保证x1本身的dtype为8bit数据类型，以保证shape正确。默认值为None。 | torch.float8_e4m3fn、torch.float8_e5m2、torch_npu.hifloat8、torch_npu.float4_e2m1fn_x2 | - |
+| x2_dtype | torch.dtype或int | 可选 | 用于显式指定`x2`的实际数据类型，使用方式同`x1_dtype`。默认值为None。 | torch.float8_e4m3fn、torch.float8_e5m2、torch_npu.hifloat8、torch_npu.float4_e2m1fn_x2 | - |
 | x1_scale_dtype | int | 可选 | 用于显式指定`x1_scale`的逻辑数据类型。None：默认值，表示输入真实数据类型与输入`x1_scale`的dtype相同。MX量化场景下当前仅支持传入`torch_npu.float8_e8m0fnu`（`x1_scale`张量本身的dtype可为`torch.float8_e8m0fnu`，或以`torch.uint8`/`torch.int8`承载E8M0编码）；T-T量化场景下两路scale直接传入原生`torch.float32` Tensor即可，无需传入该参数。 | torch_npu.float8_e8m0fnu（MX量化场景） | - |
 | x2_scale_dtype | int | 可选 | 用于显式指定`x2_scale`的逻辑数据类型。默认值为`None`，其余用法同`x1_scale_dtype`。 | torch_npu.float8_e8m0fnu（MX量化场景） | - |
 
@@ -80,7 +80,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
 
     | 场景 | x1（存储shape/实参shape） | x2（实参shape） | x2_scale | x1_scale | self |
     | --- | --- | --- | --- | --- | --- |
-    | MX量化 | (K, M)/(M, K) | (K, N) | (ceil(K/64), N, 2) | (ceil(K/64), M, 2) | (M, N) |
+    | MX量化 | (K, M)/(M, K) | (K, N) | (ceil(K/64), N, 2) | (ceil(K/64), M, 2)或(M, ceil(K/64), 2)（前两维转置视图） | (M, N) |
     | T-T量化 | (K, M)/(M, K) | (K, N) | (1, ) | (1, ) | (M, N) |
 
     上表中x1为“转置前的连续存储shape/传入接口的实参shape”，对应逻辑矩阵shape为(M, K)；MXFP4量化场景下，x1的存储shape为(K, M/2)、实参shape为(M/2, K)，x2的实参shape为(K, N/2)，逻辑矩阵shape不变。
@@ -103,6 +103,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
   - MXFP8量化单算子模式调用
 
     ```python
+    # MX 量化示例把两路尺度应用到矩阵乘输入，并累加结果到 y。
     import math
     import torch
     import torch_npu
@@ -152,6 +153,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
   - T-T量化单算子模式调用
 
     ```python
+    # T-T 量化示例用按张量提供的量化尺度，对矩阵乘结果做原地累加。
     import math
     import torch
     import torch_npu
@@ -170,6 +172,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
   - MXFP8量化图模式调用
 
     ```python
+    # MX 量化示例把两路尺度应用到矩阵乘输入，并累加结果到 y。
     import math
     import torch
     import torch.nn as nn
@@ -206,6 +209,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
   - T-T量化图模式调用
 
     ```python
+    # T-T 量化示例用按张量提供的量化尺度，对矩阵乘结果做原地累加。
     import math
     import torch
     import torch.nn as nn

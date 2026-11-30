@@ -24,14 +24,14 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
 
 ## 参数说明
 
-- **x**（`Tensor`）：必选输入，输入Tensor。数据类型支持`torch.bfloat16`和`torch.float16`，数据格式支持ND，支持非连续的Tensor。
-- **rotation**（`Tensor`）：必选输入，旋转矩阵Tensor。shape支持2维，数据类型支持`torch.bfloat16`和`torch.float16`，数据格式支持ND，支持非连续的Tensor。
+- **x**（`Tensor`）：必选输入，输入tensor。数据类型支持`torch.bfloat16`和`torch.float16`，数据格式支持ND，支持非连续的Tensor。
+- **rotation**（`Tensor`）：必选输入，旋转矩阵tensor。支持二维输入。<term>Ascend 950PR&950DT系列产品</term>也支持三维分块旋转矩阵，形状见约束说明。数据类型支持`torch.bfloat16`和`torch.float16`，数据格式支持ND，支持非连续的tensor。
 - **alpha**（`Tensor`）：可选输入，旋转角度缩放因子，数据类型为1维`Tensor`，默认值为None。
-- **dst_dtype**（`int`）：可选输入，指定量化输出的类型，传None时当做`torch.int8`处理。支持的量化输出类型包括：`torch.int8`、`torch.quint4x2`、`torch_npu.float4_e2m1fn_x2`、`torch.float8_e5m2`、`torch.float8_e4m3fn`。
+- **dst_dtype**（`torch.dtype`或`int`）：可选输入，指定量化输出的类型，传None时当做`torch.int8`处理。支持的量化输出类型包括：`torch.int8`、`torch.quint4x2`、`torch_npu.float4_e2m1fn_x2`、`torch.float8_e5m2`、`torch.float8_e4m3fn`。 在 <term>Ascend 950PR&950DT系列产品</term> 上，请按下方约束说明显式选择该产品支持的类型。
 - **axis**（`int`）：可选输入，指定量化输出的轴，默认值为-1。
 - **round_mode**（`str`）：可选输入，指定取整模式，支持"rint"、"round"、"floor"，默认值为"rint"。
-- **scale_alg**（`int`）：可选输入，指定scale算法，默认值为0。
-- **dst_type_max**（`float`）：可选输入，指定量化输出的最大值，默认值为0.0。
+- **scale_alg**（`int`）：可选输入，指定scale算法，默认值为0。 各取值对应的尺度算法与配套参数见下方约束说明。
+- **dst_type_max**（`float`）：可选输入，指定量化输出的最大值，默认值为0.0。 在 <term>Ascend 950PR&950DT系列产品</term> 上使用`scale_alg=2`时，按下方约束说明为此参数显式提供量化上界。
 - **transpose_y**（`bool`）：可选输入，指定输出是否转置，默认值为False，当前版本仅支持False。
 
 ## 返回值说明
@@ -102,25 +102,27 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
 
 - 单算子模式调用
 
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>
+
     ```python
-    import numpy as np
     import torch
     import torch_npu
 
-    def gen_input_data(M, N, K):
-        x = torch.randn(M, N, dtype=torch.bfloat16)
-        rotation = torch.randn(K, K, dtype=torch.bfloat16)
-        return x, rotation
+    x = torch.randn(512, 1024, dtype=torch.bfloat16, device="npu")
+    rotation = torch.randn(128, 128, dtype=torch.bfloat16, device="npu")
+    y, scale = torch_npu.npu_rotate_quant(x, rotation, dst_dtype=torch.int8)
+    ```
 
-    M = 512
-    N = 1024
-    K = 128
-    x, rotation = gen_input_data(M, N, K)
-    # int8 quantization, only supported on Atlas A2/A3
-    output0_npu, output1_npu = torch_npu.npu_rotate_quant(x.npu(), rotation.npu(), dst_dtype=torch.int8)
-    # mxfp4 quantization, only supported on Ascend 950PR&950DT系列产品
-    output0_npu, output1_npu = torch_npu.npu_rotate_quant(
-        x.npu(), rotation.npu(), dst_dtype=torch_npu.float4_e2m1fn_x2, axis=-1, round_mode="rint"
+  - <term>Ascend 950PR&950DT系列产品</term>
+
+    ```python
+    import torch
+    import torch_npu
+
+    x = torch.randn(512, 1024, dtype=torch.bfloat16, device="npu")
+    rotation = torch.randn(128, 128, dtype=torch.bfloat16, device="npu")
+    y, scale = torch_npu.npu_rotate_quant(
+        x, rotation, dst_dtype=torch_npu.float4_e2m1fn_x2, axis=-1, round_mode="rint"
     )
     ```
 
@@ -128,7 +130,7 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
 - 图模式调用（仅在Atlas A2系列产品和Atlas A3系列产品上支持）：
 
     ```python
-    import numpy as np
+    # 旋转和量化在同一个模型中执行，使用 TorchAir 编译并返回量化结果及尺度。
     import torch
     import torch_npu
     import torchair as tng

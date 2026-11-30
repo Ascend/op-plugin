@@ -68,18 +68,18 @@
 
 - 等价计算逻辑：
     
-     可使用`fused_rotary_position_embedding`等价替换`torch_npu.npu_rotary_mul`，两者计算逻辑一致。
+     当`mode`为`half`或`interleave`时，可用上述`fused_rotary_position_embedding`复现此接口的旋转计算。
      
      ```python
      import torch
      from einops import rearrange
      
-     # mode = 0
+     # mode = 0：按最后一维前后两半旋转。
      def rotate_half(x):
          x1, x2 = torch.chunk(x, 2, dim=-1)
          return torch.cat((-x2, x1), dim=-1)
      
-     # mode = 1
+     # mode = 1：按最后一维奇偶位置交错旋转。
      def rotate_interleaved(x):
         x1 = x[..., ::2]
         x2 = x[..., 1::2]
@@ -164,13 +164,13 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
      广播场景下，广播轴的总数据量不能超过1024。
 <!-- end id12 -->
 <!-- npu="950" id13 -->
-- <term>Ascend 950PR&950DT系列产品</term>：用\(B, S, N, D\)表示四维输入`input`的shape，各参数的详细约束如下：
+- <term>Ascend 950PR&950DT系列产品</term>：用$B, S, N, D$表示四维输入`input`的shape，各参数的详细约束如下：
     - 输入张量`input`、`r1`、`r2`及输出张量的D维度大小必须相同，且小于等于1024。half、interleave和interleave-half模式下，D必须能被2整除；quarter模式下，D必须能被4整除。
     - 输入张量`r1`和`r2`的shape必须完全相同，且必须满足下列条件之一：
-        - shape为\(1, 1, 1, D\)；
-        - shape为\(B, S, N, D\)；
-        - shape为\(B, 1, N, D\)或\(B, S, 1, D\)；
-        - shape为\(1, 1, N, D\)、\(1, S, 1, D\)或\(B, 1, 1, D\)。
+        - shape为$1, 1, 1, D$；
+        - shape为$B, S, N, D$；
+        - shape为$B, 1, N, D$或$B, S, 1, D$；
+        - shape为$1, 1, N, D$、$1, S, 1, D$或$B, 1, 1, D$。
     - 当`input`为空Tensor时，输出也为空Tensor，且不受上述shape约束限制。
 <!-- end id13 -->
 <!-- npu="A3,910b" id14 -->
@@ -274,7 +274,7 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
         matrix = torch.zeros(n, n, dtype=torch.bfloat16)
         for i in range(0, n, 2):
             matrix[i + 0, i + 1] = 1
-            matrix[i + 1, i + 0] = 1
+            matrix[i + 1, i + 0] = -1
         return matrix
 
     def get_half_matrix(n):
@@ -284,23 +284,10 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
         matrix[half:, :half] = -torch.eye(half)
         return matrix
 
-    def compose_2matrix(A, B):
-        total_rows = A.size(0) + B.size(0)
-        total_cols = A.size(1) + B.size(1)
-        result = torch.zeros(total_rows, total_cols, dtype=torch.bfloat16)
-        result[:A.size(0), :A.size(1)] = A
-        b_row_start = A.size(0)
-        b_col_start = A.size(1)
-        result[b_row_start:b_row_start + B.size(0), 
-            b_col_start:b_col_start + B.size(1)] = B
-        return result
-
     def main():
         # interleave
         inter_mat_128 = get_interleave_matrix(128)
-        inter_mat_64 = get_interleave_matrix(64)
         # interleave 2D
-        inter_mat_128_64 = compose_2matrix(inter_mat_128, inter_mat_64)
 
         x = torch.rand(2, 2, 5, 128).npu()
         r1 = torch.rand(1, 2, 1, 128).npu()

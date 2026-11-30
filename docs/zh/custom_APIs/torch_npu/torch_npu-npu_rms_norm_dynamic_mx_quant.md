@@ -81,7 +81,7 @@
 
                 $R_{fp32}^b=\frac{1}{fp32(S_{ue8m0}^b)}$
 
-            - 应用到量化的最终步骤，对于每个块内元素，$d^i = DType(d_{fp32}^i \cdot R_{fp32}^n)$，最终输出的量化结果是$(S^b, [d^i]_{i=1}^{k})$，其中$S^b$代表块的缩放因子，这里指$S_{ue8m0}^b$，$[d^i]_{i=1}^{k}$代表块内量化后的数据。
+            - 应用到量化的最终步骤，对于每个块内元素，$d^i = DType(d_{fp32}^i \cdot R_{fp32}^b)$，最终输出的量化结果是$(S^b, [d^i]_{i=1}^{k})$，其中$S^b$代表块的缩放因子，这里指$S_{ue8m0}^b$，$[d^i]_{i=1}^{k}$代表块内量化后的数据。
 
 ## 函数原型
 
@@ -101,7 +101,7 @@ torch_npu.npu_rms_norm_dynamic_mx_quant(x, gamma, *, beta=None, epsilon=1e-06, s
   - 取值1：表示场景2，表示cuBLAS实现。
 
 - **round_mode**（`str`）：可选参数，表示指定量化结果cast到输出`y`的数据类型模式。当dst_type为296(`torch.float4_e2m1fn_x2`)、297(`torch_npu.float4_e1m2fn_x2`)时，模式支持{"rint", "floor", "round"}；当dst_type为291(`torch.float8_e5m2`)、292(`torch.float8_e4m3fn`)时，模式仅支持"rint"，默认值为"rint"。
-- **dst_type**（`int`）：可选参数，指定输出y的数据类型，输入范围为291（`torch.float8_e5m2`）、292（`torch.float8_e4m3fn`）、296（`torch.float4_e2m1fn_x2`，默认值）、297（`torch_npu.float4_e1m2fn_x2`）。
+- **dst_type**（`torch.dtype`或`int`）：可选参数，指定输出y的数据类型，输入范围为291（`torch.float8_e5m2`）、292（`torch.float8_e4m3fn`）、296（`torch.float4_e2m1fn_x2`，默认值）、297（`torch_npu.float4_e1m2fn_x2`）。
 
 ## 返回值说明
 
@@ -116,9 +116,9 @@ torch_npu.npu_rms_norm_dynamic_mx_quant(x, gamma, *, beta=None, epsilon=1e-06, s
 - 输出`y`的类型为`torch_npu.float4_e2m1fn_x2`和`torch_npu.float4_e1m2fn_x2`，即dst_type为296和297时，`x`的最后一维必须是偶数。
 - 量化轴和norm轴都是输入x的最后1维。
 - 输出`mxscale_out`和输入`x`的shape约束关系：
-  - rank(mxscale_out) = rank(x) + 1
-  - mxscale_out.shape[-2] = (ceil(x.shape[-1] / 32) + 2 - 1) / 2
-  - mxscale_out.shape[-1] = 2
+  - rank(mxscale_out)  = rank(x) + 1
+  - mxscale_out.shape[-2] = ceil(ceil(x.shape[-1] / 32) / 2)
+  - mxscale_out.shape[-1]  = 2
   - 其他维度与输入x一致
   - 例如，输入x.shape = (100, 8, 64)，mxscale_out.shape = (100, 8, 1, 2)
 

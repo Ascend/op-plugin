@@ -19,9 +19,11 @@
 
 - 计算公式：
 
-    $$SrcOffset = \sum_{i=0}^{cur\_rank} \left( \sum_{j=0}^{cur\_expert} expert\_token\_num\_per\_rank(i,j) \right)$$
+    $$SrcOffset=\sum_{r=0}^{cur\_rank-1}\sum_{e=0}^{E-1} C_{r,e} + \sum_{e=0}^{cur\_expert-1} C_{cur\_rank,e}$$
 
-    $$DstOffset = \sum_{j=0}^{cur\_expert} \left( \sum_{i=0}^{cur\_rank} expert\_token\_num\_per\_rank(i,j) \right)$$
+    $$DstOffset=\sum_{e=0}^{cur\_expert-1}\sum_{r=0}^{R-1} C_{r,e} + \sum_{r=0}^{cur\_rank-1} C_{r,cur\_expert}$$
+
+    其中$C_{r,e}$为`expert_token_num_per_rank[r, e]`，$R$为来源rank数，$E$为当前卡的专家数。索引从0开始，空区间的和为0。
 
     - SrcOffset指当前需要移动的token源偏移，根据输入`expert_token_num_per_rank`的值进行计算。
     - DstOffset指当前需要移动的token目的偏移。
@@ -134,6 +136,7 @@ torch_npu.npu_moe_re_routing(tokens, expert_token_num_per_rank, *, per_token_sca
 - 图模式调用
 
     ```python
+    # 把路由 token 的重排步骤封装为模型，通过图编译执行并读取新顺序。
     import torch
     import torch_npu
     import random

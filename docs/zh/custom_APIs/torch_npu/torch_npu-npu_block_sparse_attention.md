@@ -60,12 +60,12 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 - **scale_value** (`float`)：可选参数，缩放系数，默认值为`0.0`，通常设置为$D^{-0.5}$。
 
-- **inner_precise** (`int`)：可选参数，Softmax计算精度，默认值为`1`。`0`表示`torch.float32`中间结果（高精度），`1`表示`torch.float16`中间结果（性能更优），`4`表示混合精度运算。**当`query`/`key`/`value`为`torch.bfloat16`时，仅支持`0`**。
+- **inner_precise** (`int`)：可选参数，Softmax计算精度，默认值为`1`。`0`表示`torch.float32`中间结果（高精度），`1`表示`torch.float16`中间结果（性能更优），`4`表示混合精度运算。
   <!-- npu="950" id5 -->
-  - <term>Ascend 950DT系列产品</term>仅支持`4`。
+  - <term>Ascend 950DT系列产品</term>：`torch.float16`和`torch.bfloat16`输入时，需显式传入`0`或`4`。
   <!-- end id5 -->
   <!-- npu="A3,910b" id9 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>仅支持`0`或`1`。
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：`torch.float16`输入时支持`0`和`1`，`torch.bfloat16`输入时需显式传入`0`。
   <!-- end id9 -->
 - **actual_seq_lengths** (`list[int]`)：可选参数，代表每个batch的`query`实际序列长度，用于变长序列场景。
   - **当`q_input_layout`为`"TND"`时必选**：TND下`query`的shape为`[totalQTokens, headNum, headDim]`，若无batch维度，算子无法从shape推断各batch的`query`长度。
@@ -100,6 +100,13 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 单算子模式调用：
 
+<!-- npu="A3,910b" id10 -->
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：示例使用默认计算精度。
+<!-- end id10 -->
+<!-- npu="950" id11 -->
+- <term>Ascend 950DT系列产品</term>：将`inner_precise`设置为`0`或`4`。
+<!-- end id11 -->
+
 - BNSD布局
 
     ```python
@@ -109,7 +116,7 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
     B, N, S, D = 2, 8, 32, 64
     num_kv_heads = 8
     scale_value = 1.0 / (D ** 0.5)
-    block_shape = [128, 128]  # blockShapeY 须为 128 的倍数
+    block_shape = [128, 128]
     ceil_q = (S + block_shape[0] - 1) // block_shape[0]
     ceil_kv = (S + block_shape[1] - 1) // block_shape[1]
 
@@ -135,7 +142,7 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
     T, N, D = 32, 8, 64
     num_kv_heads = 8
     scale_value = 1.0 / (D ** 0.5)
-    block_shape = [128, 128]  # blockShapeY 须为 128 的倍数
+    block_shape = [128, 128]
     ceil_q = (T + block_shape[0] - 1) // block_shape[0]
     ceil_kv = (T + block_shape[1] - 1) // block_shape[1]
 

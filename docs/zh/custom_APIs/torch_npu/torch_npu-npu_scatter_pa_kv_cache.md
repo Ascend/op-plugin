@@ -30,13 +30,13 @@
 
         其中`k_head_size`、`v_head_size`可以不同、也可以相同。
 
-    - 场景二：
+    - 场景二（仅适用于<term>Ascend 950PR&950DT系列产品</term>）：
 
         ```python    
         key: [batch, seq_len, num_head, k_head_size]
         value: [batch, seq_len, num_head, v_head_size]
         key_cache: [num_blocks, block_size, 1, k_head_size]
-        value_cache: [num_blocks, block_size, 1, k_head_size]
+        value_cache: [num_blocks, block_size, 1, v_head_size]
         slot_mapping: [batch, num_head]
         compress_lens: [batch, num_head]
         seq_lens: [batch]
@@ -90,10 +90,11 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
 - 场景一
 
     ```python
+    # 先将 KV 缓存转换为 NZ 格式，再按 slot_mapping 把新的 key 和 value 写入对应槽位。
     import numpy as np
     import torch
     import torch_npu
-    
+
     bs = 16
     num_head = 4
     k_head_size = 32
@@ -101,7 +102,7 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
     num_blocks = 2
     lastDim_k = 16
     block_size = 32
-    
+
     key = np.random.randn(bs, num_head, k_head_size).astype(np.float16)
     value = np.random.randn(bs, num_head, v_head_size).astype(np.float16)
     key_cache = np.random.randn(
@@ -109,17 +110,23 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
     value_cache = np.zeros(
         (num_blocks, num_head * v_head_size // lastDim_k, block_size, lastDim_k)).astype(np.float16)
     slot_mapping = np.random.choice(num_blocks * block_size, bs, replace=False).astype(np.int32)
-    
+
     key_npu = torch.from_numpy(key).npu()
     value_npu = torch.from_numpy(value).npu()
     key_cache_npu = torch.from_numpy(key_cache).npu()
     value_cache_npu = torch.from_numpy(value_cache).npu()
-    key_cache_npu_cast = torch_npu.npu_format_cast(key_cache_npu.contiguous(), 29)
+    FRACTAL_NZ = 29
+    key_cache_npu_cast = torch_npu.npu_format_cast(key_cache_npu.contiguous(), FRACTAL_NZ)
     value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), 29)
     slot_mapping_npu = torch.from_numpy(slot_mapping).npu()
-    
+
     torch_npu.npu_scatter_pa_kv_cache(key_npu, value_npu, key_cache_npu_cast, value_cache_npu_cast, slot_mapping_npu)
     print(key_cache_npu_cast)
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
         [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
         [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
@@ -146,20 +153,28 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
         device='npu:0', dtype=torch.float16)
     ```
 
-- 场景二
+- 场景二（仅适用于<term>Ascend 950PR&950DT系列产品</term>）
 
     ```python
     import torch
     import torch_npu
-    a1 = torch.rand(2, 2, 3, 7).to(torch.float32).npu()     # key
-    a2 = torch.rand(2, 2, 1, 7).to(torch.float32).npu()    # key_cache
-    a3 = torch.tensor([[0, 3, 6], [9, 12, 15]]).to(torch.int32).npu()               # slot_mapping
-    a4 = torch.rand(2, 2, 3, 7).to(torch.float32).npu()     # value
-    a5 = torch.rand(2, 2, 1, 7).to(torch.float32).npu()    # value_cache
-    a6 = torch.tensor([[1, 0, 0],[0, 1, 0]]).to(torch.int32).npu()                # compress_lens
-    a7 = torch.tensor([0, 0, 1, 0, 1, 1]).to(torch.int32).npu()                  # compress_seq_offsets
-    a8 = torch.tensor([2,1]).to(torch.int32).npu()                   # seq_lens
-    res = torch_npu.npu_scatter_pa_kv_cache(a1, a4, a2, a5, a3, compress_lens=a6,compress_seq_offsets=a7, seq_lens=a8, cache_mode="Norm")
+
+    key = torch.arange(2 * 4 * 2 * 32, dtype=torch.float32, device="npu").reshape(2, 4, 2, 32)
+    value = -key - 1
+    key_cache = torch.zeros((4, 32, 1, 32), dtype=key.dtype, device=key.device)
+    value_cache = torch.zeros_like(key_cache)
+    # 每个 head 从不同的缓存块开始写入。本例压缩各序列的尾段。
+    slot_mapping = torch.tensor([[0, 32], [64, 96]], dtype=torch.int32, device=key.device)
+    seq_lens = torch.tensor([3, 4], dtype=torch.int32, device=key.device)
+    compress_seq_offsets = torch.tensor([0, 1, 1, 0], dtype=torch.int32, device=key.device)
+    compress_lens = seq_lens[:, None] - compress_seq_offsets.reshape(2, 2)
+
+    torch_npu.npu_scatter_pa_kv_cache(
+        key, value, key_cache, value_cache, slot_mapping,
+        compress_lens=compress_lens, compress_seq_offsets=compress_seq_offsets,
+        seq_lens=seq_lens, cache_mode="Norm",
+    )
+    print(key_cache[0, 0, 0, :4].cpu())
     ```
 
 图模式调用：
@@ -175,11 +190,12 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
     from torchair.ge_concrete_graph import ge_apis as ge
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
-    TORCHDYNAMO_VERBOSE=1
-    TORCH_LOGS="+dynamo"
+    torch._dynamo.config.verbose = True
 
     # 支持入图的打印宏
     import logging
+
+    torch._logging.set_logs(dynamo=logging.DEBUG)
     from torchair.core.utils import logger
     logger.setLevel(logging.DEBUG)
     config = CompilerConfig()
@@ -219,7 +235,8 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
         value_npu = torch.from_numpy(value).npu()
         key_cache_npu = torch.from_numpy(key_cache).npu()
         value_cache_npu = torch.from_numpy(value_cache).npu()
-        key_cache_npu_cast = torch_npu.npu_format_cast(key_cache_npu.contiguous(), 29)
+        FRACTAL_NZ = 29
+        key_cache_npu_cast = torch_npu.npu_format_cast(key_cache_npu.contiguous(), FRACTAL_NZ)
         value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), 29)
         slot_mapping_npu = torch.from_numpy(slot_mapping).npu()
 
@@ -234,56 +251,36 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
         # 这里的输出与单算子一致
     ```
 
-- 场景二
+- 场景二（仅适用于<term>Ascend 950PR&950DT系列产品</term>）
 
     ```python
-    import os
     import torch
     import torch_npu
     import torchair
 
     config = torchair.CompilerConfig()
-    # 设置导出图中的Aten算子信息
     config.experimental_config.keep_inference_input_mutations = True
-    npu_backend = torchair.get_npu_backend(compiler_config = config)
-
-    def generate_input_data():
-      a1 = torch.rand(2, 2, 3, 7).to(torch.float32)     # key
-      a2 = torch.rand(2, 2, 1, 7).to(torch.float32)    # key_cache
-      a3 = torch.tensor([[0, 3, 6], [9, 12, 15]]).to(torch.int32)               # slot_mapping
-      a4 = torch.rand(2, 2, 3, 7).to(torch.float32)     # value
-      a5 = torch.rand(2, 2, 1, 7).to(torch.float32)    # value_cache
-      a6 = torch.tensor([[1, 0, 0],[0, 1, 0]]).to(torch.int32)                # compress_lens
-      a7 = torch.tensor([0, 0, 1, 0, 1, 1]).to(torch.int32)                   # compress_seq_offsets
-      a8 = torch.tensor([2,1]).to(torch.int32)                            # seq_lens
-
-      input_data = [a1, a2, a3, a4, a5, a6, a7, a8]
-      return input_data
+    npu_backend = torchair.get_npu_backend(compiler_config=config)
 
     class Model(torch.nn.Module):
-      def __init__(self):
-        super().__init__()
-      def forward(self, key, key_cache, slot_mapping, value, value_cache, compress_lens = None, compress_seq_offsets = None, seq_lens = None):
-        return torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mapping, compress_lens = compress_lens, compress_seq_offsets = compress_seq_offsets, seq_lens = seq_lens, cache_mode = "Norm")
+        def forward(self, key, value, key_cache, value_cache, slot_mapping,
+                    compress_lens, compress_seq_offsets, seq_lens):
+            torch_npu.npu_scatter_pa_kv_cache(
+                key, value, key_cache, value_cache, slot_mapping,
+                compress_lens=compress_lens, compress_seq_offsets=compress_seq_offsets,
+                seq_lens=seq_lens, cache_mode="Norm",
+            )
 
-    input_data = generate_input_data()
-    a1_npu = input_data[0].npu()
-    a2_npu = input_data[1].npu()
-    a3_npu = input_data[2].npu()
-    a4_npu = input_data[3].npu()
-    a5_npu = input_data[4].npu()
-    a6_npu = input_data[5].npu()
-    a7_npu = input_data[6].npu()
-    a8_npu = input_data[7].npu()
+    key = torch.arange(2 * 4 * 2 * 32, dtype=torch.float32, device="npu").reshape(2, 4, 2, 32)
+    value = -key - 1
+    key_cache = torch.zeros((4, 32, 1, 32), dtype=key.dtype, device=key.device)
+    value_cache = torch.zeros_like(key_cache)
+    slot_mapping = torch.tensor([[0, 32], [64, 96]], dtype=torch.int32, device=key.device)
+    seq_lens = torch.tensor([3, 4], dtype=torch.int32, device=key.device)
+    compress_seq_offsets = torch.tensor([0, 1, 1, 0], dtype=torch.int32, device=key.device)
+    compress_lens = seq_lens[:, None] - compress_seq_offsets.reshape(2, 2)
 
-    model = Model()
-    model=model.to('npu')
-
-    model = torch.compile(model, backend=npu_backend, dynamic=True)
-    res = model(a1_npu, a2_npu, a3_npu, a4_npu, a5_npu, a6_npu, a7_npu, a8_npu)
-    print('************** test npu_scatter_pa_kv_cache dtype is: ', a1_npu.dtype, a3_npu.dtype)
-
-    print("key_cache==========",a2_npu)
-    print("value_cache=====:",a5_npu)
-    print("success")
+    model = torch.compile(Model(), backend=npu_backend, dynamic=True)
+    model(key, value, key_cache, value_cache, slot_mapping, compress_lens, compress_seq_offsets, seq_lens)
+    print(key_cache[0, 0, 0, :4].cpu())
     ```

@@ -353,7 +353,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     - `group_list`输入类型为`Tensor`时：
       - 当`group_list_type`为0时，`group_list`必须为非负、单调非递减数列。
       - 当`group_list_type`为1时，`group_list`必须为非负数列，且长度不能为0。
-      - 当`group_list_type`为2时，`group_list`的shape为\[E, 2\]，E表示Group大小，数据排布为\[\[groupIdx0, groupSize0\], \[groupIdx1, groupSize1\], ...\]，其中groupSize为分组轴上每组大小，必须为非负数。所有groupSize非0的分组按groupIdx有序排列在前，所有groupSize为0的分组按groupIdx有序排列在后，确保非零组前置、零值组后置，且组内有序。
+      - 当`group_list_type`为2时，`group_list`的shape为\[E, 2\]，E表示分组数，数据排布为\[\[groupIdx0, groupSize0\], \[groupIdx1, groupSize1\], ...\]，其中groupSize为分组轴上每组大小，必须为非负数。所有groupSize非0的分组按groupIdx有序排列在前，所有groupSize为0的分组按groupIdx有序排列在后，确保非零组前置、零值组后置，且组内有序。
 
 - **`activation_input`**（`List[Tensor]`）：**可选参数**，代表激活函数的反向输入，当前仅支持传入None。
 - **`activation_quant_scale`**（`List[Tensor]`）：**可选参数**，预留参数，当前只支持传入None。
@@ -391,7 +391,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   - `group_list`输入类型为`Tensor`时可取值0、1或2：
     - 0：默认值，`group_list`中数值为分组轴大小的cumsum（累积和）结果，例`[2, 2, 5]`表示3组，各组结束位置为2、2、5。
     - 1：`group_list`中数值为分组轴上每组大小，例`[2, 0, 3]`表示3组，每组大小分别为2、0、3。
-    - 2：`group_list` shape为\[E, 2\]，E表示Group大小，数据排布为\[\[groupIdx0, groupSize0\], \[groupIdx1, groupSize1\], ...\]，其中groupSize为分组轴上每组大小，例`[[0, 2], [2, 3], [1, 0]]`表示3个分组的索引与大小。
+    - 2：`group_list` shape为\[E, 2\]，E表示分组数，数据排布为\[\[groupIdx0, groupSize0\], \[groupIdx1, groupSize1\], ...\]，其中groupSize为分组轴上每组大小，例`[[0, 2], [2, 3], [1, 0]]`表示3个分组的索引与大小。
 
     <!-- npu="A3,910b" id46 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅当`x`和`weight`参数输入类型为`torch.int8`，并且`group_type`取0（m轴分组）时，支持取2。
@@ -419,7 +419,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     - <term>Ascend 950PR&950DT系列产品</term>：当前支持传入0、1、2、4、5，各量化场景下的具体支持范围详见[约束说明](#约束说明)。
     <!-- end id51 -->
 
-- **`output_dtype`**（`int`）：**可选参数**，输出数据类型。支持的配置包括：
+- **`output_dtype`**（`torch.dtype`或`int`）：**可选参数**，输出数据类型。支持的配置包括：
   - None：默认值，表示输出数据类型与输入`x`的数据类型相同。
   - 需与输出`y`的数据类型一致，具体取值见[约束说明](#约束说明)中各场景数据类型表的`y`列。
 
@@ -436,7 +436,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     - 第二个元素仅支持0或1。设置为0或不传入该元素时，不开启`weight`特殊格式，`weight`按照常规\[E, K, N\]逻辑布局解析；设置为1时，开启`weight`特殊格式，仅支持`offset`不为空的perchannel场景，此时`weight`需按照\[E, N, K\]排布后转换为$FRACTAL\_NZ$格式，且`weight`列表长度为1。例如，传入`[0, 1]`表示不指定预期token数，并开启`weight`特殊格式。
   <!-- end id53 -->
 
-- **`x_dtype`**（`int`）：**可选参数**，输入`x`的真实数据类型。默认值None，表示输入`x`真实的数据类型与输入`x`的`dtype`相同。
+- **`x_dtype`**（`torch.dtype`或`int`）：**可选参数**，输入`x`的真实数据类型。默认值None，表示输入`x`真实的数据类型与输入`x`的`dtype`相同。
 
   <!-- npu="A3,910b,310p" id54 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas推理系列产品</term>：当前暂不支持该参数。
@@ -801,7 +801,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   - `group_type`支持取-1、0，不支持激活函数计算（`act_type`仅支持传入0）。
   - `offset`仅S8S4 K-C支持`torch.float32`。
   - 当`weight`为`torch.float32`/`torch.int32`类型时，可通过[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)实现1个`torch.float32`承载8个`torch.float4_e2m1fn_x2`、1个`torch.int32`承载8个`torch_npu.int4`的输入，此时不传入`weight_dtype`；`weight`为`torch_npu.int4`时也需进行pack操作。
-  - MXA8W4数据流支持`weight`使用`torch.uint8`承载`torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`（1个`torch.uint8`承载两个float4），该场景下静态图/动态图不支持E=1或K=64（E表示Group大小）。
+  - MXA8W4数据流支持`weight`使用`torch.uint8`承载`torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`（1个`torch.uint8`承载两个float4），该场景下静态图/动态图不支持E=1或K=64（E表示分组数）。
   - pergroup场景，`weight`最后一维需为偶数，K为`group_size`整数倍；多多多场景下不支持`weight`非转置。
   - 图模式场景约束：
     - `offset`、`activation_input`、`activation_quant_scale`、`activation_quant_offset`只支持传入None。
@@ -985,6 +985,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   - 非量化场景示例：<a id="非量化场景示例"></a>
 
     ```python
+    # 非量化分组矩阵乘示例。group_list 按累积行数划分 x，每组与对应的 weight 矩阵相乘。
     import torch
     import torch_npu
     M = 256

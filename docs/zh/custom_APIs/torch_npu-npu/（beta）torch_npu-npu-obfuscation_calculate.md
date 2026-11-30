@@ -62,17 +62,16 @@ import torch
 import torch_npu
 
 device = "npu:0"
-hidden_size = int(3584)
+hidden_size = 3584
+num_tokens = 1024
 cmd = 1
 data_type = torch.bfloat16
-model_obf_seed = 0
-data_obf_seed = 0
 thread_num = 4
 tp_rank = 0
-i = 0
-hidden_states = torch.randn((1024,3584), dtype=torch.bfloat16, device=device)
+hidden_states = torch.randn((num_tokens, hidden_size), dtype=torch.bfloat16, device=device)
 obf_cft = 1.0
 fd = torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type=data_type, thread_num= thread_num, obf_coefficient=obf_cft)
-param = torch.tensor([3584], dtype=torch.int32, device=device)
+# param 提供随后混淆计算所用的隐藏维度。
+param = torch.tensor([hidden_size], dtype=torch.int32, device=device)
 x_obf_out = torch_npu.npu.obfuscation_calculate(fd, hidden_states, param, obf_coefficient=obf_cft)
 ```

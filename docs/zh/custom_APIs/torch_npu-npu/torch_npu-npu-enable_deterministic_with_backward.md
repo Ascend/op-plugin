@@ -31,7 +31,7 @@ torch_npu.npu.enable_deterministic_with_backward(tensor) -> Tensor
 
 ## 参数说明
 
-**tensor** (`Tensor`)：该接口为透明传输接口，不做数据处理，支持的数据类型和数据格式为PyTorch在各芯片上可支持的数据类型和数据格式，无接口级别的约束。
+**tensor** (`Tensor`)：必选参数，见调用示例中传入的张量。该接口为透明传输接口，不做数据处理，支持的数据类型和数据格式为PyTorch在各芯片上可支持的数据类型和数据格式，无接口级别的约束。
 
 ## 返回值说明
 
@@ -53,14 +53,11 @@ import unittest
 import torch
 import torch.nn as nn
 import torch_npu
-import torchair as tng
-from torchair.configs.compiler_config import CompilerConfig
-
-config = CompilerConfig()
-npu_backend = tng.get_npu_backend(compiler_config=config)
 
 
-class TorchairSt(unittest.TestCase):
+
+# 在 NPU 模型的前向中插入确定性标记，并检查反向计算前后的全局开关状态。
+class DeterministicBackwardTest(unittest.TestCase):
     def test_enable_to_disable_deterministic_algorithms(self):
         target_dtype = torch.float16
 
@@ -70,6 +67,7 @@ class TorchairSt(unittest.TestCase):
 
             def forward(self, x, y):
                 x = x + 1
+                # 前向传递张量，这个标记用于在反向传播到此处时开启确定性。
                 x = torch_npu.npu.enable_deterministic_with_backward(x)
                 add4 = x + y
                 add1 = sum(add4)
@@ -87,7 +85,7 @@ class TorchairSt(unittest.TestCase):
         self.assertEqual(False, torch.are_deterministic_algorithms_enabled())
 
         loss_fn = nn.MSELoss()
-        target_data = torch.randn((1, 2), requires_grad=True).to(target_dtype).npu()
+        target_data = torch.randn_like(output_data)
         loss = loss_fn(output_data, target_data)
         loss.backward()
         self.assertEqual(False, torch.are_deterministic_algorithms_enabled())
@@ -96,7 +94,11 @@ class TorchairSt(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
-# 执行上述代码的输出类似如下：
+```
+
+输出示例如下：
+
+```text
 ----------------------------------------------------------------------
 Ran 1 test in 4.636s
 

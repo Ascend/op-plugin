@@ -58,6 +58,7 @@ torch_npu.npu.use_compatible_impl(is_enable)
 import torch
 import torch_npu
 
+# 启用与原生 PyTorch 精度兼容的实现，并用下方 approximate="none" 的 GELU 调用演示。
 torch_npu.npu.use_compatible_impl(True)
 shape = [100, 400]
 mode = "none"

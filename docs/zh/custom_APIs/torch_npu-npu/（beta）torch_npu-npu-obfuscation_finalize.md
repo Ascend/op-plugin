@@ -63,5 +63,6 @@ i = 0
 hidden_states = torch.randn((1024,3584), dtype=torch.bfloat16, device=device)
 obf_cft = 1.0
 fd = torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type=data_type, thread_num= thread_num, obf_coefficient=obf_cft)
+# 用初始化返回的 socket 连接符释放连接资源。
 torch_npu.npu.obfuscation_finalize(fd)
 ```

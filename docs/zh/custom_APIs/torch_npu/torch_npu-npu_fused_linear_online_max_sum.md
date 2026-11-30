@@ -64,7 +64,7 @@
   8. 计算$targetMaskOut$：
 
      $$
-     alignNum = (input.size(0) + 7) / 8 * 8\\
+     alignNum = (input.size(0) + 7) // 8 * 8\\
      maskBit[p] = \begin{cases}
      uint8(targetMask[p]) & \text{p < input.size(0)}\\
      1 & \text{input.size(0) <= p < alignNum}
@@ -86,7 +86,7 @@ torch_npu.npu_fused_linear_online_max_sum(input, weight, target, vocab_start_ind
 - **weight**（`Tensor`）：必选参数，MatMul计算的右矩阵，2维Tensor。数据类型需与`input`一致，数据格式支持ND。`weight.size(1)`需与`input.size(1)`一致。支持空Tensor。
 - **target**（`Tensor`）：必选参数，目标索引，1维Tensor。数据类型支持`torch.int32`、`torch.int64`，数据格式支持ND。`target.size(0)`需与`input.size(0)`一致。支持空Tensor。
 - **vocab\_start\_index**（`int`）：必选参数，本卡分配的词汇表起始索引。取值范围`[0, max(target) - 1]`。
-- **vocab\_end\_index**（`int`）：必选参数，本卡分配的词汇表结束索引。取值范围`[vocab_start_index, min(vocab_start_index + weight.size(0) - 1, max(target) - 1)]`。
+- **vocab\_end\_index**（`int`）：必选参数，本卡负责的词汇表结束索引，区间右端点不包含在内。完整覆盖本卡权重行时，取`vocab_start_index + weight.shape[0]`。
 - **return\_logits**（`bool`）：可选参数，是否返回MatMul结果`vocab_parallel_logits`，默认值为`False`。`True`时走高性能分支，`False`时走省显存分支。
 
 ## 返回值说明
@@ -109,6 +109,7 @@ torch_npu.npu_fused_linear_online_max_sum(input, weight, target, vocab_start_ind
 ## 调用示例
 
 ```python
+# input_tensor 是当前批次输入，weight 是本卡词表权重，target 给出各样本的目标 token 索引。
 import torch
 import torch_npu
 
@@ -124,13 +125,13 @@ target_tensor = torch.randint(0, vocab_size, (batch,), dtype=torch.int32).npu()
 logits_max, sum_exp_logits, predicted_logits, target_mask, masked_target, vocab_parallel_logits = \
     torch_npu.npu_fused_linear_online_max_sum(
         input_tensor, weight_tensor, target_tensor,
-        vocab_start_index=0, vocab_end_index=64, return_logits=True
+        vocab_start_index=0, vocab_end_index=vocab_size, return_logits=True
     )
 
 # 省显存模式（return_logits=False）
 logits_max, sum_exp_logits, predicted_logits, target_mask, masked_target, _ = \
     torch_npu.npu_fused_linear_online_max_sum(
         input_tensor, weight_tensor, target_tensor,
-        vocab_start_index=0, vocab_end_index=64, return_logits=False
+        vocab_start_index=0, vocab_end_index=vocab_size, return_logits=False
     )
 ```

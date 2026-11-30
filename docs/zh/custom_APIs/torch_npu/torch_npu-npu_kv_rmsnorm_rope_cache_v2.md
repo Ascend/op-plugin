@@ -74,16 +74,14 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
     | PA_BLK_BNSD | 特殊的PagedAttention模式 | k_cache形状为[block_num, block_size, 1, rope_size]，ckv_cache形状为[block_num, block_size, 1, rms_size]。index形状为[batch_size*Ceil(seq_len/block_size)]，index里的值表示每个block的起始偏移，不再和token一一对应。 |
     | PA_BLK_NZ | Cache数据格式为FRACTAL_NZ的特殊的PagedAttention模式 | k_cache形状为 [block_num, block_size, 1, rope_size]，ckv_cache形状为[block_num, block_size, 1, rms_size]。index形状为[batch_size * Ceil(seq_len / block_size)]，index里的值表示每个block的起始偏移，不再和token一一对应。<br>不同量化模式下数据排布不同：<br><li>非量化模式下：k_cache数据排布为[block_num, rope_size//16, block_size, 1, 16]，ckv_cache数据排布为[block_num, rms_size//16, block_size, 1, 16]</li><li>量化模式下：k_cache数据排布为[block_num, rope_size//32, block_size, 1, 32]，ckv_cache数据排布为[block_num, rms_size//32, block_size, 1, 32]</li> |
 
-- **is\_output\_kv**（`bool`）：可选参数，表示是否输出处理后的`k_embed_out`和`y_out`（未量化的原始值），默认值False表示不输出，仅`cache_mode`在\(PA/PA\_BNSD/PA\_NZ/PA\_BLK\_BNSD/PA\_BLK\_NZ\)模式下有效。
-- **k\_cache\_dtype**（`int`）：可选参数，表示`k_cache`输出的数据类型。
-- **ckv\_cache\_dtype**（`int`）：可选参数，表示`ckv_cache`输出的数据类型。
+- **is\_output\_kv**（`bool`）：可选参数，表示是否输出处理后的`k_embed_out`和`y_out`（未量化的原始值），默认值False表示不写入这两个结果，仅`cache_mode`在\(PA/PA\_BNSD/PA\_NZ/PA\_BLK\_BNSD/PA\_BLK\_NZ\)模式下有效。 函数始终返回两个张量。
+- **k\_cache\_dtype**（`torch.dtype`或`int`）：可选参数，指定写入`k_cache`的数据类型，支持类型见`k_cache`条目。默认值为`None`，此时使用`k_cache.dtype`。
+- **ckv\_cache\_dtype**（`torch.dtype`或`int`）：可选参数，指定写入`ckv_cache`的数据类型，支持类型见`ckv_cache`条目。默认值为`None`，此时使用`ckv_cache.dtype`。
 
 ## 返回值说明
 
-- **k\_cache**（`Tensor`）：与输入`k_cache`同地址复用，数据类型、维度、数据格式保持一致（本质in-place更新）。
-- **ckv\_cache**（`Tensor`）：与输入`ckv_cache`同地址复用，数据类型、维度、数据格式保持一致（本质in-place更新）。
-- **k\_embed\_out**（`Tensor`）：仅当`is_output_kv`=True时输出，表示RoPE处理后的值。要求为4D的Tensor，形状为\[batch\_size, 1, seq\_len, rope\_size\]，数据类型和格式同输入kv一致。
-- **y\_out**（`Tensor`）：仅当`is_output_kv`=True时输出，表示RMSNorm处理后的值。要求为4D的Tensor，形状为\[batch\_size, 1, seq\_len, rms\_size\]，数据类型和格式同输入kv一致。
+- **k\_embed\_out**（`Tensor`）：仅当`is_output_kv=True`时内容有效，表示RoPE处理后的值。要求为4D的Tensor，形状为\[batch\_size, 1, seq\_len, rope\_size\]，数据类型和格式同输入kv一致。
+- **y\_out**（`Tensor`）：仅当`is_output_kv=True`时内容有效，表示RMSNorm处理后的值。要求为4D的Tensor，形状为\[batch\_size, 1, seq\_len, rms\_size\]，数据类型和格式同输入kv一致。
 
 ## 约束说明
 
@@ -115,6 +113,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 - 单算子模式调用
 
     ```python
+    # 对输入 KV 做 RMSNorm 和 RoPE 变换，再通过 index 更新 k_cache 和 ckv_cache。
     import torch
     import torch_npu
     batch_size=8
@@ -123,13 +122,15 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
     page_size=128
     input_dtype = torch.float16
 
-    kv = torch.randn(batch_size, 1, seq_len, 576, dtype = input_dtype).npu()
-    gamma = torch.randn(512, dtype = input_dtype).npu()
-    cos = torch.randn(batch_size, 1, seq_len, 64, dtype = input_dtype).npu()
-    sin = torch.randn(batch_size, 1, seq_len, 64, dtype = input_dtype).npu()
+    rms_size, rope_size = 512, 64
+    hidden_size = rms_size + rope_size
+    kv = torch.randn(batch_size, 1, seq_len, hidden_size, dtype = input_dtype).npu()
+    gamma = torch.randn(rms_size, dtype = input_dtype).npu()
+    cos = torch.randn(batch_size, 1, seq_len, rope_size, dtype = input_dtype).npu()
+    sin = torch.randn(batch_size, 1, seq_len, rope_size, dtype = input_dtype).npu()
 
-    k_cache = torch.ones(page_num, page_size, 1, 64, dtype = input_dtype).npu()
-    ckv_cache = torch.ones(page_num, page_size, 1, 512, dtype = input_dtype).npu()
+    k_cache = torch.ones(page_num, page_size, 1, rope_size, dtype = input_dtype).npu()
+    ckv_cache = torch.ones(page_num, page_size, 1, rms_size, dtype = input_dtype).npu()
     index_shape = (batch_size * seq_len,)
     index = torch.arange(start=0, end=index_shape[0], step=1, dtype=torch.int64).npu()
     k_rope_scale = None
@@ -176,13 +177,15 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
     page_size=128
     input_dtype = torch.float16
 
-    kv = torch.randn(batch_size, 1, seq_len, 576, dtype = input_dtype).npu()
-    gamma = torch.randn(512, dtype = input_dtype).npu()
-    cos = torch.randn(batch_size, 1, seq_len, 64, dtype = input_dtype).npu()
-    sin = torch.randn(batch_size, 1, seq_len, 64, dtype = input_dtype).npu()
+    rms_size, rope_size = 512, 64
+    hidden_size = rms_size + rope_size
+    kv = torch.randn(batch_size, 1, seq_len, hidden_size, dtype = input_dtype).npu()
+    gamma = torch.randn(rms_size, dtype = input_dtype).npu()
+    cos = torch.randn(batch_size, 1, seq_len, rope_size, dtype = input_dtype).npu()
+    sin = torch.randn(batch_size, 1, seq_len, rope_size, dtype = input_dtype).npu()
 
-    k_cache = torch.ones(page_num, page_size, 1, 64, dtype = input_dtype).npu()
-    ckv_cache = torch.ones(page_num, page_size, 1, 512, dtype = input_dtype).npu()
+    k_cache = torch.ones(page_num, page_size, 1, rope_size, dtype = input_dtype).npu()
+    ckv_cache = torch.ones(page_num, page_size, 1, rms_size, dtype = input_dtype).npu()
     index_shape = (batch_size * seq_len,)
     index = torch.arange(start=0, end=index_shape[0], step=1, dtype=torch.int64).npu()
     k_rope_scale = None

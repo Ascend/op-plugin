@@ -38,7 +38,7 @@
 
   topK采样
   1. 按分段长度v采用分段topK归并排序，用{s-1}块的topK对当前{s}块的输入进行预筛选，渐进更新单batch的topK，减少冗余数据和计算。
-  2. top_k[batch]对应当前batch采样的k值，有效范围为1≤top_k[batch]≤min(voc_size[batch], 1024)，如果top_k[batch]超出有效范围，则视为跳过当前batch的topK采样阶段，也同样会跳过当前batch的排序，将输入logits[batch]直接传入下一模块。<br>
+  2. top_k[batch]对应当前batch采样的k值，有效范围为`1 <= top_k[batch] <= min(voc_size[batch], ks_max)`（`ks_max`默认为`1024`），如果top_k[batch]超出有效范围，则视为跳过当前batch的topK采样阶段，也同样会跳过当前batch的排序，将输入logits[batch]直接传入下一模块。<br>
 
   * 具体计算流程如下所示：
 
@@ -51,12 +51,12 @@
   * 对当前batch分割为若干子段，滚动计算top_k_value[b]：
 
     $$
-    top\_k\_value[b] = {Max(top\_k[b])}_{s=1}^{\left \lceil \frac{S}{v} \right \rceil }\left \{ top\_k\_value[b]\left \{s-1 \right \}  \cup \left \{ logits[b][v] \ge top\_k\_min[b][s-1] \right \} \right \}\\
+    top\_k\_value[b] = {Max(top\_k[b])}_{s=1}^{\left \lceil \frac{S}{v} \right \rceil }\left \{ top\_k\_value[b]\left \{s-1 \right \} \cup \left \{ logits[b][v] \ge top\_k\_min[b][s-1] \right \} \right \}\\
     Card(top\_k\_value[b])=top\_k[b]
     $$
     其中：
     $$
-    top\_k\_min[b][s] = Min(top\_k\_value[b]\left \{  s \right \})
+    top\_k\_min[b][s] = Min(top\_k\_value[b]\left \{ s \right \})
     $$
     v表示预设的滚动topK时的固定分段长度：
 
@@ -271,24 +271,6 @@
     \text{logitsSelectIdx}[b] = \text{LogitsIdx}[b][\text{sampleIdx}[b]]
     $$
 
-  * 对于采样种子，当attr.optional.Str.post_sample="multiNomial"时，q约束为`torch.int64`，分别从第一列和第二列获取multiNomial采样的seed和offset：
-
-    $$
-    \text{seed}[b] =
-    \begin{cases}
-    q[b, 0], & b < qRows \\
-    q[-1, 0], & b \ge qRows
-    \end{cases}
-    $$
-
-    $$
-    \text{offset}[b] =
-    \begin{cases}
-    q[b, 1], & b < qRows \\
-    q[-1, 1], & b \ge qRows
-    \end{cases}
-    $$
-
   * 该采样过程以aclnnMultinomial为基准，可参见[aclnnMultinomial](https://gitcode.com/cann/ops-math/blob/master/random/stateless_sample_multinomial/docs/aclnnMultinomial.md)。
 
   * `post_sample="multiNomial"`时，采样种子和偏移由NPU随机数生成器提供。未传入`generator`时，使用默认NPU随机数生成器。
@@ -302,19 +284,16 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
 ## 参数说明
 
 - **logits**（`Tensor`）：必选参数，表示待采样的输入词频，目前支持2维，词频索引固定为最后一维。数据类型支持`torch.float16`、`torch.bfloat16`和`torch.float32`，数据格式支持$ND$，支持非连续Tensor。
-- **top_k**（`Tensor`）：必选参数，表示每个batch采样的k值，有效范围为1≤top_k[batch]≤min(voc_size[batch], 1024)，无效范围则跳过topK，目前支持1维。数据类型支持`torch.int32`，数据格式支持$ND$，支持非连续Tensor。
+- **top_k**（`Tensor`）：必选参数，表示每个batch采样的k值，有效范围为`1 <= top_k[batch] <= min(voc_size[batch], ks_max)`（`ks_max`默认为`1024`），无效范围则跳过topK，目前支持1维。数据类型支持`torch.int32`，数据格式支持$ND$，支持非连续Tensor。
 - **top_p**（`Tensor`）：必选参数，表示每个batch采样的p值，有效范围为0<top\_p[batch]<1，目前支持1维。数据类型和数据格式与`logits`保持一致，支持非连续Tensor。
     - 在任何情况下，topP对每个batch的输出都会保留至少1个token。
     - top_p[batch] ≤0时，对当前batch仅保留概率最大的1个token。
     - top_p[batch]处于合法值范围(0,1)时，对当前batch执行标准topP采样。
     - p>=1时跳过相应batch的topP步骤，提取整个batch信息并生成ones掩码作为输出。
-- **q**（`Tensor`）：可选参数，topK-topP采样输出的随机采样权重分布矩阵，数据类型支持`torch.float32`，数据格式支持$ND$，支持非连续Tensor，默认值为None，此时跳过后继采样，从probs计算logits_select_idx。
-    - 根据post_sample的模式不同，该参数约束如下：
-    - post_sample = qSample时，尺寸约束为[batch, voc_size]，数据类型必须为`torch.float32`，指数分布采样矩阵，维度需与logits的一致。
-    - post_sample = multiNomial时，multiNomial随机采样参数矩阵，数据类型必须为`torch.int64`，用于为aclnnMultinomial采样提供控制参数。合法的尺寸为[q_row, 2]，其中q_row≥1：
-        - 第1列对应aclnnMultinomial.seed参数：对应当前batch的随机数种子。
-        - 第2列对应aclnnMultinomial.offset参数：随机数生成器的偏移量，它影响生成的随机数序列的位置。设置偏移量后，生成的随机数序列会从指定位置开始。
-        - 如果q_row \< batch，则默认使用最后一个batch的采样参数作为后续batch的multiNomial采样参数。
+- **min_ps**（`Tensor`）：可选参数，minP采样阈值。为每个batch提供一个值，形状为`[batch]`，数据类型与`logits`一致。默认值为`None`，跳过minP过滤。
+
+- **q**（`Tensor`）：可选参数，仅在`post_sample="qSample"`时提供指数分布采样矩阵。形状与`logits`相同，数据类型为`torch.float32`，数据格式为 $ND$，支持非连续张量。默认值为`None`，此时`qSample`模式直接选取过滤后概率最高的token。
+
 - **eps**（`float`）：可选参数，在softmax和权重采样中防止除零，默认值为1e-8。
 - **is_need_logits**（`bool`）：可选参数，控制`logits_top_kp_select`的输出条件，默认值为False。
 - **top_k_guess**（`int`）：可选参数，仅在当前batch的top_k为无效值时开启，适用于跳过topK的top_k_guess-TopP加速采样。有效值范围top_k_guess>0，默认为32，用于TopP加速采样中基于top_k_guess的直接索引过滤。如果传入非正数，视为跳过top_k_guess环节，直接使用基于cumsum的标准topP实现，对当前batch做topP全排序采样，保持基准性能。
@@ -322,11 +301,10 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
 - **input_is_logits**（`bool`）：可选参数，该参数控制输入logits在topP及后续步骤之前，是否进行归一化处理，并决定可选输出logits_top_kp_select中的无效logits默认值类型。logits表示“未经归一化的原始值”，而相对地已经过归一化的则定义为“probs”。该参数的取值影响如下：
     - 若该参数取值为True，输入的logits中的数值不能确保在[0,1]区间内。由于logits未进行归一化，在进行top_p采样等后续步骤之前，先对输入进行softmax处理。logits_top_kp_select中的无效logits默认值defLogit=-inf。
     - 若该参数取值为False，输入logits中的所有元素都确保在[0,1]区间内。输入logits已经归一化，为避免梯度平滑化，top_p采样等后续步骤直接使用前级处理的结果。logits_top_kp_select中的无效logits默认值defLogit=0。
-- **post_sample**（`str`）：可选参数，该参数控制topk-topp采样之后的后继处理策略。第一优先级：判断q是否为None，如果q=None，则无视参数提供的post_sample内容，强制后继处理模式一概设为None。参数合法值如下：
-    - qSample(默认值)：倾向于使用qSample采样。
-    - multiNomial：使用multiNomial采样（多项式随机抽样），此时入参中的q矩阵将被解析为随机种子，执行multiNomial-gather。
-    - None：显式强调不使用任何后继处理，此时传入任何q!=None都被无视。
-- **generator**（`Generator`）：可选参数，multiNomial使用的随机数生成器，必须指定seed才能传入。
+- **post_sample**（`str`）：可选参数，指定TopK、TopP和MinP过滤后的处理方式。
+  - `"qSample"`（默认值）：使用`q`进行指数采样；传入`q=None`时直接选取概率最高的token。
+  - `"multiNomial"`：按过滤后的概率执行多项式采样。示例使用`q=None`，并通过`generator`控制随机序列。
+- **generator**（`torch.Generator`）：可选参数，默认值为`None`。供`"multiNomial"`模式使用，可设置种子以复现采样结果。
 
 ## 返回值说明
 
@@ -337,16 +315,17 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
 
 - 该接口支持推理场景下使用。
 - 该接口目前不支持图模式。
-- `logits`、`q`、`logits_top_kp_select`的尺寸和维度必须完全一致。
-- `logits`、`top_k`、`top_p`、`logits_select_idx`除最后一维以外的所有维度必须顺序和大小完全一致。目前`logits`只能是2维，`top_k`、`top_p`、`logits_select_idx`必须是1维非空Tensor。`logits`、`top_k`、`top_p`不允许空Tensor作为输入，如需跳过相应模块，需按相应规则设置输入。
-- 如果需要单独跳过topK模块，请传入[batch, 1]大小的Tensor，并使每个元素均为无效值。
+- `logits_top_kp_select`的形状与`logits`一致。在`"qSample"`模式传入`q`时，`q`的形状也与`logits`一致。
+- `logits`首维为batch大小，`top_k`、`top_p`和`logits_select_idx`的长度均等于batch大小。目前`logits`只能是2维，`top_k`、`top_p`、`logits_select_idx`必须是1维非空Tensor。`logits`、`top_k`、`top_p`不允许空Tensor作为输入，如需跳过相应模块，需按相应规则设置输入。
+- 如果需要单独跳过topK模块，请传入`[batch]`大小的Tensor，并使每个元素均为无效值。
 - 如果1024<$top\_k[batch]<voc\_size[batch]$，则视为选择当前batch的全部有效元素并跳过topK环节。
-- 如果需要单独跳过topP模块，请传入[batch, 1]大小的Tensor，并使每个元素均≥1或≤0。
+- 如果需要单独跳过topP模块，请传入`[batch]`大小的Tensor，并使每个元素均≥1或≤0。
 - 如果需要单独跳过Sample模块，使用其默认值或设置`q`为None；如需使用Sample模块，则必须传入对应尺寸的Tensor。
 
 ## 调用示例
 
 ```python
+# 为每个 batch 构造 Top-K 和 Top-P 阈值，取得采样位置索引和筛选后的 logits。
 import numpy as np
 import torch
 import torch_npu

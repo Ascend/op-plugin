@@ -98,7 +98,7 @@ torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, epsilon=1e-06, dst_d
   <!-- end id19 -->
 
 - **epsilon** (`float`)：可选参数，对应公式中的$eps$，用于防止除零错误，默认值为1e-6。建议传入较小的正数。
-- **dst_dtype** (`int`)：可选参数，指定量化输出的类型，默认值为`torch.int8`。传None时当做`torch.int8`处理。
+- **dst_dtype** (`torch.dtype`或`int`): 可选参数，指定量化输出的类型，默认值为`torch.int8`。传None时当做`torch.int8`处理。
 
   <!-- npu="A3,910b,310p,310b" id20 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：支持取值 `torch.int8`、`torch.quint4x2`。
@@ -149,7 +149,7 @@ torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, epsilon=1e-06, dst_d
     | `torch.float16` | `torch.float16` | `torch.float16` | `torch.float16` | `torch.int8` | `double` | `torch.int8`、`torch.int32`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8` |
     | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16` | `torch.int8` | `double` | `torch.int8`、`torch.int32`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8` |
     | `torch.float16` | `torch.float16` | `torch.float16` | `torch.float16` | `torch.float16` | `double` | `torch.int8`、`torch.int32`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8` |
-    | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16` | `double` | `torch.int8`、`torch_npu.int4`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8` |
+    | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16` | `double` | `torch.int8`、`torch.int32`（承载打包的 `torch_npu.int4`）、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8` |
     | `torch.float32` | `torch.float32` | `torch.float32` | `torch.float32` | `torch.float32` | `double` | `torch.int8`、`torch.int32`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8` |
     | `torch.float16` | `torch.float16` | `torch.float16` | `torch.float32` | `torch.int32` | `double` | `torch.int8`、`torch.int32`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8` |
     | `torch.bfloat16` | `torch.bfloat16` | `torch.bfloat16` | `torch.float32` | `torch.int32` | `double` | `torch.int8`、`torch.int32`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8` |
@@ -160,16 +160,22 @@ torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, epsilon=1e-06, dst_d
 ## 调用示例
 
 ```python
->>> import torch
->>> import torch_npu
->>> eps = 1e-6
->>> x = torch.randn(16, dtype=torch.float16).npu()
->>> gamma = torch.randn(16, dtype=torch.float16).npu()
->>> beta = torch.zeros(16, dtype=torch.float16).npu()
->>> scale = torch.ones(1, dtype=torch.float16).npu()
->>> offset = torch.zeros(1, dtype=torch.int8).npu()
->>> y = torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, eps)
->>> y.cpu().numpy()
+# 先对 x 做 RMS 归一化，再用 gamma 和 beta 作仿射变换，最后按 scale 和 offset 量化。
+import torch
+import torch_npu
+eps = 1e-6
+x = torch.randn(16, dtype=torch.float16).npu()
+gamma = torch.randn(16, dtype=torch.float16).npu()
+beta = torch.zeros(16, dtype=torch.float16).npu()
+scale = torch.ones(1, dtype=torch.float16).npu()
+offset = torch.zeros(1, dtype=torch.int8).npu()
+y = torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, eps)
+print(y)
+```
+
+输出示例如下：
+
+```text
     tensor([ 1, -1,  2,  0, -2,  1,  0,  1,  2,  0,  2,  0,  0,  0,  0,  0],
         device='npu:0', dtype=torch.int8)
 ```

@@ -26,7 +26,7 @@
 ## 函数原型
 
 ```python
-torch_npu.npu_quant_lightning_indexer(query, key, weights, query_dequant_scale, key_dequant_scale, query_quant_mode, key_quant_mode, *, actual_seq_lengths_query=None, actual_seq_lengths_key=None, block_table=None, layout_query='BSND', layout_key='BSND', sparse_count=2048, sparse_mode=3, pre_tokens=2^63-1, next_tokens=2^63-1,
+torch_npu.npu_quant_lightning_indexer(query, key, weights, query_dequant_scale, key_dequant_scale, query_quant_mode, key_quant_mode, *, actual_seq_lengths_query=None, actual_seq_lengths_key=None, block_table=None, layout_query='BSND', layout_key='BSND', sparse_count=2048, sparse_mode=3, pre_tokens=2**63-1, next_tokens=2**63-1,
 query_dtype=None, key_dtype=None) -> Tensor
 ```
 
@@ -45,7 +45,7 @@ query_dtype=None, key_dtype=None) -> Tensor
 
 - **query_dequant_scale**（`Tensor`）：必选参数，表示Index Query的反量化系数$Scale_Q$。不支持非连续，数据格式支持$ND$，数据类型支持`torch.float16`、`torch.float32`，支持输入shape[B,S1,N1]、[T,N1]。
 
-- **key_dequant_scale**（`Tensor`）：必选参数，表示Index Key的反量化系数，对应公式中的$Scale_K^T$。在`layout_key`为PA_BSND时支持0轴非连续，数据格式支持$ND$，数据类型支持`torch.float16`、`torch.float32`，layout\_key为PA_BSND时shape为[block\_count, block\_size, N2]，其中block\_count为PagedAttention时block总数，block\_size为一个block的token数。
+- **key_dequant_scale**（`Tensor`）：必选参数，表示Index Key的反量化系数，对应公式中的$Scale_K^T$。在`layout_key`为PA_BSND时支持0轴非连续，数据格式支持$ND$，数据类型支持`torch.float16`、`torch.float32`，`layout_key`为BSND时，shape为`[B, S2, N2]`。`layout_key`为TND时，shape为`[T2, N2]`。layout\_key为PA_BSND时shape为[block\_count, block\_size, N2]，其中block\_count为PagedAttention时block总数，block\_size为一个block的token数。
 
 - **query\_quant\_mode**（`int`）：必选参数，用于标识输入`query`的量化模式，当前仅支持Per-Token-Head量化模式，且仅支持传入0。
 
@@ -67,13 +67,13 @@ query_dtype=None, key_dtype=None) -> Tensor
 
 - **sparse\_mode**（`int`）：可选参数，表示sparse的模式，支持0/3，数据类型支持`int32`。sparse\_mode为0时，代表defaultMask模式。sparse\_mode为3时，代表rightDownCausal模式的mask，对应以右顶点为划分的下三角场景。
 
-- **pre\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和前几个Token计算关联。数据类型支持`int64`，仅支持默认值2^63-1。
+- **pre\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和前几个Token计算关联。数据类型支持`int64`，仅支持默认值2**63-1。
 
-- **next\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和后几个Token计算关联。数据类型支持`int64`，仅支持默认值2^63-1。
+- **next\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和后几个Token计算关联。数据类型支持`int64`，仅支持默认值2**63-1。
 
-- **query\_dtype**（`int`）：可选参数，表示query实际传入的数据类型，支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。
+- **query\_dtype**（`torch.dtype`或`int`）：可选参数，默认值为`None`，表示query实际传入的数据类型，支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。
 
-- **key\_dtype**（`int`）：可选参数，表示key实际传入的数据类型，支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。
+- **key\_dtype**（`torch.dtype`或`int`）：可选参数，默认值为`None`，表示key实际传入的数据类型，支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。
 
 ## 返回值说明
 
@@ -107,6 +107,7 @@ query_dtype=None, key_dtype=None) -> Tensor
 - 单算子模式调用
 
     ```python
+    # 由量化的 query、key 及其反量化尺度计算稀疏注意力的候选位置索引。
     import torch
     import torch_npu
     import numpy as np

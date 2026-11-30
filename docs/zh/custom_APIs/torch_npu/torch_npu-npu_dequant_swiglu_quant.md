@@ -14,13 +14,13 @@
 
 ## 功能说明
 
-- API功能：对张量`x`做dequant反量化+swiglu激活+quant量化操作，同时支持分组。
+- API功能：对张量`x`做dequant反量化+SwiGLU激活+quant量化操作，同时支持分组。
 - 计算公式：
     - group分组（目前仅支持count模式）：
 
         对输入`x`进行分组计算，`group_index`表示每个group分组的Tokens数，每组使用不同的量化scale（如`weight_scale`、`activation_scale`、`quant_scale`）。
 
-        举例说明：假设x.shape=\[128, 2H\]，group\_index=\[2, 1, 3\]，表示有3个group，对应的scale维度为\[3, 2H\]。每个group数据使用不同的scale分别做dequant反量化+swiglu激活+quant量化操作。
+        举例说明：假设x.shape=\[128, 2H\]，group\_index=\[2, 1, 3\]，表示有3个group，对应的scale维度为\[3, 2H\]。每个group数据使用不同的scale分别做dequant反量化+SwiGLU激活+quant量化操作。
 
         - group0=x\[0:2, :\]，scale0=scale\[0, :\]
         - group1=x\[2:3, :\]，scale1=scale\[1, :\]
@@ -32,42 +32,42 @@
         x=x*activation\_scale
         $$
 
-    - swiglu激活：对反量化后的`x`做swiglu（通过attr activate\_left控制左右激活）。
+    - SwiGLU激活：对反量化后的`x`做SwiGLU（通过attr activate\_left控制左右激活）。
 
-        - 当swiglu_mode=0（标准Swiglu），以左激活为例：
+        - 当swiglu_mode=0（标准SwiGLU），以左激活为例：
             $$
-            swiglu(x)=swish(x[:,0:H])*x[:,H:2H]
+            SwiGLU(x)=swish(x[:,0:H])*x[:,H:2H]
             $$
             其中：
             $$
             swish(z)=z*sigmoid(z)
             $$
 
-        - 当swiglu_mode=1（变种Swiglu），对输入`x`按奇偶交错拆分：
+        - 当swiglu_mode=1（变种SwiGLU），对输入`x`按奇偶交错拆分：
             $$
             x\_{glu}=clamp(x\_{even},\ max=clamp\_limit)\\
             x\_{linear}=clamp(x\_{odd},-clamp\_limit,clamp\_limit)\\
-            swiglu(x)=swish(x\_{glu},\alpha)*(x\_{linear}+bias)
+            SwiGLU(x)=swish(x\_{glu},\alpha)*(x\_{linear}+bias)
             $$
             其中：
             $$
             swish(z,\alpha)=z*sigmoid(\alpha*z)
             $$
-        - 当swiglu_mode=2（标准Swiglu的拆分方式+变种Swiglu的计算方式），以左激活为例：
+        - 当swiglu_mode=2（标准SwiGLU的拆分方式+变种SwiGLU的计算方式），以左激活为例：
             $$
             x\_{glu}=clamp(x[:,0:H],\ max=clamp\_limit)\\
             x\_{linear}=clamp(x[:,H:2H],-clamp\_limit,clamp\_limit)\\
-            swiglu(x)=swish(x\_{glu},\alpha)*(x\_{linear}+bias)
+            SwiGLU(x)=swish(x\_{glu},\alpha)*(x\_{linear}+bias)
             $$
             其中：
             $$
             swish(z,\alpha)=z*sigmoid(\alpha*z)
             $$
-        - 当swiglu_mode=3（标准Swiglu的拆分方式+变种Swiglu的计算方式，clamp在swish之后），以左激活为例：
+        - 当swiglu_mode=3（标准SwiGLU的拆分方式+变种SwiGLU的计算方式，clamp在swish之后），以左激活为例：
             $$
             x\_{glu}=clamp(swish(x[:,0:H]),\ max=clamp\_limit)\\
             x\_{linear}=clamp(x[:,H:2H],-clamp\_limit,clamp\_limit)\\
-            swiglu(x)=x\_{glu}*x\_{linear}
+            SwiGLU(x)=x\_{glu}*x\_{linear}
             $$
             其中：
             $$
@@ -104,7 +104,7 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **weight\_scale** (`Tensor`)：可选参数，表示权重量化对应的反量化系数。要求为2维张量，shape为\[groupNum, 2H\]，数据类型支持`torch.float32`，数据格式为$ND$。当`x`为`torch.int32`时，建议提供weight_scale以进行反量化。
 - **activation\_scale** (`Tensor`)：可选参数，表示pertoken激活量化对应的反量化系数。shape为\[TokensNum, 1\]，最后一维为1，其余与x保持一致。数据类型支持`torch.float32`，数据格式为$ND$。当`x`为`torch.int32`时，要求该参数非None，表示需要做反量化。
-- **bias** (`Tensor`)：可选参数，表示`x`的偏置变量。数据类型支持`torch.int32`，数据格式为$ND$。当group_index非None时，bias必须为None。
+- **bias** (`Tensor`)：可选参数，表示`x`的偏置变量。 使用`bias`时，传入长度与`x.shape[-1]`相同的一维张量。数据类型支持`torch.int32`，数据格式为$ND$。当group_index非None时，bias必须为None。
 - **quant\_scale** (`Tensor`)：可选参数，表示smooth量化系数。要求为2维张量，shape为\[groupNum, H\]，数据类型支持`torch.float32`、`torch.float16`和`torch.bfloat16`，数据格式为$ND$。
   > **注意：**静态量化下，quant\_scale仅支持`torch.float32`类型。
 - **quant\_offset** (`Tensor`)：可选参数，表示量化中的偏移项。数据类型支持`torch.float32`、`torch.float16`和`torch.bfloat16`，数据格式为$ND$。`group_index`场景下（非None），该参数不生效，需为None。
@@ -117,10 +117,10 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 - **dst\_type**(`int`)：可选参数，输出`out`的数据类型。`1`表示`torch.int8`，`290`表示`torch_npu.hifloat8`，`291`表示`torch.float8_e5m2`，`292`表示`torch.float8_e4m3fn`，`296`表示`torch_npu.float4_e2m1fn_x2`，`297`表示`torch_npu.float4_e1m2fn_x2`。默认值为`None`，表示输出为`torch.int8`。当输出为`torch_npu.float4_e2m1fn_x2`或`torch_npu.float4_e1m2fn_x2`时，`out`的最后一维为对应量化结果的一半（两个元素打包为一个字节存储）。
 - **round\_mode**(`int`)：可选参数，输出`out`的舍入模式。取值范围为$[0,4]$：`0`表示`"rint"`，`1`表示`"round"`，`2`表示`"floor"`，`3`表示`"ceil"`，`4`表示`"trunc"`。当输出数据类型为`torch.int8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`时仅支持`0`；为`torch_npu.hifloat8`时仅支持`1`。默认值为`0`。
 - **activate\_dim**(`int`)：可选参数，进行swish计算时选择的切分轴。取值范围为$[-x.dim(),\ x.dim()-1]$，负数表示从末尾开始计数。当`activate_dim`为非尾轴时，`group_index`必须为`None`，且`quant_mode`仅支持静态量化（`0`）。默认值为`-1`，表示尾轴。
-- **swiglu\_mode**(`int`)：可选参数，SwiGLU计算模式，默认值为0。0表示标准SwiGLU，1表示变种swiglu（支持clamp、alpha、bias），2表示传统swiglu的拆分方式+变种swiglu的计算方式，3表示传统swiglu的拆分方式+变种swiglu的计算方式（clamp在swish之后，不支持alpha、bias）。
-- **clamp\_limit**(`float`)：可选参数，swiglu输入门限，默认7.0。
-- **glu\_alpha**(`float`)：可选参数，glu激活函数系数，默认1.702。
-- **glu\_bias**(`float`)：可选参数，swiglu计算中的偏差，默认1.0。
+- **SwiGLU\_mode**（`int`）：可选参数，SwiGLU计算模式，默认值为0。0表示标准SwiGLU，1表示变种SwiGLU（支持clamp、alpha、bias），2表示标准SwiGLU的拆分方式+变种SwiGLU的计算方式，3表示标准SwiGLU的拆分方式+变种SwiGLU的计算方式（clamp在swish之后，不支持alpha、bias）。
+- **clamp\_limit**（`float`）：可选参数，变体SwiGLU的输入限幅阈值，默认值为`7.0`。必须是大于零的有限浮点数。
+- **glu\_alpha**（`float`）：可选参数，变体SwiGLU激活函数的系数，默认值为`1.702`。传入有限浮点数。
+- **glu\_bias**（`float`）：可选参数，变体SwiGLU的偏移量，默认值为`1.0`。传入有限浮点数。
 
 ## 返回值说明
 
@@ -140,13 +140,14 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 - x的最后一维长度必须为偶数。
 - 当激活维度不是x的最后一维时，group_index必须为None。
 - 当`group_index`非None，且为动态量化（即`quant_mode`为1）时，bias、quant_offset不生效。
-- clamp_limit、glu_alpha、glu_bias仅在swiglu_mode=1/2时生效，swiglu_mode=3时仅clamp_limit生效。
+- `clamp_limit`在`swiglu_mode`为1、2或3时生效。`glu_alpha`和`glu_bias`在`swiglu_mode`为1或2时生效。
 
 ## 调用示例
 
 - 单算子模式调用
 
     ```python
+    # 先对输入反量化，再执行 SwiGLU 和输出量化。返回值包含量化结果及其缩放因子。
     import os
     import shutil
     import unittest
@@ -190,6 +191,7 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 - 图模式调用
 
     ```python
+    # 先对输入反量化，再执行 SwiGLU 和输出量化。返回值包含量化结果及其缩放因子。
     import os
     import shutil
     import unittest

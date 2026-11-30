@@ -70,7 +70,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
 - **all2all\_out\_flag**（`bool`）：**可选参数**，表示是否输出AlltoAll和Permute后的结果，默认为True。
 - **bias**（`Tensor`）：**可选参数**，矩阵乘运算后累加的偏置，对应公式中的bias。数据类型支持`torch.float32`，维度只能为1D，shape为\(N\)，数据格式支持$ND$。
 - **x1\_scale**（`Tensor`）：**可选参数**，表示左矩阵的量化系数，对应公式中的x1Scale。K-C动态量化场景下，`x1`的量化系数会自动计算，所以不支持输入实际的`x1_scale`，输入也不生效，传默认值即可。mx量化场景下，数据类型支持`torch.float8_e8m0fnu`，维度为3D，shape为\(BS, ceil\(H/64\), 2\)，数据格式支持$ND$。mx量化场景要求必须输入`x1_scale`，不允许为None。
-- **x2\_scale**（`Tensor`）：**可选参数**，表示右矩阵的量化系数，对应公式中的x2Scale。K-C动态量化场景下，数据类型支持`torch.float32`，维度为1D，shape为\(N\)，数据格式支持$ND$。mx量化场景下，数据类型支持`torch.float8_e8m0fnu`，维度为3D，shape为\(BS, ceil\(H\*rankSize/64\), 2\)，数据格式支持$ND$。
+- **x2\_scale**（`Tensor`）：**可选参数**，表示右矩阵的量化系数，对应公式中的x2Scale。K-C动态量化场景下，数据类型支持`torch.float32`，维度为1D，shape为\(N\)，数据格式支持$ND$。mx量化场景下，数据类型支持`torch.float8_e8m0fnu`，维度为3D，shape为\(N, ceil\(H\*rankSize/64\), 2\)，数据格式支持$ND$。
 - **common\_scale**（`Tensor`）：**可选参数**，表示低比特通信的量化系数。预留参数，当前版本传默认值即可。
 - **x1\_offset**（`Tensor`）：**可选参数**，表示左矩阵的量化偏置。预留参数，当前版本传默认值即可。
 - **x2\_offset**（`Tensor`）：**可选参数**，表示右矩阵的量化偏置。预留参数，当前版本传默认值即可。
@@ -169,6 +169,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
 - 单算子模式调用
 
     ```python
+    # 各 rank 在同一 HCCL 通信域交换量化输入，再执行矩阵乘并取得本卡结果。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -230,7 +231,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
     from ml_dtypes import int4, bfloat16, float8_e4m3fn, float8_e5m2, float8_e8m0fnu, float4_e2m1fn
     config = CompilerConfig()
     config.debug.graph_dump.type = 'pbtxt'
-    npu_backend = tng.get_npu_backend(compiler_config=None)
+    npu_backend = tng.get_npu_backend(compiler_config=config)
     DTYPE_MAP = {
             "fp16": np.float16,
             "bf16": bfloat16,
@@ -304,7 +305,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
             hcom_info = default_pg.get_hccl_comm_name(rank)
         # generate input tensor
         x1_tensor = torch.randn(x1_shape, dtype=torch.float16).npu()
-        x2_tensor = create_tensor(1, [512, 3072], "float8_e4m3fn")
+        x2_tensor = create_tensor(1, x2_shape, "float8_e4m3fn")
         bias_tensor = torch.randn(bias_shape, dtype=torch.float32).npu()
         x2_scale_tensor = torch.randn(x2_scale_shape, dtype=torch.float32).npu()
         cpu_model = Model()

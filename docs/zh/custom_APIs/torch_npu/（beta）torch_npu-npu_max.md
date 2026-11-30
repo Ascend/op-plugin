@@ -28,7 +28,7 @@ torch_npu.npu_max(self, dim, keepdim=False) -> (Tensor, Tensor)
 ## 参数说明
 
 - **self** (`Tensor`)：必选参数，输入张量。
-- **dim** (`int`)：必选参数，沿此维度取最大值。
+- **dim** (`int`)：必选参数，沿该维度求最大值。负索引从最后一维向前计数。
 - **keepdim** (`bool`)：可选参数，输出张量是否保留dim。默认值为False。
 
 ## 返回值说明

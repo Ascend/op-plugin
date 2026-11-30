@@ -14,7 +14,7 @@
 
 ## 功能说明<a name="zh-cn_topic_0000001832267082_section14441124184110"></a>
 
-- API功能：适配增量&全量推理场景的Flash Attention算子，既可以支持全量计算场景（PromptFlashAttention），也可支持增量计算场景（IncreFlashAttention）。当不涉及system prefix、左padding、kv量化参数合一、pertensor全量化的场景，推荐使用本接口，否则使用老接口`npu_fused_infer_attention_score`。
+- API功能：适配增量&全量推理场景的FlashAttention算子，既可以支持全量计算场景（PromptFlashAttention），也可支持增量计算场景（IncreFlashAttention）。当不涉及system prefix、左padding、kv量化参数合一、pertensor全量化的场景，推荐使用本接口，否则使用老接口`npu_fused_infer_attention_score`。
 - 计算公式：
 
     $$
@@ -157,7 +157,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持pertoken叠加perhead。数据类型支持`torch.float32`。
   <!-- end id15 -->
   <!-- npu="950" id16 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：支持per-token叠加per-head和per-block，此时数据类型为`torch.float32`；支持per-channel-group，此时数据类型为`torch.float8_e8m0fnu`。
+  - <term>Ascend 950PR&950DT系列产品</term>：支持pertoken叠加perhead和perblock，此时数据类型为`torch.float32`；支持perchannelgroup，此时数据类型为`torch.float8_e8m0fnu`。
   <!-- end id16 -->
 
 - **dequant_scale_key**（`Tensor`）：可选参数，kv伪量化参数分离时表示`key`的反量化因子。数据格式支持$ND$。支持perchannel、pertensor、pertoken、pertensor叠加perhead、pertoken叠加perhead、pertoken叠加使用page attention模式管理scale、pertoken叠加perhead并使用page attention模式管理scale。如不使用该功能可传入None。综合约束请见[Q_S>1约束](#zh-cn_topic_0000001832267082_section_qs_gt1_constraint)、[Q_S=1约束](#zh-cn_topic_0000001832267082_section_qs_eq1_constraint)、[GQA伪量化+KV NZ格式约束](#zh-cn_topic_0000001832267082_section_gqa_nz_constraint)和[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)。
@@ -189,7 +189,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：预留参数，暂未使用，使用默认值即可。
   <!-- end id21 -->
   <!-- npu="950" id22 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`。数据格式支持ND。支持per-tensor，shape必须是(1)。如不使用该功能可传入None。
+  - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`。数据格式支持ND。支持pertensor，shape必须是(1)。如不使用该功能可传入None。
   <!-- end id22 -->
 
 - **learnable_sink**（`Tensor`）：可选参数，表示通过可学习的“Sink Token”起到吸收Attention Score的作用，数据类型支持`torch.bfloat16`，数据格式支持$ND$，shape输入为(Q_N,)。默认值为None，综合约束请见[learnable_sink约束](#zh-cn_topic_0000001832267082_section_learnable_sink_constraint)。
@@ -205,7 +205,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     > 注意排布格式带下划线时，下划线左边表示输入`query`的layout，下划线右边表示输出output的格式，算子内部会进行layout转换。
 
     <!-- npu="A3,910b" id23 -->
-    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：支持BSH、BSND、BNSD、BNSD\_BSND（输入为BNSD时，输出格式为BSND，仅支持Q\_S大于1）、BSH\_NBSD、BSND\_NBSD、BNSD\_NBSD（输出格式为NBSD时，仅支持Q\_S大于1且小于等于16）、TND、TND\_NTD、NTD\_TND（TND相关场景综合约束请见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)）。其中BNSD\_BSND含义指当输入为BNSD，输出格式为BSND，仅支持Q\_S大于1。
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：支持BSH、BSND、BNSD、BNSD\_BSND（输入为BNSD时，输出格式为BSND，仅支持Q\_S大于1）、BSH\_NBSD、BSND\_NBSD、BNSD\_NBSD（输出格式为NBSD时，仅支持Q\_S大于1且小于等于16）、TND、TND\_NTD、NTD\_TND（TND相关场景综合约束请见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)）。其中BNSD\_BSND含义指当输入为BNSD，输出格式为BSND，仅支持Q\_S大于1。 另有`BSH_BNSD`、`BSND_BNSD`和`NTD`等布局可用于特定MLA场景，适用条件见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)。
     <!-- end id23 -->
     <!-- npu="950" id24 -->
     - <term>Ascend 950PR&950DT系列产品</term>：支持BSH、BSND、BNSD、BNSD\_BSND（输入为BNSD时，输出格式为BSND，仅支持Q\_S大于1）、BSH\_NBSD、BSND\_NBSD、BNSD\_NBSD（输出格式为NBSD时，仅支持Q\_S大于1且小于等于16）、TND、NTD、TND\_NTD、NTD\_TND（TND相关场景综合约束请见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)）。
@@ -216,6 +216,8 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     | BSH | (B, Q\_S, H) | (B, KV\_S, H) | (B, KV\_S, H) | (B, Q\_S, H) | H=N\*D |
     | BSND | (B, Q\_S, Q\_N, D) | (B, KV\_S, KV\_N, D) | (B, KV\_S, KV\_N, D) | (B, Q\_S, Q\_N, D) | N和D分开 |
     | BNSD | (B, Q\_N, Q\_S, D) | (B, KV\_N, KV\_S, D) | (B, KV\_N, KV\_S, D) | (B, Q\_N, Q\_S, D) | N和D分开，N在前 |
+    | BSH\_BNSD | (B, Q\_S, Q\_N\*D) | (B, KV\_S, KV\_N\*D) | (B, KV\_S, KV\_N\*D) | (B, Q\_N, Q\_S, D) | 输入BSH，输出BNSD |
+    | BSND\_BNSD | (B, Q\_S, Q\_N, D) | (B, KV\_S, KV\_N, D) | (B, KV\_S, KV\_N, D) | (B, Q\_N, Q\_S, D) | 输入BSND，输出BNSD |
     | BNSD\_BSND | (B, Q\_N, Q\_S, D) | (B, KV\_N, KV\_S, D) | (B, KV\_N, KV\_S, D) | (B, Q\_S, Q\_N, D) | 输入BNSD，输出BSND，仅Q\_S>1 |
     | BSH\_NBSD | (B, Q\_S, H) | (B, KV\_S, H) | (B, KV\_S, H) | (Q\_N, B, Q\_S, D) | 输入BSH，输出NBSD |
     | BSND\_NBSD | (B, Q\_S, Q\_N, D) | (B, KV\_S, KV\_N, D) | (B, KV\_S, KV\_N, D) | (Q\_N, B, Q\_S, D) | 输入BSND，输出NBSD |
@@ -252,7 +254,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持传入3，代表模式3：pertoken叠加perhead模式。
   <!-- end id27 -->
   <!-- npu="950" id28 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：代表模式3：per-token叠加per-head模式。代表模式6：per-token-group全量化模式。代表模式7：FP8 per-block全量化模式。
+  - <term>Ascend 950PR&950DT系列产品</term>：代表模式3：pertoken叠加perhead模式。代表模式6：pertokengroup全量化模式。代表模式7：FP8 perblock全量化模式。
   <!-- end id28 -->
 
 - **key_quant_mode**（`int`）：可选参数，表示`key`的伪量化方式，默认值为0。取值除了`key_quant_mode`为0且`value_quant_mode`为1、`key_quant_mode`为6且`value_quant_mode`为8的场景外，其他场景取值需要与`value_quant_mode`一致。综合约束请见[Q_S>1约束](#zh-cn_topic_0000001832267082_section_qs_gt1_constraint)和[Q_S=1约束](#zh-cn_topic_0000001832267082_section_qs_eq1_constraint)。
@@ -272,9 +274,9 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     | 3 | pertoken叠加perhead模式 |
     | 4 | pertoken叠加使用page attention模式管理scale/offset模式 |
     | 5 | pertoken叠加perhead并使用page attention模式管理scale/offset模式 |
-    | 6 | per-token-group模式 |
-    | 7 | FP8 per-block全量化模式 |
-    | 8 | per-channel-group全量化模式 |
+    | 6 | pertokengroup模式 |
+    | 7 | FP8 perblock全量化模式 |
+    | 8 | perchannelgroup全量化模式 |
 
 - **value_quant_mode**（`int`）：可选参数，表示`value`的伪量化方式，模式编号与`key_quant_mode`一致，默认值为0。取值除了`key_quant_mode`为0且`value_quant_mode`为1、`key_quant_mode`为6且`value_quant_mode`为8的场景外，其他场景取值需要与`key_quant_mode`一致。综合约束请见[Q_S>1约束](#zh-cn_topic_0000001832267082_section_qs_gt1_constraint)、[Q_S=1约束](#zh-cn_topic_0000001832267082_section_qs_eq1_constraint)和[GQA伪量化+KV NZ格式约束](#zh-cn_topic_0000001832267082_section_gqa_nz_constraint)。
 
@@ -343,7 +345,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
 ## 返回值说明<a name="zh-cn_topic_0000001832267082_section22231435517"></a>
 
-- **attention_out**（`Tensor`）：公式中的输出，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.int8`。数据格式支持$ND$。限制：输出的D维度需要与`value`的D保持一致，其余维度需要与入参`query`的shape保持一致。
+- **attention_out**（`Tensor`）：公式中的输出，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.int8`。数据格式支持$ND$。限制：输出的头维度D与`value`一致，其余维度及排列顺序见`input_layout`表。
 - **softmax_lse**（`Tensor`）：ring attention算法对`query`乘`key`的结果先取max得到softmax\_max，`query`乘`key`的结果减去softmax\_max，再取exp，最后取sum，得到softmax\_sum，最后对softmax\_sum取log，再加上softmax\_max得到的结果。数据类型支持`torch.float32`，当`return_softmax_lse`为True时，一般情况下输出shape为\(B, Q\_N, Q\_S, 1\)，若`input_layout`为TND/NTD\_TND时，输出shape为\(T,Q\_N,1\)；当`return_softmax_lse`为False时，输出shape为\[1\]的值为0的Tensor。
 
 ## 约束说明<a name="zh-cn_topic_0000001832267082_section12345537164214"></a>
@@ -477,7 +479,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     <!-- end id48 -->
     <!-- npu="950" id49 -->
     - <term>Ascend 950PR&950DT系列产品</term>：
-        - 仅支持per-channel模式，query数据类型固定为`torch.bfloat16`，key&value固定为`torch.int8`；`query&key&value`的D仅支持128；`query` Sequence Length仅支持1-16。
+        - 仅支持perchannel模式，query数据类型固定为`torch.bfloat16`，key&value固定为`torch.int8`；`query&key&value`的D仅支持128；`query` Sequence Length仅支持1-16。
         - `dequant_scale_key`和`dequant_scale_value`的shape：当layout为BSH时，必须传入[H]；layout为BNSD时，必须传入[N,1,D]；输出为BSND时，必须传入[N, D]。
         - 当MTP等于0时，支持`sparse_mode`=0且不传mask；当MTP大于0、小于16时，支持`sparse_mode`=3且传入优化后的`atten_mask`矩阵，`atten_mask`矩阵shape必须传入（2048*2048）。
         - 不支持tensorlist、pse、page attention、后量化。
@@ -524,7 +526,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：`query`、`key`、`value`输入类型包含`torch.int8`时，D轴需要32对齐；`query`、`key`、`value`或attentionOut类型包含`torch_npu.int4`时，D轴需要64对齐；输入类型全为`torch.float16`、`torch.bfloat16`时，D轴需16对齐。
             <!-- end id54 -->
             <!-- npu="950" id55 -->
-            - <term>Ascend 950PR&950DT系列产品</term>：非量化场景：`query`，`key`，`value`的类型全部为`torch.float16`、`torch.bfloat16`，D轴1-512全部支持。伪量化场景：`query`类型为`torch.float16`、`torch.bfloat16`，`key`、`value`类型为`torch.int8`/`torch_npu.hifloat8`/`torch.float8_e4m3fn`/`torch.float4_e2m1fn_x2`/`torch_npu.int4`（`torch.int32`），其中当`key`、`value`类型为`torch_npu.int4`（`torch.int32`）D轴仅支持64对齐（`torch.int32`仅支持D 8对齐）。全量化场景：per-block全量化D轴支持1-128，MxFP8全量化D轴仅支持64或128。
+            - <term>Ascend 950PR&950DT系列产品</term>：非量化场景：`query`，`key`，`value`的类型全部为`torch.float16`、`torch.bfloat16`，D轴1-512全部支持。伪量化场景：`query`类型为`torch.float16`、`torch.bfloat16`，`key`、`value`类型为`torch.int8`/`torch_npu.hifloat8`/`torch.float8_e4m3fn`/`torch.float4_e2m1fn_x2`/`torch_npu.int4`（`torch.int32`），其中当`key`、`value`类型为`torch_npu.int4`（`torch.int32`）D轴仅支持64对齐（`torch.int32`仅支持D 8对齐）。全量化场景：perblock全量化D轴支持1-128，MxFP8全量化D轴仅支持64或128。
             <!-- end id55 -->
 
     - `actual_seq_qlen`：
@@ -588,8 +590,8 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
             <!-- npu="950" id63 -->
             - <term>Ascend 950PR&950DT系列产品</term>：
-                - 开启伪量化per-token模式：输入参数`dequant_scale_key`、`dequant_scale_value`、`dequant_offset_key`和`dequant_offset_value`的shape均为(2, B, S)
-                - 开启per-token叠加per-head模式：两个参数的shape均为(B, N, S)，数据类型固定为`torch.float32`，当key、value数据类型为`torch.int8`、`torch_npu.int4`(`torch.int32`)时支持。
+                - 开启伪量化pertoken模式时，使用`dequant_scale_key`、`dequant_scale_value`分别传入K和V的反量化因子。非对称量化时，通过`dequant_offset_key`、`dequant_offset_value`传入对应偏移。具体shape见[Q_S=1约束](#zh-cn_topic_0000001832267082_section_qs_eq1_constraint)中的伪量化参数分离说明。
+                - 开启pertoken叠加perhead模式：两个参数的shape均为(B, N, S)，数据类型固定为`torch.float32`，当key、value数据类型为`torch.int8`、`torch_npu.int4`(`torch.int32`)时支持。
             <!-- end id63 -->
 
     - 入参`quant_scale_out`和`quant_offset_out`支持pertensor、perchannel量化，支持`torch.float32`、`torch.bfloat16`类型。若传入`quant_offset_out`，需保证其类型和shape信息与`quant_scale_out`一致。当输入为`torch.bfloat16`时，同时支持`torch.float32`和`torch.bfloat16`，否则仅支持`torch.float32`。perchannel场景下，当输出layout为BSH时，要求`quant_scale_out`所有维度的乘积等于H；其他layout要求乘积等于Q\_N\*D。当输出layout为BSH时，`quant_scale_out` shape建议传入\(1, 1, H\)或\(H,\)；当输出layout为BNSD时，建议传入\(1, Q\_N, 1, D\)或\(Q\_N, D\)；当输出为BSND时，建议传入\(1, 1, Q\_N, D\)或\(Q\_N, D)。
@@ -624,7 +626,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         <!-- end id65 -->
         <!-- npu="950" id66 -->
         - <term>Ascend 950PR&950DT系列产品</term>：
-            - 支持per-channel、per-tensor、per-token、per-tensor叠加per-head、per-token叠加per-head、per-token使用page attention模式管理scale/offset、per-token叠加per-head并使用page attention模式管理scale/offset、`key`支持per-channel叠加`value`支持per-token和per-token-group九种模式。
+            - 支持perchannel、pertensor、pertoken、pertensor叠加perhead、pertoken叠加perhead、pertoken使用page attention模式管理scale/offset、pertoken叠加perhead并使用page attention模式管理scale/offset、`key`支持perchannel叠加`value`支持pertoken和pertokengroup九种模式。
             - `dequant_scale_key`和`dequant_scale_value`都不为空时，除了`key_quant_mode`为0并且`value_quant_mode`为1的场景外，其shape需要保持一致；`dequant_offset_key`和`dequant_offset_value`都不为空时，除了`key_quant_mode`为0并且`value_quant_mode`为1的场景外，其shape需要保持一致。
         <!-- end id66 -->
         - 管理scale/offset的量化模式如下：
@@ -633,7 +635,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             > 注意scale、offset具体指`dequant_scale_key`、`dequant_scale_value`、`dequant_offset_key`、`dequant_offset_value`参数。
             > 当Q\_S大于1时，不同产品支持不同量化模式：
             > <!-- npu="A3,910b" id81 -->
-            > - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持per-channel模式、per-token模式。
+            > - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持perchannel模式、pertoken模式。
             > <!-- end id81 -->
             > <!-- npu="950" id82 -->
             > - <term>Ascend 950PR&950DT系列产品</term>：支持下方所有量化模式。
@@ -641,16 +643,15 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
             | 量化模式 | 该场景下scale和offset条件 | 该场景下`key`和`value`条件 |
             | --- | --- | --- |
-            | per-channel模式 | 两个参数shape支持(N, 1, D)，(N, D)，(H)，(1, N, 1, D)，(1, N, D)，(1, H)数据类型和`query`数据类型相同。 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持`key`、`value`数据类型为`torch.int8`。</li><li><term>Ascend 950PR&950DT系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）、`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`时支持。其中，当为`torch_npu.hifloat8`、`torch.float8_e4m3fn`时，不支持带`dequant_offset`。</li> |
-            | per-token模式 | 两个参数的shape均为(B, S)，数据类型固定为`torch.float32`。 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持`key`、`value`数据类型为`torch.int8`。</li><li><term>Ascend 950PR&950DT系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）、`torch.int8`、`torch.float8_e4m3fn`时支持。</li> |
-            | per-tensor模式 | 两个参数的shape均为(1,)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
-            | per-tensor叠加per-head模式 | 两个参数的shape均为(N,)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
-            | per-token叠加per-head模式 | 两个参数的shape均为(B, N, S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
-            | per-token叠加使用page attention模式 | 两个参数的shape均为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`、`torch.float8_e4m3fn`时支持。 |
-            | per-token叠加per head并使用page attention模式 | 两个参数的shape均为(blocknum, N, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
-            | `key`支持per-channel叠加`value`支持per-token模式 | 对`key`支持per-channel，两个参数的shape可支持(N, 1, D)、(N, D)、(H)，(1, N, 1, D)、(1, N, D)、(1, H)且数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
-            | 对于`value`支持per-token，两个参数的shape均为(B, S)并且数据类型固定为`torch.float32`。 | | |
-            | per-token-group模式 | `dequant_scale`的shape为(1, B, N, S, D/32)，数据类型固定为`torch.float8_e8m0fnu`，不支持带`dequant_offset`。 | 当`key`、`value`数据类型为`torch.float4_e2m1fn_x2`时支持。 |
+            | perchannel模式 | 两个参数shape支持(N, 1, D)，(N, D)，(H)，(1, N, 1, D)，(1, N, D)，(1, H)数据类型和`query`数据类型相同。 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持`key`、`value`数据类型为`torch.int8`。</li><li><term>Ascend 950PR&950DT系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）、`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`时支持。其中，当为`torch_npu.hifloat8`、`torch.float8_e4m3fn`时，不支持带`dequant_offset`。</li> |
+            | pertoken模式 | 两个参数的shape均为(B, S)，数据类型固定为`torch.float32`。 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持`key`、`value`数据类型为`torch.int8`。</li><li><term>Ascend 950PR&950DT系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）、`torch.int8`、`torch.float8_e4m3fn`时支持。</li> |
+            | pertensor模式 | 两个参数的shape均为(1,)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
+            | pertensor叠加perhead模式 | 两个参数的shape均为(N,)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
+            | pertoken叠加perhead模式 | 两个参数的shape均为(B, N, S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
+            | pertoken叠加使用page attention模式 | 两个参数的shape均为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`、`torch.float8_e4m3fn`时支持。 |
+            | pertoken叠加per head并使用page attention模式 | 两个参数的shape均为(blocknum, N, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
+            | `key`支持perchannel叠加`value`支持pertoken模式 | 对`key`支持perchannel，两个参数的shape可支持(N, 1, D)、(N, D)、(H)，(1, N, 1, D)、(1, N, D)、(1, H)且数据类型和`query`数据类型相同。 对 `value`，两个参数的形状均为 (B, S)，数据类型均为 `torch.float32`。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
+            | pertokengroup模式 | `dequant_scale`的shape为(1, B, N, S, D/32)，数据类型固定为`torch.float8_e8m0fnu`，不支持带`dequant_offset`。 | 当`key`、`value`数据类型为`torch.float4_e2m1fn_x2`时支持。 |
 
     <!-- npu="950" id67 -->
     - MXFP8全量化：
@@ -748,7 +749,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             - page attention伪量化场景下，当kv cache为五维时，kv cache排布为（blocknum, KV\_N, D/16, blocksize, 16）；同时，当`key`、`value` dtype为`torch.int32`时，kv cache排布为（blocknum, KV\_N, D/2, blocksize, 2）。
         <!-- end id79 -->
         - page attention场景下，kv cache排布为（blocknum, KV\_N, blocksize, D）时性能通常优于kv cache排布为（blocknum, blocksize, H）时的性能，建议优先选择（blocknum, KV\_N, blocksize, D）格式。
-        - page attention开启场景下，当输入kv cache排布格式为（blocknum, blocksize, H），且numKvHeads \* headDim超过64k时，受硬件指令约束，会被拦截报错。可通过开启GQA（减小numKvHeads）或调整kv cache排布格式为（blocknum, numKvHeads, blocksize, D）解决。
+        - page attention开启场景下，当输入kv cache排布格式为（blocknum, blocksize, H），且KV头数`num_key_value_heads`与每头特征维度`D`的乘积超过64K时，受硬件指令约束，会被拦截报错。可通过开启GQA（减小`num_key_value_heads`）或调整kv cache排布格式为（blocknum, num_key_value_heads, blocksize, D）解决。
         - page attention场景的参数`key`、`value`各自对应tensor的shape所有维度相乘不能超过`torch.int32`的表示范围。
 
     - kv伪量化参数分离：
@@ -762,7 +763,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             > 注意scale、offset两个参数指`dequant_scale_key`、`dequant_scale_value`、`dequant_offset_key`、`dequant_offset_value`。
             > 当Q\_S等于1时，不同产品支持不同量化模式：
             > <!-- npu="A3,910b" id83 -->
-            > - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：支持per-channel模式、per-tensor模式、per-token模式、per-tensor叠加per-head模式、per-token叠加per-head模式、per-token叠加使用page attention模式、per-token叠加per head并使用page attention模式、`key`支持per-channel叠加value支持per-token模式。
+            > - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：支持perchannel模式、pertensor模式、pertoken模式、pertensor叠加perhead模式、pertoken叠加perhead模式、pertoken叠加使用page attention模式、pertoken叠加per head并使用page attention模式、`key`支持perchannel叠加value支持pertoken模式。
             > <!-- end id83 -->
             > <!-- npu="950" id84 -->
             > - <term>Ascend 950PR&950DT系列产品</term>: 支持下方所有量化模式。
@@ -770,15 +771,15 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
             | 量化模式 | 该场景下scale和offset条件 | 该场景下`key`和value条件 |
             | --- | --- | --- |
-            | per-channel模式 | 两个参数shape支持(1, KV_N, 1, D)，(1, KV_N, D)，(1, H)，数据类型和`query`数据类型相同。 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。</li><li><term>Ascend 950PR&950DT系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）、`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`时支持。其中，当为`torch_npu.hifloat8`、`torch.float8_e4m3fn`时，不支持带`dequant_offset`。</li> |
-            | per-tensor模式 | 两个参数的shape为(1,)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch.int8`时支持。 |
-            | per-token模式 | 两个参数的shape均为(1, B, KV_S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
-            | per-tensor叠加per-head模式 | 两个参数的shape为(KV_N,)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch.int8`时支持。 |
-            | per-token叠加per-head模式 | 两个参数的shape均为(B, KV_N, KV_S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
-            | per-token叠加使用page attention模式 | 两个参数的shape为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
-            | per-token叠加per head并使用page attention模式 | 两个参数的shape为(blocknum, KV_N, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
-            | `key`支持per-channel叠加`value`支持per-token模式 | <li>对于`key`支持per-channel，两个参数的shape可支持(1, KV_N, 1, D)、(1, KV_N, D)、(1, H)，且数据类型和`query`数据类型相同。</li><li>对于`value`支持per-token，两个参数的shape均为(1, B, KV_S)并且数据类型固定为`torch.float32`。</li> | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持；当`key`和`value`的数据类型为`torch.int8`时，仅支持query和输出的dtype为`torch.float16`。</li><li><term>Ascend 950PR&950DT系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。</li> |
-            | per-token-group模式 | `dequant_scale`的shape为(1, B, KV\_N, KV\_S, D/32)，数据类型固定为`torch.float8_e8m0fnu`，不支持带`dequant_offset`。 | 当`key`、`value`数据类型为`torch.float4_e2m1fn_x2`时支持。 |
+            | perchannel模式 | 两个参数shape支持(1, KV_N, 1, D)，(1, KV_N, D)，(1, H)，数据类型和`query`数据类型相同。 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。</li><li><term>Ascend 950PR&950DT系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）、`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`时支持。其中，当为`torch_npu.hifloat8`、`torch.float8_e4m3fn`时，不支持带`dequant_offset`。</li> |
+            | pertensor模式 | 两个参数的shape为(1,)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch.int8`时支持。 |
+            | pertoken模式 | 两个参数的shape均为(1, B, KV_S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
+            | pertensor叠加perhead模式 | 两个参数的shape为(KV_N,)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch.int8`时支持。 |
+            | pertoken叠加perhead模式 | 两个参数的shape均为(B, KV_N, KV_S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
+            | pertoken叠加使用page attention模式 | 两个参数的shape为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
+            | pertoken叠加per head并使用page attention模式 | 两个参数的shape为(blocknum, KV_N, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
+            | `key`支持perchannel叠加`value`支持pertoken模式 | <li>对于`key`支持perchannel，两个参数的shape可支持(1, KV_N, 1, D)、(1, KV_N, D)、(1, H)，且数据类型和`query`数据类型相同。</li><li>对于`value`支持pertoken，两个参数的shape均为(1, B, KV_S)并且数据类型固定为`torch.float32`。</li> | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持；当`key`和`value`的数据类型为`torch.int8`时，仅支持query和输出的dtype为`torch.float16`。</li><li><term>Ascend 950PR&950DT系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。</li> |
+            | pertokengroup模式 | `dequant_scale`的shape为(1, B, KV\_N, KV\_S, D/32)，数据类型固定为`torch.float8_e8m0fnu`，不支持带`dequant_offset`。 | 当`key`、`value`数据类型为`torch.float4_e2m1fn_x2`时支持。 |
 
     - `pse_shift`功能使用限制如下：
         - `pse_shift`数据类型需与`query`数据类型保持一致。
@@ -796,9 +797,9 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
 **关键参数**：
 
-- `num_query_heads=8`：必选参数，表示head个数。
-- `num_key_value_heads`：可选参数，为空表示key/value的head个数与`num_query_heads`一致，即多头注意力（MHA）中key/value头数等于query头数。
-- `input_layout="BNSD"`：必选参数，输入数据的排布格式。
+- `num_query_heads=8`：将query的head数设置为8。
+- `num_key_value_heads`：可选参数，默认值为`0`，表示key和value的头数与query相同，对应多头注意力（MHA）。
+- `input_layout="BNSD"`：指定输入数据采用BNSD排布。
 - `softmax_scale=1/√D`：必选参数，防止点积值过大导致softmax梯度消失。
 - `pre_tokens=65535, next_tokens=65535`：可选参数，表示不限制attention范围。
 
@@ -845,8 +846,8 @@ tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
 
 - `num_query_heads=10, num_key_value_heads=1`：必选参数，GQA支持组合：(10,1)/(64,8)/(80,8)/(128,16)。
 - `block_size=128`：必选参数，开启PagedAttention，仅支持128或512。
-- `dequant_scale_value, dequant_scale_key`：使用per-channel伪量化时必选参数，dtype固定为`torch.bfloat16`。
-- `key_quant_mode=0,value_quant_mode=0`：使用per-channel伪量化时必选参数，固定为0。
+- `dequant_scale_value, dequant_scale_key`：使用perchannel伪量化时必选参数，dtype固定为`torch.bfloat16`。
+- `key_quant_mode=0,value_quant_mode=0`：使用perchannel伪量化时必选参数，固定为0。
 - `key, value`: 必选参数，类型为`torch.int8`，NZ格式[blockNum, KV_N, D/32, blockSize, 32]。
 - `inner_precise=1`：必选参数，KV NZ格式约束下仅支持高性能模式。
 
@@ -888,7 +889,7 @@ out, _ = torch_npu.npu_fused_infer_attention_score_v2(q, k, v,
          block_table=block_table, actual_seq_kvlen=[KV_S],
          num_query_heads=Q_N, num_key_value_heads=KV_N,
          input_layout="BNSD", softmax_scale=softmax_scale, block_size=block_size,
-         inner_precise=1 #高性能模式
+         inner_precise=1
          )
 
 print(out)
@@ -1089,8 +1090,8 @@ out, _ = torch_npu.npu_fused_infer_attention_score_v2(
     q, k, v,
     dequant_scale_key=dequant_scale_key,            # KV分离：key反量化因子
     dequant_scale_value=dequant_scale_value,        # KV分离：value反量化因子
-    key_quant_mode=0,                               # perchannel
-    value_quant_mode=0,                             # perchannel，需与key一致
+    key_quant_mode=0,
+    value_quant_mode=0,
     num_query_heads=Q_N,
     num_key_value_heads=KV_N,
     input_layout="BNSD",

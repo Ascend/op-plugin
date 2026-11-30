@@ -56,7 +56,7 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
 
 - **layout\_key**（`str`）：可选参数，用于标识输入`key`的数据排布格式，当前支持PA_BSND、BSND、TND，默认值"BSND"，在非PagedAttention场景下，该参数值应与**layout\_query**值保持一致。
 
-- **sparse\_count**（`int`）：可选参数，代表Top-$k$阶段需要保留的block数量，支持[1, 2048]以及3072、4096、5120、6144、7168、8192，数据类型支持`int32`。
+- **sparse\_count**（`int`）：可选参数，代表Top-$k$阶段需要保留的token位置数，支持[1, 2048]以及3072、4096、5120、6144、7168、8192，数据类型支持`int32`。
 
 - **sparse\_mode**（`int`）：可选参数，表示sparse的模式，支持0/3，数据类型支持`int32`。
     
@@ -153,11 +153,12 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
 
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
-    TORCHDYNAMO_VERBOSE=1
-    TORCH_LOGS="+dynamo"
+    torch._dynamo.config.verbose = True
 
     # 支持入图的打印宏
     import logging
+
+    torch._logging.set_logs(dynamo=logging.DEBUG)
     from torchair.core.utils import logger
     logger.setLevel(logging.DEBUG)
     config = CompilerConfig()
@@ -205,7 +206,11 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     if __name__ == "__main__":
         MetaInfershape()
 
-    # 执行上述代码的输出类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     single op output: tensor([[[[4488, 3926, 1154, ..., 3535, 8031, 8180]]]],
             device='npu:0', dtype=torch.int32) torch.Size([1, 1, 1, 2048])
 

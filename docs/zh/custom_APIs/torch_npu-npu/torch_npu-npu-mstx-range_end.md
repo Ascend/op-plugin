@@ -50,7 +50,9 @@ torch_npu.npu.mstx.range_end(range_id: int, domain: str='default') -> None
 以下是关键步骤的代码示例，不可直接拷贝运行，仅供参考。
 
 ```python
+# 记录主机侧 dataloader 代码段的起点。
 id = torch_npu.npu.mstx.range_start("dataloader", None)
 dataloader()
+# 传回同一个范围 ID，结束本次打点。
 torch_npu.npu.mstx.range_end(id)
 ```

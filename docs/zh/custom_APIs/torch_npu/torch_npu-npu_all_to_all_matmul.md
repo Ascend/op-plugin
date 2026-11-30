@@ -73,6 +73,7 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
 - 单算子模式调用
 
     ```python
+    # 在 HCCL 域内按 rank 交换输入分片，再用本卡权重计算矩阵乘输出。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -118,6 +119,8 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
 <!-- npu="950" id6 -->
 - 图模式调用：仅适用于<term>Ascend 950PR&950DT系列产品</term>
 
+  `torch.compile`使用`dynamic=False`编译静态形状。需要动态形状时可使用`dynamic=True`。
+
     ```python
     import torch
     import torch_npu
@@ -129,8 +132,7 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
     import numpy as np
     config = CompilerConfig()
     config.debug.graph_dump.type = 'pbtxt'
-    # npu_backend = tng.get_npu_backend(compiler_config=config)
-    npu_backend = tng.get_npu_backend(compiler_config=None)
+    npu_backend = tng.get_npu_backend(compiler_config=config)
     class Model(torch.nn.Module):
         def __init__(self):
             super().__init__()
@@ -152,7 +154,6 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
         x1_tensor = torch.randn(x1_shape, dtype=torch.float16).npu()
         x2_tensor = torch.randn(x2_shape, dtype=torch.float16).npu()
         cpu_model = Model()
-        # dynamic = False -> static graph; dynamic = True -> dynamic graph
         model = torch.compile(cpu_model, backend=npu_backend, dynamic=False, fullgraph=True)
         # model = torch.compile(cpu_model, backend=npu_backend, dynamic=False)
         output = model(

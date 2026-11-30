@@ -49,12 +49,18 @@ import torch_npu
 
 torch.npu.set_device(0)
 
+# 记录捕获时和图更新后的有效序列长度。
 length = [29]
 length_new = [100]
-scale = 1 / 0.0078125
-query = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
-key = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
-value = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
+scale = 128.0
+attention_window = 65535
+num_heads = 32
+head_dim = 128
+
+# BNSD 顺序依次为批次、注意力头、序列长度和每个头的特征维度。
+query = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
+key = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
+value = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
 
 stream = None
 update_stream = torch.npu.Stream()
@@ -66,18 +72,19 @@ output = None
 softmax_lse = None
 
 res = torch_npu.npu_fused_infer_attention_score(
-    query, key, value, num_heads=32,
-    input_layout="BNSD", scale=scale, pre_tokens=65535, next_tokens=65535, softmax_lse_flag=False,
+    query, key, value, num_heads=num_heads,
+    input_layout="BNSD", scale=scale, pre_tokens=attention_window, next_tokens=attention_window, softmax_lse_flag=False,
     actual_seq_lengths=length_new)
 print(f"res: {res}")
 
 
 with torch.no_grad():
     g = torch_npu.npu.NPUGraph()
+    # 捕获图时把 attention 调用放进任务组，结束任务组后取得可更新的句柄。
     with torch.npu.graph(g):
         stream = torch_npu.npu.current_stream()
         workspace = torch_npu._npu_fused_infer_attention_score_get_max_workspace(
-            query, key, value, num_heads=32, input_layout="BNSD", scale=scale, pre_tokens=65535, next_tokens=65535,
+            query, key, value, num_heads=num_heads, input_layout="BNSD", scale=scale, pre_tokens=attention_window, next_tokens=attention_window,
             softmax_lse_flag=False, actual_seq_lengths=length)
         output = torch.empty(1, 32, 1, 128, dtype=torch.float16, device="npu")
         softmax_lse = torch.empty(1, dtype=torch.float16, device="npu")
@@ -86,20 +93,22 @@ with torch.no_grad():
         event.reset(stream)
         torch.npu.graph_task_group_begin(stream)
         torch_npu.npu_fused_infer_attention_score.out(
-            query, key, value, workspace=workspace, num_heads=32,
-            input_layout="BNSD", scale=scale, pre_tokens=65535, next_tokens=65535, softmax_lse_flag=False,
+            query, key, value, workspace=workspace, num_heads=num_heads,
+            input_layout="BNSD", scale=scale, pre_tokens=attention_window, next_tokens=attention_window, softmax_lse_flag=False,
             actual_seq_lengths=length, out=[output, softmax_lse])
         handle = torch.npu.graph_task_group_end(stream)
 
+    # 切换到更新流，使用保存的句柄更新已捕获的任务。
     with torch.npu.stream(update_stream):
         torch.npu.graph_task_update_begin(update_stream, handle)
         torch_npu.npu_fused_infer_attention_score.out(
-            query, key, value, workspace=workspace, num_heads=32,
-            input_layout="BNSD", scale=scale, pre_tokens=65535, next_tokens=65535, softmax_lse_flag=False,
+            query, key, value, workspace=workspace, num_heads=num_heads,
+            input_layout="BNSD", scale=scale, pre_tokens=attention_window, next_tokens=attention_window, softmax_lse_flag=False,
             actual_seq_lengths=length_new, out=[output, softmax_lse])
         torch.npu.graph_task_update_end(update_stream)
         event.record(update_stream)
 
+    # 重放包含更新后任务的图。
     g.replay()
 
     print(f"output: {output}")

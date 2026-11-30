@@ -25,7 +25,7 @@
 
         对输入`x`经过swiglu计算后的结果进行分组计算，`group_index`用于定义分组边界或每组tokens数（具体取决于`group_list_type`模式），每组使用不同的量化`smooth_scales`。
 
-        举例说明：假设x.shape=\[6, 2N\]，在`cumsum`模式下，`group_index`的shape为\[2, 4, 6\]，表示有3个group，对应的`smooth_scales`维度为\[3, H\]。每个group数据使用不同的`smooth_scales`分别做quant量化操作。
+        举例说明：假设x.shape=\[6, 2N\]，在`cumsum`模式下，`group_index`的shape为\[2, 4, 6\]，表示有3个group，对应的`smooth_scales`维度为\[3, N\]。每个group数据使用不同的`smooth_scales`分别做quant量化操作。
 
         - group0=x\[0:2, :\]，scale0=smooth_scales\[0, :\]
         - group1=x\[2:4, :\]，scale1=smooth_scales\[1, :\]
@@ -76,6 +76,7 @@ torch_npu.npu_swiglu_quant(x, *, smooth_scales=None, offsets=None, group_index=N
 ## 调用示例
 
 ```python
+# 将 hidden_size 对应的输入分成门控与线性两路，执行 SwiGLU 后按 token 动态量化。
 import torch
 import torch_npu
 from torch_npu.testing.testcase import TestCase, run_tests
@@ -90,12 +91,10 @@ class TestNPUSwigluQuant(TestCase):
         npu_x = torch.randn(batch_size, hidden_size, dtype=torch.float32, device=device)
         g_index = torch.tensor([(i + 1) * group_size for i in range(num_groups)], dtype=torch.int32, device=device)
         s_scales = torch.randn(num_groups, hidden_size // 2, dtype=torch.float32, device=device)
-        offsets = torch.randn(num_groups, hidden_size // 2, dtype=torch.float32, device=device)
 
         result = torch_npu.npu_swiglu_quant(
             npu_x,
             smooth_scales=s_scales,
-            offsets=offsets,
             group_index=g_index,
             activate_left=False,
             quant_mode=1,

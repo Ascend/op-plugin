@@ -72,14 +72,20 @@ torch_npu.npu.change_current_allocator(allocator) -> None
 #include "torch_npu/csrc/core/npu/NPUCachingAllocator.h"
 extern "C" {
  
+// 分配回调接收申请字节数以及调用方传入的设备和流。
 void* my_malloc(ssize_t size, int device, aclrtStream stream)
 {
-    void *ptr;
-    aclrtMallocAlign32(&ptr, size, aclrtMemMallocPolicy::ACL_MEM_MALLOC_HUGE_FIRST);
+    void* ptr = nullptr;
+    const aclError status = aclrtMallocAlign32(&ptr, size, aclrtMemMallocPolicy::ACL_MEM_MALLOC_HUGE_FIRST);
+    if (status != ACL_SUCCESS) {
+        std::cerr << "aclrtMallocAlign32 failed: " << status << std::endl;
+        return nullptr;
+    }
     std::cout<<"alloc ptr = "<<ptr<<", size = "<<size<<std::endl;
     return ptr;
 }
  
+// 释放回调通过 aclrtFree 归还申请到的设备内存。
 void my_free(void* ptr, ssize_t size, int device, aclrtStream stream)
 {
     std::cout<<"free ptr = "<<ptr<<std::endl;

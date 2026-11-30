@@ -60,13 +60,13 @@ CIoU计算结果。
 示例计算两个NPU边界框张量的CIoU得分，并将得分求和后调用反向传播。
 
 ```python
->>> import torch
->>> import torch_npu
->>> box1 = torch.randn(4, 32).npu()
->>> box1.requires_grad = True
->>> box2 = torch.randn(4, 32).npu()
->>> box2.requires_grad = True
->>> ciou = torch_npu.npu_ciou(box1, box2, trans=True, is_cross=False, mode=0)
->>> l = ciou.sum()
->>> l.backward()
+import torch
+import torch_npu
+box1 = torch.randn(4, 32).npu()
+box1.requires_grad = True
+box2 = torch.randn(4, 32).npu()
+box2.requires_grad = True
+ciou = torch_npu.npu_ciou(box1, box2, trans=True, is_cross=False, mode=0)
+l = ciou.sum()
+l.backward()
 ```

@@ -82,7 +82,7 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
 
 - **padding_mask**：预留参数，暂未使用，默认值为`None`。
 - **atten_mask** (`Tensor`)：可选参数，对应公式中$atten\_mask$，代表下三角全为0、上三角全为负无穷的倒三角mask矩阵，数据类型支持`torch.bool`、`torch.int8`和`torch.uint8`。数据格式支持$ND$，不支持非连续的`Tensor`。如果不使用该功能可传入`None`。通常建议shape输入$(Q\_S, KV\_S)$、$(B, Q\_S, KV\_S)$、$(1, Q\_S, KV\_S)$、$(B, 1, Q\_S, KV\_S)$、$(1, 1, Q\_S, KV\_S)$，其中$Q\_S$为`query`的shape中的$S$，$KV\_S$为`key`和`value`的shape中的$S$，对于`atten_mask`的$KV\_S$为非32字节对齐的场景，建议padding到32字节对齐来提高性能，多余部分填充成1。综合约束请见[约束说明](#section12345537164214)。
-- **actual_seq_lengths** (`List[int]`)：可选参数，代表不同Batch中`query`的有效Sequence Length，数据类型支持`torch.int64`。如果不指定`seqlen`可以传入`None`，表示和`query`的shape的s长度相同。限制：该入参中每个Batch的有效Sequence Length应该不大于`query`中对应Batch的Sequence Length。`seqlen`的传入长度为1时，每个Batch使用相同`seqlen`；传入长度大于等于Batch数时取`seqlen`的前Batch个数。其它长度不支持。
+- **actual_seq_lengths** (`List[int]`)：可选参数，代表不同Batch中`query`的有效Sequence Length，数据类型支持`torch.int64`。不传`actual_seq_lengths`或传入`None`时，使用`query`的序列长度。限制：该入参中每个Batch的有效Sequence Length应该不大于`query`中对应Batch的Sequence Length。`seqlen`的传入长度为1时，每个Batch使用相同`seqlen`；传入长度大于等于Batch数时取`seqlen`的前Batch个数。其它长度不支持。
     <!-- npu="310p" id24 -->
     - <term>Atlas推理系列产品</term>：暂不支持该参数。
     <!-- end id24 -->
@@ -138,8 +138,8 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     <!-- npu="310p" id30 -->
     - <term>Atlas推理系列产品</term>仅支持0和2147483647。
     <!-- end id30 -->
-- **input_layout** (`str`)：可选参数，用于标识输入`query`、`key`、`value`的数据排布格式，当前支持$BSH$、$BSND$、$BNSD$、$BNSD\_BSND$（输入为$BNSD$时，输出格式为$BSND$）。默认值为`"BSH"`。
-- **num_key_value_heads** (`int`)：可选参数，代表`key`、`value`中head个数，用于支持GQA（Grouped-Query Attention，分组查询注意力）场景，GQA是介于MHA（Multi-Head Attention，多头注意力）和MQA（Multi-Query Attention，多查询注意力）之间的折中方案：多个query head共享同一组key/value head，从而在保持模型效果接近MHA的同时，显著降低KV Cache显存占用和访存开销，以 Python `int` 传入。默认值为`0`，表示`key`/`value`和`query`的head个数相等。限制：需要满足`num_key_value_heads`整除`num_heads`，`num_heads`与`num_key_value_heads`的比值不能大于64，且在$BSND$、$BNSD$、$BNSD\_BSND$场景下，需要与shape中的`key`/`value`的$N$轴shape值相同，否则报错。
+- **input_layout** (`str`)：可选参数，用于标识输入`query`、`key`、`value`的数据排布格式，当前支持$BSH$、$BSND$、$BNSD$、$BNSD\_BSND$（输入为$BNSD$时，输出格式为$BSND$）。默认值为`"BSH"`。 <term>Atlas A2系列产品</term>和<term>Atlas A3系列产品</term>还支持`TND`，此时需传入`actual_seq_lengths`和`actual_seq_lengths_kv`指定序列长度。
+- **num_key_value_heads**（`int`）：可选参数，代表`key`、`value`中head个数，用于支持GQA（Grouped-Query Attention，分组查询注意力）场景，GQA是介于MHA（Multi-Head Attention，多头注意力）和MQA（Multi-Query Attention，多查询注意力）之间的折中方案：多个query head共享同一组key/value head，从而在保持模型效果接近MHA的同时，显著降低KV Cache显存占用和访存开销，以Python `int`传入。默认值为`0`，表示`key`/`value`和`query`的head个数相等。限制：需要满足`num_key_value_heads`整除`num_heads`，`num_heads`与`num_key_value_heads`的比值不能大于64，且在$BSND$、$BNSD$、$BNSD\_BSND$场景下，需要与shape中的`key`/`value`的$N$轴shape值相同，否则报错。
     <!-- npu="310p" id32 -->
     - <term>Atlas推理系列产品</term>仅支持默认值`0`。
     <!-- end id32 -->
@@ -301,14 +301,17 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
             graph_output = model()
 
         single_op = torch_npu.npu_prompt_flash_attention(q, k, v, num_heads = 8, input_layout = "BNSD", scale_value=scale, pre_tokens=65535, next_tokens=65535)
-        print("single op output with mask:", single_op, single_op.shape)
-        print("graph output with mask:", graph_output, graph_output.shape)
+        print("single op output:", single_op, single_op.shape)
+        print("graph output:", graph_output, graph_output.shape)
 
     if __name__ == "__main__":
         MetaInfershape()
+    ```
 
-    # 执行上述代码的输出类似如下
-    single op output with mask: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
+    输出示例如下：
+
+    ```text
+    single op output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
             ...,
@@ -317,7 +320,7 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
             [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],
             device='npu:0', dtype=torch.float16) torch.Size([1, 8, 164, 128])
 
-    graph output with mask: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
+    graph output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
             ...,

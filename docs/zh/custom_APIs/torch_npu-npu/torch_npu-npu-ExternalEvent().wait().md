@@ -31,12 +31,12 @@
 ## 函数原型
 
 ```python
-torch_npu.npu.ExternalEvent().wait(stream) -> None
+torch_npu.npu.ExternalEvent().wait(stream=None) -> None
 ```
 
 ## 参数说明
 
-**stream** (`torch_npu.npu.Stream`)：必选参数，指定用于下发Event事件阻塞任务的流。
+**stream** (`torch_npu.npu.Stream`)：可选参数，指定需要等待此事件的流。默认值`None`表示使用当前流。
 
 ## 返回值说明
 
@@ -60,6 +60,8 @@ event = torch_npu.npu.ExternalEvent()
 default_stream = torch_npu.npu.current_stream()
 stream = torch.npu.Stream()
 
+# 在当前流上登记等待，直到另一条流记录此事件。
 event.wait(default_stream)
+# 在另一条流上记录事件，使等待方可在事件到达后继续执行。
 event.record(stream)
 ```

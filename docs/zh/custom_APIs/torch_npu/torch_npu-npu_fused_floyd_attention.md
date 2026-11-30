@@ -34,7 +34,7 @@ torch_npu.npu_fused_floyd_attention(query_ik, key_ij, value_ij, key_jk, value_jk
 - **key_ij** (`Tensor`)：必选参数，输入张量，对应公式中的$key_1$，代表从节点i到其直接邻居j的关系或特征，数据类型支持`torch.bfloat16`、`torch.float16`。数据格式支持$ND$，输入shape支持[B,H,N,K,D]。
 - **value_ij** (`Tensor`)：必选参数，输入张量，对应公式中的$value_1$，代表从节点i到其直接邻居j的信息内容，数据类型支持`torch.bfloat16`、`torch.float16`。数据格式支持$ND$，输入shape支持[B,H,N,K,D]。
 - **key_jk** (`Tensor`)：必选参数，输入张量，对应公式中的$key_2$，代表从直接邻居j到支点k的关系或特征，数据类型支持`torch.bfloat16`、`torch.float16`，数据格式支持$ND$，输入shape支持[B,H,K,M,D]。
-- **value_jk** (`Tensor`)：必选参数，输入张量，对应公式中的$value_2$，代表从直接邻居j到支点k的信息内容，数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`，数据格式支持$ND$，输入shape支持[B,H,K,M,D]。
+- **value_jk** (`Tensor`)：必选参数，输入张量，对应公式中的$value_2$，代表从直接邻居j到支点k的信息内容，数据类型支持`torch.bfloat16`、`torch.float16`，数据格式支持$ND$，输入shape支持[B,H,K,M,D]。
 - **atten_mask** (`Tensor`)：可选参数，输入张量，对应公式中的$atten\_mask$，数据类型支持`torch.bool`、`torch.uint8`，数据格式支持$ND$，输入shape类型需为[B,1,N,1,K]，取值为1代表该位不参与计算，为0代表该位参与计算。默认值为None。
 - **scale_value** (`float`)：可选参数，代表缩放系数，对应公式中的$scale\_value$，数据类型支持`float`。默认值为1。
 
@@ -71,6 +71,7 @@ torch_npu.npu_fused_floyd_attention(query_ik, key_ij, value_ij, key_jk, value_jk
 ## 调用示例
 
 ```python
+# 构造 Floyd attention 的 query、key、value 及其相关张量，返回注意力结果与 softmax 统计量。
 import torch
 import torch_npu
 import math
@@ -79,13 +80,13 @@ def truncated_normal(mean, std, min, max, size):
     x = torch.normal(mean, std, size=size)
     x = torch.where((x < min) | (x > max), torch.tensor(0.0), x)
     return x
-B, N, S1, S2, S3, D = 1, 1, 16, 256, 256, 64
-Q = truncated_normal(0.0, 1, -10, 10, (B, N, S1, S2, D)).to(torch.bfloat16).npu()
-K1 = truncated_normal(0.0, 1, -10, 10, (B, N, S1, S3, D)).to(torch.bfloat16).npu()
-K2 = truncated_normal(0.0, 1, -10, 10, (B, N, S3, S2, D)).to(torch.bfloat16).npu()
-V1 = truncated_normal(0.0, 1, -10, 10, (B, N, S1, S3, D)).to(torch.bfloat16).npu()
-V2 = truncated_normal(0.0, 1, -10, 10, (B, N, S3, S2, D)).to(torch.bfloat16).npu()
-atten_mask = torch.randint(0, 2, [B, 1, S1, 1, S3]).to(torch.bool).npu()
+B, H, N, M, K, D = 1, 1, 16, 256, 256, 64
+Q = truncated_normal(0.0, 1, -10, 10, (B, H, N, M, D)).to(torch.bfloat16).npu()
+K1 = truncated_normal(0.0, 1, -10, 10, (B, H, N, K, D)).to(torch.bfloat16).npu()
+K2 = truncated_normal(0.0, 1, -10, 10, (B, H, K, M, D)).to(torch.bfloat16).npu()
+V1 = truncated_normal(0.0, 1, -10, 10, (B, H, N, K, D)).to(torch.bfloat16).npu()
+V2 = truncated_normal(0.0, 1, -10, 10, (B, H, K, M, D)).to(torch.bfloat16).npu()
+atten_mask = torch.randint(0, 2, [B, 1, N, 1, K]).to(torch.bool).npu()
 scale = 1.0/math.sqrt(D)
 x_max_npu, x_sum_npu, output_npu = torch_npu.npu_fused_floyd_attention(
     Q,

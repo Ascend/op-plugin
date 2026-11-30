@@ -67,7 +67,7 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 - **kv\_cache**（`Tensor`）：必选参数，表示用于cache索引的Tensor。shape支持4维，格式为\(BlockNum, BlockSize, Nkv, Hckv\)，dtype支持`torch.bfloat16`和`torch.int8`，数据格式支持ND。
 - **kr\_cache**（`Tensor`）：必选参数，表示用于key位置编码的cache。shape支持4维，格式为\(BlockNum, BlockSize, Nkv, Dr\)，dtype支持`torch.bfloat16`和`torch.int8`，数据格式支持ND。
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **dequant\_scale\_x**（`Tensor`）：可选参数，输入`token_x`为`torch.int8`类型时下采样后进行反量化操作时的参数，`token_x`量化方式为pertoken。其shape支持2维，格式为\(T, 1\)和\(BS, 1\)，dtype支持`torch.float`，数据格式支持ND。
+- **dequant\_scale\_x**（`Tensor`）：可选参数，输入`token_x`为`torch.int8`类型时下采样后进行反量化操作时的参数，`token_x`量化方式为pertoken。其shape支持2维，形状为`(T, 1)`或`(B * S, 1)`，dtype支持`torch.float`，数据格式支持ND。
 - **dequant\_scale\_w\_dq**（`Tensor`）：可选参数，输入`weight_dq`为`torch.int8`类型时下采样后进行反量化操作时的参数，`weight_dq`量化方式为perchannel。其shape支持2维，格式为\(1, Hcq\)，dtype支持`torch.float`，数据格式支持ND。
 - **dequant\_scale\_w\_uq\_qr**（`Tensor`）：可选参数，用于对MatmulQcQr矩阵乘后进行反量化操作时的参数，量化方式为perchannel。shape支持2维，格式为\(1, N\*\(D+Dr\)\)，dtype支持`torch.float`，数据格式支持ND。
 - **dequant\_scale\_w\_dkv\_kr**（`Tensor`）：可选参数，输入`weight_dkv_kr`为`torch.int8`类型时矩阵乘后进行反量化操作时的参数，`weight_dkv_kr`量化方式为perchannel。其shape支持2维，格式为\(1, Hckv+Dr\)，dtype支持`torch.float`，数据格式支持ND。
@@ -130,13 +130,13 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     </td>
     <td class="cellrowborder" valign="top" width="18.18%" headers="mcps1.1.4.1.1 "><p id="zh-cn_topic_0000002313328922_p9145842144313"><a name="zh-cn_topic_0000002313328922_p9145842144313"></a><a name="zh-cn_topic_0000002313328922_p9145842144313"></a>kv_cache非量化</p>
     </td>
-    <td class="cellrowborder" valign="top" width="73.04%" headers="mcps1.1.4.1.2 "><p id="zh-cn_topic_0000002313328922_p18277152811188"><a name="zh-cn_topic_0000002313328922_p18277152811188"></a><a name="zh-cn_topic_0000002313328922_p18277152811188"></a>入参：weight_uq_qr传入pertoken量化数据，其他入参传入非量化数据。</p>
+    <td class="cellrowborder" valign="top" width="73.04%" headers="mcps1.1.4.1.2 "><p id="zh-cn_topic_0000002313328922_p18277152811188"><a name="zh-cn_topic_0000002313328922_p18277152811188"></a><a name="zh-cn_topic_0000002313328922_p18277152811188"></a>入参：weight_uq_qr传入perchannel量化数据，其他入参传入非量化数据。</p>
     <p id="zh-cn_topic_0000002313328922_p8284162318619"><a name="zh-cn_topic_0000002313328922_p8284162318619"></a><a name="zh-cn_topic_0000002313328922_p8284162318619"></a>出参：全返回非量化数据。</p>
     </td>
     </tr>
     <tr id="zh-cn_topic_0000002313328922_row6013117434"><td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="zh-cn_topic_0000002313328922_p714610427438"><a name="zh-cn_topic_0000002313328922_p714610427438"></a><a name="zh-cn_topic_0000002313328922_p714610427438"></a>kv_cache量化</p>
     </td>
-    <td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="zh-cn_topic_0000002313328922_p4752029876"><a name="zh-cn_topic_0000002313328922_p4752029876"></a><a name="zh-cn_topic_0000002313328922_p4752029876"></a>入参：weight_uq_qr传入pertoken量化数据，kv_cache、kr_cache传入perchannel量化数据，其他入参全传入非量化数据。</p>
+    <td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="zh-cn_topic_0000002313328922_p4752029876"><a name="zh-cn_topic_0000002313328922_p4752029876"></a><a name="zh-cn_topic_0000002313328922_p4752029876"></a>入参：weight_uq_qr传入perchannel量化数据，kv_cache、kr_cache传入perchannel量化数据，其他入参全传入非量化数据。</p>
     <p id="zh-cn_topic_0000002313328922_p4262738101812"><a name="zh-cn_topic_0000002313328922_p4262738101812"></a><a name="zh-cn_topic_0000002313328922_p4262738101812"></a>出参：kv_cache_out、kr_cache_out返回perchannel量化数据，其他出参返回非量化数据。</p>
     </td>
     </tr>
@@ -150,8 +150,8 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     </tr>
     <tr id="zh-cn_topic_0000002313328922_row576033534319"><td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="zh-cn_topic_0000002313328922_p1714664220437"><a name="zh-cn_topic_0000002313328922_p1714664220437"></a><a name="zh-cn_topic_0000002313328922_p1714664220437"></a>kv_cache量化</p>
     </td>
-    <td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="zh-cn_topic_0000002313328922_p14760153518431"><a name="zh-cn_topic_0000002313328922_p14760153518431"></a><a name="zh-cn_topic_0000002313328922_p14760153518431"></a>入参：token_x传入pertoken量化数据，weight_dq、weight_uq_qr、weight_dkv_kr传入perchannel量化数据，kv_cache传入pertensor量化数据，其他入参传入非量化数据。</p>
-    <p id="zh-cn_topic_0000002313328922_p1280815811110"><a name="zh-cn_topic_0000002313328922_p1280815811110"></a><a name="zh-cn_topic_0000002313328922_p1280815811110"></a>出参：query返回pertoken_head动态量化数据、kv_cache_out返回pertensor量化数据，其他出参返回非量化数据。</p>
+    <td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="zh-cn_topic_0000002313328922_p14760153518431"><a name="zh-cn_topic_0000002313328922_p14760153518431"></a><a name="zh-cn_topic_0000002313328922_p14760153518431"></a>入参：token_x传入pertoken量化数据，weight_dq、weight_uq_qr、weight_dkv_kr传入perchannel量化数据，kv_cache传入perchannel量化数据，其他入参传入非量化数据。</p>
+    <p id="zh-cn_topic_0000002313328922_p1280815811110"><a name="zh-cn_topic_0000002313328922_p1280815811110"></a><a name="zh-cn_topic_0000002313328922_p1280815811110"></a>出参：query返回对每个 token 的每个 head 进行动态量化后的数据、kv_cache_out返回perchannel量化数据，其他出参返回非量化数据。</p>
     </td>
     </tr>
     </tbody>
@@ -778,7 +778,8 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     BlockNum = 64
     token_x = torch.rand(B, S, He, dtype=torch.bfloat16).npu()
     w_dq = torch.rand(He, Hcq, dtype=torch.bfloat16).npu()
-    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), 29)
+    FRACTAL_NZ = 29
+    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
     w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
@@ -795,11 +796,15 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     rmsnorm_epsilon_cq = 1.0e-5
     rmsnorm_epsilon_ckv = 1.0e-5
     cache_mode = "PA_BSND"
-    
+
     # 调用MlaProlog算子
     query_mla, query_rope_mla, kv_cache_out_mla, kr_cache_out_mla, dequant_scale_q_nope_mla = torch_npu.npu_mla_prolog_v2(token_x, w_dq_cast, w_uq_qr_cast, w_uk, w_dkv_kr_cast, rmsnorm_gamma_cq, rmsnorm_gamma_ckv, rope_sin, rope_cos, cache_index, kv_cache, kr_cache, rmsnorm_epsilon_cq=rmsnorm_epsilon_cq, rmsnorm_epsilon_ckv=rmsnorm_epsilon_ckv, cache_mode=cache_mode)
     print(query_mla)
-    # 执行上述代码的输出类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
@@ -847,7 +852,8 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     BlockNum = 64
     token_x = torch.rand(B, S, He, dtype=torch.bfloat16).npu()
     w_dq = torch.rand(He, Hcq, dtype=torch.bfloat16).npu()
-    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), 29)
+    FRACTAL_NZ = 29
+    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
     w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
@@ -881,7 +887,11 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     if __name__ == "__main__":
         MetaInfershape()
     
-    # 执行上述代码的输出类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     single op output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],

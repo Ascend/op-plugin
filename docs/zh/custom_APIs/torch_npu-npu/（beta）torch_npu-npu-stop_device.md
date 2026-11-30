@@ -38,8 +38,9 @@ torch_npu.npu.stop_device(device_id: int) -> int
 ## 调用示例
 
 ```python
->>> import torch
->>> import torch_npu  
->>> torch.npu.set_device(0) 
->>> torch_npu.npu.stop_device(0)
+import torch
+import torch_npu
+torch.npu.set_device(0)
+# 停止 0 号设备上的任务。返回 0 表示成功，1 表示失败。
+torch_npu.npu.stop_device(0)
 ```
