@@ -4817,6 +4817,17 @@ class TestNpuDynamicBlockQuant(TestCase):
 
 
 class TestQuantGroupedMatmulInplaceAdd(TestCase):
+    def test_npu_quant_grouped_matmul_inplace_add_rejects_noncontiguous_y(self):
+        with FakeTensorMode():
+            y = torch.empty((1, 32, 16), device="npu").transpose(1, 2)
+            x1 = torch.empty((256, 16), dtype=torch.uint8, device="npu")
+            x2 = torch.empty((256, 32), dtype=torch.uint8, device="npu")
+            x2_scale = torch.empty((1, 32), device="npu")
+            group_list = torch.empty((1,), dtype=torch.int64, device="npu")
+
+            with self.assertRaisesRegex(RuntimeError, r"y must be contiguous\."):
+                torch_npu.npu_add_quant_gmm_(y, x1, x2, x2_scale, group_list)
+
     def test_npu_quant_grouped_matmul_inplace_add_meta_0(self):
         with FakeTensorMode():
             torch.manual_seed(0)
