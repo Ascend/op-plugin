@@ -60,18 +60,21 @@ std::tuple<at::Tensor, at::Tensor> thnn_fused_gru_cell_composite(
     return std::make_tuple(hy, workspace);
 }
 
-// The fused kernel requires the vendor package (detected by symbol lookup)
-// and fp32/fp16/bf16 2D inputs.
+// The fused kernel only ships Ascend950 binaries. The package's host symbols
+// resolve wherever it is installed, so the SoC has to be checked as well;
+// otherwise the fused path would be taken on older SoCs with the package
+// deployed and fail at kernel launch.
 bool thnn_fused_gru_cell_aclnn_supported(
     const at::Tensor& input_gates,
     const at::Tensor& hidden_gates,
     const at::Tensor& hx)
 {
+    static const bool is_support_soc = c10_npu::GetSocVersion() >= c10_npu::SocVersion::Ascend950;
     static const bool is_aclnn_available = check_aclnn_kernel_available("aclnnThnnFusedGruCell");
     bool type_support = (input_gates.scalar_type() == at::kFloat) ||
         (input_gates.scalar_type() == at::kHalf) || (input_gates.scalar_type() == at::kBFloat16);
     bool rank_support = (input_gates.dim() == 2) && (hidden_gates.dim() == 2) && (hx.dim() == 2);
-    return is_aclnn_available && type_support && rank_support;
+    return is_support_soc && is_aclnn_available && type_support && rank_support;
 }
 
 // The workspace is only consumed by the backward, so build it only for calls

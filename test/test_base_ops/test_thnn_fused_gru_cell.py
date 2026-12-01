@@ -132,6 +132,23 @@ class TestThnnFusedGruCell(TestCase):
         self.assertEqual(tuple(hy.shape), (B, 0))
 
     @SupportedDevices(["Ascend910B"])
+    def test_thnn_fused_gru_cell_composite_path_on_910b(self):
+        """The SoC gate keeps Ascend910B on the composite path: inference
+        returns no workspace (the fused path would return a real one)."""
+        gi, gh, hx = self.make_thnn_inputs()
+        hy, ws = torch.ops.aten._thnn_fused_gru_cell(gi, gh, hx)
+        self.assertIsNone(ws)
+
+    @SupportedDevices(["Ascend950"])
+    def test_thnn_fused_gru_cell_fused_path_on_950(self):
+        """The SoC gate must not block Ascend950: the fused path always
+        produces the workspace, even in inference."""
+        gi, gh, hx = self.make_thnn_inputs()
+        hy, ws = torch.ops.aten._thnn_fused_gru_cell(gi, gh, hx)
+        self.assertIsNotNone(ws)
+        self.assertEqual(tuple(ws.shape), (gi.size(0), 5 * gi.size(1) // 3))
+
+    @SupportedDevices(["Ascend910B"])
     def test_thnn_fused_gru_cell_lazy_workspace(self):
         """The composite fallback (Ascend910B) builds the workspace only for
         calls that will be differentiated; inference and no_grad stay free of

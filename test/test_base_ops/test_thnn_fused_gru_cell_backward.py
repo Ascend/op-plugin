@@ -84,6 +84,15 @@ class TestThnnFusedGruCellBackward(TestCase):
         grads = torch.ops.aten._thnn_fused_gru_cell_backward(gh, ws, True)
         self.assertTrue((grads[3].cpu() == 0).all())
 
+    @SupportedDevices(["Ascend910B"])
+    def test_thnn_fused_gru_cell_backward_available_on_910b(self):
+        """Backward stays total on Ascend910B via the decomposed path (SoC
+        gate), regardless of vendor package deployment."""
+        gh, ws = self.make_backward_inputs()
+        grads = torch.ops.aten._thnn_fused_gru_cell_backward(gh, ws, True)
+        ref = self.ref_backward(gh.cpu(), ws.cpu(), True)
+        self.assertRtolEqual(grads[0].cpu().numpy(), ref[0].numpy(), prec=1.e-2)
+
     @SupportedDevices(["Ascend910B", "Ascend950"])
     def test_thnn_fused_gru_cell_backward_non_contiguous(self):
         """Non-contiguous grad_hy/workspace inputs."""
