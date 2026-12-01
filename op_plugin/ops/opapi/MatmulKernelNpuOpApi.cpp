@@ -86,7 +86,7 @@ static c10::SmallVector<int64_t, op_infer::SIZE> get_output_size(const at::Tenso
 
 static inline void matmul_implement_npu(at::Tensor& out, const at::Tensor& self, const at::Tensor& mat2) {
   // allow dicrease precision
-  int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
+  int8_t cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(self, mat2);
   // matmul & matmul_out have processed the aclop scenario
   if (op_plugin::utils::is_nd_nz_format(self, mat2)) {
     EXEC_NPU_CMD(aclnnMatmulWeightNz, self, mat2, out, cube_math_type);

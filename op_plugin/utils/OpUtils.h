@@ -135,6 +135,7 @@ OP_PLUGIN_HIDDEN std::vector<int64_t> get_dynamic_shape(
     int64_t h);
 OP_PLUGIN_HIDDEN int64_t check_and_get_group_size(at::IntArrayRef group_size_list);
 OP_PLUGIN_HIDDEN int8_t get_cube_math_type_with_passthrough();
+OP_PLUGIN_HIDDEN int8_t get_cube_math_type_by_matmul(const at::Tensor& self, const at::Tensor& mat2);
 
 } // namespace utils
 } // namespace op_plugin
