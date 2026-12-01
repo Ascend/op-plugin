@@ -45,17 +45,45 @@ class TestAdd(TestCase):
                     kind, other=torch.ones(2, dtype=torch.int32, device="npu"))
 
     def test_bool_add_cast_error_matches_cpu(self):
-        # A rejected cast has to report the upstream TensorIterator wording, not
-        # just raise: pytorch's test_type_promotion.py::test_inplace matches the
-        # message with the regex below and runs the same assertion on cpu and
-        # npu. Asserting the type alone lets the wording drift unnoticed.
-        for other in (torch.ones(3, dtype=torch.uint8),
-                      torch.ones(3, dtype=torch.int32),
-                      torch.ones(3, dtype=torch.float32)):
-            with self.assertRaisesRegex(RuntimeError, "can't be cast to"):
-                torch.ones(3, dtype=torch.bool).add_(other)
-            with self.assertRaisesRegex(RuntimeError, "can't be cast to"):
-                torch.ones(3, dtype=torch.bool, device="npu").add_(other.npu())
+        def assert_cast_error_matches_cpu(cpu_call, npu_call):
+            with self.assertRaises(RuntimeError) as cpu_err:
+                cpu_call()
+            with self.assertRaises(RuntimeError) as npu_err:
+                npu_call()
+            self.assertIn(str(cpu_err.exception), str(npu_err.exception))
+
+        cpu_bool = torch.ones(3, dtype=torch.bool)
+        npu_bool = cpu_bool.npu()
+        for other_dtype in (torch.uint8, torch.int32, torch.float32):
+            cpu_other = torch.ones(3, dtype=other_dtype)
+            npu_other = cpu_other.npu()
+            assert_cast_error_matches_cpu(
+                lambda: cpu_bool.add_(cpu_other),
+                lambda: npu_bool.add_(npu_other))
+            cpu_out = torch.empty(3, dtype=torch.bool)
+            npu_out = torch.empty(3, dtype=torch.bool, device="npu")
+            assert_cast_error_matches_cpu(
+                lambda: torch.add(cpu_bool, cpu_other, out=cpu_out),
+                lambda: torch.add(npu_bool, npu_other, out=npu_out))
+
+        for scalar in (1, 2.5):
+            for alpha in (0, 1):
+                assert_cast_error_matches_cpu(
+                    lambda: cpu_bool.add_(scalar, alpha=alpha),
+                    lambda: npu_bool.add_(scalar, alpha=alpha))
+
+        cpu_zero_dim = torch.tensor(1.0, dtype=torch.float64)
+        assert_cast_error_matches_cpu(
+            lambda: cpu_bool.add_(cpu_zero_dim),
+            lambda: npu_bool.add_(cpu_zero_dim))
+
+        cpu_self = torch.ones(3, dtype=torch.int32)
+        cpu_other = torch.ones(3, dtype=torch.bool)
+        cpu_out = torch.empty(3, dtype=torch.bool)
+        npu_out = torch.empty(3, dtype=torch.bool, device="npu")
+        assert_cast_error_matches_cpu(
+            lambda: torch.add(cpu_self, cpu_other, out=cpu_out),
+            lambda: torch.add(cpu_self.npu(), cpu_other.npu(), out=npu_out))
 
     def test_bool_add_alpha_zero_broadcast(self):
         left = torch.tensor([[True], [False]])
@@ -502,6 +530,121 @@ class TestAdd(TestCase):
         self.assertRtolEqual(cpu_out2, npu_out2.cpu())
         self.assertRtolEqual(cpu_out3, npu_out3.cpu())
 
+    def test_add_scalar_tensor_unsupported_addv3_dtype(self):
+        # Python scalars arrive as wrapped numbers and exercise the aclnnAddV3
+        # admission check; unsupported tensor dtypes must fall back to aclnnAdd.
+        for scalar, other_dtype in (
+            (1.0, torch.float64),
+            (1, torch.int16),
+            (1, torch.uint8),
+            (1.0, torch.uint8),
+        ):
+            cpu_other = torch.arange(1, 7).to(other_dtype).reshape(2, 3)
+            npu_other = cpu_other.npu()
+            cpu_output = torch.add(scalar, cpu_other)
+            npu_output = torch.add(scalar, npu_other)
+            self.assertRtolEqual(cpu_output, npu_output.cpu())
+            self.assertEqual(cpu_output.dtype, npu_output.dtype)
+
+        # Real 0-dim tensors keep their dtype and take the tensor promotion path.
+        for self_dtype, other_dtype in (
+            (torch.float64, torch.float64),
+            (torch.int16, torch.int16),
+            (torch.uint8, torch.uint8),
+            (torch.float32, torch.uint8),
+        ):
+            cpu_self = torch.tensor(1, dtype=self_dtype)
+            cpu_other = torch.arange(1, 7).to(other_dtype).reshape(2, 3)
+            cpu_output = torch.add(cpu_self, cpu_other)
+            npu_output = torch.add(cpu_self, cpu_other.npu())
+            self.assertRtolEqual(cpu_output, npu_output.cpu())
+            self.assertEqual(cpu_output.dtype, npu_output.dtype)
+
+        # The fallback has to compute in the promoted dtype, not the out dtype.
+        cpu_other = torch.tensor(
+            [[1e8, -1e8, 3e7], [2e7, -2e7, 1.5e8]], dtype=torch.float32)
+        cpu_out = torch.empty(2, 3, dtype=torch.float64)
+        npu_out = torch.empty(2, 3, dtype=torch.float64, device="npu")
+        torch.add(1.5, cpu_other, out=cpu_out)
+        torch.add(1.5, cpu_other.npu(), out=npu_out)
+        self.assertEqual(cpu_out.tolist(), npu_out.cpu().tolist())
+        self.assertEqual(cpu_out.dtype, npu_out.dtype)
+
+    def test_add_wrapped_number_and_zero_dim_tensor(self):
+        # A wrapped number carries no dtype and is promoted as the default dtype,
+        # while a real 0-dim tensor keeps its own dtype through promotion.
+        cpu_int32 = torch.tensor([4093, 4095, 4097, 4099], dtype=torch.int32).reshape(2, 2)
+        npu_int32 = cpu_int32.npu()
+        zero_dim_cases = (
+            (torch.tensor(1.5, dtype=torch.float16), torch.float16),
+            (torch.tensor(1.5, dtype=torch.float64), torch.float64),
+            (torch.tensor(2, dtype=torch.int64), torch.int32),
+        )
+        for cpu_zero_dim, expected_dtype in zero_dim_cases:
+            cpu_output = torch.add(cpu_zero_dim, cpu_int32)
+            npu_output = torch.add(cpu_zero_dim, npu_int32)
+            self.assertEqual(npu_output.dtype, expected_dtype)
+            self.assertEqual(cpu_output.tolist(), npu_output.cpu().tolist())
+
+            cpu_output = torch.add(cpu_int32, cpu_zero_dim)
+            npu_output = torch.add(npu_int32, cpu_zero_dim)
+            self.assertEqual(npu_output.dtype, expected_dtype)
+            self.assertEqual(cpu_output.tolist(), npu_output.cpu().tolist())
+
+        # a python scalar is a wrapped number, so the default dtype wins.
+        cpu_output = torch.add(1.5, cpu_int32)
+        npu_output = torch.add(1.5, npu_int32)
+        self.assertEqual(npu_output.dtype, torch.float32)
+        self.assertEqual(cpu_output.tolist(), npu_output.cpu().tolist())
+
+        # the inplace variant computes in the promoted dtype and rejects a result
+        # the destination cannot hold, as it does on cpu.
+        cpu_inplace = torch.arange(1, 7, dtype=torch.float32).reshape(2, 3)
+        npu_inplace = cpu_inplace.npu()
+        cpu_inplace.add_(torch.tensor(2.5, dtype=torch.float64))
+        npu_inplace.add_(torch.tensor(2.5, dtype=torch.float64))
+        self.assertEqual(npu_inplace.dtype, torch.float32)
+        self.assertEqual(cpu_inplace.tolist(), npu_inplace.cpu().tolist())
+
+        cpu_int = torch.tensor([1, 2], dtype=torch.int32)
+        with self.assertRaises(RuntimeError) as cpu_err:
+            cpu_int.add_(torch.tensor(1.5, dtype=torch.float16))
+        with self.assertRaises(RuntimeError) as npu_err:
+            cpu_int.npu().add_(torch.tensor(1.5, dtype=torch.float16))
+        self.assertIn(str(cpu_err.exception), str(npu_err.exception))
+
+        # the out variant computes in the promoted dtype as well.
+        cpu_out = torch.empty(2, 2, dtype=torch.float16)
+        npu_out = cpu_out.npu()
+        torch.add(torch.tensor(1.5, dtype=torch.float16), cpu_int32, out=cpu_out)
+        torch.add(torch.tensor(1.5, dtype=torch.float16), npu_int32, out=npu_out)
+        self.assertEqual(cpu_out.tolist(), npu_out.cpu().tolist())
+
+    def test_add_scalar_and_out_cast_error_matches_cpu(self):
+        cpu_self = torch.tensor([1, 2], dtype=torch.int64)
+        npu_self = cpu_self.npu()
+        cpu_other = torch.tensor([0.5, 1.5], dtype=torch.float32)
+
+        with self.assertRaises(RuntimeError) as cpu_err:
+            cpu_self.add_(1.5)
+        with self.assertRaises(RuntimeError) as npu_err:
+            npu_self.add_(1.5)
+        self.assertIn(str(cpu_err.exception), str(npu_err.exception))
+
+        cpu_out = torch.empty_like(cpu_self)
+        npu_out = torch.empty_like(npu_self)
+        with self.assertRaises(RuntimeError) as cpu_err:
+            torch.add(cpu_self, cpu_other, out=cpu_out)
+        with self.assertRaises(RuntimeError) as npu_err:
+            torch.add(npu_self, cpu_other.npu(), out=npu_out)
+        self.assertIn(str(cpu_err.exception), str(npu_err.exception))
+
+        with self.assertRaises(RuntimeError) as cpu_err:
+            cpu_self.add_(1, alpha=0.5)
+        with self.assertRaises(RuntimeError) as npu_err:
+            npu_self.add_(1, alpha=0.5)
+        self.assertIn(str(cpu_err.exception), str(npu_err.exception))
+
     def test_add_inplace_and_out_mix_dtype(self):
         dtype_list = [
             [np.int32, np.int64, np.int64],
@@ -520,13 +663,11 @@ class TestAdd(TestCase):
             _, npu_output = create_common_tensor([item[2], 0, (2, 3, 4)], 1, 100)
 
             if item[0] == np.int64 and item[1] == np.float32:
-                try:
+                with self.assertRaises(RuntimeError) as cpu_err:
+                    cpu_input1.add_(cpu_input2)
+                with self.assertRaises(RuntimeError) as npu_err:
                     npu_input1.add_(npu_input2)
-                except RuntimeError as e:
-                    self.assertRegex(
-                        str(e),
-                        "can't be cast to the desired output type",
-                    )
+                self.assertIn(str(cpu_err.exception), str(npu_err.exception))
             else:
                 cpu_input1.add_(cpu_input2)
                 npu_input1.add_(npu_input2)

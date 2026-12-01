@@ -31,6 +31,19 @@ inline void alpha_check_npu(const at::ScalarType dtype, at::Scalar alpha) {
           OPS_ERROR(ErrCode::TYPE));
 }
 
+template <typename T>
+static inline void check_add_output_cast_and_alpha(
+    const at::Tensor& self,
+    const T& other,
+    at::ScalarType output_dtype,
+    const at::Scalar& alpha) {
+  const auto result_type = at::native::result_type(self, other);
+  TORCH_CHECK(at::canCast(result_type, output_dtype),
+      "result type ", result_type,
+      " can't be cast to the desired output type ", output_dtype, OPS_ERROR(ErrCode::TYPE));
+  alpha_check_npu(result_type, alpha);
+}
+
 static at::Tensor self_tensor_to_device(
     const at::Tensor& tensor,
     const at::ScalarType result_type,
@@ -43,33 +56,62 @@ static at::Tensor self_tensor_to_device(
   return tensor;
 }
 
+// aclnnAddV3 supports only these dtypes for the tensors it takes.
+static inline bool is_add_v3_dtype_supported(at::ScalarType dtype) {
+  return dtype == at::kFloat || dtype == at::kHalf || dtype == at::kInt || dtype == at::kChar ||
+      dtype == at::kBFloat16;
+}
+
+// Reject Python bool/int wrapped scalars; other scalar types are left to
+// AddV3 promotion and the tensor/result dtype checks.
+static inline bool is_add_v3_scalar_supported(at::ScalarType dtype) {
+  return dtype != at::kBool && dtype != at::kLong;
+}
+
+// A wrapped number is a scalar without a dtype of its own: promotion reads it as
+// the default dtype, which is what the scalar kernels implement. A real 0-dim
+// tensor keeps its dtype in promotion, so it takes the tensor path.
+static inline bool is_wrapped_scalar_tensor(const at::Tensor& tensor) {
+  return tensor.unsafeGetTensorImpl()->is_wrapped_number() && !torch_npu::utils::is_npu(tensor);
+}
+
+static inline bool can_use_add_v3(
+    const at::Tensor& scalar_self,
+    const at::Tensor& tensor_other,
+    const at::Tensor& result) {
+  static const bool is_aclnn_available = check_aclnn_kernel_available("aclnnAddV3");
+  return is_aclnn_available &&
+      is_add_v3_scalar_supported(scalar_self.dtype().toScalarType()) &&
+      is_add_v3_dtype_supported(tensor_other.dtype().toScalarType()) &&
+      is_add_v3_dtype_supported(result.dtype().toScalarType());
+}
+
 static at::Tensor& add_out_npu_nocheck(
     const at::Tensor& self,
     const at::Tensor& other,
     const at::Scalar& alpha,
     at::Tensor& result) {
-  // executing the NPU operator
-  if (other.dim() == 0 && !torch_npu::utils::is_npu(other)) {
+  const bool other_is_wrapped = is_wrapped_scalar_tensor(other);
+  const bool self_is_wrapped = is_wrapped_scalar_tensor(self);
+
+  if (other_is_wrapped) {
     c10::Scalar others = other.item();
     EXEC_NPU_CMD(aclnnAdds, self, others, alpha, result);
-  } else {
-    if (self.dim() == 0 && !torch_npu::utils::is_npu(self)) {
-      // self is a scalar.
-      static const bool is_aclnn_available =
-          check_aclnn_kernel_available("aclnnAddV3");
-      if (is_aclnn_available && self.dtype() != at::kBool && self.dtype() != at::kLong) {
-        c10::Scalar selfs = self.item();
-        EXEC_NPU_CMD(aclnnAddV3, selfs, other, alpha, result);
-      } else {
-        at::Tensor self_cp =
-            self_tensor_to_device(self, result.scalar_type(), result.device());
-        EXEC_NPU_CMD(aclnnAdd, self_cp, other, alpha, result);
-      }
-    } else {
-      // self and other are all npu tensors.
-      EXEC_NPU_CMD(aclnnAdd, self, other, alpha, result);
-    }
+    return result;
   }
+
+  if (self_is_wrapped && can_use_add_v3(self, other, result)) {
+    // aclnnAddV3 takes its scalar operand as an aclScalar, not as an aclTensor.
+    c10::Scalar selfs = self.item();
+    EXEC_NPU_CMD(aclnnAddV3, selfs, other, alpha, result);
+    return result;
+  }
+
+  // Materialize CPU 0-dim operands; NPU tensors are returned unchanged.
+  at::ScalarType promoted_type = at::native::result_type(self, other);
+  at::Tensor self_cp = self_tensor_to_device(self, promoted_type, result.device());
+  at::Tensor other_cp = self_tensor_to_device(other, promoted_type, result.device());
+  EXEC_NPU_CMD(aclnnAdd, self_cp, other_cp, alpha, result);
   return result;
 }
 
@@ -77,13 +119,23 @@ static at::Tensor& inplace_add_out_npu_no_check(
     at::Tensor& self,
     const at::Tensor& other,
     const at::Scalar& alpha) {
-  // check if other scalar tensor
-  if (other.dim() == 0 && !torch_npu::utils::is_npu(other)) {
+  if (is_wrapped_scalar_tensor(other)) {
     c10::Scalar other_scalar = other.item();
     EXEC_NPU_CMD(aclnnInplaceAdds, self, other_scalar, alpha);
-  } else {
-    EXEC_NPU_CMD(aclnnInplaceAdd, self, other, alpha);
+    return self;
   }
+
+  if (other.dim() == 0 && !torch_npu::utils::is_npu(other)) {
+    // A real 0-dim tensor keeps its dtype in promotion, so it is promoted and
+    // uploaded as a tensor instead of being read as a scalar. The destination
+    // still has to hold the promoted result, as it does on cpu.
+    at::ScalarType promoted_type = at::native::result_type(self, other);
+    at::Tensor other_cp = self_tensor_to_device(other, promoted_type, self.device());
+    EXEC_NPU_CMD(aclnnInplaceAdd, self, other_cp, alpha);
+    return self;
+  }
+
+  EXEC_NPU_CMD(aclnnInplaceAdd, self, other, alpha);
   return self;
 }
 
@@ -406,7 +458,7 @@ at::Tensor& add_out(
   bool isSelfWrapped = npu_preparation::is_scalar_wrapped_to_tensor(self);
   at::Tensor output_tensor = isSelfWrapped ? other : self;
   auto output_size = op_infer::broadcast_ops_npu_output_size(self, other);
-  at::ScalarType result_type = at::native::result_type(self, other);
+  check_add_output_cast_and_alpha(self, other, result.scalar_type(), alpha);
 
   npu_preparation::check_tensor({self}, result, result, output_size);
   npu_preparation::check_memory({self, other}, {result});
@@ -423,6 +475,7 @@ at::Tensor& add_(
     DO_COMPATIBILITY(aclnnInplaceLogicalOr, add_bool_fallback_(self, other, alpha));
     return add_bool_(self, other, alpha);
   }
+  check_add_output_cast_and_alpha(self, other, self.scalar_type(), alpha);
   DO_COMPATIBILITY(aclnnInplaceAdd, acl_op::add_(self, other, alpha));
   DO_COMPATIBILITY(aclnnInplaceAdds, acl_op::add_(self, other, alpha));
   std::vector<at::Tensor> tensor_list = {self, other};
@@ -441,6 +494,7 @@ at::Tensor& add_(
     DO_COMPATIBILITY(aclnnInplaceLogicalOr, add_bool_fallback_(self, other, alpha));
     return add_bool_(self, other, alpha);
   }
+  check_add_output_cast_and_alpha(self, other, self.scalar_type(), alpha);
   DO_COMPATIBILITY(aclnnInplaceAdds, acl_op::add_(self, other, alpha));
   EXEC_NPU_CMD(aclnnInplaceAdds, self, other, alpha);
   return self;
