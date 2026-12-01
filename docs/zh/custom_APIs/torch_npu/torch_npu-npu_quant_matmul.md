@@ -687,7 +687,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
   - `torch_npu.hifloat8`类型+双路scale场景，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
 
     ```python
-    # 此例使用 hifloat8 输入和两路 scale：分别传入右矩阵和左矩阵对应的缩放因子。
+    # 此例使用hifloat8输入和两路scale：分别传入右矩阵和左矩阵对应的缩放因子。
     import torch
     import torch_npu
     import logging
@@ -980,7 +980,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     <!-- end id64 -->
 
     ```python
-    # ENABLE_ACLNN 选择 ACLNN 执行路径。编译的模型使用 int8 输入、两路 scale，输出 bfloat16。
+    # ENABLE_ACLNN选择ACLNN执行路径。编译的模型使用int8输入、两路scale，输出bfloat16。
     import torch
     import torch_npu
     import torchair as tng

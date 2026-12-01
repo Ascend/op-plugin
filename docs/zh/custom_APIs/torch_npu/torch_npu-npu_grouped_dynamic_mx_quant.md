@@ -188,7 +188,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 - 图模式调用
 
     ```python
-    # 将分组动态 MX 量化封装为模型，使用 npugraph_ex 编译后执行。
+    # 将分组动态MX量化封装为模型，使用npugraph_ex编译后执行。
     import torch
     import torch_npu
 

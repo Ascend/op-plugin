@@ -76,7 +76,7 @@ torch_npu.npu_swiglu_quant(x, *, smooth_scales=None, offsets=None, group_index=N
 ## 调用示例
 
 ```python
-# 将 hidden_size 对应的输入分成门控与线性两路，执行 SwiGLU 后按 token 动态量化。
+# 将hidden_size对应的输入分成门控与线性两路，执行SwiGLU后按token动态量化。
 import torch
 import torch_npu
 from torch_npu.testing.testcase import TestCase, run_tests

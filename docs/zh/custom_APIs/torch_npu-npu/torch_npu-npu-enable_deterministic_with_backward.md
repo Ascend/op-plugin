@@ -56,7 +56,7 @@ import torch_npu
 
 
 
-# 在 NPU 模型的前向中插入确定性标记，并检查反向计算前后的全局开关状态。
+# 在NPU模型的前向中插入确定性标记，并检查反向计算前后的全局开关状态。
 class DeterministicBackwardTest(unittest.TestCase):
     def test_enable_to_disable_deterministic_algorithms(self):
         target_dtype = torch.float16

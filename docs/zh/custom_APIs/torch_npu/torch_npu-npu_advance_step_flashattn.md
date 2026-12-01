@@ -70,7 +70,7 @@ torch_npu.npu_advance_step_flashattn(input_tokens, sampled_token_ids, input_posi
 非投机场景：
 
 ```python
-# 非投机场景下，根据已采样 token 更新下一步的 token、位置、序列长度及槽位。
+# 非投机场景下，根据已采样token更新下一步的token、位置、序列长度及槽位。
 import numpy as np
  
 import torch
@@ -102,7 +102,7 @@ torch_npu.npu_advance_step_flashattn(input_tokens, sampled_token_ids, input_posi
 投机场景：
 
 ```python
-# 投机场景额外传入 spec_token 和 accepted_num，用于描述候选 token 及其接受数量。
+# 投机场景额外传入spec_token和accepted_num，用于描述候选token及其接受数量。
 import numpy as np
 
 import torch

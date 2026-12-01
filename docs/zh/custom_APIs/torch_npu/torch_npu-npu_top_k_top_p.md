@@ -83,7 +83,7 @@ torch_npu.npu_top_k_top_p(logits, p, k) -> torch.Tensor
 单算子模式调用：
 
   ```python
-  # 输入 logits 是各 token 的分数，k 与 p 分别控制 Top-K 和 Top-P 过滤范围。
+  # 输入logits是各token的分数，k与p分别控制Top-K和Top-P过滤范围。
   import torch
   import torch_npu
 

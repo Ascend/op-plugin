@@ -136,7 +136,7 @@ torch_npu.npu_moe_re_routing(tokens, expert_token_num_per_rank, *, per_token_sca
 - 图模式调用
 
     ```python
-    # 把路由 token 的重排步骤封装为模型，通过图编译执行并读取新顺序。
+    # 把路由token的重排步骤封装为模型，通过图编译执行并读取新顺序。
     import torch
     import torch_npu
     import random

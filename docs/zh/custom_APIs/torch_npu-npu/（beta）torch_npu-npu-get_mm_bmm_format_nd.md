@@ -37,7 +37,7 @@ torch_npu.npu.get_mm_bmm_format_nd()
 ```python
 import torch
 import torch_npu
-# 查询 MM/BMM 的输出是否使用 ND 格式。True 表示已启用该配置。
+# 查询MM/BMM的输出是否使用ND格式。True表示已启用该配置。
 print(torch_npu.npu.get_mm_bmm_format_nd())
 ```
 

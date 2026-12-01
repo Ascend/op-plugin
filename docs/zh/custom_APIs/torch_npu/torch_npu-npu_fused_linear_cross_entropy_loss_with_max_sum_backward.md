@@ -134,7 +134,7 @@ torch_npu.npu_fused_linear_cross_entropy_loss_with_max_sum_backward(grad, input,
 - 高性能模式（传入Softmax）：
 
 ```python
-# 传入前向已生成的 softmax，直接计算输入梯度和权重梯度。
+# 传入前向已生成的softmax，直接计算输入梯度和权重梯度。
 import torch
 import torch_npu
 
@@ -158,7 +158,7 @@ input_grad, weight_grad = torch_npu.npu_fused_linear_cross_entropy_loss_with_max
 - 省显存模式（传入logits_max和sum_exp_logits）：
 
 ```python
-# 只保留 logits_max 和 sum_exp_logits 等统计量，反向时按需恢复 softmax 相关中间数据。
+# 只保留logits_max和sum_exp_logits等统计量，反向时按需恢复softmax相关中间数据。
 import torch
 import torch_npu
 

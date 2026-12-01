@@ -84,7 +84,7 @@ torch_npu.npu_scatter_nd_update_(input, indices, updates) -> Tensor(a!)
 - 单算子模式调用
 
     ```python
-    # indices 给出要替换的切片位置，updates 保存新值；该调用原地修改 input。
+    # indices给出要替换的切片位置，updates保存新值；该调用原地修改input。
     import torch
     import torch_npu
     import numpy as np

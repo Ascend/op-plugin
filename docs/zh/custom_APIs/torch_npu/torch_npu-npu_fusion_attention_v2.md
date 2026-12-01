@@ -231,7 +231,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 - 单算子模式调用，非varlen场景（BNSD）
 
     ```python
-    # 非变长示例使用 BNSD 排布，将固定序列长度的 Q/K/V 传入融合注意力接口。
+    # 非变长示例使用BNSD排布，将固定序列长度的Q/K/V传入融合注意力接口。
     import torch
     import torch_npu
     
@@ -267,7 +267,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
   批次包含两个序列，长度分别为3和5，因此合并后的token数`T`为8。
 
     ```python
-    # TND 变长示例通过累积序列长度描述各样本在拼接张量中的边界。
+    # TND变长示例通过累积序列长度描述各样本在拼接张量中的边界。
     import torch
     import torch_npu
     torch.manual_seed(0)
@@ -300,7 +300,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 - 单算子模式调用，传入`sink`（非varlen场景）
 
     ```python
-    # 此示例在非变长调用中额外传入 sink，用于注意力归一化。
+    # 此示例在非变长调用中额外传入sink，用于注意力归一化。
     import torch
     import torch_npu
     
@@ -324,7 +324,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 - 单算子模式调用，传入`query_rope`、`key_rope`（varlen场景）
 
     ```python
-    # 按本例构造的 Q/K/V 与所选参数执行单算子注意力计算。
+    # 按本例构造的Q/K/V与所选参数执行单算子注意力计算。
     import torch
     import torch_npu
     

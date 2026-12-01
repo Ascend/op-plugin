@@ -68,7 +68,7 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
   `bs`表示每个microBatch的token数，`h`表示每个token的特征维度。
 
     ```python
-    # 在多卡 HCCL 通信域内演示 FFN 向 Attention 返回处理后的 token，各进程按 rank 选择角色。
+    # 在多卡HCCL通信域内演示FFN向Attention返回处理后的token，各进程按rank选择角色。
     import os
     import math
     import torch

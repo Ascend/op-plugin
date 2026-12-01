@@ -156,7 +156,7 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
 - 单算子模式调用
 
     ```python
-    # 在每个 rank 上从 HCCL 组获取通信标识，先聚合 input 的分片，再与本卡的 x2 相乘。
+    # 在每个rank上从HCCL组获取通信标识，先聚合input的分片，再与本卡的x2相乘。
     import torch
     import torch_npu
     import torch.distributed as dist

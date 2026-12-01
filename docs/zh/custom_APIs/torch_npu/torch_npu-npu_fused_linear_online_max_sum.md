@@ -109,7 +109,7 @@ torch_npu.npu_fused_linear_online_max_sum(input, weight, target, vocab_start_ind
 ## 调用示例
 
 ```python
-# input_tensor 是当前批次输入，weight 是本卡词表权重，target 给出各样本的目标 token 索引。
+# input_tensor是当前批次输入，weight是本卡词表权重，target给出各样本的目标token索引。
 import torch
 import torch_npu
 

@@ -76,7 +76,7 @@ torch_npu.npu_masked_causal_conv1d(input, weight, *, mask=None) -> Tensor
 - 图模式调用
 
     ```python
-    # 把带掩码的因果卷积封装为模型，使用 TorchAir 编译并在 NPU 上执行。
+    # 把带掩码的因果卷积封装为模型，使用TorchAir编译并在NPU上执行。
     import torch
     import torch_npu
     import torchair as tng

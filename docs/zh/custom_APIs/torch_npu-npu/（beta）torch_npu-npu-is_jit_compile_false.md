@@ -41,7 +41,7 @@ bool类型。JIT编译模式已被禁用时返回True，未被禁用时返回Fal
 ```python
 import torch
 import torch_npu
-# 关闭 JIT 编译，随后查询该状态。预期打印 True。
+# 关闭JIT编译，随后查询该状态。预期打印True。
 torch_npu.npu.set_compile_mode(jit_compile=False)
 print(torch_npu.npu.is_jit_compile_false())
 ```

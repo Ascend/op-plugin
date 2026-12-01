@@ -47,7 +47,7 @@
         scales = None
         expanded_src_to_dst_row = np.arange(num_rows * top_k).astype(np.int32)
         np.random.shuffle(expanded_src_to_dst_row)
-        # -1 表示该 token 的专家输出被丢弃。
+        # -1 表示该token的专家输出被丢弃。
         expanded_src_to_dst_row[0] = -1
         expert_for_source_row = np.random.randint(low=0, high=expert_num, size=(num_rows, top_k)).astype(np.int32) 
         return expanded_permuted_rows, skip1, skip2, bias, scales,expanded_src_to_dst_row, expert_for_source_row
@@ -144,7 +144,7 @@ torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, s
     - drop less模式调用示例
 
         ```python
-        # drop less 场景依据重排索引把专家输出合并回原 token 顺序。
+        # drop less场景依据重排索引把专家输出合并回原token顺序。
         import torch
         import torch_npu
         expert_num = 16
@@ -167,7 +167,7 @@ torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, s
     - drop pad模式调用示例
 
         ```python
-        # drop pad 场景使用给定索引与权重合并经过填充的专家输出。
+        # drop pad场景使用给定索引与权重合并经过填充的专家输出。
         import torch
         import torch_npu
         expert_num = 16
@@ -191,7 +191,7 @@ torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, s
 - 图模式调用
 
     ```python
-    # 将专家路由结果的合并过程封装为模型，使用 TorchAir 编译和执行。
+    # 将专家路由结果的合并过程封装为模型，使用TorchAir编译和执行。
     import torch
     import torch.nn as nn
     import torch_npu

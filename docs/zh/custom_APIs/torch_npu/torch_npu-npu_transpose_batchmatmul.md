@@ -102,7 +102,7 @@ torch_npu.npu_transpose_batchmatmul(input, weight, *, bias=None, scale=None, per
 - 单算子模式调用
 
     ```python
-    # 输入 x1 和 x2 为批量矩阵。算子按给定的排列方式处理维度并执行批量矩阵乘。
+    # 输入x1和x2为批量矩阵。算子按给定的排列方式处理维度并执行批量矩阵乘。
     import torch
     import torch_npu
     M, K, N, Batch = 32, 512, 128, 16
@@ -115,7 +115,7 @@ torch_npu.npu_transpose_batchmatmul(input, weight, *, bias=None, scale=None, per
 - 图模式调用
 
     ```python
-    # 输入 x1 和 x2 为批量矩阵。算子按给定的排列方式处理维度并执行批量矩阵乘。
+    # 输入x1和x2为批量矩阵。算子按给定的排列方式处理维度并执行批量矩阵乘。
     import torch
     import torch_npu
     import torchair as tng

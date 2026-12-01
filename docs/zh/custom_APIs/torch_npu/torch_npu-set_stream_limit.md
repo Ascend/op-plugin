@@ -46,7 +46,7 @@ torch.npu.set_stream_limit(stream, cube_num=-1, vector_num=-1) -> None
 ## 调用示例
 
  ```python
- # 通过 set_stream_limit 分别设置当前流可使用的 Cube 和 Vector 核数。
+ # 通过set_stream_limit分别设置当前流可使用的Cube和Vector核数。
  import torch
  import torch_npu
  torch.npu.set_device(0)

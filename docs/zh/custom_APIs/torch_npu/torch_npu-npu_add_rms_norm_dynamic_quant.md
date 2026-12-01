@@ -133,7 +133,7 @@ torch_npu.npu_add_rms_norm_dynamic_quant(x1, x2, gamma, *, smooth_scale1=None, s
 - 单算子模式调用
 
     ```python
-    # 先将 x1 与 x2 相加并归一化，再根据 smooth_scale 参数执行动态量化。
+    # 先将x1与x2相加并归一化，再根据smooth_scale参数执行动态量化。
     import torch
     import torch_npu
 
@@ -172,7 +172,7 @@ torch_npu.npu_add_rms_norm_dynamic_quant(x1, x2, gamma, *, smooth_scale1=None, s
 - 图模式调用
 
     ```python
-    # 先将 x1 与 x2 相加并归一化，再根据 smooth_scale 参数执行动态量化。
+    # 先将x1与x2相加并归一化，再根据smooth_scale参数执行动态量化。
     import torch
     import torch_npu
     import torchair

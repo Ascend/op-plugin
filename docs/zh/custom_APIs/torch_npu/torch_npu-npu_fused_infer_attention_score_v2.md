@@ -650,7 +650,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             | pertoken叠加perhead模式 | 两个参数的shape均为(B, N, S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
             | pertoken叠加使用page attention模式 | 两个参数的shape均为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`、`torch.float8_e4m3fn`时支持。 |
             | pertoken叠加per head并使用page attention模式 | 两个参数的shape均为(blocknum, N, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
-            | `key`支持perchannel叠加`value`支持pertoken模式 | 对`key`支持perchannel，两个参数的shape可支持(N, 1, D)、(N, D)、(H)，(1, N, 1, D)、(1, N, D)、(1, H)且数据类型和`query`数据类型相同。 对 `value`，两个参数的形状均为 (B, S)，数据类型均为 `torch.float32`。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
+            | `key`支持perchannel叠加`value`支持pertoken模式 | 对`key`支持perchannel，两个参数的shape可支持(N, 1, D)、(N, D)、(H)，(1, N, 1, D)、(1, N, D)、(1, H)且数据类型和`query`数据类型相同。 对`value`，两个参数的形状均为 (B, S)，数据类型均为`torch.float32`。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
             | pertokengroup模式 | `dequant_scale`的shape为(1, B, N, S, D/32)，数据类型固定为`torch.float8_e8m0fnu`，不支持带`dequant_offset`。 | 当`key`、`value`数据类型为`torch.float4_e2m1fn_x2`时支持。 |
 
     <!-- npu="950" id67 -->

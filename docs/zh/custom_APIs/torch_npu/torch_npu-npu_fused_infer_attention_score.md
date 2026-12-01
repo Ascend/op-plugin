@@ -270,7 +270,7 @@ torch_npu.npu_fused_infer_attention_score(
   | `"BNSD_NBSD"` | (B, Q_N, Q_S, D) | (B, KV_N, KV_S, D) | (Q_N, B, Q_S, D) | 仅Q_S > 1且Q_S ≤ 16 |
   | `"TND"` | (T, Q_N, D) | (T, KV_N, D) | (T, Q_N, D) | 变长序列，T = Σseqlen |
   | `"TND_NTD"` | (T, Q_N, D) | (T, KV_N, D) | (Q_N, T, D) | 变长序列+ transpose |
-  | `"NTD"` | (Q_N, T, D) | (KV_N, T, D) | (Q_N, T, D) | 变长序列，N 轴在前 |
+  | `"NTD"` | (Q_N, T, D) | (KV_N, T, D) | (Q_N, T, D) | 变长序列，N轴在前 |
   | `"NTD_TND"` | (Q_N, T, D) | (KV_N, T, D) | (T, Q_N, D) | 变长序列+ transpose |
 
 <!-- npu="950" id46 -->
@@ -390,7 +390,7 @@ torch_npu.npu_fused_infer_attention_score(
 
 | 约束项 | Q_S > 1 | Q_S = 1 |
 | ------ | ------- | ------- |
-| `block_size` | 最小128，最大512，须128倍数 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：非0，最大512，推荐128。</li><li><term>Ascend 950PR&950DT系列产品</term>：`key`、`value`输入类型为`torch.float16`、`torch.bfloat16`时需要16对齐，`key`、`value`输入类型为`torch.int8`时需要32对齐，推荐使用128，`key`、`value`输入类型是`torch_npu.int4`（由 `torch.int32` 承载）时需要64对齐。</li> |
+| `block_size` | 最小128，最大512，须128倍数 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：非0，最大512，推荐128。</li><li><term>Ascend 950PR&950DT系列产品</term>：`key`、`value`输入类型为`torch.float16`、`torch.bfloat16`时需要16对齐，`key`、`value`输入类型为`torch.int8`时需要32对齐，推荐使用128，`key`、`value`输入类型是`torch_npu.int4`（由`torch.int32`承载）时需要64对齐。</li> |
 | kv dtype | `torch.float16`、`torch.bfloat16` | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：`torch.float16`、`torch.bfloat16`、`torch.int8`。</li><li><term>Ascend 950PR&950DT系列产品</term>：`torch.float16`、`torch.bfloat16`、`torch.int8`、`torch_npu.int4`（`torch.int32`）</li> |
 | `query` `torch.int8` | 不支持 | 不支持 |
 | kv cache排布 | BSH/BSND仅BnBsH；BNSD/TND支持BnBsH和BnNBsD | 同左 |

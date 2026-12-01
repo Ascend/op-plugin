@@ -267,7 +267,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 - 单算子模式调用
 
     ```python
-    # 每个 rank 绑定对应 NPU，初始化 HCCL 通信组，再对本卡的矩阵乘结果做 AllReduce。
+    # 每个rank绑定对应NPU，初始化HCCL通信组，再对本卡的矩阵乘结果做AllReduce。
     import torch
     import torch_npu
     import torch.distributed as dist

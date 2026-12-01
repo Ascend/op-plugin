@@ -137,7 +137,7 @@ torch_npu.npu_anti_quant(x, scale, *, offset=None, dst_dtype=None, src_dtype=Non
 - 图模式调用
 
     ```python
-    # 将整型量化输入按 scale 与 offset 反量化，用编译后的模型检查结果。
+    # 将整型量化输入按scale与offset反量化，用编译后的模型检查结果。
     import torch
     import torch_npu
     import torchair as tng

@@ -325,7 +325,7 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
 ## 调用示例
 
 ```python
-# 为每个 batch 构造 Top-K 和 Top-P 阈值，取得采样位置索引和筛选后的 logits。
+# 为每个batch构造Top-K和Top-P阈值，取得采样位置索引和筛选后的logits。
 import numpy as np
 import torch
 import torch_npu

@@ -169,7 +169,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
 - 单算子模式调用
 
     ```python
-    # 各 rank 在同一 HCCL 通信域交换量化输入，再执行矩阵乘并取得本卡结果。
+    # 各rank在同一HCCL通信域交换量化输入，再执行矩阵乘并取得本卡结果。
     import torch
     import torch_npu
     import torch.distributed as dist

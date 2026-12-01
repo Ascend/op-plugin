@@ -81,7 +81,7 @@ torch_npu.npu_fast_gelu(self) -> Tensor
 - 单算子调用
 
     ```python
-    # 直接在 NPU 张量上计算 FastGELU，查看输出形状和数据类型。
+    # 直接在NPU张量上计算FastGELU，查看输出形状和数据类型。
     import os
     import torch
     import torch_npu

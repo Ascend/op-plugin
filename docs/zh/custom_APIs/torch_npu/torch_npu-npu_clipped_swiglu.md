@@ -108,7 +108,7 @@ torch_npu.npu_clipped_swiglu(x, *, group_index=None, dim=-1, alpha=1.702, limit=
 - 单算子模式调用
 
     ```python
-    # 将输入拆分成门控和线性两部分；alpha 是门控系数，limit 控制截断，bias 加到线性分支。
+    # 将输入拆分成门控和线性两部分；alpha是门控系数，limit控制截断，bias加到线性分支。
     import torch
     import torch_npu
 
@@ -130,7 +130,7 @@ torch_npu.npu_clipped_swiglu(x, *, group_index=None, dim=-1, alpha=1.702, limit=
 - 图模式调用
 
     ```python
-    # 将输入拆分成门控和线性两部分；alpha 是门控系数，limit 控制截断，bias 加到线性分支。
+    # 将输入拆分成门控和线性两部分；alpha是门控系数，limit控制截断，bias加到线性分支。
     import torch
     import torch_npu
     import torchair as tng

@@ -99,7 +99,7 @@ torch_npu.npu_grouped_matmul_add(self, x, weight, group_list, *, transpose_x=Tru
 - 单算子模式调用，非零self（累加语义）
 
     ```python
-    # 将累加目标初始化为 0.5，便于检查更新结果是否包含已有的 self 值。
+    # 将累加目标初始化为 0.5，便于检查更新结果是否包含已有的self值。
     import torch
     import torch_npu
     

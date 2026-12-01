@@ -75,7 +75,7 @@ torch_npu.npu_mhc_post(x, h_res, h_out, h_post) -> Tensor
 - TorchAir图模式调用（aclgraph）
 
     ```python
-    # 将 mHC 后处理封装为模型，通过 TorchAir 的 aclgraph 后端捕获并运行。
+    # 将mHC后处理封装为模型，通过TorchAir的aclgraph后端捕获并运行。
     import torch
     import torch_npu
     import torchair as tng

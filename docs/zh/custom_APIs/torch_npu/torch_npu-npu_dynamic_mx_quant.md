@@ -141,7 +141,7 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 - 单算子模式调用
 
     ```python
-    # 构造待量化张量，在指定轴上分块计算 MX 量化结果及缩放因子。
+    # 构造待量化张量，在指定轴上分块计算MX量化结果及缩放因子。
     import torch
     import torch_npu
 
@@ -162,7 +162,7 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 - 图模式调用
 
     ```python
-    # 构造待量化张量，在指定轴上分块计算 MX 量化结果及缩放因子。
+    # 构造待量化张量，在指定轴上分块计算MX量化结果及缩放因子。
     import torch
     import torch_npu
     import torchair

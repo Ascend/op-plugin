@@ -92,7 +92,7 @@ torch_npu.npu_fused_matmul(x1, x2, *, bias=None, x3=None, fused_op_type) -> Tens
 - 单算子模式调用
 
     ```python
-    # 构造相乘的 x1、x2 和融合操作所需的 x3，直接调用融合矩阵乘。
+    # 构造相乘的x1、x2和融合操作所需的x3，直接调用融合矩阵乘。
     import os
     import torch
     import torch_npu
@@ -109,7 +109,7 @@ torch_npu.npu_fused_matmul(x1, x2, *, bias=None, x3=None, fused_op_type) -> Tens
 - 图模式调用
 
     ```python
-    # 先通过 CompilerConfig 配置 TorchAir 后端，编译包含融合矩阵乘的模型后在 NPU 上运行。
+    # 先通过CompilerConfig配置TorchAir后端，编译包含融合矩阵乘的模型后在NPU上运行。
     import torch
     import torch_npu
     import numpy as np

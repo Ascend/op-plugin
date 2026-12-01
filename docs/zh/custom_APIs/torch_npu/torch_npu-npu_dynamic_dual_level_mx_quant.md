@@ -84,7 +84,7 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
 - 单算子模式调用
 
     ```python
-    # 对输入执行两级 MX 量化，分别查看量化结果 y 与两级缩放因子。
+    # 对输入执行两级MX量化，分别查看量化结果y与两级缩放因子。
     import torch
     import torch_npu
     

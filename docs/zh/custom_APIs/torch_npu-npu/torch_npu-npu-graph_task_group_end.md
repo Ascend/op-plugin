@@ -57,7 +57,7 @@ attention_window = 65535
 num_heads = 32
 head_dim = 128
 
-# BNSD 顺序依次为批次、注意力头、序列长度和每个头的特征维度。
+# BNSD顺序依次为批次、注意力头、序列长度和每个头的特征维度。
 query = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
 key = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
 value = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
@@ -80,7 +80,7 @@ print(f"res: {res}")
 
 with torch.no_grad():
     g = torch_npu.npu.NPUGraph()
-    # 捕获图时把 attention 调用放进任务组，结束任务组后取得可更新的句柄。
+    # 捕获图时把attention调用放进任务组，结束任务组后取得可更新的句柄。
     with torch.npu.graph(g):
         stream = torch_npu.npu.current_stream()
         workspace = torch_npu._npu_fused_infer_attention_score_get_max_workspace(

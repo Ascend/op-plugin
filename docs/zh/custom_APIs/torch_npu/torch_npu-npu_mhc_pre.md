@@ -76,7 +76,7 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
 - 单算子模式调用
 
     ```python
-    # 构造 mHC 的输入、投影矩阵及偏置，输出中间变换和经混合的张量，逐项查看形状。
+    # 构造mHC的输入、投影矩阵及偏置，输出中间变换和经混合的张量，逐项查看形状。
     import torch
     import torch_npu
     import numpy as np

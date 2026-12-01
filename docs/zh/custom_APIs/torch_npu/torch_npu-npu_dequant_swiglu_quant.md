@@ -147,7 +147,7 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 - 单算子模式调用
 
     ```python
-    # 先对输入反量化，再执行 SwiGLU 和输出量化。返回值包含量化结果及其缩放因子。
+    # 先对输入反量化，再执行SwiGLU和输出量化。返回值包含量化结果及其缩放因子。
     import os
     import shutil
     import unittest
@@ -191,7 +191,7 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 - 图模式调用
 
     ```python
-    # 先对输入反量化，再执行 SwiGLU 和输出量化。返回值包含量化结果及其缩放因子。
+    # 先对输入反量化，再执行SwiGLU和输出量化。返回值包含量化结果及其缩放因子。
     import os
     import shutil
     import unittest

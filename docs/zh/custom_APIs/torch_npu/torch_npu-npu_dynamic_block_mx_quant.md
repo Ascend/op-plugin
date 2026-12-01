@@ -103,7 +103,7 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 - 单算子模式调用
 
     ```python
-    # round_mode 控制量化取整，dst_type 指定量化目标类型。两个 scale 分别对应沿两个轴划分的块。
+    # round_mode控制量化取整，dst_type指定量化目标类型。两个scale分别对应沿两个轴划分的块。
     import torch
     import torch_npu
 
@@ -130,7 +130,7 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 - 图模式调用
 
     ```python
-    # round_mode 控制量化取整，dst_type 指定量化目标类型。两个 scale 分别对应沿两个轴划分的块。
+    # round_mode控制量化取整，dst_type指定量化目标类型。两个scale分别对应沿两个轴划分的块。
     import torch
     import torch_npu
     import torchair

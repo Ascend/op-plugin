@@ -27,7 +27,7 @@
     ```python
     import numpy as np
 
-    # CPU 参考计算：将 token 按专家编号稳定排序，再生成扩展后的行和专家索引。
+    # CPU参考计算：将token按专家编号稳定排序，再生成扩展后的行和专家索引。
     def cpu_op_exec( x, row_idx, expert_idx, active_num):
         num_rows = x.shape[0]
         hidden_size = x.shape[-1]

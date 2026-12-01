@@ -90,7 +90,7 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
 - 场景一
 
     ```python
-    # 先将 KV 缓存转换为 NZ 格式，再按 slot_mapping 把新的 key 和 value 写入对应槽位。
+    # 先将KV缓存转换为NZ格式，再按slot_mapping把新的key和value写入对应槽位。
     import numpy as np
     import torch
     import torch_npu
@@ -163,7 +163,7 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
     value = -key - 1
     key_cache = torch.zeros((4, 32, 1, 32), dtype=key.dtype, device=key.device)
     value_cache = torch.zeros_like(key_cache)
-    # 每个 head 从不同的缓存块开始写入。本例压缩各序列的尾段。
+    # 每个head从不同的缓存块开始写入。本例压缩各序列的尾段。
     slot_mapping = torch.tensor([[0, 32], [64, 96]], dtype=torch.int32, device=key.device)
     seq_lens = torch.tensor([3, 4], dtype=torch.int32, device=key.device)
     compress_seq_offsets = torch.tensor([0, 1, 1, 0], dtype=torch.int32, device=key.device)

@@ -46,7 +46,7 @@ torch_npu.npu.mstx.range_pop(domain: str='default') -> int
 以下是关键步骤的代码示例，不可直接拷贝运行，仅供参考。
 
 ```python
-# 将数据加载范围压入打点栈，处理完成后用 range_pop 结束它。
+# 将数据加载范围压入打点栈，处理完成后用range_pop结束它。
 torch_npu.npu.mstx.range_push("dataloader")
 dataloader()
 torch_npu.npu.mstx.range_pop()

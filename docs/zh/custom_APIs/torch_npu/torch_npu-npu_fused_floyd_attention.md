@@ -71,7 +71,7 @@ torch_npu.npu_fused_floyd_attention(query_ik, key_ij, value_ij, key_jk, value_jk
 ## 调用示例
 
 ```python
-# 构造 Floyd attention 的 query、key、value 及其相关张量，返回注意力结果与 softmax 统计量。
+# 构造Floyd attention的query、key、value及其相关张量，返回注意力结果与softmax统计量。
 import torch
 import torch_npu
 import math

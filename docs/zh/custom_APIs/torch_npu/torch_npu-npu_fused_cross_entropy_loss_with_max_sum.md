@@ -53,7 +53,7 @@ torch_npu.npu_fused_cross_entropy_loss_with_max_sum(logits_max, sum_exp_logits, 
 ## 调用示例
 
 ```python
-# loss 对应 batch 内各样本的损失；传入本卡的 vocab_parallel_logits 时，还可取得对应的 softmax 张量。
+# loss对应batch内各样本的损失；传入本卡的vocab_parallel_logits时，还可取得对应的softmax张量。
 import torch
 import torch_npu
 

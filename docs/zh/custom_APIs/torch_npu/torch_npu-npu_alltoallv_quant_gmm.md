@@ -162,7 +162,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
     - T-T量化场景示例
 
         ```python
-        # T-T 量化下，每张卡生成按目标 rank 和专家组织的收发计数，交换路由 token 后执行分组矩阵乘。
+        # T-T量化下，每张卡生成按目标rank和专家组织的收发计数，交换路由token后执行分组矩阵乘。
         import torch
         import torch_npu
         import torch.distributed as dist

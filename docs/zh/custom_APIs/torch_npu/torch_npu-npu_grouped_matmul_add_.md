@@ -57,7 +57,7 @@ torch_npu.npu_grouped_matmul_add_(self, x, weight, group_list, *, transpose_x=Tr
 - 单算子模式调用
 
     ```python
-    # 按累积行数构造 group_list，将各组的矩阵乘结果累加到 y。
+    # 按累积行数构造group_list，将各组的矩阵乘结果累加到y。
     import torch
     import torch_npu
     M = 576

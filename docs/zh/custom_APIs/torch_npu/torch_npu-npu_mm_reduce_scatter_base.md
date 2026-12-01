@@ -221,7 +221,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 - 单算子模式调用
 
     ```python
-    # 用 HCCL 通信标识执行矩阵乘及 ReduceScatter，返回当前 rank 的输出分片。
+    # 用HCCL通信标识执行矩阵乘及ReduceScatter，返回当前rank的输出分片。
     import torch
     import torch_npu
     import torch.distributed as dist

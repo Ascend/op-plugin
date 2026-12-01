@@ -63,7 +63,7 @@
 
     ```Python
     # __init__.py
-    # 公开自定义算子的 Python 封装。
+    # 公开自定义算子的Python封装。
     __all__ = ['ops', 'add_custom']
     from .ops import add_custom
     import pathlib

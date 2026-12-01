@@ -43,7 +43,7 @@
 
     ```cpp
     constexpr uint32_t BUFFER_NUM = 2;  //tensor num for each queue
-    // 实现 Ascend C 逐元素加法。x、y 为输入，z 保存其和。
+    // 实现Ascend C逐元素加法。x、y为输入，z保存其和。
     class KernelAdd {
     public:
         __aicore__ inline KernelAdd() {}
@@ -64,7 +64,7 @@
         {
             int32_t loopCount = this->tileNum * BUFFER_NUM;
             for (int32_t i = 0; i < loopCount; i++) {
-                // 每个 tile 依次从全局内存搬入、计算并写回。
+                // 每个tile依次从全局内存搬入、计算并写回。
                 CopyIn(i);
                 Compute(i);
                 CopyOut(i);

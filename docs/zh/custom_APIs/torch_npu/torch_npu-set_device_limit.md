@@ -42,7 +42,7 @@ torch.npu.set_device_limit(device, cube_num=-1, vector_num=-1) -> None
 ## 调用示例
 
  ```python
- # 将 0 号设备可使用的 Cube 核数和 Vector 核数分别设置为 12 和 20。
+ # 将 0 号设备可使用的Cube核数和Vector核数分别设置为 12 和 20。
  import torch
  import torch_npu
 

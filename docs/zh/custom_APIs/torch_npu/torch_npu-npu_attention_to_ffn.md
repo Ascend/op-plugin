@@ -74,7 +74,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
   示例设置`quant_mode=2`使用动态量化，`bs`表示每个microBatch中的token数。
 
     ```python
-    # 多卡示例按 rank 分配 Attention 与 FFN 角色，初始化 HCCL 后将待处理 token 发送给 FFN 端。
+    # 多卡示例按rank分配Attention与FFN角色，初始化HCCL后将待处理token发送给FFN端。
     import os
     import torch
     import random
@@ -131,7 +131,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 
     def set_windows(rank, comm_group, hcomm_info):
         if rank >= ffn_worker_num:
-            # 当前 rank 属于后半部分，需与前 ffn_worker_num 个 rank 通信
+            # 当前rank属于后半部分，需与前ffn_worker_num个rank通信
             target_ranks = list(range(ffn_worker_num))
         else:
             # 当前 rank 属于前半部分，需与后面 rank 通信
@@ -231,7 +231,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 - 图模式调用
 
     ```python
-    # 多卡示例按 rank 分配 Attention 与 FFN 角色，初始化 HCCL 后将待处理 token 发送给 FFN 端。
+    # 多卡示例按rank分配Attention与FFN角色，初始化HCCL后将待处理token发送给FFN端。
     # 仅支持静态图
     import os
     import torch
@@ -321,7 +321,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 
     def set_windows(rank, comm_group, hcomm_info):
         if rank >= ffn_worker_num:
-            # 当前 rank 属于后半部分，需与前 ffn_worker_num 个 rank 通信
+            # 当前rank属于后半部分，需与前ffn_worker_num个rank通信
             target_ranks = list(range(ffn_worker_num))
         else:
             # 当前 rank 属于前半部分，需与后面 rank 通信

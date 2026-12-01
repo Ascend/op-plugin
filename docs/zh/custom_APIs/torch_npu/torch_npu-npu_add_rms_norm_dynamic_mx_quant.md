@@ -149,7 +149,7 @@ torch_npu.npu_add_rms_norm_dynamic_mx_quant(x1, x2, gamma, *, beta=None, epsilon
 - 单算子模式调用
 
     ```python
-    # 把两路输入相加并做 RMSNorm，再对结果执行 MX 量化，获得量化张量及其块尺度。
+    # 把两路输入相加并做RMSNorm，再对结果执行MX量化，获得量化张量及其块尺度。
     import torch
     import torch_npu
 
@@ -171,7 +171,7 @@ torch_npu.npu_add_rms_norm_dynamic_mx_quant(x1, x2, gamma, *, beta=None, epsilon
 - 图模式调用
 
     ```python
-    # 把两路输入相加并做 RMSNorm，再对结果执行 MX 量化，获得量化张量及其块尺度。
+    # 把两路输入相加并做RMSNorm，再对结果执行MX量化，获得量化张量及其块尺度。
     import torch
     import torch_npu
     import torchair

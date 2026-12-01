@@ -430,7 +430,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
   示例中的Dispatch使用`quant_mode=2`进行动态量化。`is_dispatch_scales=True`时传入可选的`scales`。`input_dtype`设置为`torch.bfloat16`，用于准备输入张量和将反量化结果转回该类型。
 
     ```python
-    # 先 dispatch 将 token 分配到各专家，随后用返回的路由信息和计数执行 combine。
+    # 先dispatch将token分配到各专家，随后用返回的路由信息和计数执行combine。
     import os
     import torch
     import random
@@ -659,7 +659,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 - 图模式调用
 
     ```python
-    # 先 dispatch 将 token 分配到各专家，随后用返回的路由信息和计数执行 combine。
+    # 先dispatch将token分配到各专家，随后用返回的路由信息和计数执行combine。
     # 仅支持静态图
     import os
     import torch

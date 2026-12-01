@@ -87,7 +87,7 @@ void* my_malloc(ssize_t size, int device, aclrtStream stream)
     return ptr;
 }
  
-// 释放回调通过 aclrtFree 归还申请到的设备内存。
+// 释放回调通过aclrtFree归还申请到的设备内存。
 void my_free(void* ptr, ssize_t size, int device, aclrtStream stream)
 {
     std::cout<<"free ptr = "<<ptr<<std::endl;

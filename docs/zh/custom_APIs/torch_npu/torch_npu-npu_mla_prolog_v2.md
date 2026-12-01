@@ -151,7 +151,7 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     <tr id="zh-cn_topic_0000002313328922_row576033534319"><td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="zh-cn_topic_0000002313328922_p1714664220437"><a name="zh-cn_topic_0000002313328922_p1714664220437"></a><a name="zh-cn_topic_0000002313328922_p1714664220437"></a>kv_cache量化</p>
     </td>
     <td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="zh-cn_topic_0000002313328922_p14760153518431"><a name="zh-cn_topic_0000002313328922_p14760153518431"></a><a name="zh-cn_topic_0000002313328922_p14760153518431"></a>入参：token_x传入pertoken量化数据，weight_dq、weight_uq_qr、weight_dkv_kr传入perchannel量化数据，kv_cache传入perchannel量化数据，其他入参传入非量化数据。</p>
-    <p id="zh-cn_topic_0000002313328922_p1280815811110"><a name="zh-cn_topic_0000002313328922_p1280815811110"></a><a name="zh-cn_topic_0000002313328922_p1280815811110"></a>出参：query返回对每个 token 的每个 head 进行动态量化后的数据、kv_cache_out返回perchannel量化数据，其他出参返回非量化数据。</p>
+    <p id="zh-cn_topic_0000002313328922_p1280815811110"><a name="zh-cn_topic_0000002313328922_p1280815811110"></a><a name="zh-cn_topic_0000002313328922_p1280815811110"></a>出参：query返回对每个token的每个head进行动态量化后的数据、kv_cache_out返回perchannel量化数据，其他出参返回非量化数据。</p>
     </td>
     </tr>
     </tbody>

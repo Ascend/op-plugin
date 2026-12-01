@@ -73,7 +73,7 @@ print(f"res: {res}")
 
 with torch.no_grad():
     g = torch_npu.npu.NPUGraph()
-    # 捕获图时把 attention 调用放进任务组，结束任务组后取得可更新的句柄。
+    # 捕获图时把attention调用放进任务组，结束任务组后取得可更新的句柄。
     with torch.npu.graph(g):
         stream = torch_npu.npu.current_stream()
         workspace = torch_npu._npu_fused_infer_attention_score_get_max_workspace(

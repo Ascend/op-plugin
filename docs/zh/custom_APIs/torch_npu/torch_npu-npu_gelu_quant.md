@@ -90,7 +90,7 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
 - 单算子模式调用
 
     ```python
-  # 未显式指定量化模式时使用默认设置，将 GELU 结果量化并返回对应尺度。
+  # 未显式指定量化模式时使用默认设置，将GELU结果量化并返回对应尺度。
   import torch
   import torch_npu
 

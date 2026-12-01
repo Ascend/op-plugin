@@ -85,7 +85,7 @@ torch_npu.save_npugraph_tensor(input, save_path=None, overwrite=False) -> None
 - 基于`torch.compile`调用
 
     ```python
-    # 在编译模型的 forward 中保存中间张量，便于回查模型执行结果。
+    # 在编译模型的forward中保存中间张量，便于回查模型执行结果。
     import torch
     import torch_npu
 
@@ -109,7 +109,7 @@ torch_npu.save_npugraph_tensor(input, save_path=None, overwrite=False) -> None
 - 保存文件解析
 
     ```python
-    # 读取示例在 0 号设备首次保存的 PyTorch 张量文件。
+    # 读取示例在 0 号设备首次保存的PyTorch张量文件。
     x = torch.load("./x_device_0_0.pt")
     print(x)
     print(x.shape)

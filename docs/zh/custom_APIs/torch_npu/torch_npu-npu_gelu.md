@@ -70,7 +70,7 @@ torch_npu.npu_gelu(self, *, approximate='none') -> Tensor
 - 单算子模式调用
 
     ```python
-    # 在 NPU 上对输入张量执行 GELU，通过输出的形状与 dtype 检查结果。
+    # 在NPU上对输入张量执行GELU，通过输出的形状与dtype检查结果。
     import torch
     import torch_npu
 

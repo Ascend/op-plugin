@@ -48,6 +48,6 @@ torch_npu.npu.check_uce_in_memory(device_id:int)
  ```python
  import torch,torch_npu
  torch.npu.set_device(0)
- # 查询 0 号设备的 UCE 内存地址归属。返回 0 表示无 UCE 故障地址。
+ # 查询 0 号设备的UCE内存地址归属。返回 0 表示无UCE故障地址。
  torch_npu.npu.check_uce_in_memory(0)
  ```

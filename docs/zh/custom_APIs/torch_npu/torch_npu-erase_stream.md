@@ -44,7 +44,7 @@ torch_npu.erase_stream(tensor, stream) -> None
 ## 调用示例
 
 ```python
-# 在计算流上记录 Event，在另一条流上登记等待，然后移除张量与被记录流的关联。
+# 在计算流上记录Event，在另一条流上登记等待，然后移除张量与被记录流的关联。
 import torch
 import torch_npu
 stream1 = torch_npu.npu.Stream()

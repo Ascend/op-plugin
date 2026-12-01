@@ -215,7 +215,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
 - 图模式调用
 
     ```python
-    # 把量化调用封装为模型，通过 TorchAir 编译。调用中的 scale 和 zero_points 控制量化映射。
+    # 把量化调用封装为模型，通过TorchAir编译。调用中的scale和zero_points控制量化映射。
     import torch
     import torch_npu
     import torchair as tng

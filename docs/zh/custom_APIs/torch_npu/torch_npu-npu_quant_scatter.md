@@ -126,7 +126,7 @@ torch_npu.npu_quant_scatter(self, indices, updates, quant_scales, quant_zero_poi
 - 单算子模式调用
 
    ```python
-   # indices 指定写入位置，将 updates 用指定尺度量化后写入目标张量。
+   # indices指定写入位置，将updates用指定尺度量化后写入目标张量。
    import torch
    import torch_npu
    import numpy as np

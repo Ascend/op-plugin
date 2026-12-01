@@ -82,7 +82,7 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 - 单算子模式调用
 
     ```python
-    # gen_inputs 构造索引器的 query、key 与权重。接口输出后续计算所需的 softmax 最大值和指数和。
+    # gen_inputs构造索引器的query、key与权重。接口输出后续计算所需的softmax最大值和指数和。
     import torch
     import torch_npu
 

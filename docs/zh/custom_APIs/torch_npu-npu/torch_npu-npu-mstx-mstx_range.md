@@ -56,7 +56,7 @@ torch_npu.npu.mstx.mstx_range(msg: str, stream=None, domain: str='default')
 import torch
 import torch_npu
 
-# 为每次训练步打点，在开启 mstx 的 profiler 采集结果中查看该范围。
+# 为每次训练步打点，在开启mstx的profiler采集结果中查看该范围。
 @torch_npu.npu.mstx.mstx_range("train_one_step")
 def train_one_step(step, steps, train_loader, model, optimizer, criterion):
     # 函数代码
@@ -64,7 +64,7 @@ def train_one_step(step, steps, train_loader, model, optimizer, criterion):
 
 experimental_config = torch_npu.profiler._ExperimentalConfig(
     profiler_level=torch_npu.profiler.ProfilerLevel.Level_none,
-    # 使 profiler 采集 MSTX 打点。
+    # 使profiler采集MSTX打点。
     mstx=True,
     export_type=[
         torch_npu.profiler.ExportType.Db

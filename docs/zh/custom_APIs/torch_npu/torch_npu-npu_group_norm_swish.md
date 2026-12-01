@@ -83,7 +83,7 @@ torch_npu.npu_group_norm_swish(input, num_groups, weight, bias, eps=1e-5, swish_
 ## 调用示例
 
 ```python
-# 输入按组归一化后执行 Swish；mean 和 rstd 是各组的均值与归一化用的倒数标准差。
+# 输入按组归一化后执行Swish；mean和rstd是各组的均值与归一化用的倒数标准差。
 import torch
 import torch_npu
  

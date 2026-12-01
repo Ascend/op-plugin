@@ -181,7 +181,7 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
 ## 调用示例
 
 ```python
-# 先相加并做 RMSNorm，再按各组 scales 和 zero_points 量化，查看不同参数组合的结果。
+# 先相加并做RMSNorm，再按各组scales和zero_points量化，查看不同参数组合的结果。
 
 import torch
 

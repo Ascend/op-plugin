@@ -54,7 +54,7 @@ torch_npu.empty_with_swapped_memory(size, *, dtype=None, device=None) -> Tensor
 单算子模式调用：
 
 ```python
-# 创建运行时标识为 NPU 张量的对象，底层内存实际位于 Host。
+# 创建运行时标识为NPU张量的对象，底层内存实际位于Host。
 import torch
 import torch_npu
 swapped_tensor = torch_npu.empty_with_swapped_memory([2, 2], dtype=torch.float32, device=torch.device("npu:0"))

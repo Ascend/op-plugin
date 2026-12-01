@@ -40,7 +40,7 @@ torch.npu.get_device_limit(device) ->Dict
 ## 调用示例
 
  ```python
- # 设置 0 号设备的 Cube 核及 Vector 核上限，再用 get_device_limit 查看配置。
+ # 设置 0 号设备的Cube核及Vector核上限，再用get_device_limit查看配置。
  import torch
  import torch_npu
 

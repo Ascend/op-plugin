@@ -745,7 +745,7 @@ Atlas推理系列产品在该接口上有以下特殊约束：
 - 单算子模式调用
 
     ```python
-    # 按 expert_idx 对 token 进行重排。选择的量化模式决定重排结果及动态缩放输出。
+    # 按expert_idx对token进行重排。选择的量化模式决定重排结果及动态缩放输出。
     import torch
     import torch_npu
     
@@ -777,7 +777,7 @@ Atlas推理系列产品在该接口上有以下特殊约束：
 - 图模式调用
 
     ```python
-    # 按 expert_idx 对 token 进行重排。选择的量化模式决定重排结果及动态缩放输出。
+    # 按expert_idx对token进行重排。选择的量化模式决定重排结果及动态缩放输出。
     import torch
     import torch.nn as nn
     import torch_npu

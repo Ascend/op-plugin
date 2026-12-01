@@ -118,7 +118,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - 单算子模式调用
 
     ```python
-    # 按通信组的收发计数交换输入 token，由各 rank 对收到的输入执行分组矩阵乘。
+    # 按通信组的收发计数交换输入token，由各rank对收到的输入执行分组矩阵乘。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -170,7 +170,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - 图模式调用
 
     ```python
-    # 按通信组的收发计数交换输入 token，由各 rank 对收到的输入执行分组矩阵乘。
+    # 按通信组的收发计数交换输入token，由各rank对收到的输入执行分组矩阵乘。
     import torch
     import torch_npu
     import torch.distributed as dist

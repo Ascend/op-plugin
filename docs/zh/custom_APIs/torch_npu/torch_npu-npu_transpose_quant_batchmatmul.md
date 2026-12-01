@@ -75,7 +75,7 @@ torch_npu.npu_transpose_quant_batchmatmul(x1, x2, dtype, *, bias=None, x1_scale=
   - K-C量化场景：
 
   ```python
-  # K-C 量化示例同时构造输入矩阵及它们的缩放张量，直接执行转置量化批量矩阵乘。
+  # K-C量化示例同时构造输入矩阵及它们的缩放张量，直接执行转置量化批量矩阵乘。
   import torch
   import torch_npu
 
@@ -94,7 +94,7 @@ torch_npu.npu_transpose_quant_batchmatmul(x1, x2, dtype, *, bias=None, x1_scale=
   - K-C量化场景：
 
     ```python
-    # 使用 TorchAir 编译包含转置量化批量矩阵乘的模型，并以 K-C 量化输入验证图调用。
+    # 使用TorchAir编译包含转置量化批量矩阵乘的模型，并以K-C量化输入验证图调用。
     import torch
     import torch_npu
     import torchair as tng

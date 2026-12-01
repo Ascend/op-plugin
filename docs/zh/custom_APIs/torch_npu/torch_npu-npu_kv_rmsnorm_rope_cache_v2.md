@@ -113,7 +113,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 - 单算子模式调用
 
     ```python
-    # 对输入 KV 做 RMSNorm 和 RoPE 变换，再通过 index 更新 k_cache 和 ckv_cache。
+    # 对输入KV做RMSNorm和RoPE变换，再通过index更新k_cache和ckv_cache。
     import torch
     import torch_npu
     batch_size=8

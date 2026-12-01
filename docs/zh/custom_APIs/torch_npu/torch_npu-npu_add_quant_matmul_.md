@@ -103,7 +103,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
   - MXFP8量化单算子模式调用
 
     ```python
-    # MX 量化示例把两路尺度应用到矩阵乘输入，并累加结果到 y。
+    # MX量化示例把两路尺度应用到矩阵乘输入，并累加结果到y。
     import math
     import torch
     import torch_npu
@@ -153,7 +153,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
   - T-T量化单算子模式调用
 
     ```python
-    # T-T 量化示例用按张量提供的量化尺度，对矩阵乘结果做原地累加。
+    # T-T量化示例用按张量提供的量化尺度，对矩阵乘结果做原地累加。
     import math
     import torch
     import torch_npu
@@ -172,7 +172,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
   - MXFP8量化图模式调用
 
     ```python
-    # MX 量化示例把两路尺度应用到矩阵乘输入，并累加结果到 y。
+    # MX量化示例把两路尺度应用到矩阵乘输入，并累加结果到y。
     import math
     import torch
     import torch.nn as nn
@@ -209,7 +209,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
   - T-T量化图模式调用
 
     ```python
-    # T-T 量化示例用按张量提供的量化尺度，对矩阵乘结果做原地累加。
+    # T-T量化示例用按张量提供的量化尺度，对矩阵乘结果做原地累加。
     import math
     import torch
     import torch.nn as nn

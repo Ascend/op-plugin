@@ -342,7 +342,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - weight输入为ND格式。
 
         ```python
-        # 使用 TorchAir 编译权重反量化矩阵乘。此示例的 weight 为 ND 格式，antiquant_scale 用于反量化。
+        # 使用TorchAir编译权重反量化矩阵乘。此示例的weight为ND格式，antiquant_scale用于反量化。
         # 图模式
         import torch
         import torch_npu

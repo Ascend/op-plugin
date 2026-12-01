@@ -184,7 +184,7 @@ torch_npu.npu_fusion_attention_v3(query, key, value, head_num, input_layout, pse
 单算子模式调用：
 
 ```python
-# 对相同 Q/K/V 分别执行参考注意力和 NPU 融合实现，比较各稀疏模式的输出。
+# 对相同Q/K/V分别执行参考注意力和NPU融合实现，比较各稀疏模式的输出。
 import math
 import unittest
 import numpy as np

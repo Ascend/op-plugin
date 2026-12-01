@@ -84,7 +84,7 @@ torch_npu.npu_rms_norm_quant_v2(x, gamma, scale, *, offset=None, beta=None, epsi
 ## 调用示例
 
 ```python
-# x 与 gamma 用于 RMSNorm，scale 和 offset 用于量化，结果包含量化张量和 rstd。
+# x与gamma用于RMSNorm，scale和offset用于量化，结果包含量化张量和rstd。
 import torch
 import torch_npu
 

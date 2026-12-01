@@ -143,7 +143,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 - 单算子模式调用：
 
     ```python
-    # 构造索引器及注意力计算所需的张量，调用接口取得 KL 散度及索引器反向梯度。
+    # 构造索引器及注意力计算所需的张量，调用接口取得KL散度及索引器反向梯度。
     import torch
     import torch_npu
 

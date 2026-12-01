@@ -114,7 +114,7 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   - T-C量化场景
 
     ```python
-    # T-C 场景使用量化尺度对分组矩阵乘结果反量化，再累加到目标 y。
+    # T-C场景使用量化尺度对分组矩阵乘结果反量化，再累加到目标y。
     import torch
     import torch_npu
     M = 576
@@ -134,7 +134,7 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   - MX量化（MXFP8）
 
     ```python
-    # MX 场景按分组传入尺度，矩阵乘结果原地累加到已有的 y。
+    # MX场景按分组传入尺度，矩阵乘结果原地累加到已有的y。
     import torch
     import torch_npu
     M = 576
@@ -184,7 +184,7 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   - T-C量化场景
 
     ```python
-    # T-C 场景使用量化尺度对分组矩阵乘结果反量化，再累加到目标 y。
+    # T-C场景使用量化尺度对分组矩阵乘结果反量化，再累加到目标y。
     import torch
     import torch.nn as nn
     import torch_npu
@@ -225,7 +225,7 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   - mx量化
 
     ```python
-    # MX 场景按分组传入尺度，矩阵乘结果原地累加到已有的 y。
+    # MX场景按分组传入尺度，矩阵乘结果原地累加到已有的y。
     import torch
     import torch.nn as nn
     import torch_npu

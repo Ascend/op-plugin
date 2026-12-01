@@ -111,7 +111,7 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
 - 单算子模式调用
 
     ```python
-    # 构造 FFN 的输入和两路权重，执行单算子调用后通过打印结果检查输出形状。
+    # 构造FFN的输入和两路权重，执行单算子调用后通过打印结果检查输出形状。
     import torch
     import torch_npu
 

@@ -37,6 +37,6 @@ torch_npu.npu.set_mm_bmm_format_nd(is_nd=True)
 ```python
 import torch
 import torch_npu
-# 为 MM 和 BMM 启用 ND 输出格式。
+# 为MM和BMM启用ND输出格式。
 torch_npu.npu.set_mm_bmm_format_nd(True)
 ```

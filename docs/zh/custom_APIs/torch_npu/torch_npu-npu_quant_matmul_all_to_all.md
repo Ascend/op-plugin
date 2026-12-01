@@ -153,7 +153,7 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 - 单算子模式调用
 
     ```python
-    # 各 rank 对本卡量化数据执行矩阵乘，再通过 AllToAll 交换结果。
+    # 各rank对本卡量化数据执行矩阵乘，再通过AllToAll交换结果。
     import torch
     import torch_npu
     import torch.distributed as dist

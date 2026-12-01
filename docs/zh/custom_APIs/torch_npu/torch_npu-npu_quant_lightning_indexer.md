@@ -107,7 +107,7 @@ query_dtype=None, key_dtype=None) -> Tensor
 - 单算子模式调用
 
     ```python
-    # 由量化的 query、key 及其反量化尺度计算稀疏注意力的候选位置索引。
+    # 由量化的query、key及其反量化尺度计算稀疏注意力的候选位置索引。
     import torch
     import torch_npu
     import numpy as np

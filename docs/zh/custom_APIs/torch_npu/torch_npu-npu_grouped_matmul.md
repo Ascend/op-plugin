@@ -985,7 +985,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   - 非量化场景示例：<a id="非量化场景示例"></a>
 
     ```python
-    # 非量化分组矩阵乘示例。group_list 按累积行数划分 x，每组与对应的 weight 矩阵相乘。
+    # 非量化分组矩阵乘示例。group_list按累积行数划分x，每组与对应的weight矩阵相乘。
     import torch
     import torch_npu
     M = 256

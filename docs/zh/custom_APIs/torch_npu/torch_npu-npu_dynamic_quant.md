@@ -154,7 +154,7 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 - 图模式调用
 
     ```python
-    # 通过 TorchAir 编译动态量化模型，查看量化张量与对应的 scale。
+    # 通过TorchAir编译动态量化模型，查看量化张量与对应的scale。
     import torch
     import torch_npu
     import torchair as tng

@@ -55,7 +55,7 @@ torch_npu.npu_grouped_dynamic_block_quant(input, group_list, *, min_scale=0.0, r
 - 单算子模式调用
 
     ```python
-    # 按 group_list 划分输入行，在组内对数据分块量化并同时返回量化尺度。
+    # 按group_list划分输入行，在组内对数据分块量化并同时返回量化尺度。
     import torch
     import torch_npu
     

@@ -69,7 +69,7 @@ import torch_npu
 
 
 def initialize_example(model_obf_seed_id, data_obf_seed_id):
-    # 由调用方传入已注册的两个混淆因子 ID。
+    # 由调用方传入已注册的两个混淆因子ID。
     torch.npu.set_device(0)
     return torch_npu.npu.obfuscation_initialize(
         3584, 0, 1, data_type=torch.float16,

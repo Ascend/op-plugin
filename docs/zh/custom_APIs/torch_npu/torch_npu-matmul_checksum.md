@@ -44,7 +44,7 @@ torch_npu.matmul_checksum(a, b, c) -> Tensor
 ## 调用示例
 
    ```python
-   # 构造可相乘的 matrix1 和 matrix2，并调用接口取得矩阵乘校验结果。
+   # 构造可相乘的matrix1和matrix2，并调用接口取得矩阵乘校验结果。
    import torch
    import torch_npu
    matrix1 = torch.randn(2000, 2000, device='npu', dtype=torch.bfloat16)

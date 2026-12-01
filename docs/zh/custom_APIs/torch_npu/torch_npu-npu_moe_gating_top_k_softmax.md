@@ -66,7 +66,7 @@ torch_npu.npu_moe_gating_top_k_softmax(x, finished=None, k=1) -> (Tensor, Tensor
 - 图模式调用
 
     ```python
-    # 将门控归一化和 Top-K 专家选择封装为模型，配置后端后编译执行。
+    # 将门控归一化和Top-K专家选择封装为模型，配置后端后编译执行。
     import torch
     import torch_npu
     import torchair as tng

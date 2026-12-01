@@ -67,7 +67,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
   - 输入为`torch.int32`场景
 
     ```python
-    # 将 int32 张量中的 int4 范围数值打包成权重，再作为矩阵乘的权重输入。
+    # 将int32张量中的int4范围数值打包成权重，再作为矩阵乘的权重输入。
     import torch
     import torch_npu
 

@@ -51,7 +51,7 @@ torch_npu.npu.mstx()
 ```python
 import torch
 import torch_npu
-# 获取 MSTX 打点接口的实例，供 profiler 记录范围或标记。
+# 获取MSTX打点接口的实例，供profiler记录范围或标记。
 mstx_object = torch_npu.npu.mstx()
 mstx_object.mark("preprocess_start")
 ```

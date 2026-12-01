@@ -96,7 +96,7 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
 - 单算子模式调用
 
     ```python
-    # indices 指定要写入的位置，updates 是替换值；scatter_update 返回更新结果。
+    # indices指定要写入的位置，updates是替换值；scatter_update返回更新结果。
     import torch
     import torch_npu
     import numpy as np

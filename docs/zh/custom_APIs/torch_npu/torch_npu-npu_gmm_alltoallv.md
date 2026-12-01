@@ -117,7 +117,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - 单算子模式调用
 
     ```python
-    # 每个进程初始化 HCCL 通信域，通过 send_counts 和 recv_counts 描述专家 token 的交换量。
+    # 每个进程初始化HCCL通信域，通过send_counts和recv_counts描述专家token的交换量。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -170,7 +170,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - 图模式调用
 
     ```python
-    # 每个进程初始化 HCCL 通信域，通过 send_counts 和 recv_counts 描述专家 token 的交换量。
+    # 每个进程初始化HCCL通信域，通过send_counts和recv_counts描述专家token的交换量。
     import torch
     import torch_npu
     import torch.distributed as dist

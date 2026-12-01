@@ -163,7 +163,7 @@ torch_npu.npu_quant_gmm_alltoallv(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 - 单算子模式调用示例
 
     ```python
-    # 各 rank 初始化通信域，将量化的分组矩阵乘输出按收发计数交换至目的 rank。
+    # 各rank初始化通信域，将量化的分组矩阵乘输出按收发计数交换至目的rank。
     import torch
     import torch_npu
     import torch.distributed as dist

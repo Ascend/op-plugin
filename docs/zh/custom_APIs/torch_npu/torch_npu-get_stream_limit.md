@@ -41,7 +41,7 @@ torch.npu.get_stream_limit(stream) ->Dict
 ## 调用示例
 
  ```python
- # 设置指定流的计算核限制后再查询：本例的 12 和 20 分别是 Cube 核数和 Vector 核数。
+ # 设置指定流的计算核限制后再查询：本例的 12 和 20 分别是Cube核数和Vector核数。
  import torch
  import torch_npu
 

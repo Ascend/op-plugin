@@ -73,7 +73,7 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
 - 单算子模式调用
 
     ```python
-    # 在 HCCL 域内按 rank 交换输入分片，再用本卡权重计算矩阵乘输出。
+    # 在HCCL域内按rank交换输入分片，再用本卡权重计算矩阵乘输出。
     import torch
     import torch_npu
     import torch.distributed as dist

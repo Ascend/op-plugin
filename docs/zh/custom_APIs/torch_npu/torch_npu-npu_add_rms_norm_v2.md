@@ -51,7 +51,7 @@ torch_npu.npu_add_rms_norm_v2(x1, x2, gamma, epsilon=1e-6) -> Tensor
 - 单算子模式调用
 
     ```python
-    # x1 和 x2 参与相加，gamma 为归一化权重。此接口会原地更新输入，并返回 rstd。
+    # x1和x2参与相加，gamma为归一化权重。此接口会原地更新输入，并返回rstd。
     import torch
     import torch_npu
 

@@ -24,9 +24,9 @@
   $$
   scale =
   \begin{cases}
-  clip\_scale(input\_max / FP8\_MAX), & dst\_type \text{ 指定为 FP8} \\
-  clip\_scale(input\_max / HiF8\_MAX), & dst\_type \text{ 指定为 HiF8} \\
-  clip\_scale(input\_max / INT8\_MAX), & dst\_type \text{ 指定为 INT8}
+  clip\_scale(input\_max / FP8\_MAX), & dst\_type \text{ 指定为FP8} \\
+  clip\_scale(input\_max / HiF8\_MAX), & dst\_type \text{ 指定为HiF8} \\
+  clip\_scale(input\_max / INT8\_MAX), & dst\_type \text{ 指定为INT8}
   \end{cases}
   $$
 

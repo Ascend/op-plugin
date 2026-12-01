@@ -96,7 +96,7 @@ torch_npu.scatter_update_(data, indices, updates, axis) -> Tensor
 - 单算子模式调用
 
     ```python
-    # 沿 axis 指定的方向，将 updates 写入 indices 对应的位置，并原地更新 data。
+    # 沿axis指定的方向，将updates写入indices对应的位置，并原地更新data。
     import torch
     import torch_npu
     import numpy as np
@@ -135,7 +135,7 @@ torch_npu.scatter_update_(data, indices, updates, axis) -> Tensor
     npu_mode = torch.compile(npu_mode, fullgraph = True, backend = npu_backend, dynamic = False)
 
     dtype = np.float32
-    # 原张量有 37 行、58 列。索引提供 31 个更新起点，更新张量提供每个起点沿 axis=1 写入的 22 个值。
+    # 原张量有 37 行、58 列。索引提供 31 个更新起点，更新张量提供每个起点沿axis=1 写入的 22 个值。
     input_shape = [37, 58]
     indices_shape = [31]
     updates_shape = [31, 22]

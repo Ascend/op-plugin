@@ -61,7 +61,7 @@ torch_npu.npu_add_rms_norm_cast(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor
 - 单算子模式调用
 
     ```python
-    # 使用两路输入及 RMSNorm 权重 gamma，取得归一化结果、转换类型的结果、rstd 和相加后的张量。
+    # 使用两路输入及RMSNorm权重gamma，取得归一化结果、转换类型的结果、rstd和相加后的张量。
     import torch
     import torch_npu
 
@@ -75,7 +75,7 @@ torch_npu.npu_add_rms_norm_cast(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor
 - 图模式调用
 
     ```python
-    # 使用两路输入及 RMSNorm 权重 gamma，取得归一化结果、转换类型的结果、rstd 和相加后的张量。
+    # 使用两路输入及RMSNorm权重gamma，取得归一化结果、转换类型的结果、rstd和相加后的张量。
     import torch
     import torch_npu
     import torchair

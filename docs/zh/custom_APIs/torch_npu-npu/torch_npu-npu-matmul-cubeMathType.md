@@ -42,7 +42,7 @@ torch_npu.npu.matmul.cube_math_type = CubeMathType
 | CubeMathType.ALLOW_FP32_DOWN_PRECISION | 1    | 允许`torch.float32`降精度                     |
 | CubeMathType.USE_FP16       | 2    | 使用`torch.float16`计算模式                   |
 | CubeMathType.USE_HF32       | 3    | 使用HF32计算模式                   |
-| CubeMathType.USE_FP32_ADD | 4    | 使用 FP32 加法的高精度模式               |
+| CubeMathType.USE_FP32_ADD | 4    | 使用FP32加法的高精度模式               |
 
 `aclnnAddmv`、`aclnnAddbmm`、`aclnnInplaceAddbmm`、`aclnnBatchMatMul`、`aclnnBatchMatMulWeightNz`、`aclnnGemm`、`aclnnAddmmWeightNz`、`aclnnMv`、`aclnnTransposeBatchMatMul`、`aclnnTransposeBatchMatMulWeightNz`算子暂不支持`CubeMathType=4`，会回退到`CubeMathType=0`。
 

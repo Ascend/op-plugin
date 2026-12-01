@@ -71,7 +71,7 @@ torch_npu.print_npugraph_tensor(input, tensor_name=None) -> None
 - 基于`torch.compile`调用
 
     ```python
-    # 把张量打印放在模型 forward 中，在编译模型执行时观察两个中间结果。
+    # 把张量打印放在模型forward中，在编译模型执行时观察两个中间结果。
     import torch
     import torch_npu
 

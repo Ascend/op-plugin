@@ -207,7 +207,7 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
 - 图模式调用
 
     ```python
-    # 稀疏索引为各 query 指定参与计算的 KV 位置。示例将此调用封装为模型后编译执行。
+    # 稀疏索引为各query指定参与计算的KV位置。示例将此调用封装为模型后编译执行。
     import torch
     import torch_npu
     import torchair

@@ -149,7 +149,7 @@ torch_npu.npu_swiglu_mx_quant(x, *, group_index=None, activate_dim=-1, activate_
 ## 调用示例
 
 ```python
-# 对 bfloat16 输入执行 SwiGLU 和 MX 量化，分别得到量化输出和 mxscale。
+# 对bfloat16输入执行SwiGLU和MX量化，分别得到量化输出和mxscale。
 import torch
 import torch_npu
 

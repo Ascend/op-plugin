@@ -198,7 +198,7 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
 - 单算子模式调用
 
     ```python
-    # 按 rank 初始化 HCCL 通信域；AllGather 聚合各卡的 x1，再与本卡的 x2 执行矩阵乘。
+    # 按rank初始化HCCL通信域；AllGather聚合各卡的x1，再与本卡的x2执行矩阵乘。
     import torch
     import torch_npu
     import torch.distributed as dist

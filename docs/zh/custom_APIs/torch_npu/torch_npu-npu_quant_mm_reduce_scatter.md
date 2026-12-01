@@ -306,7 +306,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 - 图模式调用
 
 ```python
-# 用 TorchAir 编译量化矩阵乘和 ReduceScatter。每个进程使用本卡输入，返回本 rank 的输出分片。
+# 用TorchAir编译量化矩阵乘和ReduceScatter。每个进程使用本卡输入，返回本rank的输出分片。
 import torch
 import torch_npu
 import torch.distributed as dist

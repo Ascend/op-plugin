@@ -58,7 +58,7 @@ import torch_npu
 # 先申请一块页锁定的主机内存。
 x = torch.empty([1024, 1024]).pin_memory()
 del x
-# 删除 x 后清理分配器中空闲的主机内存缓存。
+# 删除x后清理分配器中空闲的主机内存缓存。
 torch_npu.npu.host_empty_cache()
 print(torch_npu.npu.host_memory_stats())
 ```

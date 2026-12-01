@@ -43,7 +43,7 @@ torch_npu.npu.SyncLaunchStream(device)
 ```python
 import torch
 import torch_npu
-# 在当前 NPU 设备上创建同步下发流。
+# 在当前NPU设备上创建同步下发流。
 s = torch_npu.npu.SyncLaunchStream()
 with torch.npu.stream(s):
     tensor1 = torch.randn(4).npu()

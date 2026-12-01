@@ -45,7 +45,7 @@ torch_npu.npu_prefetch(input, dependency, max_size, offset=0) -> None
     s_cmo = torch.npu.Stream()
     x = torch.randn(10000, 10000, dtype=torch.float32).npu()
     y = torch.randn(10000, 1, dtype=torch.float32).npu()
-    # y 有 10000 个 float32 元素，共占 40000 字节。
+    # y有 10000 个float32元素，共占 40000 字节。
     add = torch.add(x, 1)
 
     with torch.npu.stream(s_cmo):
@@ -76,7 +76,7 @@ torch_npu.npu_prefetch(input, dependency, max_size, offset=0) -> None
 - 图模式调用
 
     ```python
-    # y 的 10000 个 float32 元素共占 40000 字节。两次调用分别演示预取全部数据和从偏移 20000 开始预取。
+    # y的 10000 个float32元素共占 40000 字节。两次调用分别演示预取全部数据和从偏移 20000 开始预取。
     import torch
     import torch_npu
     import torchair as tng

@@ -84,7 +84,7 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
 - 单算子模式调用
 
     ```python
-    # 以 var 为待更新张量，按 indices 指定的切片写入 updates，返回更新后的张量。
+    # 以var为待更新张量，按indices指定的切片写入updates，返回更新后的张量。
     import torch
     import torch_npu
     import numpy as np
