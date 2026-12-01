@@ -1526,7 +1526,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     ```
 
   <!-- npu="950" id104 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：全量化场景示例（约束见[静态量化（T-T、T-C）场景约束](#静态量化t-tt-c场景约束)）<a id="图模式全量化示例"></a>
+  - <term>Ascend 950PR&950DT系列产品</term>：全量化场景示例（约束见[动态量化（K-T、K-C、T-T、T-C）场景约束](#动态量化k-tk-ct-tt-c场景约束)）<a id="图模式全量化示例"></a>
 
       ```python
       import torch
