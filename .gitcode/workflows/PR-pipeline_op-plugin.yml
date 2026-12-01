@@ -32,20 +32,15 @@ env:
   img_2_11_0_x86: "pytorch_2.11.0_a1_x86_64_builder:20260704"
   img_2_12_0_x86: "pytorch_2.12.0_a1_x86_64_builder:20260704"
 
-permissions:
-  project: read
-  repository: read
-  id-token: write
-  pr: write
-  note: write
-  action: read
-
 stages:
   stage_1:
     name: only_doc
     select: selected_by_default
     jobs:
       Detect_file_changes:
+        permissions:
+          repository: read
+          pr: read
         name: Detect_file_changes
         runs-on: [ self-hosted, default, x86, cpu=2 ]
         container:
@@ -161,6 +156,9 @@ stages:
               SKIP: clang-tidy
 
       sca-pr:
+        permissions:
+          repository: read
+          id-token: write
         if : ${{ jobs.Detect_file_changes.outputs.need_build_ut == 'yes' }}
         runs-on: [ self-hosted, default, x86, cpu=2 ]
         container:
@@ -174,6 +172,9 @@ stages:
               project-name: AscendForPyTorch
 
       malicious-scan:
+        permissions:
+          repository: read
+          id-token: write
         if : ${{ jobs.Detect_file_changes.outputs.need_build_ut == 'yes' }}
         runs-on: [ self-hosted, default, x86, cpu=2 ]
         container:
