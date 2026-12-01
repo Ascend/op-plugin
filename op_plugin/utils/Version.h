@@ -30,5 +30,6 @@
 #define V2R14 13
 #define V2R15 14
 #define V2R16 15
-#define VERSION_NEWEST V2R16
+#define V2R17 16
+#define VERSION_NEWEST V2R17
 #define VERSION_BETWEEN(start, end) ((CURRENT_VERSION) >= (start) && (CURRENT_VERSION) <= (end))
