@@ -4036,7 +4036,7 @@ hPre: Tensor类型，可选输出，做完 sigmoid 计算之后的 h_pre 矩阵�
 PyTorch 2.7.1及更高版本
 
 支持的型号:
-- 昇腾950 AI处理器
+- Ascend 950PR&950DT系列产品
 
 调用示例:
 1. 单算子模式调用:
@@ -4274,7 +4274,7 @@ grad_gamma: Tensor类型，可选输出，gamma对应的梯度。数据格式为
 PyTorch 2.7.1及更高版本
 
 支持的型号:
-- 昇腾950 AI处理器
+- Ascend 950PR&950DT系列产品
 
 调用示例:
 单算子模式调用:
@@ -4532,7 +4532,7 @@ y: Tensor类型, 必选输入, 网络中mHC层的输出数据. 数据格式为ND
 PyTorch 2.7.1
 
 支持的型号
--昇腾950 AI处理器
+- Ascend 950PR&950DT系列产品
 
 调用示例
 单算子模式调用
@@ -4623,7 +4623,7 @@ grad_h_post: Tensor类型, 对前向输入h_post的梯度, shape和数据类型�
 PyTorch 2.7.1
 
 支持的型号
--昇腾950 AI处理器
+- Ascend 950PR&950DT系列产品
 
 调用示例
 单算子模式调用
@@ -11927,7 +11927,7 @@ dim必须满足dim % 128 == 0。
 conv_mode为"pangu"时num_computed_tokens不能为None。
 
 支持的型号:
-昇腾950 AI处理器
+Ascend 950PR&950DT系列产品
 
 调用示例:
 import torch
@@ -11975,7 +11975,7 @@ H须为64的倍数。
 不支持非连续的input、weight、mask张量。
 
 支持的型号:
-昇腾950 AI处理器
+Ascend 950PR&950DT系列产品
 
 调用示例:
 import torch
@@ -12016,7 +12016,7 @@ weight的W维度目前只支持3。
 该接口已通过derivatives.yaml与npu_masked_causal_conv1d绑定，PyTorch自动微分时会自动调用，通常无需手动调用。
 
 支持的型号:
-昇腾950 AI处理器
+Ascend 950PR&950DT系列产品
 
 调用示例:
 import torch

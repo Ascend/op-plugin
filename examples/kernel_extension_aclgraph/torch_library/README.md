@@ -135,7 +135,7 @@
    ./Ascend-cann-${soc_name}-ops_${cann_version}_linux-${arch}.run  --install --quiet --install-path=${install_path}
    ```
    
-   - \$\{soc\_name\}：表示NPU型号名称，即\$\{soc\_version\}删除“ascend”后剩余的内容。
+   - 下载对应系列的 CANN ops 包后，将 `${soc_name}` 替换为实际文件名中 `Ascend-cann-` 和 `-ops_` 之间的部分，例如 `910b`、`A3` 或 `950`。
    - \$\{install\_path\}：表示指定安装路径，需要与toolkit包安装在相同路径，默认安装在`/usr/local/Ascend`目录。
 
 - 配置环境变量

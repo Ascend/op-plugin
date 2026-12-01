@@ -135,7 +135,7 @@ Perform the following steps in the root directory of this sample to build and ru
    ./Ascend-cann-${soc_name}-ops_${cann_version}_linux-${arch}.run  --install --quiet --install-path=${install_path}
    ```
    
-   - `${soc_name}`: NPU model name obtained by removing the `ascend` prefix from `${soc_version}`.
+   - Download the CANN ops package for your series and replace `${soc_name}` with the part of its filename between `Ascend-cann-` and `-ops_`, such as `910b`, `A3`, or `950`.
    - `${install_path}`: Installation path, which must be the same as the Toolkit installation path. The default path is `/usr/local/Ascend`.
 
 - Configure environment variables.
