@@ -1,7 +1,7 @@
 # （beta）torch_npu.npu_pad
 
 > [!NOTICE]  
-> 该接口计划废弃，底层算子实现不再维护，性能、精度等指标无法保障，建议使用torch.nn.functional.pad。
+> 该接口已废弃，底层算子实现不再维护，性能、精度等指标无法保障，建议使用torch.nn.functional.pad。
 
 ## 产品支持情况
 
