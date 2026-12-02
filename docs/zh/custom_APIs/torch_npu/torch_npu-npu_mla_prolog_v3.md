@@ -15,9 +15,9 @@
 ## 功能说明
 
 - 接口功能：推理场景下，Multi-Head Latent Attention（MLA）前处理的计算操作。v3版本相比v2新增query_norm和dequant_scale_q_norm输出、pertoken-pergroup量化模式、尺度校正因子、多种cache_mode格式支持及多个量化配置参数，并调整cache_index为可选参数。该算子实现四条并行的计算路径：
-    1. 标准Query路径：输入$x$ → $W^{DQ}$下采样 → RmsNorm → $W^{UQ}$上采样 → $W^{UK}$上采样 → $q^N$
-    2. 位置编码Query路径：输入$x$ → $W^{DQ}$下采样 → RmsNorm → $W^{QR}$ → ROPE旋转位置编码 → $q^R$
-    3. 标准Key路径：输入$x$ → $W^{DKV}$下采样 → RmsNorm → Cache存储 → $k^C$
+    1. 标准Query路径：输入$x$ → $W^{DQ}$下采样 → RMSNorm → $W^{UQ}$上采样 → $W^{UK}$上采样 → $q^N$
+    2. 位置编码Query路径：输入$x$ → $W^{DQ}$下采样 → RMSNorm → $W^{QR}$ → ROPE旋转位置编码 → $q^R$
+    3. 标准Key路径：输入$x$ → $W^{DKV}$下采样 → RMSNorm → Cache存储 → $k^C$
     4. 位置编码Key路径：输入$x$ → $W^{KR}$ → ROPE旋转位置编码 → Cache存储 → $k^R$
 
 - 相比torch_npu.npu_mla_prolog_v2的主要差异如下：
@@ -31,9 +31,9 @@
     从v2迁移调用时，按v3原型传递`kv_cache`和`kr_cache`，并以关键字传入`cache_index`。v2返回四项，v3返回五项，解包时应按各接口的返回值说明调整。
 
 - 计算公式：
-    - RmsNorm公式。
+    - RMSNorm公式。
         $$
-        \text{RmsNorm}(x) = \gamma \cdot \frac{x_i}{\text{RMS}(x)}
+        \text{RMSNorm}(x) = \gamma \cdot \frac{x_i}{\text{RMS}(x)}
         $$
 
         $$
@@ -42,10 +42,10 @@
 
     - 路径1：标准Query计算。
 
-        包括下采样、RmsNorm和两次上采样：
+        包括下采样、RMSNorm和两次上采样：
 
         $$
-        c^Q = RmsNorm(x \cdot W^{DQ})
+        c^Q = RMSNorm(x \cdot W^{DQ})
         $$
 
         $$
@@ -66,10 +66,10 @@
 
     - 路径3：标准Key计算。
 
-        包括下采样、RmsNorm，将计算结果存入Cache：
+        包括下采样、RMSNorm，将计算结果存入Cache：
 
         $$
-        c^{KV} = RmsNorm(x \cdot W^{DKV})
+        c^{KV} = RMSNorm(x \cdot W^{DKV})
         $$
 
         $$
@@ -130,9 +130,9 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
 - **weight_dkv_kr**（`Tensor`）：必选参数，公式中用于计算Key的下采样权重矩阵$W^{DKV}$和位置编码权重矩阵$W^{KR}$。不支持非连续，数据格式支持FRACTAL_NZ，数据类型支持`torch.bfloat16`、`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`，shape为[He, Hckv+Dr]。
 
-- **rmsnorm_gamma_cq**（`Tensor`）：必选参数，计算$c^Q$的RmsNorm公式中的$\gamma$参数。不支持非连续，数据格式支持ND，数据类型支持`torch.bfloat16`，shape为[Hcq]。
+- **rmsnorm_gamma_cq**（`Tensor`）：必选参数，计算$c^Q$的RMSNorm公式中的$\gamma$参数。不支持非连续，数据格式支持ND，数据类型支持`torch.bfloat16`，shape为[Hcq]。
 
-- **rmsnorm_gamma_ckv**（`Tensor`）：必选参数，计算$c^{KV}$的RmsNorm公式中的$\gamma$参数。不支持非连续，数据格式支持ND，数据类型支持`torch.bfloat16`，shape为[Hckv]。
+- **rmsnorm_gamma_ckv**（`Tensor`）：必选参数，计算$c^{KV}$的RMSNorm公式中的$\gamma$参数。不支持非连续，数据格式支持ND，数据类型支持`torch.bfloat16`，shape为[Hckv]。
 
 - **rope_sin**（`Tensor`）：必选参数，用于计算旋转位置编码的正弦参数矩阵。不支持非连续，数据格式支持ND，数据类型支持`torch.bfloat16`。BS合轴时，shape为[T, Dr]；BS非合轴时，shape为[B, S, Dr]。支持B=0,S=0,T=0的空Tensor。
 
@@ -164,9 +164,9 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
 - **k_nope_clip_alpha**（`Tensor`）：可选参数，表示kv_cache做clip操作时的缩放因子，在部分量化pertoken-pergroup场景和`torch.int8`全量化pertoken-pergroup场景下使用，其他场景无需赋值。不支持非连续，数据格式支持ND，数据类型支持`torch.float`，shape为[1]。
 
-- **rmsnorm_epsilon_cq**（`double`）：可选参数，计算$c^Q$的RmsNorm公式中的$\epsilon$参数。默认值为1e-05。
+- **rmsnorm_epsilon_cq**（`double`）：可选参数，计算$c^Q$的RMSNorm公式中的$\epsilon$参数。默认值为1e-05。
 
-- **rmsnorm_epsilon_ckv**（`double`）：可选参数，计算$c^{KV}$的RmsNorm公式中的$\epsilon$参数。默认值为1e-05。
+- **rmsnorm_epsilon_ckv**（`double`）：可选参数，计算$c^{KV}$的RMSNorm公式中的$\epsilon$参数。默认值为1e-05。
 
 - **cache_mode**（`str`）：可选参数，表示kv_cache的模式。可选值为"PA_BSND"、"PA_NZ"、"PA_BLK_BSND"、"PA_BLK_NZ"、"TND"（对应BS合轴）和"BSND"（对应非BS合轴），默认为"PA_BSND"。
 

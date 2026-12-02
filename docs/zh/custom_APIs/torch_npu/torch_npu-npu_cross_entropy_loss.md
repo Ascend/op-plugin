@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- API功能：计算输入`input`和标签`target`之间的交叉熵损失。此API将原生`CrossEntropyLoss`中的`log_softmax`和`nll_loss`融合，降低计算时使用的内存。
+- API功能：计算输入`input`和标签`target`之间的交叉熵损失，此API将原生`CrossEntropyLoss`中的`log_softmax`和`nll_loss`融合，降低计算时使用的内存。
 - 计算公式：
 
     公式中*x*是输入`input`，*y* 是标签`target`，*weight*是权重，*C* 是标签数，*N* 是批处理大小。

@@ -26,7 +26,7 @@
 
 ## 功能说明
 
-标识打点开始。
+标识打点开始，进程级。
 
 与[torch_npu.npu.mstx.range_end](./torch_npu-npu-mstx-range_end.md)成对使用。
 

@@ -8,7 +8,7 @@
 
 ## 功能说明
 
-- **API功能**：RmsNorm算子是大模型常用的归一化操作，AddRmsNormCast算子将AddRmsNorm后的Cast算子融合起来，减少搬入搬出操作。
+- **API功能**：RMSNorm算子是大模型常用的归一化操作，AddRmsNormCast算子将AddRmsNorm后的Cast算子融合起来，减少搬入搬出操作。
 
 - **计算公式**：
 

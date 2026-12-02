@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-根据YOLO的锚点框（anchor box）和真值框（ground-truth box）生成标注框。自定义mmdetection算子。
+根据YOLO的锚点框（anchor box）和真值框（ground-truth box）生成标注框，此为mmdetection框架下的自定义算子。
 
 ## 函数原型
 

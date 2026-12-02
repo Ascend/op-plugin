@@ -16,7 +16,7 @@
 
 - API功能：
 
-    对输入的张量进行动态非对称量化。支持pertoken、pertensor、perchannel和MoE（Mixture of Experts，混合专家模型）场景。
+    对输入的张量进行动态非对称量化，支持pertoken、pertensor、perchannel和MoE（Mixture of Experts，混合专家模型）场景。
 
 - 计算公式：
     

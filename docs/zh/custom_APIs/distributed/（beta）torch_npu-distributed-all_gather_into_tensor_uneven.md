@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-参考原生接口`torch.distributed.all_gather_into_tensor`功能，具体请参考[https://pytorch.org/docs/stable/distributed.html\#torch.distributed.all_gather_into_tensor](https://pytorch.org/docs/stable/distributed.html#torch.distributed.all_gather_into_tensor)。`torch_npu.distributed.all_gather_into_tensor_uneven`接口新增支持零拷贝和非等长切分功能。
+将各rank的输入收集到输出张量，支持零拷贝和非等长切分。原生接口见 [torch.distributed.all_gather_into_tensor](https://docs.pytorch.org/docs/stable/distributed.html#torch.distributed.all_gather_into_tensor)
 
 ## 函数原型
 

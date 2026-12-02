@@ -18,10 +18,10 @@
 ## 功能说明
 
 - **API功能**：
-    RMSNorm是大模型常用的标准化操作，相比LayerNorm其去掉了减去均值的部分。torch_npu.npu_add_rms_norm_quant算子将RMSNorm前的Add算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。
+    RMSNorm是大模型常用的标准化操作，相比LayerNorm其去掉了减去均值的部分，torch_npu.npu_add_rms_norm_quant算子将RMSNorm前的Add算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。
 
 - **计算公式**：
-  - AddRMSNorm计算过程：
+  - AddRmsNorm计算过程：
 
   $$
   x_i={x1}+{x2}
