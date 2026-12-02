@@ -7637,3 +7637,147 @@ if hasattr(torch.ops.npu, "npu_linalg_matrix_sqrth_backward"):
         # NPU backward of torch.linalg.matrix_sqrth: the output has the same shape as the input A,
         # used by the fake tensor / compile paths for shape inference.
         return torch.empty_like(self)
+
+
+# Meta implementations for private backward operators.
+# A fake impl only reproduces output metadata, never values, so the pure-ATen
+# math of the eager kernels is not restated here. Every shape/dtype rule is
+# taken from the eager kernel and is unchanged by this migration.
+
+def _wrap_dim(dim: int, ndim: int) -> int:
+    return dim + ndim if dim < 0 else dim
+
+
+def _dense_strides(shape, order):
+    # Contiguous strides for `shape` when `order` lists the axes from the
+    # outermost to the innermost one in memory.
+    strides = [0] * len(shape)
+    step = 1
+    for d in reversed(order):
+        strides[d] = step
+        step *= shape[d]
+    return strides
+
+
+def _fft_axis_order(ndim, input_strides, dims):
+    # FFTc2cKernelNpuOpApi.cpp::_fft_dim_precedes: both the batch group and the
+    # transformed group are ordered by descending input stride, with the lower
+    # axis index first when strides tie (size-1, expanded or aliased axes).
+    transformed = set(dims)
+    batch = sorted((d for d in range(ndim) if d not in transformed),
+                   key=lambda d: (-input_strides[d], d))
+    signal = sorted(dims, key=lambda d: (-input_strides[d], d))
+    return [*batch, *signal]
+
+
+def _fft_c2c_real_part_strides(shape, input_strides, dims):
+    # FFTc2cKernelNpuOpApi.cpp::_exec_fft (and _exec_fft_asdsip) store the c2c
+    # result densely as [batch axes | transformed axes], and at::real() then
+    # views that complex buffer as its real part, which doubles every stride.
+    order = _fft_axis_order(len(shape), input_strides, dims)
+    return [s * 2 for s in _dense_strides(shape, order)]
+
+
+if hasattr(torch.ops.npu, "npu_renorm_backward"):
+    @impl(m, "npu_renorm_backward")
+    def npu_renorm_backward_meta(grad, self, p, dim, maxnorm):
+        # RenormBackwardKernelNpu.cpp: where(norm > maxnorm, grad_norm.to(grad.dtype), grad)
+        # => broadcast(self, grad) shape, grad's dtype.
+        shape = torch.broadcast_shapes(self.shape, grad.shape)
+        return grad.new_empty(shape)
+
+
+@impl(m, "stft_backward")
+def stft_backward_meta(grad_output, self, n_fft, hop_length=None, win_length=None,
+                       window=None, normalized=False, onesided=None, return_complex=None):
+    # Match StftKernelNpuOpApi.cpp: inverse FFT, window multiplication,
+    # then as_strided_backward_ using self's geometry and grad_input's dtype.
+    complex_fft = self.is_complex() or (window is not None and window.is_complex())
+    return_complex = return_complex if return_complex is not None else complex_fft
+    dtype = grad_output.dtype if return_complex else grad_output.dtype.to_complex()
+    if not complex_fft:
+        dtype = dtype.to_real()
+    window_dtype = window.dtype if window is not None else (
+        self.dtype if win_length is not None and win_length < n_fft else None
+    )
+    if window_dtype is not None:
+        dtype = torch.promote_types(dtype, window_dtype)
+        if not self.is_complex():
+            dtype = dtype.to_real()
+    geometry = self.unsqueeze(0) if self.dim() == 1 else self
+    if self.numel() == 0:
+        result = self.new_empty(geometry.shape, dtype=dtype)
+    else:
+        result = self.new_empty_strided(geometry.shape, geometry.stride(), dtype=dtype)
+    return result.unsqueeze(0) if self.dim() == 1 else result
+
+
+@impl(m, "fft_r2c_backward")
+def fft_r2c_backward_meta(grad, dim, normalization, onesided, last_dim_size):
+    # FFTr2cKernelNpuOpApi.cpp: real() of a c2c transform, so real counterpart
+    # of grad's complex dtype; onesided=True zero-pads back to last_dim_size.
+    # The result is at::real()'s view of the c2c buffer, so it is not
+    # contiguous: its strides are twice the complex ones.
+    shape = list(grad.shape)
+    dims = [_wrap_dim(d, grad.dim()) for d in dim]
+    last_dim = dims[-1]
+    padded = onesided and last_dim_size > shape[last_dim]
+    if padded:
+        shape[last_dim] = last_dim_size
+    real_dtype = grad.dtype.to_real()
+
+    # Two cases never reach the permuting code: _fft_c2c returns the freshly
+    # allocated contiguous `out` as it is, so the real view is just twice the
+    # contiguous strides.
+    #   * an empty transform, short-circuited by fft_input_is_empty();
+    #   * a single length-1 transform, which is a plain copy (_fft_c2c_is_copy).
+    numel = 1
+    for size in shape:
+        numel *= size
+    if numel == 0 or (len(dims) == 1 and shape[last_dim] == 1):
+        contiguous = grad.new_empty(shape, dtype=real_dtype).stride()
+        return grad.new_empty_strided(shape, [s * 2 for s in contiguous], dtype=real_dtype)
+
+    # Zero-padding builds a fresh contiguous buffer for the c2c transform;
+    # without it grad itself is transformed, so grad's strides order the axes.
+    input_strides = _dense_strides(shape, range(len(shape))) if padded else list(grad.stride())
+    strides = _fft_c2c_real_part_strides(shape, input_strides, dims)
+    return grad.new_empty_strided(shape, strides, dtype=real_dtype)
+
+
+@impl(m, "fft_c2r_backward")
+def fft_c2r_backward_meta(grad, dim, normalization):
+    # FFTc2rKernelNpuOpApi.cpp: _fft_r2c(onesided=True): n -> n // 2 + 1 on the
+    # last transformed dim, with grad's real dtype turned complex.
+    shape = list(grad.shape)
+    dims = tuple(_wrap_dim(d, grad.dim()) for d in dim)
+    last_dim = dims[-1]
+    shape[last_dim] = shape[last_dim] // 2 + 1
+    dtype = grad.dtype.to_complex()
+    if grad.numel() == 0:
+        return grad.new_empty(shape, dtype=dtype)
+
+    # FFTc2cKernelNpuOpApi.cpp stores batch axes, the one-sided axis, then
+    # the remaining signal axes. Batch and signal axes use descending input
+    # stride, with ties resolved by axis index in the native R2C paths.
+    input_strides = grad.stride()
+    batch = sorted(
+        (d for d in range(grad.dim()) if d not in dims),
+        key=lambda d: (-input_strides[d], d),
+    )
+    signal = sorted(dims[:-1], key=lambda d: (-input_strides[d], d))
+    strides = _dense_strides(shape, [*batch, last_dim, *signal])
+    return grad.new_empty_strided(shape, strides, dtype=dtype)
+
+
+@impl(m, "repeat_interleave_backward_tensor")
+def repeat_interleave_backward_tensor_meta(grad, self, repeats, dim=None):
+    # RepeatInterleaveBackwardKernelOpApi.cpp: repeats.numel() == 1 reduces
+    # with sum(dim + 1), which promotes integral/bool grad to int64; otherwise
+    # aclnnRepeatInterleaveGrad allocates with grad.options() (grad.dtype).
+    dtype = (
+        torch.int64
+        if repeats.numel() == 1 and not grad.is_floating_point() and not grad.is_complex()
+        else grad.dtype
+    )
+    return grad.new_empty(self.shape, dtype=dtype)

@@ -133,13 +133,38 @@ static void HackFloatintoComplex(at::Tensor& self)
     impl->set_sizes_and_strides(new_sizes, new_strides, self.sym_storage_offset() / 2);
 }
 
+// Axis order for the FFT permutation: descending input stride, and the lower
+// axis index first when two strides tie (size-1, expanded or aliased axes).
+// A bare `strides[a] > strides[b]` leaves tied axes in whatever order
+// std::partition happened to produce, and that order differs between the
+// aclnn and the ASDSIP path, so the same op returns two different output
+// layouts and no Meta kernel can describe both. Making the comparator a
+// total order fixes the layout to the axis-index order that upstream's
+// own FFT Meta kernels assume.
+static bool _fft_dim_precedes(at::IntArrayRef strides, int64_t a, int64_t b)
+{
+    if (strides[a] == strides[b]) {
+        return a < b;
+    }
+    return strides[a] > strides[b];
+}
+
+// A single length-1 c2c transform is the identity, and every normalization
+// scale is 1.0 when the signal holds one element, so the result is just a copy
+// of the input into `out`. It is decided before the backend is picked so that
+// the aclnn and the ASDSIP path return the same layout for it.
+static bool _fft_c2c_is_copy(const at::Tensor& self, at::IntArrayRef dim)
+{
+    return dim.size() == 1 && self.size(dim.back()) == 1;
+}
+
 static at::DimVector _sort_dims(const at::Tensor& self, at::IntArrayRef dim, int64_t mode_code = 0)
 {
     auto mode = static_cast<fft_mode>(mode_code);
     at::DimVector sorted_dims(dim.begin(), dim.end() - (mode_code > 0));
     auto self_strides = self.strides();
     std::sort(sorted_dims.begin(), sorted_dims.end(),
-        [&](int64_t a, int64_t b) { return self_strides[a] > self_strides[b]; });
+        [&](int64_t a, int64_t b) { return _fft_dim_precedes(self_strides, a, b); });
     if (mode == fft_mode::c2r) {
         sorted_dims.push_back(dim.back());
     } else if (mode == fft_mode::r2c) {
@@ -180,11 +205,6 @@ static at::Tensor& _exec_fft(at::Tensor& out_, const at::Tensor& self_, at::IntA
     const auto signal_ndim = dim.size();
     const auto batch_dims = ndim - signal_ndim;
 
-    if (mode == fft_mode::c2c && signal_ndim == 1 && self_.size(dim.back()) == 1) {
-        out_.copy_(self_);
-        return out_;
-    }
-
     // Permute dimensions so [signal_dims | batch_dims], and in each stride order
     at::DimVector dim_permute(ndim);
     std::iota(dim_permute.begin(), dim_permute.end(), int64_t{0});
@@ -199,7 +219,7 @@ static at::Tensor& _exec_fft(at::Tensor& out_, const at::Tensor& self_, at::IntA
     at::DimVector sorted_dims = _sort_dims(self, dim, mode_code);
     std::copy(sorted_dims.begin(), sorted_dims.end(), dim_permute.begin());
     std::sort(batch_end, dim_permute.end(),
-        [&](int64_t a, int64_t b) { return self_strides[a] > self_strides[b]; });
+        [&](int64_t a, int64_t b) { return _fft_dim_precedes(self_strides, a, b); });
 
     if (mode != fft_mode::r2c) {
         dim_permute.insert(dim_permute.begin(), ndim);
@@ -373,12 +393,18 @@ static at::Tensor& _exec_fft(at::Tensor& out_, const at::Tensor& self_, at::IntA
     dim_permute_out[out_ndim - 1] = 0;
     tmp_pingpong[ping] = tmp_pingpong[ping].permute(dim_permute_out);
 
+    if ((mode == fft_mode::r2c) && (signal_ndim == 1) && (signal_total != out_sizes[dim.back()])) {
+        // Trim factorization padding before copying into out_'s storage.
+        // Slicing out afterwards leaves padded batch strides; reusing
+        // tmp_pingpong[pong] avoids allocating an extra contiguous buffer.
+        tmp_pingpong[pong].resize_(tmp_pingpong[ping].sizes());
+        tmp_pingpong[pong].copy_(tmp_pingpong[ping]);
+        tmp_pingpong[ping] = at::slice(
+            tmp_pingpong[pong].view({batch_total, signal_total, 2}), 1, 0, out_sizes[dim.back()], 1);
+    }
     out.resize_(tmp_pingpong[ping].sizes());
     out.copy_(tmp_pingpong[ping]);
     out = out.reshape(final_sizes);
-    if ((mode == fft_mode::r2c) && (signal_ndim == 1) && (out_sizes[dim.back()] != *(self_begin))) {
-        out = at::slice(out, ndim - 1, 0, out_sizes[dim.back()], 1);
-    }
 
     if (mode != fft_mode::r2c) {
         _fft_apply_normalization(out, normalization, out_sizes, dim);
@@ -428,13 +454,13 @@ static at::Tensor& _exec_fft_asdsip(at::Tensor& out_, const at::Tensor& self_, a
     auto self_strides = self.strides();
     at::DimVector sorted_dims(dim.begin(), dim.end() - (mode != fft_mode::c2c));
     std::sort(sorted_dims.begin(), sorted_dims.end(),
-        [&](int64_t a, int64_t b) { return self_strides[a] > self_strides[b]; });
+        [&](int64_t a, int64_t b) { return _fft_dim_precedes(self_strides, a, b); });
     if (mode != fft_mode::c2c) {
         sorted_dims.push_back(dim.back());
     }
     std::copy(sorted_dims.begin(), sorted_dims.end(), batch_end);
     std::sort(dim_permute.begin(), batch_end,
-        [&](int64_t a, int64_t b) { return self_strides[a] > self_strides[b]; });
+        [&](int64_t a, int64_t b) { return _fft_dim_precedes(self_strides, a, b); });
 
     at::Tensor asdfft_input;
     if (mode != fft_mode::r2c) {
@@ -527,6 +553,10 @@ at::Tensor _fft_c2c(const at::Tensor& self, at::IntArrayRef dim, int64_t normali
     if (fft_input_is_empty(self, out)) {
         return out;
     }
+    if (_fft_c2c_is_copy(self, dim)) {
+        out.copy_(self);
+        return out;
+    }
     DO_ASDSIP_COMPATIBILITY(C2C, _exec_fft(out, self, self.sizes(), dim, normalization, forward, 0));
     if (dim.size() > 1 || self.scalar_type() == at::ScalarType::ComplexHalf) {
         _exec_fft(out, self, self.sizes(), dim, normalization, forward, 0);
@@ -542,6 +572,10 @@ at::Tensor& _fft_c2c_out(const at::Tensor& self, at::IntArrayRef dim, int64_t no
     TORCH_CHECK(self.is_complex(), OPS_ERROR(ErrCode::PARAM));
     TORCH_CHECK(out.is_complex(), OPS_ERROR(ErrCode::PARAM));
     if (fft_input_is_empty(self, out)) {
+        return out;
+    }
+    if (_fft_c2c_is_copy(self, dim)) {
+        out.copy_(self);
         return out;
     }
     DO_ASDSIP_COMPATIBILITY(C2C, _exec_fft(out, self, self.sizes(), dim, normalization, forward, 0));
