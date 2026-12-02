@@ -45,22 +45,22 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
   - Ascend 950DT系列产品：支持空Tensor，shape最后一维（D）小于等于1024。
   <!-- end id8 -->
 
-- **cos**（`Tensor`）：必选参数，旋转位置编码余弦值张量。数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`，数据格式支持$ND$。`layout`为TND时，shape为3维，其他`layout`场景下shape为4维。
+- **cos**（`Tensor`）：必选参数，旋转位置编码余弦值张量。数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`，数据格式支持$ND$。`layout`为TND时，非空张量的shape为`[T, 1, D]`，`T`与`query`、`key`的token数一致。其他`layout`场景下shape为4维。
 
   <!-- npu="A3,910b,310p" id9 -->
-  - Atlas推理系列产品、Atlas A2系列产品、Atlas A3系列产品：不支持空Tensor，shape中B维度与`query`、`key`的B维度一致，shape第3维（N）必须等于1，shape最后一维（D）必须等于128或者64。
+  - Atlas推理系列产品、Atlas A2系列产品、Atlas A3系列产品：不支持空Tensor，四维布局下，B维与`query`、`key`的B维一致，N维等于1，shape最后一维（D）必须等于128或者64。
   <!-- end id9 -->
   <!-- npu="950" id10 -->
-  - Ascend 950DT系列产品：支持空Tensor，shape中B维度与`query`、`key`的B维度一致，或者等于1，shape中N维度必须等于1，shape最后一维（D）小于等于1024。
+  - Ascend 950DT系列产品：支持空Tensor，非空张量使用四维布局时，B维与`query`、`key`的B维一致或为1，N维等于1，shape最后一维（D）小于等于1024。
   <!-- end id10 -->
 
-- **sin**（`Tensor`）：必选参数，旋转位置编码正弦值张量。数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`，数据格式支持$ND$。`layout`为TND时，shape为3维，其他`layout`场景下shape为4维。
+- **sin**（`Tensor`）：必选参数，旋转位置编码正弦值张量。数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`，数据格式支持$ND$。`layout`为TND时，非空张量的shape为`[T, 1, D]`，`T`与`query`、`key`的token数一致。其他`layout`场景下shape为4维。
 
   <!-- npu="A3,910b,310p" id11 -->
-  - Atlas推理系列产品、Atlas A2系列产品、Atlas A3系列产品：不支持空Tensor，shape中B维度与`query`、`key`的B维度一致，shape第3维（N）必须等于1，shape最后一维（D）必须等于128或者64。
+  - Atlas推理系列产品、Atlas A2系列产品、Atlas A3系列产品：不支持空Tensor，四维布局下，B维与`query`、`key`的B维一致，N维等于1，shape最后一维（D）必须等于128或者64。
   <!-- end id11 -->
   <!-- npu="950" id12 -->
-  - Ascend 950DT系列产品：支持空Tensor，shape中B维度与`query`、`key`的B维度一致，或者等于1，shape中N维度必须等于1，shape最后一维（D）小于等于1024。
+  - Ascend 950DT系列产品：支持空Tensor，非空张量使用四维布局时，B维与`query`、`key`的B维一致或为1，N维为1，shape最后一维（D）小于等于1024。
   <!-- end id12 -->
 
 - **layout**（`str`）：可选参数，张量布局格式，支持"BSND"、"SBND"、"BNSD"、"TND"。默认值为"BSND"。

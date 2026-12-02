@@ -85,7 +85,7 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`、`torch.float16`、`torch.bfloat16`。
   <!-- end id10 -->
 
-- **zero_points1**（`Tensor`）：可选参数，表示量化过程中得到`y1`的offset张量，公式中的$zero\_points1$。数据格式支持$ND$，支持非连续的Tensor。shape需要与`gamma`保持一致。
+- **zero_points1**（`Tensor`）：必传参数，可传入`None`，表示量化过程中得到`y1`的offset张量，公式中的$zero\_points1$。数据格式支持$ND$，支持非连续的Tensor。shape需要与`gamma`保持一致。
 
   <!-- npu="310p" id11 -->
   - <term>Atlas推理系列产品</term>：数据类型支持`torch.int32`。
@@ -150,6 +150,8 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
   <!-- npu="950" id21 -->
   - <term>Ascend 950PR&950DT系列产品</term>：
 
+    传入`beta`时，`beta`的数据类型与表中的`gamma`一致。
+
     | x1 | x2 | gamma | scales1 | scales2 | zero_points1 | zero_points2 | y1 | y2 | x |
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     | `torch.float32` | `torch.float32` | `torch.float32` | `torch.float32` | `torch.float32` | `torch.float32` | `torch.float32` | `torch.int8`/`torch_npu.hifloat8`/`torch.float8_e5m2`/`torch.float8_e4m3fn` | `torch.int8`/`torch_npu.hifloat8`/`torch.float8_e5m2`/`torch.float8_e4m3fn` | `torch.float32` |
@@ -179,9 +181,8 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
 ## 调用示例
 
 ```python
-import math
+# 先相加并做RMSNorm，再按各组scales和zero_points量化，查看不同参数组合的结果。
 
-import numpy as np
 import torch
 
 import torch_npu

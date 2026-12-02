@@ -79,7 +79,7 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
 
 - **value**（`Tensor`）：必选参数（可空），对应公式中的$\tilde{V}$。传入`Tensor`时，在`layout_kv`为PA_BSND时支持0轴非连续，维度N只支持1，数据格式支持ND，数据类型支持`torch.bfloat16`和`torch.float16`，shape与`key`的shape一致。传入`None`时，底层kernel将D和V合并处理，减少冗余访存与计算，提升性能，此时反向传播中`d_value`为空张量。`value=None`仅在CANN >= 9.2.0时支持，更低版本会抛出`NOT_SUPPORT`错误。
 
-- **sparse\_indices**（`Tensor`）：必选参数，代表离散取kvCache的索引，该索引通常由稀疏选择算法（如`lightning_indexer`）生成，具体生成流程见[功能说明](#功能说明)中的典型使用流程。不支持非连续，数据格式支持ND，数据类型支持`torch.int32`。当`layout_query`为BSND时，shape需要传入[B, Q\_S, KV\_N, sparse\_size]，当`layout_query`为TND时，shape需要传入[Q\_T, KV\_N, sparse\_size]，其中sparse\_size为一次离散选取的block数，需要保证每行有效值均在前半部分，无效值均在后半部分，且需要满足sparse\_size大于0。
+- **sparse\_indices**（`Tensor`）：必选参数，代表离散取kvCache的索引，该索引通常由稀疏选择算法（如`lightning_indexer`）生成，具体生成流程见[功能说明](#功能说明)中的典型使用流程。不支持非连续，数据格式支持ND，数据类型支持`torch.int32`。当`layout_query`为BSND时，shape需要传入[B, Q\_S, KV\_N, sparse\_size]，当`layout_query`为TND时，shape需要传入[T1, KV\_N, sparse\_size]，其中sparse\_size为一次离散选取的block数，需要保证每行有效值均在前半部分，无效值均在后半部分，且需要满足sparse\_size大于0。
 
 - **scale\_value**（`double`）：必选参数，代表缩放系数，作为query和key矩阵乘后Muls的scalar值，数据类型支持`double`。
 
@@ -91,7 +91,7 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
 
 - **actual\_seq\_lengths\_kv**（`Tensor`）：可选参数，表示不同Batch中`key`和`value`的有效token数，数据类型支持`torch.int32`。如果不指定，可传入None，表示和key的shape的S长度相同。该参数中每个Batch的有效token数不超过`key/value`中的维度S大小且不小于0。支持长度为B的一维tensor。<br>当`layout_kv`为TND或PA_BSND时，该入参必须传入，`layout_kv`为TND时，该参数中每个元素的值表示当前batch与之前所有batch的token数总和，即前缀和，因此后一个元素的值必须大于等于前一个元素的值。
 
-- **query\_rope**（`Tensor`）：可选参数，表示MLA结构中的query的rope信息，不支持非连续，数据格式支持ND，数据类型支持`torch.bfloat16`和`torch.float16`。
+- **query\_rope**（`Tensor`）：可选参数，表示MLA结构中的query的rope信息，不支持非连续，数据格式支持ND，数据类型支持`torch.bfloat16`和`torch.float16`。 排布跟随`layout_query`，头维度以外的维度与`query`一致；RoPE头维度见约束说明。
 
 - **key\_rope**（`Tensor`）：可选参数，表示MLA结构中的key的rope信息，数据格式支持ND，数据类型支持`torch.bfloat16`和`torch.float16`。
 
@@ -104,14 +104,14 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
 - **layout\_kv**（`str`）：可选参数，用于标识输入`key`的数据排布格式，用户不特意指定时可传入默认值"BSND"，支持传入TND、BSND和PA\_BSND，其中PA\_BSND在开启Paged Attention时使用。
 
 - **sparse\_mode**（`int`）：可选参数，表示sparse的模式。数据类型支持`int64`。
-    - sparse\_mode为0时，代表全部计算。
+    - `sparse_mode`为0时，仅在`sparse_indices`选中的位置上计算，不施加额外的因果掩码。
     - sparse\_mode为3时，代表rightDownCausal模式的mask，对应以右下顶点往左上为划分线的下三角场景。
 
 - **pre\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和前几个Token计算关联。数据类型支持`int64`，仅支持默认值9223372036854775807。
 
 - **next\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和后几个Token计算关联。数据类型支持`int64`，仅支持默认值9223372036854775807。
 
-- **attention\_mode**（`int`）：可选参数，表示attention的模式，数据类型支持`int64`，仅支持传入2，表示MLA-absorb模式，即计算过程中会将query和key的nope部分分别和query_rope和key_rope的rope部分沿头维度（D）拼接，合并形成最终的query和key用于后续计算，且key和value共享同一份底层张量数据。
+- **attention\_mode**（`int`）：可选参数，表示attention的模式，数据类型支持`int64`，默认值为0。当前支持的场景需显式传入2，表示MLA-absorb模式，即计算过程中会将query和key的nope部分分别和query_rope和key_rope的rope部分沿头维度（D）拼接，合并形成最终的query和key用于后续计算，且key和value共享同一份底层张量数据。
 
 - **return\_softmax\_lse**（`bool`）：可选参数，用于表示是否返回softmax_max和softmax_sum。True表示返回，但图模式下不支持，False表示不返回；默认值为False。该参数仅在训练且`layout_kv`不为PA_BSND场景支持。
 
@@ -207,6 +207,7 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
 - 图模式调用
 
     ```python
+    # 稀疏索引为各query指定参与计算的KV位置。示例将此调用封装为模型后编译执行。
     import torch
     import torch_npu
     import torchair

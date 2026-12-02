@@ -28,9 +28,9 @@
     $$
     normOut =
     \begin{cases}
-        \text{SoftMax}(x),      & norm\_type = 0 \\
-        \text{Sigmoid}(x),      & norm\_type = 1\ or\ 3 \\
-        \sqrt{\text{Softplus}(x)},     & norm\_type = 2
+        \text{SoftMax}(x), & norm\_type = 0 \\
+        \text{Sigmoid}(x), & norm\_type = 1\ or\ 3 \\
+        \sqrt{\text{Softplus}(x)}, & norm\_type = 2
     \end{cases}
     $$
 
@@ -71,10 +71,10 @@
 
     **Step 4: Top-K专家选择**
 
-    对normValue取Top-K得到专家索引，这里只需要expertIdxOut：
+    对每个样本在专家维度取Top-K。若执行了分组筛选，先将屏蔽后的组维度与组内专家维度合并，保留原专家编号。
 
     $$
-    y, expertIdxOut = TopK(normValue[groupIdx, :],\ k=k)
+    y, expertIdxOut = TopK(Reshape(normValue, [batch, -1]),\ k=k,\ dim=-1)
     $$
 
     **Step 5: Renorm与缩放**
@@ -118,9 +118,9 @@
     $$
     normOut =
     \begin{cases}
-        \text{SoftMax}(x),      & norm\_type = 0 \\
-        \text{Sigmoid}(x),      & norm\_type = 1\ or\ 3 \\
-        \sqrt{\text{Softplus}(x)},     & norm\_type = 2
+        \text{SoftMax}(x), & norm\_type = 0 \\
+        \text{Sigmoid}(x), & norm\_type = 1\ or\ 3 \\
+        \sqrt{\text{Softplus}(x)}, & norm\_type = 2
     \end{cases}
     $$
 
@@ -166,8 +166,8 @@
     import torch
     import numpy
 
-    def moe_gating_top_k_numpy(x: torch.tensor, k: int, *, bias: torch.tensor = None, input_ids: torch.tensor = None,
-                                tid2eid: torch.tensor = None, k_group: int = 1, group_count: int = 1,
+    def moe_gating_top_k_numpy(x: torch.Tensor, k: int, *, bias: torch.Tensor = None, input_ids: torch.Tensor = None,
+                                tid2eid: torch.Tensor = None, k_group: int = 1, group_count: int = 1,
                                 group_select_mode: int = 0, renorm: int = 0, norm_type: int = 0, out_flag: bool = False,
                                 routed_scaling_factor: float = 1.0, eps: float = 1e-20) -> tuple:
         dtype = x.dtype
@@ -270,19 +270,19 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
 
 - **x**（`Tensor`）：必选参数，表示待计算的输入。要求是一个2D的Tensor，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据格式要求为ND。支持非连续Tensor。最后一维的大小（即专家数）要求不大于`2048`。
 
-- **k**（`int`）：必选参数，表示每个token最终筛选得到的专家个数，数据类型为`int64`。要求`1 <= k <= x_shape[-1] / group_count * k_group`。
+- **k**（`int`）：必选参数，表示每个token最终筛选得到的专家个数，数据类型为`int64`。要求`1 <= k <= x.shape[-1] / group_count * k_group`。
 
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
  
 - **bias**（`Tensor`）：可选参数，表示与输入`x`进行计算的bias值。要求是1D的Tensor，要求shape值与`x`的最后一维相等。数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据类型需要与`x`保持一致，数据格式要求为ND。支持非连续`Tensor`。
 
-- **input_ids**（`Tensor`）：可选参数，表示Hash模式的输入索引，用于从`tid2eid`中查找专家索引。要求是1D的Tensor，要求shape值与`x`的第一维相等。数据类型支持`torch.int32`、`torch.int64`，数据格式要求为ND。支持非连续`Tensor`。
+- **input_ids**（`Tensor`）：可选参数，表示Hash模式的输入索引，用于从`tid2eid`中查找专家索引。形状为`[x.shape[0]]`，每个索引指向`tid2eid`中的一行，范围为`0`到`tid2eid.shape[0] - 1`。数据类型支持`torch.int32`、`torch.int64`，数据格式要求为ND。支持非连续`Tensor`。
 
-- **tid2eid**（`Tensor`）：可选参数，表示Hash映射表，存储预计算的专家索引。要求是2D的Tensor，要求shape值的最后一维与`k`相等。数据类型支持`torch.int32`、`torch.int64`，数据格式要求为ND。支持非连续`Tensor`。
+- **tid2eid**（`Tensor`）：可选参数，表示Hash映射表，存储预计算的专家索引。形状为`[num_keys, k]`，其中`num_keys`为映射表的行数。数据类型支持`torch.int32`、`torch.int64`，数据格式要求为ND。支持非连续`Tensor`。
 
-- **k_group**（`int`）：可选参数，表示每个token组筛选过程中，选出的专家组个数，数据类型为`int64`，默认值为`1`。要求`1 <= k_group <= group_count`，并且`k_group * x_shape[-1] / group_count`的值要大于等于`k`。
+- **k_group**（`int`）：可选参数，表示每个token组筛选过程中，选出的专家组个数，数据类型为`int64`，默认值为`1`。要求`1 <= k_group <= group_count`，并且`k_group * x.shape[-1] / group_count`的值要大于等于`k`。
 
-- **group_count**（`int`）：可选参数，表示将全部专家划分的组数，数据类型为`int64`，默认值为`1`。要求`group_count > 0`，`x_shape[-1]`能够被`group_count`整除且整除后的结果大于`group_select_mode`，并且整除的结果按照32个数对齐后乘`group_count`的结果不大于`2048`。
+- **group_count**（`int`）：可选参数，表示将全部专家划分的组数，数据类型为`int64`，默认值为`1`。要求`group_count > 0`，`x.shape[-1]`能够被`group_count`整除且整除后的结果大于`group_select_mode`，并且整除的结果按照32个数对齐后乘`group_count`的结果不大于`2048`。
 
 - **group_select_mode**（`int`）：可选参数，表示一个专家组的总得分计算方式。默认值为`0`，`0`表示组内取最大值，作为专家组得分；`1`表示取组内Top2的专家进行得分累加，作为专家组得分。
 
@@ -355,7 +355,6 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
     # 生成随机数据, 并发送到npu
     x = numpy.random.uniform(0, 2, (16, 256)).astype(numpy.float16)
     x_tensor = torch.tensor(x).npu()
-    # input_ids的shape为[batch], 取值范围为[0, numKeys-1]; tid2eid的shape为[numKeys, k]
     input_ids = numpy.random.randint(0, 64, (16,)).astype(numpy.int64)
     tid2eid = numpy.random.randint(0, 256, (64, 2)).astype(numpy.int64)
     input_ids_tensor = torch.tensor(input_ids).npu()

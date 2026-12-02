@@ -40,7 +40,7 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
 
 - **key**（`Tensor`）：必选参数，表示attention结构的K输入，在`layout_kv`为PA_BSND时支持0轴非连续，数据格式支持$ND$，数据类型支持`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`，k_nope、与query相同dtype的k_rope和`torch.float32`的量化参数按D维度拼接得到，layout\_kv为PA\_BSND时shape为[block\_num, block\_size, KV\_N, KV\_D]，其中block\_num为PagedAttention时block总数，block\_size为一个block的token数，block\_size取值为16的整数倍，最大支持到1024。`layout_kv`为BSND时shape为[B, S2, KV\_N, KV\_D]，`layout_kv`为TND时shape为[KV\_T, KV\_N, KV\_D]，其中KV\_N只支持1；KV\_D值仅支持656，即nope\+rope\*2\+dequant\_scale\*4=512\+64\*2\+4\*4。
 
-- **value**（`Tensor`）：必选参数，表示attention结构的V输入，在`layout_kv`为PA_BSND时支持0轴非连续，数据格式支持$ND$，数据类型支持`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`。value的N仅支持1。value的数据类型需与key保持一致。
+- **value**（`Tensor`）：必选参数，表示attention结构的V输入，在`layout_kv`为PA_BSND时支持0轴非连续，数据格式支持$ND$，数据类型支持`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`。`value`在各`layout_kv`下的shape和数据类型均与`key`一致。
 
 - **sparse\_indices**（`Tensor`）：必选参数，代表离散取kvCache的索引，不支持非连续，数据格式支持$ND$，数据类型支持`torch.int32`，当`layout_query`为BSND时，shape需要传入[B, Q\_S, KV\_N, sparse\_size]，当`layout_query`为TND时，shape需要传入[Q\_T, KV\_N, sparse\_size]，其中sparse\_size为一次离散选取的block数，需要保证每行有效值均在前半部分，无效值均在后半部分，且需要满足sparse\_size大于0。当key和value的数据类型为`torch_npu.hifloat8`时，sparse\_size仅支持2048。
 
@@ -76,7 +76,7 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
 
 - **next\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和后几个Token计算关联。数据类型支持`int64`，仅支持默认值2**63-1。
 
-- **attention\_mode**（`int`）：可选参数，表示attention的模式。数据类型支持`int64`，仅支持传入2，表示MLA-absorb模式，即QK的D包含rope和nope两部分，且KV是同一份，默认值为0。
+- **attention\_mode**（`int`）：可选参数，表示attention的模式。数据类型支持`int64`，默认值为0。当前支持的MLA-absorb场景需显式传入2，此时QK的D包含rope和nope两部分，且KV是同一份。
 
 - **quant\_scale\_repo\_mode**（`int`）：可选参数，表示量化参数的存放模式。数据类型支持`int64`，仅支持传入1，表示combine模式，即量化参数和数据混合存放，默认值1。
 
@@ -84,13 +84,13 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
 
 - **rope\_head\_dim**（`int`）：可选参数，表示MLA架构下的rope\_head\_dim大小，仅在attention\_mode为2时有效。数据类型支持`int64`，仅支持默认值64。
 
-- **key\_dtype**（`int`）：可选参数，表示key传入的数据类型，支持传入`torch_npu.hifloat8`数据类型或不传。当传入`torch_npu.hifloat8`时，表示key传入数据类型为`torch_npu.hifloat8`，当不传时，表示key传入数据类型为`torch.int8`或`torch.float8_e4m3fn`，具体数据类型根据key进行推导。
+- **key\_dtype**（`torch.dtype`或`int`）：可选参数，表示key传入的数据类型，支持传入`torch_npu.hifloat8`数据类型或不传。当传入`torch_npu.hifloat8`时，表示key传入数据类型为`torch_npu.hifloat8`，当不传时，表示key传入数据类型为`torch.int8`或`torch.float8_e4m3fn`，具体数据类型根据key进行推导。
 
-- **value\_dtype**（`int`）：可选参数，表示value传入的数据类型，支持传入`torch_npu.hifloat8`数据类型或不传。当传入`torch_npu.hifloat8`时，表示key传入数据类型为`torch_npu.hifloat8`，当不传时，表示key传入数据类型为`torch.int8`或`torch.float8_e4m3fn`，具体数据类型根据key进行推导，数据类型需要与key\_dtype保持一致。
+- **value\_dtype**（`torch.dtype`或`int`）：可选参数，表示value传入的数据类型，支持传入`torch_npu.hifloat8`数据类型或不传。当传入`torch_npu.hifloat8`时，表示value传入数据类型为`torch_npu.hifloat8`，当不传时，表示value传入数据类型为`torch.int8`或`torch.float8_e4m3fn`，具体数据类型根据value进行推导，数据类型需要与key\_dtype保持一致。
 
 ## 返回值说明
 
-- **out**（`Tensor`）：代表公式中的输出Attention。数据格式支持$ND$，数据类型支持`torch.bfloat16`和`torch.float16`。输出shape与入参`query`的shape保持一致。
+- **out**（`Tensor`）：代表公式中的输出Attention。数据格式支持$ND$，数据类型支持`torch.bfloat16`和`torch.float16`。输出的前几维与`query`一致，末维为`query`的末维减去`rope_head_dim`，当前规格下为512。
 
 ## 约束说明
 
@@ -164,7 +164,11 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
         value_quant_mode=2, rope_head_dim=64)
 
     print(out)
-    # 执行上述代码的输出out类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[[[ 0.0000,  -72.0000,  0.0000,  ...,  0.0000, 0.0000, 189.0000],
             [ -390.0000,  780.0000, -390.0000,  ...,  168.0000,  84.0000, -504.0000],
             [ 386.0000,  290.0000,  -386.0000,  ...,  -10.6250,  0.0000, 10.6250],
@@ -256,8 +260,11 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
         print("graph output:", graph_output[0], graph_output[0].shape)
     if __name__ == "__main__":
         MetaInfershape()
+    ```
 
-    # 执行上述代码的输出类似如下
+    输出示例如下：
+
+    ```text
     single op output: tensor([[[[  0.0000,  -72.0000,  0.0000,  ...,  0.0000, 0.0000, 189.0000],
             [ -390.0000,  780.0000, -390.0000,  ...,  168.0000,  84.0000, -504.0000],
             [ 386.0000,  290.0000,  -386.0000,  ...,  -10.6250,  0.0000, 10.6250],

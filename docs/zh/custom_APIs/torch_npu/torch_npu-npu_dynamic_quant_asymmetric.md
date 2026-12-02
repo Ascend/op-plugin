@@ -85,7 +85,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
 
 - 该接口支持推理场景下使用。
 - 该接口支持单算子模式和TorchAir图模式。
-- 使用可选参数`smooth_scales`、`group_index`、`dst_type`时，必须使用关键字传参。
+- 使用函数原型中`*`之后的参数时，必须使用关键字传参。
 
 ## 调用示例
 
@@ -136,6 +136,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
 - 图模式调用
 
     ```python
+    # 编译动态非对称量化模型，调用后分别读取量化结果、尺度和偏移量。
     import torch
     import torch_npu
     import torchair as tng

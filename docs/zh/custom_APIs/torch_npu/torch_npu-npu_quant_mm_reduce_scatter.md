@@ -51,7 +51,7 @@
   - 场景4：x1和x2数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`的mx量化场景，且不输出amax时，当x1的shape为(m, k)、x1Scale的shape为(m, ceildiv(k, 64), 2)时，入参x1、x2进行matmul计算和dequant计算后，再进行ReduceScatter通信。x2支持转置/不转置场景：当x2转置时，x2的shape为(n, k)、x2Scale的shape为(n, ceildiv(k, 64), 2)；当x2不转置时，x2的shape为(k, n)、x2Scale的shape为(ceildiv(k, 64), n, 2)。
 
     $$
-    output=ReduceScatter(\sum_{0}^{ceildiv} (x1_{pr}@x2_{rq}*(x1Scale_{pr}*x2Scale_{rq})))
+    output=ReduceScatter(\sum_{0}^{ceildiv} (x1_{pr}@x2_{rq}*(x1Scale_{pr}*x2Scale_{rq})) + bias_{optional})
     $$
 
     其中
@@ -112,7 +112,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 
 - \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **reduce\_op**（`str`）：可选参数，reduce操作类型。当前版本仅支持'sum'。默认值为'sum'。
-- **bias**（`Tensor`）：可选参数，即计算公式中的$bias$。当前版本仅支持一维输入，shape为(n,)，支持传入None。数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`。
+- **bias**（`Tensor`）：可选参数，即计算公式中的$bias$。当前版本仅支持一维输入，shape为(n,)，支持传入None。数据类型按产品系列和量化场景选择：
 
   <!-- npu="A3,910b" id11 -->
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：当x1和x2数据类型为`torch.int8`时，bias数据类型可以是`torch.float16`、`torch.bfloat16`、`torch.float32`；当x1和x2数据类型为`torch.float16`时，bias数据类型必须为`torch.float16`、`torch.float32`；当x1和x2数据类型为`torch.bfloat16`时，bias数据类型必须为`torch.bfloat16`、`torch.float32`。
@@ -145,13 +145,13 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 - **group\_sizes**（`List[int]`）：可选参数，用于表示反量化中x1_scale/x2_scale输入的一个数在其所在的对应维度方向上可以用于该方向x1/x2输入的多少个数的反量化。长度为3，依次为[groupSizeM, groupSizeN, groupSizeK]，每个值取值范围[0, 65535]，内部拼接公式为groupSize = groupSizeK | groupSizeN << 16 | groupSizeM << 32。传None或全0表示使用默认值。默认值为None。
 
   <!-- npu="950" id17 -->
-  - <term>Ascend 950DT系列产品</term>：仅当x1\_scale和x2\_scale输入都是2维及以上数据时，groupSize取值有效，其他场景需传入0。当groupSizeM/groupSizeN/groupSizeK中有1个或多个为0时，会根据x1/x2/x1\_scale/x2\_scale输入shape重新推导：groupSizeM = m / scaleM（需保证m能被scaleM整除），groupSizeK = k / scaleK，groupSizeN = n / scaleN。一般情况下，当x1\_scale、x2\_scale输入都是2维且数据类型都为`torch.float32`时，[groupSizeM, groupSizeN, groupSizeK]取值组合会推导为[128, 128, 128]；当x1\_scale、x2\_scale输入都是3维且数据类型都为`torch.float8_e8m0fnu`时，会推导为[1, 1, 32]。
+  - <term>Ascend 950DT系列产品</term>：仅当`x1_scale`和`x2_scale`输入都是2维及以上数据时，groupSize取值有效，其他场景需传入0。当groupSizeM/groupSizeN/groupSizeK中有1个或多个为0时，会根据x1/x2/`x1_scale`/`x2_scale`输入shape重新推导。对于perblock量化，groupSizeM = m / scaleM（需保证m能被scaleM整除），groupSizeK = k / scaleK，groupSizeN = n / scaleN。一般情况下，当`x1_scale`、`x2_scale`输入都是2维且数据类型都为`torch.float32`时，[groupSizeM, groupSizeN, groupSizeK]取值组合会推导为[128, 128, 128]。对于使用三维`torch.float8_e8m0fnu`缩放因子的MX量化，末维的两个元素分别对应K方向的两个32元素分组，推导结果为`[1, 1, 32]`。
   <!-- end id17 -->
   <!-- npu="A3,910b" id18 -->
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：当前版本仅支持输入0。
   <!-- end id18 -->
 
-- **amax\_output**（`bool`）：可选参数，是否输出MM计算的最大值结果。为True时返回MM计算的最大值结果amax。默认值为False。
+- **amax\_output**（`bool`）：可选参数，指定是否返回矩阵乘结果的最大值`amax`。默认值为`False`。对于功能说明中的场景2、3和4，使用`False`。
 - **y\_dtype**（`int`）：可选参数，输出数据类型（ScalarType枚举值）。当输入为`torch.float16`或`torch.bfloat16`时，输出应与输入数据类型保持一致（可不传）；输入为其他数据类型时必须传入。支持取值`torch.float16`、`torch.bfloat16`、`torch.float32`。默认值为None。
 - **x1\_dtype**（`int`）：可选参数，x1的数据类型（ScalarType枚举值），用于将x1的存储类型解释为指定低精度类型。mx量化场景（MXFP4）下必须传入，取值须为`torch_npu.float4_e2m1fn_x2`。默认值为None。
 - **x2\_dtype**（`int`）：可选参数，x2的数据类型（ScalarType枚举值），用于将x2的存储类型解释为指定低精度类型。mx量化场景（MXFP4）下必须传入，取值须为`torch_npu.float4_e2m1fn_x2`。默认值为None。
@@ -163,7 +163,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：当前版本仅支持输入"aiv"，默认值为"aiv"。
   <!-- end id19 -->
   <!-- npu="950" id20 -->
-  - <term>Ascend 950DT系列产品</term>：当前版本支持输入"ai\_cpu"或"ccu"。默认值为"ai\_cpu"。
+  - <term>Ascend 950DT系列产品</term>：支持输入 "ai\_cpu"、"ccu" 或None。默认值为None，选择AI CPU通信。
   <!-- end id20 -->
 
 ## 返回值说明
@@ -177,15 +177,15 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 - 确定性计算：默认采用确定性计算实现。
 - 输入约束（所有产品）：
   - 只支持x2矩阵转置/不转置，x1矩阵仅支持不转置场景。
-  - 输入x1为2维，其shape为(m, k)，m须为卡数rank\_size的整数倍，k轴取值范围为[256, 65535)。
+  - 输入x1为2维，其shape为(m, k)，`m`必须是通信域内卡数`world_size`的整数倍，k轴取值范围为[256, 65535)。
   - 输入x2必须是2维，其shape为(k, n)，轴满足mm算子入参要求，k轴相等。
   - bias为1维，shape为(n,)。
-  - 输出为2维，其shape为(m / rank\_size, n)，rank\_size为卡数。
+  - 输出为2维，其形状为`(m / world_size, n)`，其中`world_size`为通信域内卡数。
 
 <!-- npu="950" id21 -->
 - <term>Ascend 950DT系列产品</term>约束：
-  - 通信约束：当前版本仅支持输入comm\_mode为"ai\_cpu"或"ccu"，支持CCU通信和AI CPU通信，CCU仅支持单机UB域内互联，AI CPU可支持跨机UB域内互联。
-  - 当x1、x2的数据类型为`torch.float16`/`torch.bfloat16`时，x1/x2支持空Tensor场景，m和n可以为空，k不可为空；当x1、x2的数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`时，不支持空tensor。
+  - 通信约束：950DT系列支持输入`None`、`"ai_cpu"`或`"ccu"`，默认值`None`使用AI CPU，CCU仅支持单机UB域内互联，AI CPU可支持跨机UB域内互联。
+  - 当x1、x2的数据类型为`torch.float16`/`torch.bfloat16`时，x1/x2支持空tensor场景，m和n可以为空，k不可为空；当x1、x2的数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`时，不支持空tensor。
   - 当x1、x2的数据类型为`torch.float16`/`torch.bfloat16`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`时，x1和x2的数据类型需要保持一致；当x1、x2的数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`时，x1和x2的数据类型可以为其中任意一种。
   - 输入x2支持转置和不转置场景，但输入约束里要求其shape为(k, n)，这是为了满足mm算子入参要求，即左矩阵x1的shape应该是(输出行维度，规约轴)，右矩阵x2的shape应该是(规约轴，输出列维度)，其中输出行维度为m，规约轴为k，输出列维度为n。支持转置场景，是指x2可以通过(n, k)的shape构造连续Tensor，在调用本接口前执行x2.t()操作，以此得到视图上为(k, n)的x2，满足mm算子入参要求，此时x2非连续，x2也仅支持该场景下的非连续Tensor。不转置场景时，x2的shape为(k, n)，此时x2连续，可以直接作为入参输入。
   - 输入x2\_scale在mx量化场景时为3维，其shape跟随x2转置/不转置，x2转置时x2\_scale的shape为(n, ceildiv(k, 64), 2)，x2不转置时x2\_scale的shape为(ceildiv(k, 64), n, 2)。
@@ -202,12 +202,14 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 <!-- end id22 -->
 - `world_size`取值必须在[2, 4, 8, 16, 32, 64]范围内。
 - 输入self和x2的K轴必须相等，且self的M轴必须能被world\_size整除。
-- `group_sizes`必须传长度为3的列表，每个元素取值范围[0, 65535]。
+- `group_sizes`可为`None`。传入列表时，长度为3，各元素取值范围为`[0, 65535]`。
 - mx量化场景（MXFP4）下，`x1_dtype`、`x2_dtype`、`x1_scale_dtype`、`x2_scale_dtype`为必传参数，且x1\_dtype与x2\_dtype必须为`torch_npu.float4_e2m1fn_x2`，x1\_scale\_dtype与x2\_scale\_dtype必须为`torch_npu.float8_e8m0fnu`。
 
 ## 调用示例
 
 - 单算子调用
+
+  下方非量化与MX量化示例均设`amax_output=False`，第二个返回值为空张量。
   - 非量化输入场景：
   
     ```python
@@ -239,7 +241,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
         x1_shape = [128, 512]
         x2_shape = [512, 64]
         dtype = torch.float16
-        amax_output = False  # amax_output当前仅支持输入为False
+        amax_output = False
         mp.spawn(run_npu_quant_mm_reduce_scatter, args=(worksize, master_ip, master_port, x1_shape, x2_shape, dtype, amax_output), nprocs=worksize)
     ```
 
@@ -290,7 +292,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
         x1_shape = [128, 256]
         x2_shape = [256, 64]  # 不转置场景
         dtype = torch.float8_e4m3fn
-        amax_output = False  # amax_output当前仅支持输入为False
+        amax_output = False
         mp.spawn(run_npu_quant_mm_reduce_scatter, args=(worksize, master_ip, master_port, x1_shape, x2_shape, dtype, amax_output), nprocs=worksize)
     ```
 
@@ -304,6 +306,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 - 图模式调用
 
 ```python
+# 用TorchAir编译量化矩阵乘和ReduceScatter。每个进程使用本卡输入，返回本rank的输出分片。
 import torch
 import torch_npu
 import torch.distributed as dist

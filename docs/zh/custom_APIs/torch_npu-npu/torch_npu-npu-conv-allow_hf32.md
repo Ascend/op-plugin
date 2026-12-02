@@ -37,14 +37,19 @@ bool型配置属性，无返回值。直接赋值修改，默认值为True。
 ## 调用示例
 
 ```python
->>>import torch
->>>import torch_npu
->>>print(torch_npu.npu.conv.allow_hf32)
+import torch
+import torch_npu
+print(torch_npu.npu.conv.allow_hf32)
+torch_npu.npu.conv.allow_hf32=False
+print(torch_npu.npu.conv.allow_hf32)
+torch_npu.npu.conv.allow_hf32=True
+print(torch_npu.npu.conv.allow_hf32)
+```
+
+输出示例如下：
+
+```text
 True
->>>torch_npu.npu.conv.allow_hf32=False
->>>print(torch_npu.npu.conv.allow_hf32)
 False
->>>torch_npu.npu.conv.allow_hf32=True
->>>print(torch_npu.npu.conv.allow_hf32)
 True
 ```

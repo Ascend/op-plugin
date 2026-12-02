@@ -88,8 +88,8 @@ torch_npu.npu_add_rms_norm_dynamic_quant(x1, x2, gamma, *, smooth_scale1=None, s
 - **smooth_scale2**(`Tensor`)：可选参数，第二路量化的smooth缩放因子，对应公式中的$smoothScale2Optional$。数据类型与`x1`保持一致。shape为一维，元素数量与`x1`最后一维大小一致。默认值为`None`，为`None`时量化分支不进行smooth操作。
 - **beta**(`Tensor`)：可选参数，RMSNorm的偏置项，对应公式中的$beta$。数据类型与`x1`保持一致。shape为一维，元素数量与`x1`最后一维大小一致。默认值为`None`，为`None`时不添加偏置。
 - **epsilon**(`float`)：可选参数，表示添加到分母中的值，以确保数值稳定，对应公式中的$epsilon$。默认值为`1e-6`。
-- **output_mask**(`bool[2]`)：可选参数，长度为2的布尔数组，用于控制是否计算两路量化输出，对应公式中的$outputMask$。output_mask[0]控制第一路量化输出（y1, scale1），output_mask[1]控制第二路量化输出（y2, scale2）。
-- **y_dtype**(`int`)：可选参数，y1和y2的量化输出数据类型。支持None或`torch.int8`、`torch.quint4x2`或`torch_npu.int4`、`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`，`torch.quint4x2`或`torch_npu.int4`场景下`x1`最后一维必须能被8整除。默认值为None。
+- **output_mask**(`bool[2]`)：可选参数，长度为2的布尔数组，用于控制是否计算两路量化输出，对应公式中的$outputMask$。output_mask[0]控制第一路量化输出（y1, scale1），output_mask[1]控制第二路量化输出（y2, scale2）。 默认值为`None`，此时输出第一路；同时传入两个smooth_scale时，还输出第二路。
+- **y_dtype**(`torch.dtype`或`int`)：可选参数，y1和y2的量化输出数据类型。支持None或`torch.int8`、`torch.quint4x2`或`torch_npu.int4`、`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`，`torch.quint4x2`或`torch_npu.int4`场景下`x1`最后一维必须能被8整除。默认值为`None`，对应输出`torch.int8`。
 
   <!-- npu="A3,910b" id4 -->
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：支持None或`torch.int8`、`torch.quint4x2`或`torch_npu.int4`。
@@ -133,6 +133,7 @@ torch_npu.npu_add_rms_norm_dynamic_quant(x1, x2, gamma, *, smooth_scale1=None, s
 - 单算子模式调用
 
     ```python
+    # 先将x1与x2相加并归一化，再根据smooth_scale参数执行动态量化。
     import torch
     import torch_npu
 
@@ -171,6 +172,7 @@ torch_npu.npu_add_rms_norm_dynamic_quant(x1, x2, gamma, *, smooth_scale1=None, s
 - 图模式调用
 
     ```python
+    # 先将x1与x2相加并归一化，再根据smooth_scale参数执行动态量化。
     import torch
     import torch_npu
     import torchair

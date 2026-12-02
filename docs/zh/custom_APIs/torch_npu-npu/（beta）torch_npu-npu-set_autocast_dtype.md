@@ -35,7 +35,8 @@ torch_npu.npu.set_autocast_dtype(dtype)
 ## 调用示例
 
 ```python
->>> import torch
->>> import torch_npu
->>> torch_npu.npu.set_autocast_dtype(torch.float16)
+import torch
+import torch_npu
+# 将NPU autocast的目标计算类型设置为float16。
+torch_npu.npu.set_autocast_dtype(torch.float16)
 ```

@@ -27,7 +27,7 @@
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>公式如下：
 
   $$
-  fast\_gelu(x)=\frac{x}{1+e^{-1.702 \mid x\mid}} e^{0.851 x(x- \mid x\mid)}
+  \operatorname{FastGELU}(x)=\frac{x}{1+e^{-1.702x}}
   $$
   <!-- end id6 -->
   <!-- npu="950,A3,910b" id7 -->
@@ -81,6 +81,7 @@ torch_npu.npu_fast_gelu(self) -> Tensor
 - 单算子调用
 
     ```python
+    # 直接在NPU张量上计算FastGELU，查看输出形状和数据类型。
     import os
     import torch
     import torch_npu
@@ -101,10 +102,10 @@ torch_npu.npu_fast_gelu(self) -> Tensor
     import torch.nn as nn
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig
-    
+
     os.environ["ENABLE_ACLNN"] = "false"
     torch_npu.npu.set_compile_mode(jit_compile=True)
-    
+
     class Network(nn.Module):
         def __init__(self):
             super(Network, self).__init__()
@@ -121,8 +122,11 @@ torch_npu.npu_fast_gelu(self) -> Tensor
     y =npu_mode(x).cpu().numpy()
     print("shape of y:",y.shape)
     print("dtype of y:",y.dtype)
-    
-    # 执行上述代码的输出类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     shape of y: (4, 2048, 16, 128)
     dtype of y: float32
     ```

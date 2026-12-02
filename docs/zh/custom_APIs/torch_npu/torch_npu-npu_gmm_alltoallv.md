@@ -67,8 +67,8 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **send\_counts\_tensor**（`Tensor`）：**可选参数**，数据类型支持`torch.int`，shape为\(e\*ep\_world\_size,\)，数据格式支持$ND$。**当前版本暂不支持**，使用默认值即可。
 - **recv\_counts\_tensor**（`Tensor`）：**可选参数**，数据类型支持`torch.int`，shape为\(e\*ep\_world\_size,\)，数据格式支持$ND$。**当前版本暂不支持**，使用默认值即可。
-- **mm\_x**（`Tensor`）：**可选参数**，共享专家MatMul计算中的左矩阵。当需要融合共享专家矩阵计算时，该参数必选，支持2维，shape为\(BS, H2\)。
-- **mm\_weight**（`Tensor`）：**可选参数**，共享专家MatMul计算中的右矩阵。当需要融合共享专家矩阵计算时，该参数必选，支持2维，shape为\(H2, N2\)。
+- **mm\_x**（`Tensor`）：**可选参数**，共享专家MatMul计算中的左矩阵。当需要融合共享专家矩阵计算时，该参数必选，支持2维，shape为\(BS, H2\)。 数据类型与`gmm_x`一致，数据格式支持$ND$。
+- **mm\_weight**（`Tensor`）：**可选参数**，共享专家MatMul计算中的右矩阵。当需要融合共享专家矩阵计算时，该参数必选，支持2维，shape为\(H2, N2\)。 数据类型与`gmm_x`一致，数据格式支持$ND$。
 - **trans\_gmm\_weight**（`bool`）：**可选参数**，GroupedMatMul的右矩阵是否需要转置，`true`表示需要转置，`false`表示不转置。
 - **trans\_mm\_weight**（`bool`）：**可选参数**，共享专家MatMul的右矩阵是否需要转置，`true`表示需要转置，`false`表示不转置。
 - **comm\_mode**（`str`）：**可选参数**，表示通信引擎模式，默认值为`None`。
@@ -83,7 +83,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 ## 返回值说明
 
 - **y**（`Tensor`）：表示最终计算结果，数据类型与输入`gmm_x`保持一致，支持2维，shape为\(BSK, N1\)。
-- **mm\_y**（`Tensor`）：共享专家MatMul的输出，数据类型与`mm_x`保持一致，支持2维，shape为\(BS, N2\)。仅当传入`mm_x`与`mm_weight`才输出。
+- **mm\_y**（`Tensor`）：共享专家MatMul的输出，数据类型与`mm_x`保持一致，支持2维，shape为\(BS, N2\)。同时传入`mm_x`与`mm_weight`时返回此张量，否则返回`None`。
 
 ## 约束说明
 
@@ -99,7 +99,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
   <!-- end id8 -->
 
 - 输入参数Tensor中shape使用的变量说明：
-  - BSK：本卡接收的token数（BS\*K=BSK），是recv\_counts参数累加之和，取值范围\(0, 52428800\)。
+  - BSK：本卡接收的token数，等于`recv_counts`中所有元素之和，取值范围\(0, 52428800\)。
   - H1：表示路由专家hidden size隐藏层大小，取值范围\(0, 65536\)。
   - H2：表示共享专家hidden size隐藏层大小，取值范围\(0, 12288\]。
   - e：表示单卡上专家个数，e<=32，e\*ep\_world\_size最大支持256。
@@ -117,6 +117,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - 单算子模式调用
 
     ```python
+    # 每个进程初始化HCCL通信域，通过send_counts和recv_counts描述专家token的交换量。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -169,6 +170,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - 图模式调用
 
     ```python
+    # 每个进程初始化HCCL通信域，通过send_counts和recv_counts描述专家token的交换量。
     import torch
     import torch_npu
     import torch.distributed as dist

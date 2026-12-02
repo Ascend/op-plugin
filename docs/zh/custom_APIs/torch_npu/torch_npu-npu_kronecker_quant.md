@@ -31,7 +31,7 @@
     3. 沿着$x''$的0维计算最大绝对值并除以$(7 / clipRatio)$，以计算需量化为`torch_npu.int4`格式的量化缩放系数`quantScale`：
 
         $$
-        quantScale = \frac{[\max(\operatorname{abs}(x''[0, :, :])),\ \max(\operatorname{abs}(x''[1, :, :])),\ \ldots,\ \max(\operatorname{abs}(x''[K, :, :]))]}{7 / clipRatio}
+        quantScale = \frac{[\max(\operatorname{abs}(x''[0, :, :])),\ \max(\operatorname{abs}(x''[1, :, :])),\ \ldots,\ \max(\operatorname{abs}(x''[K-1, :, :]))]}{7 / clipRatio}
         $$
 
     4. 计算输出的`out`：
@@ -54,7 +54,7 @@
         x'' = kroneckerP1 @ x'
         $$
 
-    3. $x''$进行pergroup量化需转换shape，记为`x2`。形如[K,M,N]转换成[K,M*N]。沿着$x''$的第二个维度进行pergroup量化。一个group中包含元素对应的指数$e_0, e_1, \ldots, e_{31}$。计算$emax$：
+    3. $x''$进行pergroup量化需转换shape，记为`x2`。形如[K,M,N]转换成[K,M*N]。沿着`x2`的第二个维度进行pergroup量化。一个group中包含元素对应的指数$e_0, e_1, \ldots, e_{31}$。计算$emax$：
 
         $$
         emax = \max(e_0, e_1, \ldots, e_{31})
@@ -76,7 +76,7 @@
         quantScale = 2^{sharedExp}
         $$
 
-    6. 每blocksize共享一个quantscale并计算out：
+    6. 每组（groupsize = 32）共享一个量化缩放因子quantScale，并用于计算out：
 
         $$
         out = x2 / quantScale
@@ -94,7 +94,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
 - **kronecker_p1**(`Tensor`)：必选参数，`x`的左乘矩阵，对应公式中的`kroneckerP1`。数据类型与`x`一致，shape为(M, M)，数据格式支持$ND$。
 - **kronecker_p2**(`Tensor`)：必选参数，`x`的右乘矩阵，对应公式中的`kroneckerP2`。数据类型与`x`一致，shape为(N, N)（`dst_dtype`为`torch_npu.float4_e2m1fn_x2`情况时，shape支持为(0,0)），数据格式支持$ND$。
 - **clip_ratio**(`float`)：**可选参数**，量化的裁剪比例，对应公式中的`clipRatio`。数据类型支持`float`，取值范围为(0, 1.0]，默认值为None表示按1.0比例裁剪。
-- **dst_dtype**(`ScalarType`)：**可选参数**，量化的目标输出类型。如果是`torch_npu.float4_e2m1fn_x2`类型输出时该值为`torch_npu.float4_e2m1fn_x2`。`torch.int`类型输出时该项不用填写。
+- **dst_dtype**(`ScalarType`)：**可选参数**，量化的目标输出类型。如果是`torch_npu.float4_e2m1fn_x2`类型输出时该值为`torch_npu.float4_e2m1fn_x2`。默认值为`None`，使用`torch_npu.int4`量化，结果以`torch.int32`张量打包存储。
 - **dst_type_max**(`float`)：**可选参数**，表示量化数据目标的最大值。数据类型支持`float`，取值范围为0.0、6.0-12.0，取值为0.0代表不使用该参数；取值为6.0-12.0代表目标数据类型的最大值。仅支持在`torch_npu.float4_e2m1fn_x2`数据类型时设置该值。
 
 ## 返回值说明
@@ -204,7 +204,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
     class Module(torch.nn.Module):
             def __init__(self):
                 super().__init__()
-            def forward(self, x, p1, p2, clip_ratio):
+            def forward(self, x, p1, p2, clip_ratio, dst_type_max):
                 return torch_npu.npu_kronecker_quant(x, p1, p2, clip_ratio, torch_npu.float4_e2m1fn_x2, dst_type_max)
 
     K = 16
@@ -217,7 +217,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
     dst_type_max = 0.0
 
     module = torch.compile(Module().npu(), backend=npu_backend)
-    out, quant_scale = module(x, p1, p2, clip_ratio)
+    out, quant_scale = module(x, p1, p2, clip_ratio, dst_type_max)
     print(out.cpu())
     print(quant_scale.cpu())
     ```

@@ -50,8 +50,8 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
 
 ## 参数说明
 
-- **input**（`Tensor`）：**必选参数**，表示矩阵乘法中的左矩阵。数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$，输入shape支持2维，形如\(m, k\)、\(k, n\)，轴满足matmul算子入参要求，k轴相等，且k轴取值范围为\[256, 65535\)。
-- **x2**（`Tensor`）：**必选参数**，表示矩阵乘法中的右矩阵，数据类型、输入shape维度需要和`input`保持一致。
+- **input**（`Tensor`）：**必选参数**，表示矩阵乘法中的左矩阵。数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$，输入shape支持2维，形状为 \(m, k\)，其中 \(k\) 与右矩阵的第一维一致，取值范围为\[256, 65535\)。
+- **x2**（`Tensor`）：**必选参数**，表示矩阵乘法中的右矩阵，为二维张量，形状为 \(k, n\)。数据类型与`input`一致。
 
     <!-- npu="A3,910b" id4 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据格式支持$ND$、$NZ$，$NZ$仅在`comm_mode`为`aiv`时支持。
@@ -74,7 +74,7 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
     <!-- end id8 -->
 
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **bias**（`Tensor`）：**可选参数**，表示Matmul计算的偏置。数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$。数据类型需要和`input`保持一致。`bias`仅支持一维，且维度大小与`output`的第1维大小相同。
+- **bias**（`Tensor`）：**可选参数**，表示Matmul计算的偏置。数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$。数据类型需要和`input`保持一致。`bias`仅支持一维，且维度大小与`output`的最后一维（矩阵乘法的列数）相同。
 
     <!-- npu="A3,910b" id9 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：**当前版本暂不支持`bias`输入为非0的场景。**
@@ -156,6 +156,7 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
 - 单算子模式调用
 
     ```python
+    # 在每个rank上从HCCL组获取通信标识，先聚合input的分片，再与本卡的x2相乘。
     import torch
     import torch_npu
     import torch.distributed as dist

@@ -27,7 +27,7 @@ torch_npu.npu.SyncLaunchStream(device)
 
 ## 参数说明
 
-**device**(Any)：可以为设备数字ID或者字符串“npu:0”，默认值为None（即当前线程对应的设备ID）。
+**device**（`torch.device`、`int`或`str`）：可选参数，指定创建流的NPU。设备编号可用整数或`"npu:0"`形式表示。默认值`None`或传入负整数时使用当前设备。
 
 ## 返回值说明
 
@@ -43,9 +43,11 @@ torch_npu.npu.SyncLaunchStream(device)
 ```python
 import torch
 import torch_npu
+# 在当前NPU设备上创建同步下发流。
 s = torch_npu.npu.SyncLaunchStream()
 with torch.npu.stream(s):
-    tensor1 =torch.randn(4).npu()
+    tensor1 = torch.randn(4).npu()
     tensor2 = tensor1 + tensor1
+    # 等待此流上已下发的计算完成。
     s.synchronize()
 ```

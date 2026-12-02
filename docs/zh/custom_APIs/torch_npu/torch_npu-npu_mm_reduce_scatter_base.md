@@ -212,8 +212,8 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
     | 基础场景 |    不传    |  不传     |   与`input`一致 |
     | 量化场景 |  不传      | `torch.float32` |  由`output_dtype`指定，默认`torch.bfloat16` |
     | 量化场景 | `torch.float32` | `torch.float32` |  由`output_dtype`指定，默认`torch.bfloat16` |
-    | 量化场景 | `torch.float32` |  `torch.int64`  |  由`output_dtype`指定，默认`torch.bfloat16` |
-    | 量化场景 |  不传     |  `torch.int64`  |   由`output_dtype`指定，默认`torch.bfloat16` |
+    | 量化场景 | `torch.float32` |  `torch.int64`  |  `torch.float16` |
+    | 量化场景 |  不传     |  `torch.int64`  |   `torch.float16` |
 <!-- end id33 -->
 
 ## 调用示例
@@ -221,6 +221,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 - 单算子模式调用
 
     ```python
+    # 用HCCL通信标识执行矩阵乘及ReduceScatter，返回当前rank的输出分片。
     import torch
     import torch_npu
     import torch.distributed as dist

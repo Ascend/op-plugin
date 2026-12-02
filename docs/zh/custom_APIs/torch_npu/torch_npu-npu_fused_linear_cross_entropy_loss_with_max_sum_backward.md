@@ -18,6 +18,8 @@
 
 - 计算公式：
 
+  先将`target_mask`按低位到高位展开并取前`BT`个标志位，得到`target_mask_unpacked`。第$i$个标志位为`(target_mask[i // 8] >> (i % 8)) & 1`，值为1表示该token的目标词不在本卡的词表范围内。
+
 &emsp;&emsp;高性能模式（`softmax`非None）：
 
 $$
@@ -29,7 +31,7 @@ $$
 $$
 
 $$
-\text{softmax\_update} = \mathbf{1} - \text{target\_mask}.view(-1) \in \mathbb{R}^{BT}
+\text{softmax\_update} = \mathbf{1} - \text{target\_mask\_unpacked} \in \mathbb{R}^{BT}
 $$
 
 $$
@@ -79,11 +81,11 @@ $$
 $$
 
 $$
-\text{softmax\_update} = 1 - \text{target\_mask}.view(-1) \quad \in \mathbb{R}^{BT}
+\text{softmax\_update} = 1 - \text{target\_mask\_unpacked} \quad \in \mathbb{R}^{BT}
 $$
 
 $$
-\text{grad\_2d}[\text{arange\_1d}, \text{masked\_target\_1d}] \gets \text{grad\_2d}[\text{arange\_1d}, \text{masked\_target\_1d}] - \text{softmax\_update}
+\text{grad\_2d}[\text{arange\_1d}, \text{masked\_target}] \gets \text{grad\_2d}[\text{arange\_1d}, \text{masked\_target}] - \text{softmax\_update}
 $$
 
 $$
@@ -132,6 +134,7 @@ torch_npu.npu_fused_linear_cross_entropy_loss_with_max_sum_backward(grad, input,
 - 高性能模式（传入Softmax）：
 
 ```python
+# 传入前向已生成的softmax，直接计算输入梯度和权重梯度。
 import torch
 import torch_npu
 
@@ -155,6 +158,7 @@ input_grad, weight_grad = torch_npu.npu_fused_linear_cross_entropy_loss_with_max
 - 省显存模式（传入logits_max和sum_exp_logits）：
 
 ```python
+# 只保留logits_max和sum_exp_logits等统计量，反向时按需恢复softmax相关中间数据。
 import torch
 import torch_npu
 

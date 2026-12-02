@@ -78,6 +78,7 @@ torch_npu.npu_gather_sparse_index(input, index) -> Tensor
 ## 调用示例
 
 ```python
+# index中的值用于选取inputs的行，示例把采集结果写入out。
 import torch
 import torch_npu
 

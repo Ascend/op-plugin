@@ -135,7 +135,7 @@ class ComprehensiveOpHandler(NpuGraphOpHandler):
         # 1. 切换到 .out 算子并预分配 output
         func_out = torch.ops.my_namespace.my_custom_op.out
         if "out" not in kwargs:
-            # 预分配逻辑，例如根据输入形状分配
+            # 示例为算子的两个输出分别预分配张量。
             kwargs["out"] = [torch.empty_like(args[0]) for _ in range(2)]
         return func_out, args, kwargs
 

@@ -30,7 +30,7 @@
   - `x2`是矩阵乘的右矩阵。
   - `x3`是向量计算的矩阵，当`fused_op_type`是`"add"`和`"mul"`时生效。
   - `bias`是矩阵乘的偏置。
-  - `fused_op_type`是输入的string类型，支持`""`（表示不做融合）、`"16cast32"`（表示不做融合，并且输出为`torch.float32`，当输入`torch.float16`、`torch.bfloat16`时会把输出转成`torch.float32`）、`"mul"`、`"gelu_erf"`、`"gelu_tanh"`和`"relu"`。
+  - `fused_op_type`是输入的string类型，支持`""`（表示不做融合）、`"16cast32"`（表示不做融合，并且输出为`torch.float32`，当输入`torch.float16`、`torch.bfloat16`时会把输出转成`torch.float32`）、`"add"`、`"mul"`、`"gelu_erf"`、`"gelu_tanh"`和`"relu"`。
 
 ## 函数原型
 
@@ -92,6 +92,7 @@ torch_npu.npu_fused_matmul(x1, x2, *, bias=None, x3=None, fused_op_type) -> Tens
 - 单算子模式调用
 
     ```python
+    # 构造相乘的x1、x2和融合操作所需的x3，直接调用融合矩阵乘。
     import os
     import torch
     import torch_npu
@@ -108,6 +109,7 @@ torch_npu.npu_fused_matmul(x1, x2, *, bias=None, x3=None, fused_op_type) -> Tens
 - 图模式调用
 
     ```python
+    # 先通过CompilerConfig配置TorchAir后端，编译包含融合矩阵乘的模型后在NPU上运行。
     import torch
     import torch_npu
     import numpy as np
@@ -155,6 +157,6 @@ torch_npu.npu_fused_matmul(x1, x2, *, bias=None, x3=None, fused_op_type) -> Tens
         if "gelu" in fused_op_type or fused_op_type == "" or fused_op_type == "relu":
             x3_npu = None
         output_data = model(fmap_npu, weight_npu, x3_npu, fused_op_type)
-        print("successed!")
+        print("succeeded!")
         print(output_data.cpu())
     ```

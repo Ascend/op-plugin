@@ -45,7 +45,7 @@ torch_npu.npu.ExternalEvent().record(stream) -> None
 ## 约束说明
 
 - 该接口是异步接口，调用接口成功仅表示任务下发成功，不表示任务执行成功。
-- 接口调用顺序：torch_npu.npu.ExternalEvent().wait()-->torch_npu.npu.ExternalEvent().record()或torch_npu.npu.ExternalEvent().record()-->torch_npu.npu.ExternalEvent().wait()。
+- 在同一个`ExternalEvent`实例上调用`event.wait(wait_stream)`和`event.record(record_stream)`。可先等待后记录，也可先记录后等待。
 
 ## 调用示例
 
@@ -59,6 +59,8 @@ event = torch_npu.npu.ExternalEvent()
 default_stream = torch_npu.npu.current_stream()
 stream = torch.npu.Stream()
 
+# 在当前流上登记等待，直到另一条流记录此事件。
 event.wait(default_stream)
+# 在另一条流上记录事件，使等待方可在事件到达后继续执行。
 event.record(stream)
 ```

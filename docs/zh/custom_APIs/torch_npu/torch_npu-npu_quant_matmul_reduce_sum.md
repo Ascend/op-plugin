@@ -27,7 +27,7 @@ torch_npu.npu_quant_matmul_reduce_sum(x1, x2, *, x1_scale, x2_scale) -> Tensor
 
 ## 参数说明
 
-- **x1** (`Tensor`)：必选参数，数据类型支持`torch.int8`，数据格式支持$ND$，shape支持3维，形状为$(batch, m, k)$。
+- **x1** (`Tensor`)：必选参数，表示参与批量矩阵乘的左矩阵，数据类型支持`torch.int8`，数据格式支持$ND$，shape支持3维，形状为$(batch, m, k)$。
 
 - **x2** (`Tensor`)：必选参数，数据类型支持`torch.int8`，数据格式仅支持$NZ$，shape支持3维，形状为$(batch, k, n)$。如果输入数据是$ND$格式，可通过`x2 = torch_npu.npu_format_cast(x2.contiguous(), 29)`将$ND$格式的`x2`转换为$NZ$格式，其中29为NZ格式的枚举值。
 
@@ -57,6 +57,7 @@ torch_npu.npu_quant_matmul_reduce_sum(x1, x2, *, x1_scale, x2_scale) -> Tensor
 - 单算子调用
 
   ```python
+  # 选择与量化输入配套的缩放张量，将矩阵乘和归约合并为一次算子调用。
   import torch
   import torch_npu
 
@@ -73,20 +74,19 @@ torch_npu.npu_quant_matmul_reduce_sum(x1, x2, *, x1_scale, x2_scale) -> Tensor
 
 - 图模式调用
 
+  图模式示例将`ENABLE_ACLNN`设为`false`，再用配置好的NPU后端编译模型。
+
   ```python
   import torch
   import torch_npu
+  import os
   import torchair as tng
-  from torchair.ge_concrete_graph import ge_apis as ge
   from torchair.configs.compiler_config import CompilerConfig
   import logging
   from torchair.core.utils import logger
 
   logger.setLevel(logging.DEBUG)
-  import os
-  import numpy as np
 
-  # "ENABLE_ACLNN"是否走aclnn, true: 回调走aclnn, false: 在线编译
   os.environ["ENABLE_ACLNN"] = "false"
   config = CompilerConfig()
   npu_backend = tng.get_npu_backend(compiler_config=config)

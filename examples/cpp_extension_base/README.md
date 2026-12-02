@@ -63,12 +63,14 @@
 
     ```Python
     # __init__.py
+    # 公开自定义算子的Python封装。
     __all__ = ['ops', 'add_custom']
     from .ops import add_custom
     import pathlib
     import torch
     def _load_opextension_so():
         so_dir = pathlib.Path(__file__).parents[0]
+        # 从当前包目录查找编译生成的共享库，没有生成库时立即报错。
         so_files = list(so_dir.glob('custom_ops_lib*.so'))
 
         if not so_files:

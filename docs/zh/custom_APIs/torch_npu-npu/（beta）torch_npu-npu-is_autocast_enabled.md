@@ -37,5 +37,6 @@ torch_npu.npu.is_autocast_enabled()
 ```python
 import torch
 import torch_npu
+# 查询当前NPU autocast是否开启，返回布尔值。
 torch_npu.npu.is_autocast_enabled()
 ```

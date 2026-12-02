@@ -28,7 +28,7 @@ API级别的打点，可自定义选择目标代码段或目标函数进行耗�
 ## 函数原型
 
 ```python
-torch_npu.npu.mstx.annotate(message: str, stream=None, domain: str = 'default')
+torch_npu.npu.mstx.annotate(message: str = '', stream=None, domain: str = 'default')
 ```
 
 ## 参数说明
@@ -69,7 +69,7 @@ torch_npu.npu.mstx.annotate(message: str, stream=None, domain: str = 'default')
   @torch_npu.npu.mstx.annotate()
   def my_code():
       print("my_code start")
-      my_code()
+      # 在这里执行需要标记的业务代码。
       print("my_code end")
   ```
   

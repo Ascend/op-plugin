@@ -75,7 +75,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   - <term>Ascend 950PR&950DT系列产品</term>：支持mx量化、pertoken量化场景，数据类型支持`torch.bfloat16`。
   <!-- end id11 -->
 
-- **`offset`**（`Tensor`）：**可选参数**，矩阵计算量化参数的偏移量，支持非连续的Tensor。支持3D Tensor输入，数据类型支持`torch.float32`，数据格式支持$ND$。
+- **`offset`**（`Tensor`）：**可选参数**，矩阵计算量化参数的偏移量，支持非连续的Tensor。shape为$(e, 1, n)$。$e$为`w`的分组数，$n$为每组的输出列数。数据类型支持`torch.float32`，数据格式支持$ND$。
 
   <!-- npu="A3,910b" id12 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：只支持A8W4量化场景。
@@ -147,8 +147,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   <!-- end id24 -->
   <!-- npu="950" id25 -->
   - <term>Ascend 950PR&950DT系列产品</term>：
-    - mx量化场景下，若传入None表示输入`x`的真实数据类型与输入的`dtype`相同；若非None，`x`的真实数据类型支持`torch_npu.float4_e2m1fn_x2`。
-    - pertoken量化场景下，若传入None表示输入`x`的真实数据类型与输入的`dtype`相同；若非None，`x`的真实数据类型支持`torch_npu.hifloat8`。
+    - mx量化场景下，若传入None表示输入`w`的真实数据类型与输入的`dtype`相同；若非None，`w`的真实数据类型支持`torch_npu.float4_e2m1fn_x2`。
+    - pertoken量化场景下，若传入None表示输入`w`的真实数据类型与输入的`dtype`相同；若非None，`w`的真实数据类型支持`torch_npu.hifloat8`。
   <!-- end id25 -->
 
 - **`scale_dtype`**（`int`）：**可选参数**，输入`scale`的真实数据类型，默认为None。

@@ -42,7 +42,7 @@ torch_npu.scatter_update_(data, indices, updates, axis) -> Tensor
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.uint8`、`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int32`。
     <!-- end id8 -->
 
-- **indices** (`Tensor`)：必选参数。代表索引，数据类型支持`torch.int32`、`torch.int64`；目前仅支持一维和二维；支持非连续的tensor；数据格式支持$ND$；不支持空tensor。仅支持非负索引。indices中的索引数据不支持越界。
+- **indices** (`Tensor`)：必选参数。代表索引，数据类型支持`torch.int32`、`torch.int64`；支持零维标量、一维和二维索引张量；支持非连续的tensor；数据格式支持$ND$；不支持空tensor。仅支持非负索引。indices中的索引数据不支持越界。
 - **updates** (`Tensor`)：必选参数。代表更新的数据，`updates`的维度大小需要与`data`一致；支持非连续的tensor；数据格式支持$ND$；不支持空tensor。
 
     <!-- npu="910b" id9 -->
@@ -96,11 +96,12 @@ torch_npu.scatter_update_(data, indices, updates, axis) -> Tensor
 - 单算子模式调用
 
     ```python
+    # 沿axis指定的方向，将updates写入indices对应的位置，并原地更新data。
     import torch
     import torch_npu
     import numpy as np
     data = torch.tensor([[[[1,1,1,1,1,1,1,1],[2,2,2,2,2,2,2,2]]]], dtype = torch.float32).npu()
-    indices = torch.tensor ([1],dtype = torch.int64).npu()
+    indices = torch.tensor([1], dtype=torch.int64).npu()
     updates = torch.tensor([[[[3,3,3,3,3,3,3,3]]]], dtype = torch.float32).npu()
     out = torch_npu.scatter_update_(data, indices, updates, axis = -2)
     ```
@@ -134,14 +135,15 @@ torch_npu.scatter_update_(data, indices, updates, axis) -> Tensor
     npu_mode = torch.compile(npu_mode, fullgraph = True, backend = npu_backend, dynamic = False)
 
     dtype = np.float32
-    x = [37,58]
-    indices = [31]
-    update = [31,22]
+    # 原张量有 37 行、58 列。索引提供 31 个更新起点，更新张量提供每个起点沿axis=1 写入的 22 个值。
+    input_shape = [37, 58]
+    indices_shape = [31]
+    updates_shape = [31, 22]
     axis = 1
 
-    data_x = np.random.uniform(0, 1, x).astype(dtype)
-    data_indices = np.random.uniform(0, 10, indices).astype(dtype)
-    data_update = np.random.uniform(0, 1, update).astype(dtype)
+    data_x = np.random.uniform(0, 1, input_shape).astype(dtype)
+    data_indices = np.random.randint(0, 10, size=indices_shape, dtype=np.int32)
+    data_update = np.random.uniform(0, 1, updates_shape).astype(dtype)
 
     tensor_x = torch.from_numpy(data_x).to(torch.float32)
     tensor_indices = torch.from_numpy(data_indices).to(torch.int32)

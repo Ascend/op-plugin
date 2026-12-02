@@ -44,7 +44,7 @@
     gatherOut=AllGather(x1)
     $$
 
-  - 场景3：当x1和x2数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`的perblock场景，且不输出amaxOut时，当x1为(m, k)、x2为(k, n)，x1Scale为(ceilDiv(m, 128), ceilDiv(k, 128))、x2Scale为(ceilDiv(k, 128), ceilDiv(n, 128))时，对入参x1和x1Scale进行AllGather后，对x1、x2进行perblock量化MatMul计算，然后进行dequant操作：
+  - 场景3：当x1和x2数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`的perblock场景，且不输出amaxOut时，当x1为(m, k)、x2为(k, n)，x1Scale为(ceilDiv(m, 128), ceilDiv(k, 128))、x2Scale为(ceilDiv(k, 128), ceilDiv(n, 128))时，对入参x1和x1Scale进行AllGather后，对x1、x2进行perblock量化MatMul计算，然后进行反量化操作：
 
     $$
     output=\sum_{0}^{\left \lfloor \frac{k}{blockSize=128} \right \rfloor} (AllGather(x1)_{pr}@x2_{rq}*(AllGather(x1Scale)_{pr}*x2Scale_{rq}))
@@ -54,7 +54,7 @@
     gatherOut=AllGather(x1)
     $$
 
-  - 场景4：当x1和x2数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`的mx量化场景，x1为(m, k)、x2非转置场景下为(k, n)，转置场景下为(n, k)，且x1Scale为(m, ceilDiv(k, 64), 2)、x2Scale非转置场景下为(ceilDiv(k, 64), n, 2)，转置场景下为(n, ceilDiv(k, 64), 2)，入参x1和x1Scale进行AllGather后，对x1、x2进行MatMul计算，然后进行dequant操作：
+  - 场景4：当x1和x2数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`的mx量化场景，x1为(m, k)、x2非转置场景下为(k, n)，转置场景下为(n, k)，且x1Scale为(m, ceilDiv(k, 64), 2)、x2Scale非转置场景下为(ceilDiv(k, 64), n, 2)，转置场景下为(n, ceilDiv(k, 64), 2)，对入参x1和x1Scale进行AllGather后，对x1、x2进行MatMul计算，然后进行反量化操作：
 
     $$
     output=\sum_{0}^{\left \lfloor \frac{k}{blockSize=32} \right \rfloor} (AllGather(x1)_{pr}@x2_{rq}*(AllGather(x1Scale)_{pr}*x2Scale_{rq}))
@@ -198,6 +198,7 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
 - 单算子模式调用
 
     ```python
+    # 按rank初始化HCCL通信域；AllGather聚合各卡的x1，再与本卡的x2执行矩阵乘。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -255,6 +256,8 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
 
 - 单算子模式调用（MX量化）
 
+  MX量化示例的两个缩放张量使用`torch.float8_e8m0fnu`。`x1_scale`的形状为`(m_rank, ceilDiv(k, 64), 2)`，其中`m_rank`为本卡的行数；`x2_scale`的形状为`(ceilDiv(k, 64), n, 2)`。
+
     ```python
     import torch
     import torch_npu
@@ -277,7 +280,6 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
         n = x2_shape[1]
         self_t = torch.randn(single_shape).to(dtype).npu()
         x2 = torch.randn(x2_shape).to(dtype).npu()
-        # mx场景：scale数据类型为float8_e8m0fnu，shape分别为(m, ceilDiv(k, 64), 2)、(ceilDiv(k, 64), n, 2)
         x1_scale = torch.rand((m_rank, math.ceil(k / 64), 2)).to(torch.float8_e8m0fnu).npu()
         x2_scale = torch.rand((math.ceil(k / 64), n, 2)).to(torch.float8_e8m0fnu).npu()
         y, gather_out, amax = torch_npu.npu_all_gather_quant_mm(

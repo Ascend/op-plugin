@@ -109,7 +109,7 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 - **round_mode** (`str`)：可选参数，数据转换的模式，默认值为`"rint"`。
   - 当`dst_type`为`torch_npu.float4_e2m1fn_x2`或`torch_npu.float4_e1m2fn_x2`时，支持取值`"rint"`、`"floor"`、`"round"`。
   - 当`dst_type`为`torch.float8_e4m3fn`或`torch.float8_e5m2`时，仅支持取值`"rint"`。
-- **dst_type** (`int`)：可选参数，指定量化后输出y的数据类型。支持的类型为`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`，默认值为`torch_npu.float4_e2m1fn_x2`。
+- **dst_type** (`torch.dtype`或`int`)：可选参数，指定量化后输出y的数据类型。支持的类型为`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`，默认值为`torch_npu.float4_e2m1fn_x2`。
 - **block_size** (`int`)：可选参数，指定每次量化的元素个数，当`scale_alg`不为3时必须是32的倍数，取值范围为(0, 1024]，默认值为32。当`scale_alg`为3时必须显式设置为16。当`scale_alg`为2时，仅支持取值32。当`input`的数据类型为`torch.float32`时，仅支持取值32，且`axis`对应的维度大小不能小于32。
 - **scale_alg** (`int`)：可选参数，指定计算`mxscale`的算法，默认值为0。取值范围：0代表场景1、1代表场景2、2代表场景3、3代表场景4（NVFP4）。
   - 当`dst_type`为`torch_npu.float4_e1m2fn_x2`时仅支持取值为0。
@@ -141,6 +141,7 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 - 单算子模式调用
 
     ```python
+    # 构造待量化张量，在指定轴上分块计算MX量化结果及缩放因子。
     import torch
     import torch_npu
 
@@ -161,6 +162,7 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 - 图模式调用
 
     ```python
+    # 构造待量化张量，在指定轴上分块计算MX量化结果及缩放因子。
     import torch
     import torch_npu
     import torchair

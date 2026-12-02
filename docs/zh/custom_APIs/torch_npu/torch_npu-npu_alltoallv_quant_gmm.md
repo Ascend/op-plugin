@@ -55,8 +55,8 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 
 ## 参数说明
 
-- **gmm\_x** (`Tensor`)：必选参数，表示本卡通信前路由专家原始左矩阵的输入。数据类型支持`torch_npu.hifloat8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.float4_e2m1fn_x2`。支持2维，shape为$(BSK，H1)$，数据格式支持$ND$，其中数据类型为`torch_npu.float4_e2m1fn_x2`时内轴$H1$需要为偶数，$H1$不能为2，以保证8bit可以转换为2个`torch_npu.float4_e2m1fn_x2`。
-- **gmm\_weight** (`Tensor`)：必选参数，表示本卡路由专家GroupedMatMul的右矩阵输入。数据类型支持`torch_npu.hifloat8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.float4_e2m1fn_x2`。支持3维，shape为$(e，H1，N1)$，数据格式支持$ND$。mx量化场景下，当`gmm_x`为`torch_npu.float4_e2m1fn_x2`系列、`gmm_weight`为`torch_npu.float4_e2m1fn_x2`系列时，仅支持推理场景，此时输入`gmm_x`的$H1$需要为偶数，$H1$不能为2，且当`gmm_weight`不转置时内轴$N1$需为偶数，转置时内轴$H1$需要为偶数，$H1$不能为2，以保证8bits可以转换为2个`torch_npu.float4_e2m1fn_x2`。
+- **gmm\_x** (`Tensor`)：必选参数，表示本卡通信前路由专家原始左矩阵的输入。数据类型支持`torch_npu.hifloat8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.float4_e2m1fn_x2`。支持2维，shape为$(BSK，H1)$，数据格式支持$ND$，其中数据类型为`torch_npu.float4_e2m1fn_x2`时内轴$H1$需要为偶数，$H1$不能为2，以保证8 bit可以转换为2个`torch_npu.float4_e2m1fn_x2`。
+- **gmm\_weight** (`Tensor`)：必选参数，表示本卡路由专家GroupedMatMul的右矩阵输入。数据类型支持`torch_npu.hifloat8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.float4_e2m1fn_x2`。支持3维，shape为$(e，H1，N1)$，数据格式支持$ND$。mx量化场景下，当`gmm_x`为`torch_npu.float4_e2m1fn_x2`系列、`gmm_weight`为`torch_npu.float4_e2m1fn_x2`系列时，仅支持推理场景，此时输入`gmm_x`的$H1$需要为偶数，$H1$不能为2，且当`gmm_weight`不转置时内轴$N1$需为偶数，转置时内轴$H1$需要为偶数，$H1$不能为2，以保证8 bit可以转换为2个`torch_npu.float4_e2m1fn_x2`。
 - **gmm\_x\_scale** (`Tensor`)：必选参数，表示路由专家左矩阵`gmm_x`的量化系数。数据类型支持`torch.float32`、`torch.float8_e8m0fnu`。pertensor量化场景下支持1维，shape为$(1，)$。mx量化场景下支持3维，shape为$(BSK, ceil(H1/64), 2)$。数据格式支持$ND$。
 - **gmm\_weight\_scale** (`Tensor`)：必选参数，表示路由专家右矩阵`gmm_weight`的量化系数。数据类型支持`torch.float32`、`torch.float8_e8m0fnu`。pertensor量化场景下支持1维，shape为$(1，)$。mx量化场景下支持4维，shape为$(e, ceil(H1/64), N1, 2)$。数据格式支持$ND$。
 - **hcom** (`str`)：必选参数，Host侧标识通信组的字符串，即通信域名称，通过get\_hccl\_comm\_name接口获取。
@@ -67,14 +67,14 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **send\_counts\_tensor** (`Tensor`)：可选参数，当前仅支持输入None。
 - **recv\_counts\_tensor** (`Tensor`)：可选参数，当前仅支持输入None。
-- **mm\_x** (`Tensor`)：可选参数，默认None。表示共享专家MatMul的左矩阵输入，仅在启用共享专家时输入。数据类型支持`torch_npu.hifloat8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.float4_e2m1fn_x2`，且和`gmm_x`类型一致。支持2维，shape为$(BS，H2)$。数据格式支持$ND$，其中数据类型为`torch_npu.float4_e2m1fn_x2`时内轴$H2$需为偶数，$H2$不能为2，以保证8bits可以转换为2个`torch_npu.float4_e2m1fn_x2`。
-- **mm\_weight** (`Tensor`)：可选参数，默认None。表示共享专家MatMul的右矩阵输入，仅在启用共享专家时输入。数据类型支持`torch_npu.hifloat8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.float4_e2m1fn_x2`，且和`gmm_weight`类型一致。支持2维，shape为$(H2，N2)$。数据格式支持$ND$。mx量化场景下，当`mm_x`为`torch_npu.float4_e2m1fn_x2`系列、`mm_weight`为`torch_npu.float4_e2m1fn_x2`系列时，仅支持推理场景，此时输入`mm_x`的$H2$需要为偶数，$H2$不能为2，且当`mm_weight`不转置时内轴$N2$需为偶数，转置时内轴$H2$需要为偶数，$H2$不能为2，以保证8bits可以转换为2个`torch_npu.float4_e2m1fn_x2`。
+- **mm\_x** (`Tensor`)：可选参数，默认None。表示共享专家MatMul的左矩阵输入，仅在启用共享专家时输入。数据类型支持`torch_npu.hifloat8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.float4_e2m1fn_x2`，且和`gmm_x`类型一致。支持2维，shape为$(BS，H2)$。数据格式支持$ND$，其中数据类型为`torch_npu.float4_e2m1fn_x2`时内轴$H2$需为偶数，$H2$不能为2，以保证8 bit可以转换为2个`torch_npu.float4_e2m1fn_x2`。
+- **mm\_weight** (`Tensor`)：可选参数，默认None。表示共享专家MatMul的右矩阵输入，仅在启用共享专家时输入。数据类型支持`torch_npu.hifloat8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.float4_e2m1fn_x2`，且和`gmm_weight`类型一致。支持2维，shape为$(H2，N2)$。数据格式支持$ND$。mx量化场景下，当`mm_x`为`torch_npu.float4_e2m1fn_x2`系列、`mm_weight`为`torch_npu.float4_e2m1fn_x2`系列时，仅支持推理场景，此时输入`mm_x`的$H2$需要为偶数，$H2$不能为2，且当`mm_weight`不转置时内轴$N2$需为偶数，转置时内轴$H2$需要为偶数，$H2$不能为2，以保证8 bit可以转换为2个`torch_npu.float4_e2m1fn_x2`。
 - **mm\_x\_scale** (`Tensor`)：可选参数，默认None。表示共享专家左矩阵`mm_x`的量化系数。数据类型支持`torch.float32`、`torch.float8_e8m0fnu`。pertensor量化场景下支持1维，shape为$(1，)$。mx量化场景下支持3维，shape为$(BS, ceil(H2/64), 2)$。数据格式支持$ND$。
 - **mm\_weight\_scale** (`Tensor`)：可选参数，默认None。表示共享专家右矩阵`mm_weight`的量化系数。数据类型支持`torch.float32`、`torch.float8_e8m0fnu`。pertensor量化场景下支持1维，shape为$(1，)$。mx量化场景下支持3维，shape为$(ceil(H2/64), N2, 2)$。数据格式支持$ND$。
-- **gmm\_x\_quant\_mode** (`int`)：可选参数，表示路由专家左矩阵的量化模式。当前版本支持配置为1和6，分别表示pertensor量化和mx量化。
-- **gmm\_weight\_quant\_mode** (`int`)：可选参数，表示路由专家右矩阵的量化模式。当前版本支持配置为1和6，分别表示pertensor量化和mx量化。
-- **mm\_x\_quant\_mode** (`int`)：可选参数，表示共享专家左矩阵的量化模式。当前版本支持配置为1和6，分别表示pertensor量化和mx量化。
-- **mm\_weight\_quant\_mode** (`int`)：可选参数，表示共享专家右矩阵的量化模式。当前版本支持配置为1和6，分别表示pertensor量化和mx量化。
+- **gmm\_x\_quant\_mode** (`int`)：可选参数，表示路由专家左矩阵的量化模式。当前版本支持配置为1和6，分别表示pertensor量化和mx量化。 默认值为`None`。
+- **gmm\_weight\_quant\_mode** (`int`)：可选参数，表示路由专家右矩阵的量化模式。当前版本支持配置为1和6，分别表示pertensor量化和mx量化。 默认值为`None`。
+- **mm\_x\_quant\_mode** (`int`)：可选参数，表示共享专家左矩阵的量化模式。当前版本支持配置为1和6，分别表示pertensor量化和mx量化。 默认值为`None`。
+- **mm\_weight\_quant\_mode** (`int`)：可选参数，表示共享专家右矩阵的量化模式。当前版本支持配置为1和6，分别表示pertensor量化和mx量化。 默认值为`None`。
 - **permute\_out\_flag** (`bool`)：可选参数，默认False。是否返回通信后重排的路由专家矩阵（即`permute_out`）。若为True，则返回值中包含该张量。
 - **group\_size** (`List[int]`)：可选参数，默认为\[0, 0, 0\]。表示量化中`gmm_x_scale`、`gmm_weight_scale`、`mm_x_scale`、`mm_weight_scale`输入的一个数在其所在的对应维度方向上可以用于该方向`gmm_x`、`gmm_weight`、`mm_x`、`mm_weight`输入的多少个数的量化，`group_size`为\[groupSizeM, groupSizeN, groupSizeK\]。groupSizeM、groupSizeN、groupSizeK分别表示一个量化系数在各个维度对应的数的个数。
 
@@ -112,7 +112,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
     - N2表示共享专家输出维度，取值范围\(0，65536\)。
     - e表示通信后每张卡上的专家数量，满足$0 < e \le 32$且$e \times ep\_world\_size \le 256$。
     - A表示路由专家计算输出的总token数。$A=sum(recv\_counts)$。EP通信域内所有卡上的$A$累加和等于所有卡上的$BSK$累加和。
-    - 第$i$张卡发送到第$j$张卡数据量为`send_counts[j]`与第$j$张卡接收数据量为`recv_counts[i]`必须相等。
+    - 第`i`张卡发往第`j`张卡第`k`个专家的token数为发送端的`send_counts[j * e + k]`。接收端同一位置的计数为`recv_counts[i * e + k]`，两者必须相等。
 - `gmm_x_quant_mode`、`gmm_weight_quant_mode`、`mm_x_quant_mode`、`mm_weight_quant_mode`值与量化模式关系如下：
     - 0：非量化。
     - 1：pertensor。
@@ -162,6 +162,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
     - T-T量化场景示例
 
         ```python
+        # T-T量化下，每张卡生成按目标rank和专家组织的收发计数，交换路由token后执行分组矩阵乘。
         import torch
         import torch_npu
         import torch.distributed as dist
@@ -503,7 +504,6 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
             input_scale = torch.randn(gmm_x_scale, dtype=torch.float32).npu()
             weight_scale = torch.randn(gmm_w_scale, dtype=torch.float32).npu()
 
-            model = ALLTOALLV_GMM_GRAPH_Model()
             npu_backend = torchair.get_npu_backend(compiler_config=None)
             # 静态图：dynamic=False；动态图：dynamic=True
             model = torch.compile(ALLTOALLV_GMM_GRAPH_Model(), backend=npu_backend, dynamic=False)

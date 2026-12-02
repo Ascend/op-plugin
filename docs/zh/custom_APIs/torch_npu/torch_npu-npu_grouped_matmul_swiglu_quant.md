@@ -300,6 +300,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant(x, weight, group_list, weight_scale, x
 
 - 单算子模式调用（A8W4场景）
 
+  本例采用perchannel量化，用`torch.int64`的`(E, N)`张量承载`weight_scale`。pergroup场景的形状为`(E, k_group_num, N)`，其中`k_group_num`为K轴的组数。本例同时传入`(E, N)`、`torch.float32`的辅助矩阵`bias`。
+
     ```python
     import torch
     import torch_npu
@@ -328,10 +330,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant(x, weight, group_list, weight_scale, x
         weight_pack = torch.randint(-128, 127, (E, K, N // 2), dtype=torch.int8).npu()
         # 转成FRACTAL_NZ的5维存储shape（E, N//64, K//16, 16, 8）
         weight_npu = torch_npu.npu_format_cast(weight_pack, 29).view(torch.int32).view(E, N // 64, K // 16, 16, 8)
-        # perchannel场景：weight_scale为int64，shape为(E, N)；pergroup场景shape为(E, k_group_num, N)
         weight_scale = torch.randint(-100, 100, (E, N), dtype=torch.int64).npu()
         x_scale = torch.randn(M, dtype=torch.float32).npu()
-        # A8W4场景bias（weightAssistMatrix）为必传参数，shape为(E, N)，数据类型float32
         bias = torch.randn(E, N, dtype=torch.float32).npu()
         group_list = generate_non_decreasing_sequence(E, M).npu()
         output, output_scale, output_offset = torch_npu.npu_grouped_matmul_swiglu_quant(

@@ -21,7 +21,7 @@
   当drop_and_pad为`False`时：
 
   $$
-  expertIndex=arange(tokens\_num).expand(expert\_num,-1)
+  expertIndex=arange(tokens\_num).expand(experts\_num, -1)
   $$
 
   $$
@@ -33,7 +33,7 @@
   $$
 
   $$
-  topK = numOutTokens // tokens\_num
+  topK = num\_out\_tokens // tokens\_num
   $$
 
   $$
@@ -41,7 +41,7 @@
   $$
 
   $$
-  permuteTokensOut[sortedIndicesOut[i]]=tokens[i//topK]
+  permutedTokensOut[sortedIndicesOut[i]]=tokens[i//topK]
   $$
 
   如果probs不是None：
@@ -53,7 +53,7 @@
   当drop_and_pad为`True`时：
 
   $$
-  capacity = numOutTokens // expert\_num
+  capacity = num\_out\_tokens // expert\_num
   $$
 
   $$

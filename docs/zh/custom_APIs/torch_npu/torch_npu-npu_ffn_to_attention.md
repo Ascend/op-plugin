@@ -27,8 +27,8 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
 - **group** (`str`)：必选参数，通信域名称，专家并行的通信域。字符串长度范围为\[1,128\)。
 - **world\_size**(`int`)：必选参数，通信域size。取值支持\[2, 768\]。
 - **token\_info\_table\_shape**(`List[int]`)：必选参数，Token信息列表大小。包含microBatch的大小（MicroBatchNum）、BatchSize的大小（BS）、以及每个Token对应的Expert数量（ExpertNumPerToken）。
-- **token\_data\_shape**(`List[int]`)：必选参数，Token数据列表大小。包含microBatch的大小（MicroBatchNum）、BatchSize的大小（BS）、每个Token对应的Expert数量（ExpertNumPerToken）、以及token和scale长度（HS）。
-- **attn\_rank\_table** (`Tensor`)：可选参数，映射每一个Attention Worker对应的卡Id，要求为1维张量，shape为\(Y, \)，数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。张量里value取值范围为\[0, attnRankNum-1]。
+- **token\_data\_shape**(`List[int]`)：必选参数，Token数据列表大小。包含microBatch的大小（MicroBatchNum）、BatchSize的大小（BS）、每个Token对应的Expert数量(ExpertNumPerToken)、以及token和scale长度(HS)。
+- **attn\_rank\_table** (`Tensor`)：可选参数，映射每一个Attention Worker对应的卡Id，要求为1维张量，形状为 \(attnRankNum, \)，每个元素对应一个Attention Worker的设备编号，数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。张量里value取值范围为\[0, attnRankNum-1]。 默认值为`None`。
 
 ## 约束说明<a name="zh-cn_topic_0000002203575833_section12345537164214"></a>
 
@@ -65,7 +65,10 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
 
 - 单算子模式调用
 
+  `bs`表示每个microBatch的token数，`h`表示每个token的特征维度。
+
     ```python
+    # 在多卡HCCL通信域内演示FFN向Attention返回处理后的token，各进程按rank选择角色。
     import os
     import math
     import torch
@@ -87,8 +90,8 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
     world_size = server_num * dev_num
     rank_per_dev = int(world_size / server_num)  # 每个host有几个die
     micro_batch_num = 1
-    bs = 8  # token数量
-    h = 7168  # 每个token的长度
+    bs = 8
+    h = 7168
     scale = 128
     hs = h + scale 
     k = 4
@@ -234,8 +237,8 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
     world_size = server_num * dev_num
     rank_per_dev = int(world_size / server_num)  # 每个host有几个die
     micro_batch_num = 1
-    bs = 8  # token数量
-    h = 7168  # 每个token的长度
+    bs = 8
+    h = 7168
     scale = 128
     hs = h + scale 
     k = 4

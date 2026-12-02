@@ -67,7 +67,7 @@ torch_npu.npu_masked_causal_conv1d(input, weight, *, mask=None) -> Tensor
     S, B, H, W = 2048, 4, 768, 3
     input  = torch.randn(S, B, H, dtype=torch.bfloat16).npu()
     weight = torch.randn(W, H, dtype=torch.bfloat16).npu()
-    mask   = torch.rand(B, S).npu() > 0.3  # bool [B, S]
+    mask   = torch.rand(B, S).npu() > 0.3
 
     output = torch_npu.npu_masked_causal_conv1d(input, weight, mask=mask)
     # output shape: [S, B, H]
@@ -76,6 +76,7 @@ torch_npu.npu_masked_causal_conv1d(input, weight, *, mask=None) -> Tensor
 - 图模式调用
 
     ```python
+    # 把带掩码的因果卷积封装为模型，使用TorchAir编译并在NPU上执行。
     import torch
     import torch_npu
     import torchair as tng

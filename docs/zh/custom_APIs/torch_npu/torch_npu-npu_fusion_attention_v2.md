@@ -25,13 +25,13 @@
   - pse\_type为其他取值时，公式如下：
 
     $$
-    attention\_out = Dropout(Softmax(Mask(scale*(query*key^T) + pse), atten\_mask), keep\_prob)*value
+    attention\_out = Dropout(Softmax(Mask(scale*(query*key^T) + pse, atten\_mask)), keep\_prob)*value
     $$
 
-  - 传入query\_rope、key\_rope时（varlen场景），公式如下：
+  - varlen场景下传入`query_rope`、`key_rope`，且`pse_type`为1时，公式如下。未传入`pse`时，公式中`pse`取0。
 
     $$
-    attention\_out = Dropout(Softmax(Mask(scale*(query*key^T + query\_rope*key\_rope^T) + pse), atten\_mask), keep\_prob)*value
+    attention\_out = Dropout(Softmax(Mask(scale*(query*key^T + query\_rope*key\_rope^T + pse), atten\_mask)), keep\_prob)*value
     $$
 
   - 传入sink时，计算逻辑增加sink偏置，主要修改softmax\_max和softmax\_sum的计算部分：
@@ -140,7 +140,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：传入"TND"时，softmax的输出排布为TND排布，否则为NTD。
   <!-- end id15 -->
 - **sink**（`Tensor`）：可选参数，每个注意力头的偏置，默认值为None。shape为\[head\_num\]，数据类型仅支持`torch.float32`。
-- **dropout\_mask**（`Tensor`）：可选参数，外部传入的dropout mask，默认值为None。不传入时，由接口内部根据`keep_prob`、`seed`、`offset`自动生成。
+- **dropout\_mask**（`Tensor`）：可选参数，外部传入的Dropout掩码，默认值为`None`。可用`torch_npu._npu_dropout_gen_mask`按对应注意力分数的元素数生成一维`torch.uint8`掩码。不传入时，由接口内部根据`keep_prob`、`seed`、`offset`自动生成。
 - **seed**（`int`）：可选参数，DSA生成dropout mask中Philox算法的seed，默认值为0。返回值中的seed为实际使用的seed，可用于反向计算。
 - **offset**（`int`）：可选参数，DSA生成dropout mask中Philox算法的offset，默认值为0。返回值中的offset为实际使用的offset，可用于反向计算。
 
@@ -231,6 +231,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 - 单算子模式调用，非varlen场景（BNSD）
 
     ```python
+    # 非变长示例使用BNSD排布，将固定序列长度的Q/K/V传入融合注意力接口。
     import torch
     import torch_npu
     
@@ -249,7 +250,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
     print(seed, offset, numels)
     ```
 
-    输出如下所示：
+    输出示例如下：
 
     ```text
     torch.Size([1, 8, 16, 64]) torch.float16
@@ -263,11 +264,14 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 
 - 单算子模式调用，varlen场景（TND）
 
+  批次包含两个序列，长度分别为3和5，因此合并后的token数`T`为8。
+
     ```python
+    # TND变长示例通过累积序列长度描述各样本在拼接张量中的边界。
     import torch
     import torch_npu
     torch.manual_seed(0)
-    TND = (8, 2, 64)# B=2，两个sequence长度分别为3和5，则T=8
+    TND = (8, 2, 64)
     query = torch.randn(TND, dtype=torch.float16).npu()
     key = torch.randn(TND, dtype=torch.float16).npu()
     value = torch.randn(TND, dtype=torch.float16).npu()
@@ -280,7 +284,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
     print(numels)
     ```
 
-    输出如下所示：
+    输出示例如下：
 
     ```text
     torch.Size([8, 2, 64]) torch.float16
@@ -296,6 +300,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 - 单算子模式调用，传入`sink`（非varlen场景）
 
     ```python
+    # 此示例在非变长调用中额外传入sink，用于注意力归一化。
     import torch
     import torch_npu
     
@@ -310,7 +315,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
     print(atten_out.shape)
     ```
 
-    输出如下所示：
+    输出示例如下：
 
     ```text
     torch.Size([1, 8, 16, 64])
@@ -319,6 +324,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 - 单算子模式调用，传入`query_rope`、`key_rope`（varlen场景）
 
     ```python
+    # 按本例构造的Q/K/V与所选参数执行单算子注意力计算。
     import torch
     import torch_npu
     
@@ -337,7 +343,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
     print(atten_out.shape, atten_out.dtype)
     ```
 
-    输出如下所示：
+    输出示例如下：
 
     ```text
     torch.Size([8, 2, 64]) torch.bfloat16

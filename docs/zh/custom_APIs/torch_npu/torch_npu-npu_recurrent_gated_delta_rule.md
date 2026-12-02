@@ -59,7 +59,7 @@ torch_npu.npu_recurrent_gated_delta_rule(query, key, value, state, *, beta=None,
 
 - **g** (`Tensor`)：可选输入，衰减系数，对应公式中的$α=e^g$。默认为None，表示全0。数据类型支持`torch.float32`，数据格式支持ND，shape为（$T$, $N_v$）。不支持空Tensor。
 
-- **gk** (`Tensor`)：可选输入，衰减系数，对应公式中的$α=e^{gk}$。默认为None，表示全0。数据类型支持`torch.float32`，数据格式支持ND，shape为（$T$, $N_v$, $D_k$）。不支持空Tensor。
+- **gk** (`Tensor`)：可选输入，衰减系数，对应公式中的$\alpha_{kt}=e^{gk}$。默认为None，表示全0。数据类型支持`torch.float32`，数据格式支持ND，shape为（$T$, $N_v$, $D_k$）。不支持空Tensor。
 
 ## 返回值说明
 
@@ -125,6 +125,8 @@ torch_npu.npu_recurrent_gated_delta_rule(query, key, value, state, *, beta=None,
 
 - 静态图模式调用
 
+  示例将`ENABLE_ACLNN`设为`false`，并使用静态形状编译模型。
+
     ```python
     import torch
     import torch_npu
@@ -138,7 +140,6 @@ torch_npu.npu_recurrent_gated_delta_rule(query, key, value, state, *, beta=None,
     import os
     import numpy as np
 
-    # "ENABLE_ACLNN"是否走aclnn, true: 回调走aclnn, false: 在线编译
     os.environ["ENABLE_ACLNN"] = "false"
     config = CompilerConfig()
     npu_backend = tng.get_npu_backend(compiler_config=config)

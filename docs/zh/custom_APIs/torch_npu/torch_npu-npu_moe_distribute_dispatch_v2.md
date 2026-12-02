@@ -262,8 +262,12 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     - <term>Ascend 950DT系列产品</term>：额外支持`torch_npu.hifloat8`/`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`。
     <!-- end id73 -->
 
-- **expert\_ids**（`Tensor`）：**必选参数**，表示每个token的topK个专家索引，决定每个token要发给哪些专家。要求为2维张量，shape为\(BS, K\)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_combine\_v2](torch_npu-npu_moe_distribute_combine_v2.md)的`expert_ids`输入，张量里value取值范围为\[0, moe\_expert\_num\)，且同一行中的K个value不能重复。
-- **group\_ep**（`str`）：**必选参数**，EP通信域名称，专家并行的通信域。字符串长度范围为\[1, 128\)。取值不能和`group_tp`相同。
+- **expert\_ids**（`Tensor`）：**必选参数**，表示每个token的topK个专家索引，决定每个token要发给哪些专家。要求为2维张量，shape为\(BS, K\)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_combine\_v2](torch_npu-npu_moe_distribute_combine_v2.md)的`expert_ids`输入，普通专家索引的取值范围为\[0, moe\_expert\_num\)，且同一行中的K个索引不能重复。
+
+    <!-- npu="950,A3" id80 -->
+    - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：使用特殊专家时，零专家、拷贝专家和常量专家的索引范围分别见`zero_expert_num`、`copy_expert_num`和`const_expert_num`的说明。
+    <!-- end id80 -->
+- **group\_ep**（`str`）：**必选参数**，EP通信域名称，专家并行的通信域。字符串长度范围为\[1, 128\)。使用TP域通信时，取值不能与`group_tp`相同。
 - **ep\_world\_size**（`int`）：**必选参数**，EP通信域size。
 
     <!-- npu="910b" id5 -->
@@ -272,7 +276,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - `comm_alg`设置为"hierarchy"时，`ep_world_size`取值范围为16、32、64。
     <!-- end id5 -->
     <!-- npu="A3" id6 -->
-    - <term>Atlas A3系列产品</term>：取值支持\[2, 768\]。`comm_alg`设置为"hierarchy"时，取值范围为\[16, 256\]，且为16的整数倍。
+    - <term>Atlas A3系列产品</term>：取值支持\[2, 768\]。
     <!-- end id6 -->
     <!-- npu="950" id7 -->
     - <term>Ascend 950DT系列产品</term>：取值支持\[2, 1024\]。
@@ -284,9 +288,6 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     <!-- npu="910b,A3" id76 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：取值范围为\[1, 1024\]。
     <!-- end id76 -->
-    <!-- npu="A3" id8 -->
-    - <term>Atlas A3系列产品</term>：`comm_alg`设置为"hierarchy"时，取值范围为\[1, 512\]。
-    <!-- end id8 -->
     <!-- npu="950" id74 -->
     - <term>Ascend 950DT系列产品</term>：取值范围为\[1, 2048\]。
     <!-- end id74 -->
@@ -468,7 +469,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 
 ## 返回值说明
 
-- **expand\_x**（`Tensor`）：表示本卡收到的token数据，要求为2维张量，shape为\(max\(tp\_world\_size, 1\) \* A, H\)，A表示在EP通信域可能收到的最大token数。数据格式为$ND$，支持非连续的Tensor。量化时类型为`torch.int8`，非量化时与`x`数据类型保持一致。
+- **expand\_x**（`Tensor`）：表示本卡收到的token数据，要求为2维张量，shape为\(max\(tp\_world\_size, 1\) \* A, H\)，A表示在EP通信域可能收到的最大token数。数据格式为$ND$，支持非连续的Tensor。输出类型取决于`quant_mode`及适用产品上的`y_dtype`配置，具体组合见[quant\_mode相关约束](#quant_mode相关约束)。
 
     <!-- npu="A3,910b" id43 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.bfloat16`、`torch.float16`、`torch.int8`。
@@ -566,7 +567,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - <term>Atlas A2系列产品</term>：取值范围为0<BS≤256。
         <!-- end id60 -->
         <!-- npu="A3" id61 -->
-        - <term>Atlas A3系列产品</term>：取值范围为0<BS≤512；`comm_alg`取值"fullmesh\_v2"或"hierarchy"时，取值范围为0<BS≤256。
+        - <term>Atlas A3系列产品</term>：取值范围为0<BS≤512；`comm_alg`取值"fullmesh\_v2"时，取值范围为0<BS≤256。
         <!-- end id61 -->
         <!-- npu="950" id62 -->
         - <term>Ascend 950DT系列产品</term>：取值范围为0<BS≤512。
@@ -609,7 +610,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         | quant_mode | 量化模式 | expand_x参数 | scales参数 | dynamic_scales |
         | --- | --- | --- | --- | --- |
         | 0 | 非量化 | `torch.float16`/`torch.bfloat16` | None | 不输出有效值 |
-        | 2 | 动态量化 | `torch.int8` | 支持None或非空。非空时shape为(sharedExpertNum+moeExpertNum, H)或者(moeExpertNum, H)，数据类型为`torch.float32`。 | shape为(A, )。数据类型为`torch.float32`。 |
+        | 2 | 动态量化 | `torch.int8` | 支持None或非空。非空时shape为`(shared_expert_num + moe_expert_num, H)`或者`(moe_expert_num, H)`，数据类型为`torch.float32`。 | shape为(A, )。数据类型为`torch.float32`。 |
     <!-- end id65 -->
     <!-- npu="950" id66 -->
     - <term>Ascend 950DT系列产品</term>
@@ -619,10 +620,10 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         | quant_mode | 量化模式 | expand_x参数 | scales参数 | dynamic_scales |
         | --- | --- | --- | --- | --- |
         | 0 | 非量化 | `torch.float16`/`torch.bfloat16`/`torch_npu.hifloat8`/`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | 如果expand_x类型为`torch.float16`/`torch.bfloat16`，则输入None；<br>如果expand_x类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`，输入要求2维Tensor且第一维大小为bs，第二维大小小于H，数据类型为`torch.float8_e8m0fnu`；<br>如果expand_x类型为`torch_npu.hifloat8`且和输入x一致，则输入要求2维Tensor且第一维大小为bs，数据类型为`torch.float32`；否则输入None。 | 如果expand_x类型为`torch.float16`/`torch.bfloat16`，则不输出有效值；<br>如果expand_x类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`，则输出2维Tensor且第一维大小为A，第二维大小、数据类型和输入scales保持一致；<br>如果expand_x类型为`torch_npu.hifloat8`且和输入x一致，则输出2维Tensor且第一维大小为A，第二维大小、数据类型和输入scales保持一致，否则不输出有效值。 |
-        | 1 | 静态量化 | `torch.int8` | 非空，数据类型为`torch.float32`。<br>输入scales代表量化系数则shape为(1, )；<br>输入scales代表每个专家共享的平滑权重则shape为(H, )；<br>输入scales代表融了专家共享的平滑权重的量化系数时，其shape在有共享专家卡情况下为(sharedExpertNum+moeExpertNum, H)，无共享专家卡情况下为(moeExpertNum, H)。 | 不输出有效值。 |
+        | 1 | 静态量化 | `torch.int8` | 非空，数据类型为`torch.float32`。<br>输入scales代表量化系数则shape为(1, )；<br>输入scales代表每个专家共享的平滑权重则shape为(H, )；<br>输入scales代表融了专家共享的平滑权重的量化系数时，其shape在有共享专家卡情况下为`(shared_expert_num + moe_expert_num, H)`，无共享专家卡情况下为`(moe_expert_num, H)`。 | 不输出有效值。 |
         | 1 | 静态量化 | `torch_npu.hifloat8` | 非空，shape为(1, )，数据类型为`torch.float32`。 | 不输出有效值。 |
-        | 2 | pertoken动态量化 | `torch.int8`/`torch.float8_e4m3fn`/`torch.float8_e5m2` | 支持None或者非空。非空时，有共享专家卡情况下shape为(sharedExpertNum+moeExpertNum, H)，无共享专家卡情况下为(moeExpertNum, H)，数据类型为`torch.float32`。 | 输出有效值。shape为(A, )。数据类型为`torch.float32`。 |
-        | 3 | pergroup动态量化 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | 支持None或者非空。非空时，有共享专家卡情况下shape为(sharedExpertNum+moeExpertNum, H)，无共享专家卡情况下为(moeExpertNum, H)，数据类型为`torch.float32`。 | 输出有效值。shape为(A, Ceil(H, 128))。数据类型为`torch.float32`。 |
+        | 2 | pertoken动态量化 | `torch.int8`/`torch.float8_e4m3fn`/`torch.float8_e5m2` | 支持None或者非空。非空时，有共享专家卡情况下shape为`(shared_expert_num + moe_expert_num, H)`，无共享专家卡情况下为`(moe_expert_num, H)`，数据类型为`torch.float32`。 | 输出有效值。shape为(A, )。数据类型为`torch.float32`。 |
+        | 3 | pergroup动态量化 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | 支持None或者非空。非空时，有共享专家卡情况下shape为`(shared_expert_num + moe_expert_num, H)`，无共享专家卡情况下为`(moe_expert_num, H)`，数据类型为`torch.float32`。 | 输出有效值。shape为(A, Ceil(H, 128))。数据类型为`torch.float32`。 |
         | 4 | mxfp量化 | `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | None。 | 输出有效值。shape为(A, Ceil(H, 32))且ceil(H/32) % 2 == 0。数据类型为`torch.float8_e8m0fnu`。 |
         | 5 | mxfp8量化clip实现 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | None。 | 输出有效值。shape为(A, Ceil(H, 32))且ceil(H/32) % 2 == 0。数据类型为`torch.float8_e8m0fnu`。 |
     <!-- end id66 -->

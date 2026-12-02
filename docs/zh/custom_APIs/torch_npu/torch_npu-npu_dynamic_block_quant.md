@@ -24,9 +24,9 @@
   $$
   scale =
   \begin{cases}
-  min(input\_max / FP8\_MAX, 1 / min\_scale), & dst\_type \text{ 指定为 FP8} \\
-  min(input\_max / HiF8\_MAX, 1 / min\_scale), & dst\_type \text{ 指定为 HiF8} \\
-  min(input\_max / INT8\_MAX, 1 / min\_scale), & dst\_type \text{ 指定为 INT8}
+  clip\_scale(input\_max / FP8\_MAX), & dst\_type \text{ 指定为FP8} \\
+  clip\_scale(input\_max / HiF8\_MAX), & dst\_type \text{ 指定为HiF8} \\
+  clip\_scale(input\_max / INT8\_MAX), & dst\_type \text{ 指定为INT8}
   \end{cases}
   $$
 
@@ -34,6 +34,7 @@
   y = cast\_to\_[FP8/HiF8/INT8](x / scale)
   $$
 
+  当`min_scale=0`时，$clip\_scale(s)=s$。当`min_scale>0`时，$clip\_scale(s)=\min(s, 1/min\_scale)$。
   其中$block\_reduce\_max$代表求每个`block`中的最大值。`FP8_MAX`、`HiF8_MAX`、`INT8_MAX`分别表示FP8、HiF8、INT8目标量化类型可表示的最大正数值，由`dst_type`决定。当`dst_type_max`不为0时，使用`dst_type_max`的值作为目标类型的最大值。
   FP8、HiF8、INT8均为8-bit低精度量化目标类型，分别表示FP8浮点、HiF8浮点和INT8整数格式。当前支持的最大值如下：
 
@@ -46,13 +47,13 @@
 ## 函数原型
 
 ```python
-torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_type=1, row_block_size=1, col_block_size=128, dst_type_max=0.0) -> (Tensor, Tensor)
+torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_type=torch.int8, row_block_size=1, col_block_size=128, dst_type_max=0.0) -> (Tensor, Tensor)
 ```
 
 ## 参数说明
 
 - **x** (`Tensor`)：必选参数，输入张量，数据类型支持`torch.float16`、`torch.bfloat16`，支持非连续的Tensor，数据格式支持$ND$。当前shape支持2维和3维。不支持空Tensor。
-- **min_scale** (`float`)：可选参数，参与`scale`计算的最小`scale`值。当前支持取值大于等于0。
+- **min_scale** (`float`)：可选参数，控制`scale`上界的阈值，默认值为0.0。取0时直接使用计算得到的`scale`，大于0时以其倒数作为`scale`的上界。
 - **round_mode** (`str`)：可选参数，指定类型转换到输出的转换方式，默认值为`"rint"`。
 
     <!-- npu="A3,910b" id4 -->
@@ -64,7 +65,7 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
       - 当`dst_type`为`torch_npu.hifloat8`时，仅支持取值`"round"`。
     <!-- end id5 -->
 
-- **dst_type** (`int`)：可选参数，指定输出`y`的数据类型，默认值为`torch.int8`。
+- **dst_type** (`torch.dtype`或`int`)：可选参数，指定输出`y`的数据类型，默认值为`torch.int8`。
 
     <!-- npu="A3,910b" id6 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`。
@@ -122,22 +123,27 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
 - 单算子模式调用
 
     ```python
-  >>> import torch
-  >>> import torch_npu
-  
-  >>> x = torch.rand(3, 4).to("npu").to(torch.float16)
-  >>> min_scale = 0
-  >>> dst_type = 1
-  >>> row_block_size = 1
-  >>> col_block_size = 128
-  
-  >>> y, scale = torch_npu.npu_dynamic_block_quant(x, min_scale=min_scale, dst_type=dst_type, row_block_size=row_block_size, col_block_size=col_block_size)
-  >>> print(y)
-  tensor([[ 92,  65,  15, 127],
+    import torch
+    import torch_npu
+
+    x = torch.rand(3, 4).to("npu").to(torch.float16)
+    min_scale = 0
+    dst_type = 1
+    row_block_size = 1
+    col_block_size = 128
+
+    y, scale = torch_npu.npu_dynamic_block_quant(x, min_scale=min_scale, dst_type=dst_type, row_block_size=row_block_size, col_block_size=col_block_size)
+    print(y)
+    print(scale)
+    ```
+
+    输出示例如下：
+
+    ```text
+      tensor([[ 92,  65,  15, 127],
           [100, 127, 116,  64],
           [ 95,  15,  87, 127]], device='npu:0', dtype=torch.int8)
-  >>> print(scale)
-  tensor([[0.0063],
+      tensor([[0.0063],
           [0.0076],
           [0.0073]], device='npu:0')
   ```

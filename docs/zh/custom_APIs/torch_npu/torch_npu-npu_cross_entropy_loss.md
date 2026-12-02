@@ -21,7 +21,7 @@
 
     交叉熵损失`loss`的计算公式：
     $$
-    loss=\begin{cases}\sum_{n=1}^N\frac{1}{\sum_{n=1}^Nweight_{y_n}*1\{y_n\ !=\ ignoreIndex \}}l_n,&\text{if reduction = ‘mean’} \\\sum_{n=1}^Nl_n,&\text {if reduction = ‘sum’ }\\\{l_0,l_1,...,l_n\},&\text{if reduction = ‘none’ }\end{cases}
+    loss=\begin{cases}\sum_{n=1}^N\frac{1}{\sum_{n=1}^Nweight_{y_n}*1\{y_n\ !=\ ignoreIndex \}}l_n,&\text{if reduction = 'mean'} \\\sum_{n=1}^Nl_n,&\text{if reduction = 'sum'}\\\{l_0,l_1,...,l_n\},&\text{if reduction = 'none' }\end{cases}
     $$
     
     其中$l_n$的计算公式为：
@@ -31,7 +31,7 @@
   
     第*n*个样本对第*c*个类别的对数概率`log_prob`计算公式为：
     $$
-    lse_n = log*\sum_{c=1}^{C}exp(x_{n,c})
+    lse_n = \log\left(\sum_{c=1}^{C}\exp(x_{n,c})\right)
     $$
 
     $$
@@ -80,8 +80,8 @@ torch_npu.npu_cross_entropy_loss(input, target, weight=None, reduction="mean", i
     import torch
     import torch_npu
 
-    N = 4096 # 批处理大小
-    C = 8080 # 标签数
+    N = 4096
+    C = 8080
 
     # 构造输入和标签
     input = torch.randn(N, C, dtype=torch.float32, requires_grad=True).npu()
@@ -99,8 +99,8 @@ torch_npu.npu_cross_entropy_loss(input, target, weight=None, reduction="mean", i
     import torch
     import torch_npu
 
-    N = 4096 # 批处理大小
-    C = 8080 # 标签数
+    N = 4096
+    C = 8080
 
     # 构造输入和标签
     input = torch.randn(N, C, dtype=torch.float32, requires_grad=True).npu()

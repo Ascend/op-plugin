@@ -30,7 +30,7 @@ torch_npu.npu.check_uce_in_memory(device_id:int)
 
 ## 参数说明
 
-**device_id** (`int`)：需要处理的device ID。
+**device_id** (`int`)：必选参数，指定要查询的设备编号，例如`0`表示0号设备。
 
 ## 返回值说明
 
@@ -46,7 +46,8 @@ torch_npu.npu.check_uce_in_memory(device_id:int)
 ## 调用示例
 
  ```python
->>> import torch,torch_npu
->>> torch.npu.set_device(0)
->>> torch_npu.npu.check_uce_in_memory(0)
+ import torch,torch_npu
+ torch.npu.set_device(0)
+ # 查询 0 号设备的UCE内存地址归属。返回 0 表示无UCE故障地址。
+ torch_npu.npu.check_uce_in_memory(0)
  ```

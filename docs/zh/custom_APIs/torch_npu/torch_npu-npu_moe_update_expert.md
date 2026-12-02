@@ -16,35 +16,32 @@
 - **计算公式**：
     - 负载均衡：完成冗余专家部署场景下每个token的topK个专家逻辑卡号到物理卡号的映射。计算方法如下所示：
 
-        代码中符号说明：`F`表示`eplb_table`的列数；`ceil(a, b)`表示向上取整除法，即$\lceil a/b \rceil$。
-
-        负载均衡对于`expert_ids`的第i行，即第i个token的topK个专家索引：
+        对每个token的每个候选专家，将逻辑专家索引映射到物理专家索引。第0列保存该逻辑专家的部署实例数，后续列保存这些实例的物理索引。
 
         ```python
-        new_expert_id = eplb_table[table_offset + 1]
-        expert_id = expert_ids[i]
-        table_offset = expert_id * F
-        place_num = eplb_table[table_offset]
-        if (eplb_table[table_offset] == 1):
-            new_expert_id = eplb_table[table_offset + 1]
-        else:
-            if (balance_mode == 0):
-                mode_value = ceil(world_size, place_num)
-                place_idx = local_rank_id / mode_value + 1
-            else:
-                place_idx = i % place_num
-        new_expert_id = eplb_table[table_offset + place_idx]
+        balanced_expert_ids = torch.empty_like(expert_ids)
+        for i in range(BS):
+            for j in range(K):
+                expert_id = expert_ids[i, j].item()
+                place_num = eplb_table[expert_id, 0].item()
+                if balance_mode == 0:
+                    ranks_per_place = (world_size + place_num - 1) // place_num
+                    place_idx = local_rank_id // ranks_per_place + 1
+                else:
+                    place_idx = i % place_num + 1
+                balanced_expert_ids[i, j] = eplb_table[expert_id, place_idx]
         ```
 
     - 专家剪枝：支持根据阈值对token发送的topK个专家进行剪枝。计算方法如下所示：
 
-        将shape为$(BS,)$的`active_mask`进行broadcast成shape为$(BS,K)$的active_mask_tensor，其中`active_mask`中值为False的token会直接被剪枝。对于active_mask_tensor为True的`expert_scales`的元素，满足条件也将被剪枝。
+        对每个token求该行专家权重之和，将和乘以各专家的剪枝阈值。保留权重大于或等于相应阈值的专家。若传入`active_mask`，标记为`False`的token的所有候选专家均被剪枝。
 
         ```python
-        active_mask_tensor = broadcast(active_mask, (BS, K))
-        for i in range(BS):
-            expert_scales_vec[:] = sum(expert_scales[i, :]) * pruning_threshold[:]
-            balanced_active_mask[i, :] = (expert_scales_vec[i, :] < expert_scales[:]) & active_mask_tensor[i, :]
+        row_weight_sum = expert_scales.sum(dim=1, keepdim=True)
+        thresholds = row_weight_sum * pruning_threshold.reshape(1, K)
+        balanced_active_mask = expert_scales >= thresholds
+        if active_mask is not None:
+            balanced_active_mask = balanced_active_mask & active_mask[:, None]
         ```
 
 ## 函数原型
@@ -63,7 +60,7 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
 
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **expert\_scales**（`Tensor`）：**可选参数**，每个token的topK个专家的scale权重，用户需保证scale在token内部按照降序排列，可选择传入有效数据或不传，该参数传入有效数据时，`pruning_threshold`也需要传入有效数据。shape为\(BS, K\)。数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据格式为$ND$，支持非连续的Tensor。
-- **pruning\_threshold**（`Tensor`）：**可选参数**，专家scale权重的最小阈值，当某个token对应的某个topK专家scale小于阈值时，该token将对该专家进行剪枝，即token不发送至该专家处理，可选择传入有效数据或None。该参数传入有效数据时，`expert_scales`也需要传入有效数据。shape为\(K, \)或\(1, K\)。数据类型支持`torch.float`，数据格式为$ND$，支持非连续的Tensor。
+- **pruning\_threshold**（`Tensor`）：**可选参数**，专家scale权重的最小阈值，当某个token对应的某个topK专家scale小于阈值时，该token将对该专家进行剪枝，即token不发送至该专家处理，可传入有效数据，默认值为`None`（不启用此阈值）。该参数传入有效数据时，`expert_scales`也需要传入有效数据。shape为\(K, \)或\(1, K\)。数据类型支持`torch.float`，数据格式为$ND$，支持非连续的Tensor。
 - **active\_mask**（`Tensor`）：**可选参数**，表示token是否参与通信，可选择传入有效数据或None。传入有效数据时，`expert_scales`、`pruning_threshold`也必须传入有效数据，参数为true表示对应的token参与通信，true必须排到false之前，例：\{true, false, true\}为非法输入；传入None时表示所有token都会参与通信。shape为\(BS, \)。数据类型支持`torch.bool`，数据格式为$ND$，支持非连续的Tensor。
 - **local\_rank\_id**（`int`）：**可选参数**，本卡ID。数据类型支持`int64`，当`balance_mode`设置为0时，本属性取值范围为\[0, `world_size`\)。
 - **world\_size**（`int`）：**可选参数**，通信域size。数据类型支持`int64`，当`balance_mode`设置为0时，本属性取值范围为\[2, 768\]。
@@ -108,6 +105,8 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
 
 - 单算子模式调用
 
+  示例中的Dispatch使用`quant_mode=2`进行动态量化。`is_dispatch_scales=True`时传入可选的`scales`。`input_dtype`设置为`torch.bfloat16`，用于准备输入张量和将反量化结果转回该类型。 `rank_per_dev`为每台服务器的rank数，`shared_expert_rank_num`为分配给共享专家的rank数；`BS`和`h`分别表示token数和特征维度。
+
     ```python
     # 单算子模式调用
     import os
@@ -124,19 +123,19 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
     local_moe_expert_num = 4
     is_pruning = 1
     balance_mode = 1
-    quant_mode = 2                       # 2为动态量化
-    is_dispatch_scales = True            # 动态量化可选择是否传scales
-    input_dtype = torch.bfloat16         # 输出dtype
+    quant_mode = 2
+    is_dispatch_scales = True
+    input_dtype = torch.bfloat16
     server_num = 1
     server_index = 0
     port = 50001
     master_ip = '127.0.0.1'
     dev_num = 2
     world_size = server_num * dev_num
-    rank_per_dev = int(world_size / server_num)  # 每个host有几个die
-    shared_expert_rank_num = 0                      # 共享专家数
-    BS = 8                                       # token数量
-    h = 7168                                     # 每个token的长度
+    rank_per_dev = int(world_size / server_num)
+    shared_expert_rank_num = 0
+    BS = 8
+    h = 7168
     K = 2
     random_seed = 0
     tp_world_size = 1
@@ -357,6 +356,7 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
                                                                                         balance_mode=balance_mode)
             output_dispatch_npu = torch_npu.npu_moe_distribute_dispatch_v2(x=x,
                                                     expert_ids=balanced_expert_ids,
+                                                    x_active_mask=balanced_active_mask if is_pruning else None,
                                                     group_ep=group_ep,
                                                     ep_world_size=ep_world_size,
                                                     tp_world_size=tp_world_size,
@@ -367,11 +367,12 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
                                                     scales=scales,
                                                     quant_mode=quant_mode,
                                                     global_bs=global_bs)
-            expand_x_npu, _, assist_info_for_combine_npu, _, ep_recv_counts_npu, tp_recv_counts_npu, expand_scales = output_dispatch_npu
+            expand_x_npu, _, assist_info_for_combine_npu, _, ep_recv_counts_npu, tp_recv_counts_npu = output_dispatch_npu
             if expand_x_npu.dtype == torch.int8:
                 expand_x_npu = expand_x_npu.to(input_dtype)
             output_combine_npu = torch_npu.npu_moe_distribute_combine_v2(expand_x=expand_x_npu,
-                                                                        expert_ids=expert_ids,
+                                                                        expert_ids=balanced_expert_ids,
+                                                                        x_active_mask=balanced_active_mask if is_pruning else None,
                                                                         assist_info_for_combine=assist_info_for_combine_npu,
                                                                         ep_send_counts=ep_recv_counts_npu,
                                                                         tp_send_counts=tp_recv_counts_npu,

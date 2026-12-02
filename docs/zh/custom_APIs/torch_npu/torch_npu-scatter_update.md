@@ -27,7 +27,7 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
 
 ## 参数说明
 
-- **data** (`Tensor`)：必选参数。代表更新前的原数据，`data`只支持2-8维，且维度大小需要与`updates`一致；支持非连续的Tensor；数据格式支持$ND$；不支持空Tensor。
+- **data** (`Tensor`)：必选参数。代表更新前的原数据，`data`只支持2-8维，且维数需要与`updates`一致；支持非连续的tensor；数据格式支持$ND$；不支持空Tensor。
 
     <!-- npu="910b" id5 -->
     - <term>Atlas A2系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int32`。
@@ -42,8 +42,8 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.uint8`、`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int32`。
     <!-- end id8 -->
 
-- **indices** (`Tensor`)：必选参数。代表索引，数据类型支持`torch.int32`、`torch.int64`；目前仅支持一维和二维；支持非连续的Tensor；数据格式支持$ND$；不支持空Tensor。仅支持非负索引。indices中的索引数据不支持越界。
-- **updates** (`Tensor`)：必选参数。代表更新的数据，`updates`的维度大小需要与`data`一致；支持非连续的Tensor；数据格式支持$ND$；不支持空Tensor。
+- **indices** (`Tensor`)：必选参数。代表索引，数据类型支持`torch.int32`、`torch.int64`；支持0维标量、一维和二维；支持非连续的tensor；数据格式支持$ND$；不支持空Tensor。仅支持非负索引。indices中的索引数据不支持越界。
+- **updates** (`Tensor`)：必选参数。代表更新的数据，除第0轴和`axis`轴外，各轴长度与`data`相同；支持非连续的tensor；数据格式支持$ND$；不支持空Tensor。
 
     <!-- npu="910b" id9 -->
     - <term>Atlas A2系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int32`。
@@ -96,11 +96,12 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
 - 单算子模式调用
 
     ```python
+    # indices指定要写入的位置，updates是替换值；scatter_update返回更新结果。
     import torch
     import torch_npu
     import numpy as np
     data = torch.tensor([[[[1,1,1,1,1,1,1,1],[2,2,2,2,2,2,2,2]]]], dtype = torch.float32).npu()
-    indices = torch.tensor ([1],dtype = torch.int64).npu()
+    indices = torch.tensor([1], dtype=torch.int64).npu()
     updates = torch.tensor([[[[3,3,3,3,3,3,3,3]]]], dtype = torch.float32).npu()
     out = torch_npu.scatter_update(data, indices, updates, axis = -2)
     ```
@@ -116,7 +117,6 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
     import torch.nn as nn
     import torch
     import numpy as np
-    import numpy
     torch_npu.npu.set_compile_mode(jit_compile = True)
 
     os.environ["ENABLE_ACLNN"] = "false"
@@ -140,7 +140,7 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
     axis = 1
 
     data_x = np.random.uniform(0, 1, x).astype(dtype)
-    data_indices = np.random.uniform(0, 10, indices).astype(dtype)
+    data_indices = np.random.randint(0, 10, size=indices, dtype=np.int32)
     data_update = np.random.uniform(0, 1, update).astype(dtype)
 
     tensor_x = torch.from_numpy(data_x).to(torch.float32)

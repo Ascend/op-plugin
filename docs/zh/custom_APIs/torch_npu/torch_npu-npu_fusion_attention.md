@@ -462,47 +462,47 @@ if __name__ == "__main__":
 import torch
 import torch_npu
       
-     def example_with_dropout_mask():
-         """
-         使用外部dropout_mask实现可复现的dropout效果
-         """
-         B, N, S, D = 1, 8, 64, 64
-         head_num = 8
-         keep_prob = 0.9
-         seed = 42
-         offset = 0
-     
-         query = torch.randn(B, S, N * D, dtype=torch.float16, device="npu")
-         key = torch.randn(B, S, N * D, dtype=torch.float16, device="npu")
-         value = torch.randn(B, S, N * D, dtype=torch.float16, device="npu")
-     
-         dropout_mask = torch_npu._npu_dropout_gen_mask(
-             torch.randn(1, device="npu"),
-             [B, N, S, S],
-             p=1 - keep_prob,
-             seed=seed,
-             offset=offset,
-             parallel=True,
-             sync=False
-         )
-     
-         attention_score, softmax_max, softmax_sum, softmax_out, out_seed, out_offset, numels = \
-             torch_npu.npu_fusion_attention(
-                 query, key, value,
-                 head_num=head_num,
-                 input_layout="BSH",
-                 scale=0.125,
-                 keep_prob=keep_prob,
-                 dropout_mask=dropout_mask,
-                 seed=seed,
-                 offset=offset
-             )
-     
-         print(f"Output shape: {attention_score.shape}")
-         print(f"Returned seed: {out_seed}, offset: {out_offset}, numels: {numels}")
-     
-         return attention_score
-     
+def example_with_dropout_mask():
+    """
+    使用外部dropout_mask实现可复现的dropout效果
+    """
+    B, N, S, D = 1, 8, 64, 64
+    head_num = 8
+    keep_prob = 0.9
+    seed = 42
+    offset = 0
+
+    query = torch.randn(B, S, N * D, dtype=torch.float16, device="npu")
+    key = torch.randn(B, S, N * D, dtype=torch.float16, device="npu")
+    value = torch.randn(B, S, N * D, dtype=torch.float16, device="npu")
+
+    dropout_mask = torch_npu._npu_dropout_gen_mask(
+        torch.randn(1, device="npu"),
+        [B, N, S, S],
+        p=1 - keep_prob,
+        seed=seed,
+        offset=offset,
+        parallel=True,
+        sync=False
+    )
+
+    attention_score, softmax_max, softmax_sum, softmax_out, out_seed, out_offset, numels = \
+        torch_npu.npu_fusion_attention(
+            query, key, value,
+            head_num=head_num,
+            input_layout="BSH",
+            scale=0.125,
+            keep_prob=keep_prob,
+            dropout_mask=dropout_mask,
+            seed=seed,
+            offset=offset
+        )
+
+    print(f"Output shape: {attention_score.shape}")
+    print(f"Returned seed: {out_seed}, offset: {out_offset}, numels: {numels}")
+
+    return attention_score
+
 if __name__ == "__main__":
     if torch.npu.is_available():
         example_with_dropout_mask()
@@ -585,7 +585,7 @@ QK<sup>T</sup>矩阵在`atten_mask`为True的位置会被遮蔽，效果如下�
 
     ![sparse_mode为5需传入的atten_mask矩阵示意：左侧矩形对应prefix长度，右侧为下三角掩码](../../figures/1-12.png)
 
-- 当`sparse_mode`为6时，代表prefix压缩场景，即prefix场景时，attenMask为优化后的压缩下三角+矩形的矩阵（3072\*2048）：其中上半部分\[2048,2048\]的下三角矩阵，下半部分为\[1024,2048\]的矩形矩阵，矩形矩阵左半部分全0，右半部分全1，`atten_mask`应传入矩阵示意如下。该场景下忽略`pre_tockens`、`next_tockens`取值。
+- 当`sparse_mode`为6时，代表prefix压缩场景，即prefix场景时，`atten_mask`为优化后的压缩下三角+矩形的矩阵（3072\*2048）：其中上半部分\[2048,2048\]的下三角矩阵，下半部分为\[1024,2048\]的矩形矩阵，矩形矩阵左半部分全0，右半部分全1，`atten_mask`应传入矩阵示意如下。该场景下忽略`pre_tockens`、`next_tockens`取值。
 
     ![sparse_mode为6（prefix压缩）的atten_mask矩阵示意：上半为2048乘2048下三角矩阵，下半为1024乘2048矩形矩阵](../../figures/1-13.png)
 

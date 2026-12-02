@@ -71,7 +71,10 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 
 - 单算子模式调用
 
+  示例设置`quant_mode=2`使用动态量化，`bs`表示每个microBatch中的token数。
+
     ```python
+    # 多卡示例按rank分配Attention与FFN角色，初始化HCCL后将待处理token发送给FFN端。
     import os
     import torch
     import random
@@ -83,7 +86,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
     import time
 
     # 控制模式
-    quant_mode = 2  # 2为动态量化
+    quant_mode = 2
     sync_flag = 1   # 1为异步
     is_mask = True  # 是否剪枝
     is_attn2ffn_scales = True  # 动态量化可选择是否传scales
@@ -98,7 +101,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
     micro_batch_num = 1
     X = 1
     L = 1
-    bs = 8  # token数量
+    bs = 8
     h = 7168  # 每个token的长度
     k = 4
     hs = h + 128
@@ -128,13 +131,13 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 
     def set_windows(rank, comm_group, hcomm_info):
         if rank >= ffn_worker_num:
-            # 当前 rank 属于后半部分，需与前 ffn_rank_num 个 rank 通信
+            # 当前rank属于后半部分，需与前ffn_worker_num个rank通信
             target_ranks = list(range(ffn_worker_num))
         else:
             # 当前 rank 属于前半部分，需与后面 rank 通信
             target_ranks = list(range(ffn_worker_num, world_size))
-        window_size = 120 * 1024 * 200
-        comm_group._get_backend(torch.device('npu'))._window_register_and_exchange(window_size, target_ranks)
+        window_size_bytes = 120 * 1024 * 200
+        comm_group._get_backend(torch.device('npu'))._window_register_and_exchange(window_size_bytes, target_ranks)
 
 
     def run_npu_process(rank):
@@ -228,6 +231,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 - 图模式调用
 
     ```python
+    # 多卡示例按rank分配Attention与FFN角色，初始化HCCL后将待处理token发送给FFN端。
     # 仅支持静态图
     import os
     import torch
@@ -242,7 +246,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 
 
     # 控制模式
-    quant_mode = 2  # 2为动态量化
+    quant_mode = 2
     sync_flag = 1   # 1为异步
     is_mask = True  # 是否剪枝
     is_attn2ffn_scales = True  # 动态量化可选择是否传scales
@@ -257,7 +261,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
     micro_batch_num = 1
     X = 1
     L = 1
-    bs = 8  # token数量
+    bs = 8
     h = 7168  # 每个token的长度
     k = 4
     hs = h + 128
@@ -317,13 +321,13 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 
     def set_windows(rank, comm_group, hcomm_info):
         if rank >= ffn_worker_num:
-            # 当前 rank 属于后半部分，需与前 ffn_rank_num 个 rank 通信
+            # 当前rank属于后半部分，需与前ffn_worker_num个rank通信
             target_ranks = list(range(ffn_worker_num))
         else:
             # 当前 rank 属于前半部分，需与后面 rank 通信
             target_ranks = list(range(ffn_worker_num, world_size))
-        window_size = 120 * 1024 * 200
-        comm_group._get_backend(torch.device('npu'))._window_register_and_exchange(window_size, target_ranks)
+        window_size_bytes = 120 * 1024 * 200
+        comm_group._get_backend(torch.device('npu'))._window_register_and_exchange(window_size_bytes, target_ranks)
 
 
     def run_npu_process(rank):

@@ -84,21 +84,27 @@ torch_npu.npu_scatter_nd_update_(input, indices, updates) -> Tensor(a!)
 - 单算子模式调用
 
     ```python
+    # indices给出要替换的切片位置，updates保存新值；该调用原地修改input。
     import torch
     import torch_npu
     import numpy as np
-    
+
     data_var = np.random.uniform(0, 1, [24, 128]).astype(np.float16)
     var = torch.from_numpy(data_var).to(torch.float16).npu()
        
     data_indices = np.random.uniform(0, 12, [12, 1]).astype(np.int32)
     indices = torch.from_numpy(data_indices).to(torch.int32).npu()
-    
+
     data_updates = np.random.uniform(1, 2, [12, 128]).astype(np.float16)
     updates = torch.from_numpy(data_updates).to(torch.float16).npu()
-    
+
     out = torch_npu.npu_scatter_nd_update_(var, indices, updates)
     print(out)
+    ```
+
+    输出示例如下：
+
+    ```text
     [W compiler_depend.ts:133] Warning: Warning: Device do not support double dtype now, dtype cast replace with float. (function operator())
     tensor([[1.8271, 1.4551, 1.3154,  ..., 1.9854, 1.4365, 1.0732],
             [1.9492, 1.6455, 1.6504,  ..., 1.5957, 1.6201, 1.4385],
@@ -122,13 +128,13 @@ torch_npu.npu_scatter_nd_update_(input, indices, updates) -> Tensor(a!)
     import numpy as np
     import numpy
     torch_npu.npu.set_compile_mode(jit_compile=True)
-    
+
     os.environ["ENABLE_ACLNN"] = "false"
-    
+
     class Network(nn.Module):
         def __init__(self):
             super(Network, self).__init__()
-    
+
         def forward(self, var, indices, update):
             # 调用目标接口
             res = torch_npu.npu_scatter_nd_update_(var, indices, update)
@@ -138,24 +144,27 @@ torch_npu.npu_scatter_nd_update_(input, indices, updates) -> Tensor(a!)
     config = CompilerConfig()
     npu_backend = tng.get_npu_backend(compiler_config=config)
     npu_mode = torch.compile(npu_mode, fullgraph=True, backend=npu_backend, dynamic=False)
-    
+
     dtype = np.float32
     x = [33 ,5]
     indices = [33,25,1]
     update = [33,25,5]
-    
+
     data_x = np.random.uniform(0, 1, x).astype(dtype)
     data_indices = np.random.uniform(0, 10, indices).astype(dtype)
     data_update = np.random.uniform(0, 1, update).astype(dtype)
-    
+
     tensor_x = torch.from_numpy(data_x).to(torch.float16)
     tensor_indices = torch.from_numpy(data_indices).to(torch.int32)
     tensor_update = torch.from_numpy(data_update).to(torch.float16)
-    
-    # 传参
-    out= npu_mode (tensor_x.npu(), tensor_indices.npu(), tensor_update.npu())
-    print(out.shape, out.dtype)
 
-    # 执行上述代码的输出类似如下
+    # 传参
+    out= npu_mode(tensor_x.npu(), tensor_indices.npu(), tensor_update.npu())
+    print(out.shape, out.dtype)
+    ```
+
+    输出示例如下：
+
+    ```text
     torch.Size([33, 5]) torch.float16
     ```

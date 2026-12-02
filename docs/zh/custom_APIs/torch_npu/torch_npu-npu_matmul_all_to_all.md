@@ -71,6 +71,7 @@ torch_npu.npu_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, all2all_axe
 - 单算子模式调用
 
     ```python
+    # 每个rank对本卡输入执行矩阵乘，再按HCCL通信域交换结果切片。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -98,7 +99,7 @@ torch_npu.npu_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, all2all_axe
         print("output: ", output)
 
     if __name__ == "__main__":
-        worksize = 2
+        world_size = 2
         master_ip = "127.0.0.1"
         master_port = "50001"
         x1_shape = [1024, 256]
@@ -106,8 +107,8 @@ torch_npu.npu_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, all2all_axe
 
         mp.spawn(
             run_matmul_all_to_all,
-            args=(worksize, master_ip, master_port, x1_shape, x2_shape),
-            nprocs=worksize,
+            args=(world_size, master_ip, master_port, x1_shape, x2_shape),
+            nprocs=world_size,
         )
     ```
 
@@ -127,7 +128,7 @@ torch_npu.npu_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, all2all_axe
 
     config = CompilerConfig()
     config.debug.graph_dump.type = 'pbtxt'
-    npu_backend = tng.get_npu_backend(compiler_config=None)
+    npu_backend = tng.get_npu_backend(compiler_config=config)
 
     class Model(torch.nn.Module):
         def __init__(self):

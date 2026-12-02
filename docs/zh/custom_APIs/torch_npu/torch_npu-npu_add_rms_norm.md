@@ -70,6 +70,7 @@ torch_npu.npu_add_rms_norm(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor, Ten
 - 单算子模式调用
     
     ```python
+    # 计算x1+x2的RMS归一化结果，同时返回归一化用的rstd和相加后的张量。
     import torch
     import torch_npu
 
@@ -85,7 +86,6 @@ torch_npu.npu_add_rms_norm(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor, Ten
     import torch
     import torch_npu
     import torchair
-    import numpy as np
 
     class NetModel(torch.nn.Module):
         def __init__(self):

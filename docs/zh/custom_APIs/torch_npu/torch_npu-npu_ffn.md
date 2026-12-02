@@ -61,8 +61,8 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
 
 - **scale** (`Tensor`)：可选参数，量化参数，量化缩放系数，数据类型支持`torch.float32`，数据格式支持$ND$。pertensor下输入在有/无专家时均为一维向量，输入元素个数在有/无专家时分别为$[E]$/$[1]$；perchannel下输入在有/无专家时为二维向量/一维向量，输入元素个数在有/无专家时分别为$[E, N1]$/$[N1]$。
 - **offset** (`Tensor`)：可选参数，量化参数，量化偏移量，数据类型支持`torch.float32`，数据格式支持$ND$，一维向量，输入元素个数在有/无专家时分别为$[E]$/$[1]$。
-- **deq_scale1** (`Tensor`)：可选参数，量化参数，第一组matmul的反量化缩放系数，数据类型支持`torch.int64`、`torch.float32`、`torch.bfloat16`，数据格式支持$ND$，输入在有/无专家时分别为$[E, N1]$/$[N1]$。
-- **deq_scale2** (`Tensor`)：可选参数，量化参数，第二组matmul的反量化缩放系数，数据类型支持`torch.int64`、`torch.float32`、`torch.bfloat16`，数据格式支持$ND$，输入在有/无专家时分别为$[E, N2]$/$[N2]$。
+- **deq_scale1** (`Tensor`)：可选参数，量化参数，第一组matmul的反量化缩放系数，数据类型支持`torch.uint64`、`torch.int64`、`torch.float32`、`torch.bfloat16`，数据格式支持$ND$，输入在有/无专家时分别为$[E, N1]$/$[N1]$。
+- **deq_scale2** (`Tensor`)：可选参数，量化参数，第二组matmul的反量化缩放系数，数据类型支持`torch.uint64`、`torch.int64`、`torch.float32`、`torch.bfloat16`，数据格式支持$ND$，输入在有/无专家时分别为$[E, N2]$/$[N2]$。
 - **antiquant_scale1** (`Tensor`)：可选参数，伪量化参数，第一组matmul的缩放系数，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$，perchannel下输入在有/无专家时分别为$[E, N1]$/$[N1]$。
 - **antiquant_scale2** (`Tensor`)：可选参数，伪量化参数，第二组matmul的缩放系数，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$，perchannel下输入在有/无专家时分别为$[E, N2]$/$[N2]$。
 - **antiquant_offset1** (`Tensor`)：可选参数，伪量化参数，第一组matmul的偏移量，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$，perchannel下输入在有/无专家时分别为$[E, N1]$/$[N1]$。
@@ -92,12 +92,12 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
 - 激活层为`gelu/fastgelu/relu/silu`时，支持有专家或无专家分组的`torch.float16`高精度及高性能场景、`torch.bfloat16`场景、量化场景及伪量化场景，且$N1=K2$。
 - 所有场景下需满足通用维度约束：$K1=N2$、$K1<65536$、$K2<65536$、$M$轴在32Byte对齐后小于`torch.int32`的最大值。此外，$N1$与$K2$的对应关系由激活函数类型决定，`geglu/swiglu/reglu`要求$N1=2*K2$，`gelu/fastgelu/relu/silu`要求$N1=K2$。
 - 非量化场景不能输入量化参数和伪量化参数，量化场景不能输入伪量化参数，伪量化场景不能输入量化参数。
-- 量化场景参数类型：`x`为`torch.int8`、`weight`为`torch.int8`、`bias`为`torch.int32`、`scale`为`torch.float32`、`offset`为`torch.float32`，其余参数类型根据`y`不同分两种情况：
+- 量化场景参数类型：`x`为`torch.int8`、`weight1`、`weight2`为`torch.int8`、`bias1`、`bias2`为`torch.int32`、`scale`为`torch.float32`、`offset`为`torch.float32`，其余参数类型根据`y`不同分两种情况：
     - `y`为`torch.float16`，`deq_scale`支持数据类型`torch.uint64`、`torch.int64`、`torch.float32`。
     - `y`为`torch.bfloat16`，`deq_scale`支持数据类型`torch.bfloat16`。
     - 要求`deq_scale1`与`deq_scale2`的数据类型保持一致。
 
-- 量化场景支持`scale`的perchannel模式参数类型：`x`为`torch.int8`、`weight`为`torch.int8`、`bias`为`torch.int32`、`scale`为`torch.float32`、`offset`为`torch.float32`，其余参数类型根据`y`不同分两种情况：
+- 量化场景支持`scale`的perchannel模式参数类型：`x`为`torch.int8`、`weight1`、`weight2`为`torch.int8`、`bias1`、`bias2`为`torch.int32`、`scale`为`torch.float32`、`offset`为`torch.float32`，其余参数类型根据`y`不同分两种情况：
     - `y`为`torch.float16`，`deq_scale`支持数据类型`torch.uint64`、`torch.int64`。
     - `y`为`torch.bfloat16`，`deq_scale`支持数据类型`torch.bfloat16`。
     - 要求`deq_scale1`与`deq_scale2`的数据类型保持一致。
@@ -111,20 +111,26 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
 - 单算子模式调用
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>>
-    >>> x = torch.randn((1, 1280), device='npu', dtype=torch.float16)
-    >>> weight1 = torch.randn(1280, 10240, device='npu', dtype=torch.float16)
-    >>> weight2 = torch.randn(10240, 1280, device='npu', dtype=torch.float16)
-    >>> activation = "fastgelu"
-    >>> npu_out = torch_npu.npu_ffn(x, weight1, weight2, activation, inner_precise=1)
-    >>>
-    >>> print(npu_out)
+    # 构造FFN的输入和两路权重，执行单算子调用后通过打印结果检查输出形状。
+    import torch
+    import torch_npu
+
+    x = torch.randn((1, 1280), device='npu', dtype=torch.float16)
+    weight1 = torch.randn(1280, 10240, device='npu', dtype=torch.float16)
+    weight2 = torch.randn(10240, 1280, device='npu', dtype=torch.float16)
+    activation = "fastgelu"
+    npu_out = torch_npu.npu_ffn(x, weight1, weight2, activation, inner_precise=1)
+
+    print(npu_out)
+
+    print(npu_out.shape)
+    ```
+
+    输出示例如下：
+
+    ```text
     tensor([[ 1474.0000,  2000.0000,  1683.0000,  ...,  1938.0000, -1353.0000,
             207.8750]], device='npu:0', dtype=torch.float16)
-    >>>
-    >>> print(npu_out.shape)
     torch.Size([1, 1280])
     ```
 
@@ -163,8 +169,11 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
     npu_out = model(x, weight1, weight2, activation, expert)
     print(npu_out.shape)
     print(npu_out)
+    ```
 
-    # 执行上述代码的输出类似如下
+    输出示例如下：
+
+    ```text
     torch.Size([1954, 2560])
     tensor([[  736.5000,  2558.0000,  3806.0000,  ..., -4180.0000,  -707.5000,
             1692.0000],
@@ -179,5 +188,4 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
             -2076.0000],
             [-2194.0000, -1583.0000, -1336.0000,  ...,  3906.0000,  -222.7500,
             -58.9688]], device='npu:0', dtype=torch.float16)
-
     ```

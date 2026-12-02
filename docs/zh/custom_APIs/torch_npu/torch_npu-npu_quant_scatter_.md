@@ -126,36 +126,42 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
 - 单算子模式调用
 
    ```python
-   >>> import torch
-   >>> import torch_npu
-   >>> import numpy as np
-   >>>
-   >>>
-   >>> data_var = np.random.uniform(0, 1, [24, 4096, 128]).astype(np.int8)
-   >>> var = torch.from_numpy(data_var).to(torch.int8).npu()
-   >>>
-   >>> data_indices = np.random.uniform(0, 1, [24]).astype(np.int32)
-   >>> indices = torch.from_numpy(data_indices).to(torch.int32).npu()
-   >>>
-   >>> data_updates = np.random.uniform(1, 2, [24, 1, 128]).astype(np.float16)
-   >>> updates = torch.from_numpy(data_updates).to(torch.bfloat16).npu()
-   >>>
-   >>> data_quant_scales = np.random.uniform(0, 1, [1, 1, 128]).astype(np.float16)
-   >>> quant_scales = torch.from_numpy(data_quant_scales).to(torch.bfloat16).npu()
-   >>>
-   >>> data_quant_zero_points = np.random.uniform(0, 1, [1, 1, 128]).astype(np.float16)
-   >>> quant_zero_points = torch.from_numpy(data_quant_zero_points).to(torch.bfloat16).npu()
-   >>>
-   >>> axis = -2
-   >>> quant_axis = -1
-   >>> reduce = "update"
-   >>>
-   >>> out=torch_npu.npu_quant_scatter_(var, indices, updates, quant_scales, quant_zero_points, axis=axis, quant_axis=quant_axis, reduce=reduce)
-   >>> print(out.shape)
+   # 将updates按尺度量化后写入indices对应位置，原地更新目标张量。
+   import torch
+   import torch_npu
+   import numpy as np
+
+
+   data_var = np.random.uniform(0, 1, [24, 4096, 128]).astype(np.int8)
+   var = torch.from_numpy(data_var).to(torch.int8).npu()
+
+   data_indices = np.random.uniform(0, 1, [24]).astype(np.int32)
+   indices = torch.from_numpy(data_indices).to(torch.int32).npu()
+
+   data_updates = np.random.uniform(1, 2, [24, 1, 128]).astype(np.float16)
+   updates = torch.from_numpy(data_updates).to(torch.bfloat16).npu()
+
+   data_quant_scales = np.random.uniform(0, 1, [1, 1, 128]).astype(np.float16)
+   quant_scales = torch.from_numpy(data_quant_scales).to(torch.bfloat16).npu()
+
+   data_quant_zero_points = np.random.uniform(0, 1, [1, 1, 128]).astype(np.float16)
+   quant_zero_points = torch.from_numpy(data_quant_zero_points).to(torch.bfloat16).npu()
+
+   axis = -2
+   quant_axis = -1
+   reduce = "update"
+
+   out=torch_npu.npu_quant_scatter_(var, indices, updates, quant_scales, quant_zero_points, axis=axis, quant_axis=quant_axis, reduce=reduce)
+   print(out.shape)
+   print(out.dtype)
+   print(out)
+   ```
+
+   输出示例如下：
+
+   ```text
    torch.Size([24, 4096, 128])
-   >>> print(out.dtype)
    torch.int8
-   >>> print(out)
    tensor([[[2, 3, 2,  ..., 3, 6, 1],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -163,7 +169,6 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          [[1, 2, 2,  ..., 4, 5, 1],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -171,7 +176,6 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          [[2, 4, 3,  ..., 3, 6, 2],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -179,9 +183,7 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          ...,
-
          [[2, 3, 4,  ..., 3, 7, 2],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -189,7 +191,6 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          [[2, 3, 2,  ..., 4, 6, 1],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -197,7 +198,6 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          [[1, 3, 3,  ..., 5, 5, 1],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -213,14 +213,13 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
     # 入图方式
     import torch
     import torch_npu
-    import math
     import torchair as tng
     import numpy as np
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
     TORCHDYNAMO_VERBOSE=1
     TORCH_LOGS="+dynamo"
-    
+
     # 支持入图的打印宏
     import logging
     from torchair.core.utils import logger
@@ -228,17 +227,15 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
     config = CompilerConfig()
     config.debug.graph_dump.type = "pbtxt"
     npu_backend = tng.get_npu_backend(compiler_config=config)
-    from torch.library import Library, impl
-    
+
     # 数据生成
-    dtype_list2 =["fp16","int8","int32","fp32","fp16"]
     dtype_list =[np.float16,np.int8,np.int32,np.float32]
     updates_shape =[1,11,1,32]
     var_shape =[1,11,1,32]
     indices_shape =[1,2]
     quant_scales_shape =[1,1,1,32]
     quant_zero_points_shape =[1,1,1,32]
-    
+
     axis =-2
     quant_axis=-1
     reduce = "update"
@@ -267,14 +264,17 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
             model = torch.compile(model, backend=npu_backend, dynamic=False, fullgraph=True)
             graph_output = model()
         single_op = torch_npu.npu_quant_scatter_(var_npu, indices_npu, updates_npu, quant_scales_npu, quant_zero_points_npu, axis=axis, quant_axis=quant_axis, reduce=reduce)
-        print("single op output with mask:", single_op[0], single_op[0].shape)
-        print("graph output with mask:", graph_output[0], graph_output[0].shape)
+        print("single op output:", single_op[0], single_op[0].shape)
+        print("graph output:", graph_output[0], graph_output[0].shape)
 
     if __name__ == "__main__":
         MetaInfershape()
-    
-    # 执行上述代码的输出类似如下
-    single op output with mask: tensor([[[ 0,  0,  1,  1,  1,  0,  1,  0,  1,  1,  0,  0,  0,  1,  0,  1,  0,
+    ```
+
+    输出示例如下：
+
+    ```text
+    single op output: tensor([[[ 0,  0,  1,  1,  1,  0,  1,  0,  1,  1,  0,  0,  0,  1,  0,  1,  0,
                1,  1,  1,  0,  0,  0,  0,  0,  1,  1,  1,  0,  1,  1,  1]],
             [[ 0,  0,  1,  0,  1,  0,  0,  1,  0,  0,  1,  0,  0,  1,  1,  1,  0,
                1,  1,  0,  1,  1,  0,  0, -1,  0,  1,  0,  1,  0,  1,  0]],
@@ -297,7 +297,7 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
             [[ 0,  1,  0,  0,  1,  0,  1,  0,  0,  1,  1,  0,  1,  1,  1,  1,  0,
                1,  1,  0,  1,  1,  0,  0,  0,  0,  0,  0,  1,  0,  1,  1]]],
            device='npu:0', dtype=torch.int8) torch.Size([11, 1, 32])
-    graph output with mask: tensor([[[ 0,  0,  1,  1,  1,  0,  1,  0,  1,  1,  0,  0,  0,  1,  0,  1,  0,
+    graph output: tensor([[[ 0,  0,  1,  1,  1,  0,  1,  0,  1,  1,  0,  0,  0,  1,  0,  1,  0,
                1,  1,  1,  0,  0,  0,  0,  0,  1,  1,  1,  0,  1,  1,  1]],
             [[ 0,  0,  1,  0,  1,  0,  0,  1,  0,  0,  1,  0,  0,  1,  1,  1,  0,
                1,  1,  0,  1,  1,  0,  0, -1,  0,  1,  0,  1,  0,  1,  0]],

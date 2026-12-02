@@ -39,9 +39,12 @@ torch.npu.reset_stream_limit(stream) -> None
 ## 调用示例
 
  ```python
->>> import torch
->>> import torch_npu
+ # 先为流设置Cube和Vector核数上限，再清除该流的自定义限制。
+ import torch
+ import torch_npu
 
->>> torch.npu.set_stream_limit(torch.npu.current_stream(), 12, 24)
->>> torch.npu.reset_stream_limit(torch.npu.current_stream())
+ cube_num = 12
+ vector_num = 24
+ torch.npu.set_stream_limit(torch.npu.current_stream(), cube_num, vector_num)
+ torch.npu.reset_stream_limit(torch.npu.current_stream())
  ```

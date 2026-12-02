@@ -22,7 +22,7 @@ $$
 softmaxOut = softmax(x, axis = -1) \\
 yOut, expertIdxOut = topK(softmaxOut, k = k) \\
 rowIdxRange = arange(expertIdxOut.shape[0] * expertIdxOut.shape[1])\\
-rowIdxOut = rowIdxRange.reshape([expertIdxOut.shape[1], expertIdxOut.shape[0]]).transpose(1, 0)
+rowIdxOut = rowIdxRange.reshape(k, -1).transpose(1, 0).reshape(expertIdxOut.shape)
 $$
 
 ## 函数原型
@@ -41,7 +41,7 @@ torch_npu.npu_moe_gating_top_k_softmax(x, finished=None, k=1) -> (Tensor, Tensor
 
 - **y** (`Tensor`)：对应公式中的$yOut$，对x做softmax后取的topk值，数据维度支持2维/3维，数据类型与`x`需要保持一致，其非-1轴要求与`x`的对应轴大小一致，其-1轴要求其大小同`k`值。数据格式要求为$ND$。
 - **expert_idx** (`Tensor`)：对应公式中的$expertIdxOut$，对`x`做softmax后取topk值的索引，即专家的序号。shape要求与`y`一致，数据类型支持`torch.int32`，数据格式要求为$ND$。
-- **row_idx** (`Tensor`)：对应公式中的$rowIdxOut$，表示输出的行位置对应输入的行位置，shape要求与`y`一致，数据类型支持`torch.int32`，数据格式要求为$ND$。
+- **row_idx** (`Tensor`)：对应公式中的$rowIdxOut$，表示展开后的路由索引。令$R$为`x`除末维外的维度之积，展平后第$i$行的第$j$个专家对应索引$i + jR$，shape要求与`y`一致，数据类型支持`torch.int32`，数据格式要求为$ND$。
 
 ## 约束说明
 
@@ -66,6 +66,7 @@ torch_npu.npu_moe_gating_top_k_softmax(x, finished=None, k=1) -> (Tensor, Tensor
 - 图模式调用
 
     ```python
+    # 将门控归一化和Top-K专家选择封装为模型，配置后端后编译执行。
     import torch
     import torch_npu
     import torchair as tng
@@ -81,7 +82,7 @@ torch_npu.npu_moe_gating_top_k_softmax(x, finished=None, k=1) -> (Tensor, Tensor
         def forward(self, x, finish, k):
             res = torch_npu.npu_moe_gating_top_k_softmax(x, finish, k)
             return res
-    x = torch.randn((2, 4, 6),device='npu',dtype=torch.float16).npu()
+    x = torch.randn((2, 4, 6), device="npu", dtype=torch.float16)
     moe_gating_topk_softmax_model = MoeGatingTopkSoftmaxModel().npu()
     moe_gating_topk_softmax_model = torch.compile(moe_gating_topk_softmax_model, backend=npu_backend, dynamic=True)
     res = moe_gating_topk_softmax_model(x, None, 2)

@@ -38,9 +38,10 @@
 
        $$
        geluOut = geluOut * input\_scale \\
-       Max = max(abs(geluOut)) \\
-       out\_scale = Max / maxValue \\
-       y = round\_to\_dstType(geluOut / out\_scale, round\_mode)
+       Max = amax(abs(geluOut), dim=-1, keepdim=True) \\
+       scale\_keepdim = Max / maxValue \\
+       y = round\_to\_dstType(geluOut / scale\_keepdim, round\_mode) \\
+       out\_scale = squeeze(scale\_keepdim, dim=-1)
        $$
 
   - maxValue：对应数据类型的最大值。
@@ -69,7 +70,7 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
 - **approximate** (`str`)：可选参数，GELU激活函数的模式，支持取值`"none"`、`"tanh"`，分别对应erf和tanh模式，默认值为`"none"`。
 - **quant_mode** (`str`)：可选参数，量化的模式，支持取值`"static"`（静态量化）、`"dynamic"`（动态量化），默认值为`"dynamic"`。
 - **dst_type** (`int`)：可选参数，指定量化后输出y的数据类型。数据类型支持`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`，默认值为`None`，表示`torch.int8`。
-- **round_mode** (`str`)：可选参数，数据转换的模式，默认值为`"rint"`。
+- **round_mode** (`str`)：可选参数，量化时的舍入模式，默认值为`"rint"`。 `rint`舍入到最近可表示值并在中点取偶，`round`为四舍五入，`hybrid`为HIF8的随机舍入。
   - 当`dst_type`为`torch.int8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`时，仅支持取值`"rint"`。
   - 当`dst_type`为`torch_npu.hifloat8`时，支持取值`"round"`、`"hybrid"`。
 
@@ -89,6 +90,7 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
 - 单算子模式调用
 
     ```python
+  # 未显式指定量化模式时使用默认设置，将GELU结果量化并返回对应尺度。
   import torch
   import torch_npu
 

@@ -17,8 +17,10 @@
 
     $$
     expertid = expertForSourceRow[i,k] \\
-    out(i,j) = skip1_{i,j} + skip2Optional_{i,j} + \sum_{k=0}^{K}(scales_{i,k} * (expandPermutedRows_{expandedSrcToDstRow_{i+k*num\_rows},j} + bias_{expertid,j}))
+    out(i,j) = skip1_{i,j} + skip2_{i,j} + \sum_{k=0}^{K-1}(scales_{i,k} * (expandPermutedRows_{expandedSrcToDstRow_{src(i,k)},j} + bias_{expertid,j}))
     $$
+
+    $K$为每个token选中的专家数，$num\_rows$为原始token数。`drop_pad_mode`为0或1时按列排列，$src(i,k)=i+k\cdot num\_rows$。为2或3时按行排列，$src(i,k)=i\cdot K+k$。
 
 - 等价计算逻辑：
 
@@ -29,39 +31,39 @@
     def generate_input_data(expert_num=16, token_len=10, top_k=4, num_rows=50):
         expanded_permuted_rows = np.random.randn(num_rows * top_k, token_len).astype(np.float32)
         skip1 = np.random.randn(num_rows, token_len).astype(np.float32)
-        skip2_optional = np.random.randn(num_rows, token_len).astype(np.float32)
+        skip2 = np.random.randn(num_rows, token_len).astype(np.float32)
         bias = np.random.randn(expert_num, token_len).astype(np.float32)
         scales = np.random.randn(num_rows, top_k).astype(np.float32)
         expanded_src_to_dst_row = np.arange(num_rows * top_k).astype(np.int32)
         np.random.shuffle(expanded_src_to_dst_row)
         expert_for_source_row = np.random.randint(low=0, high=expert_num, size=(num_rows, top_k)).astype(np.int32)
-        return expanded_permuted_rows, skip1, skip2_optional, bias, scales,expanded_src_to_dst_row, expert_for_source_row
+        return expanded_permuted_rows, skip1, skip2, bias, scales,expanded_src_to_dst_row, expert_for_source_row
         
     def generate_input_data_drop_pad(expert_num=16, token_len=10, c=20, top_k=4, num_rows=50):
         expanded_permuted_rows = np.random.randn(expert_num, c, token_len).astype(np.float32)
         skip1 = np.random.randn(num_rows, token_len).astype(np.float32)
-        skip2_optional = np.random.randn(num_rows, token_len).astype(np.float32)
+        skip2 = np.random.randn(num_rows, token_len).astype(np.float32)
         bias = np.random.randn(expert_num, token_len).astype(np.float32)
         scales = None
         expanded_src_to_dst_row = np.arange(num_rows * top_k).astype(np.int32)
         np.random.shuffle(expanded_src_to_dst_row)
+        # -1 表示该token的专家输出被丢弃。
+        expanded_src_to_dst_row[0] = -1
         expert_for_source_row = np.random.randint(low=0, high=expert_num, size=(num_rows, top_k)).astype(np.int32) 
-        return expanded_permuted_rows, skip1, skip2_optional, bias, scales,expanded_src_to_dst_row, expert_for_source_row
+        return expanded_permuted_rows, skip1, skip2, bias, scales,expanded_src_to_dst_row, expert_for_source_row
         
             
-    def moe_finalize_routing_np(expanded_permuted_rows: np.array,skip1: np.array,skip2_optional: np.array ,bias: np.array ,scales: np.array ,expanded_src_to_dst_row: np.array ,expert_for_source_row: np.array):
+    def moe_finalize_routing_np(expanded_permuted_rows: np.array,skip1: np.array,skip2: np.array ,bias: np.array ,scales: np.array ,expanded_src_to_dst_row: np.array ,expert_for_source_row: np.array, k=1):
         NK = expanded_src_to_dst_row.shape[0]
-        K = 1
-        if scales is not None:
-            K = scales.shape[1] 
+        K = k if scales is None else scales.shape[1]
         num_rows = NK // K
         H = expanded_permuted_rows.shape[-1]
         expanded_permuted_rows = expanded_permuted_rows.reshape(-1, H)
-        if (skip1 is not None) and (skip2_optional is not None):
-            out = skip1 + skip2_optional
-        elif (skip2_optional is not None) and (skip1 is None):
-            out = deepcopy(skip2_optional)
-        elif (skip2_optional is None) and (skip1 is not None):
+        if (skip1 is not None) and (skip2 is not None):
+            out = skip1 + skip2
+        elif (skip2 is not None) and (skip1 is None):
+            out = deepcopy(skip2)
+        elif (skip2 is None) and (skip1 is not None):
             out = deepcopy(skip1)
         else:
             out = np.zeros([num_rows, H])
@@ -85,12 +87,12 @@
 
     if __name__ == "__main__":
         #test_moe_finalize_routing
-        expanded_permuted_rows, skip1, skip2_optional, bias, scales,expanded_src_to_dst_row, expert_for_source_row = generate_input_data(expert_num=16, token_len=5, top_k=4, num_rows=5)
-        out1 = moe_finalize_routing_np(expanded_permuted_rows, skip1, skip2_optional, bias, scales,expanded_src_to_dst_row, expert_for_source_row)
+        expanded_permuted_rows, skip1, skip2, bias, scales,expanded_src_to_dst_row, expert_for_source_row = generate_input_data(expert_num=16, token_len=5, top_k=4, num_rows=5)
+        out1 = moe_finalize_routing_np(expanded_permuted_rows, skip1, skip2, bias, scales,expanded_src_to_dst_row, expert_for_source_row)
         print(f"\nout with moe finalize routing:{out1}")
         #moe_finalize_routing_np_drop_pad
-        expanded_permuted_rows, skip1, skip2_optional, bias, scales,expanded_src_to_dst_row, expert_for_source_row = generate_input_data_drop_pad(expert_num=16, token_len=5, top_k=1, num_rows=20)
-        out2 = moe_finalize_routing_np(expanded_permuted_rows, skip1, skip2_optional, bias, scales,expanded_src_to_dst_row, expert_for_source_row)
+        expanded_permuted_rows, skip1, skip2, bias, scales,expanded_src_to_dst_row, expert_for_source_row = generate_input_data_drop_pad(expert_num=16, token_len=5, top_k=1, num_rows=20)
+        out2 = moe_finalize_routing_np(expanded_permuted_rows, skip1, skip2, bias, scales,expanded_src_to_dst_row, expert_for_source_row)
         print(f"\nout with moe finalize routing drop pad:{out2}")  
     ```
 
@@ -142,6 +144,7 @@ torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, s
     - drop less模式调用示例
 
         ```python
+        # drop less场景依据重排索引把专家输出合并回原token顺序。
         import torch
         import torch_npu
         expert_num = 16
@@ -152,18 +155,19 @@ torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, s
         dtype = torch.float32
         expanded_permuted_rows = torch.randn((num_rows * top_k, token_len), device=device, dtype=dtype)
         skip1 = torch.randn((num_rows, token_len), device=device, dtype=dtype)
-        skip2_optional = torch.randn((num_rows, token_len), device=device, dtype=dtype)
+        skip2 = torch.randn((num_rows, token_len), device=device, dtype=dtype)
         bias = torch.randn((expert_num, token_len), device=device, dtype=dtype)
         scales = torch.randn((num_rows, top_k), device=device, dtype=dtype)
         expert_for_source_row = torch.randint(low=0, high=expert_num, size=(num_rows, top_k), device=device, dtype=torch.int32)
         expanded_src_to_dst_row = torch.randint(low=0, high=num_rows * top_k, size=(num_rows * top_k,), device=device, dtype=torch.int32)
         drop_pad_mode = 0
-        output = torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2_optional, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode)
+        output = torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode)
         ```
 
     - drop pad模式调用示例
 
         ```python
+        # drop pad场景使用给定索引与权重合并经过填充的专家输出。
         import torch
         import torch_npu
         expert_num = 16
@@ -175,18 +179,19 @@ torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, s
         dtype = torch.float32
         expanded_permuted_rows = torch.randn((expert_num, expert_capacity, token_len), device=device, dtype=dtype)
         skip1 = torch.randn((num_rows, token_len), device=device, dtype=dtype)
-        skip2_optional = torch.randn((num_rows, token_len), device=device, dtype=dtype)
+        skip2 = torch.randn((num_rows, token_len), device=device, dtype=dtype)
         bias = torch.randn((expert_num, token_len), device=device, dtype=dtype)
         scales = torch.randn((num_rows, top_k), device=device, dtype=dtype)
         expert_for_source_row = torch.randint(low=0, high=expert_num, size=(num_rows, top_k), device=device, dtype=torch.int32)
         expanded_src_to_dst_row = torch.randint(low=-1, high=expert_num * expert_capacity - 1, size=(num_rows * top_k,), device=device, dtype=torch.int32)
         drop_pad_mode = 1
-        output = torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2_optional, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode)
+        output = torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode)
         ```
 
 - 图模式调用
 
     ```python
+    # 将专家路由结果的合并过程封装为模型，使用TorchAir编译和执行。
     import torch
     import torch.nn as nn
     import torch_npu
@@ -200,8 +205,8 @@ torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, s
         def __init__(self):
             super().__init__()
         
-        def forward(self, expanded_permuted_rows, skip1, skip2_optional, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode):
-            return torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2_optional, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode)
+        def forward(self, expanded_permuted_rows, skip1, skip2, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode):
+            return torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode)
 
     def main():
         expert_num = 16
@@ -213,7 +218,7 @@ torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, s
 
         expanded_permuted_rows = torch.randn((num_rows * top_k, token_len), device=device, dtype=dtype)
         skip1 = torch.randn((num_rows, token_len), device=device, dtype=dtype)
-        skip2_optional = torch.randn((num_rows, token_len), device=device, dtype=dtype)
+        skip2 = torch.randn((num_rows, token_len), device=device, dtype=dtype)
         bias = torch.randn((expert_num, token_len), device=device, dtype=dtype)
         scales = torch.randn((num_rows, top_k), device=device, dtype=dtype)
         expert_for_source_row = torch.randint(low=0, high=expert_num, size=(num_rows, top_k), device=device, dtype=torch.int32)
@@ -223,12 +228,15 @@ torch_npu.npu_moe_finalize_routing(expanded_permuted_rows, skip1, skip2, bias, s
         model = GMMModel().npu()
         model = torch.compile(model, backend=npu_backend, dynamic=False)
 
-        custom_output = model(expanded_permuted_rows, skip1, skip2_optional, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode)
+        custom_output = model(expanded_permuted_rows, skip1, skip2, bias, scales, expanded_src_to_dst_row, expert_for_source_row, drop_pad_mode)
         print(custom_output.shape, custom_output.dtype)
 
     if __name__ == '__main__':
         main()
-    
-    # 执行上述代码的输出类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     torch.Size([50, 10]) torch.float32
     ```

@@ -58,7 +58,7 @@
     E_{int}^b = \begin{cases} E_{int}^b + 1, & \text{如果} S_{fp32}^b \text{为正规数，且} E_{int}^b < 254 \text{且} M_{fixp}^b > 0 \\ E_{int}^b + 1, & \text{如果} S_{fp32}^b \text{为非正规数，且} M_{fixp}^b > 0.5 \\ E_{int}^b, & \text{否则} \end{cases}
     $$
 
-    - 计算块缩放因子$S_{ue8m0}^b=2^{E_{int}^b}$，块转换因子$R_{fp32}^b=\frac{1}{fp32(S_{ue8m0}^b)}$，对每个块内元素$d^i = DType(d_{fp32}^i \cdot R_{fp32}^n)$。最终输出的量化结果是$\left(S^b, [d^i]_{i=1}^k\right)$，其中$S^b$代表块的缩放因子（即$S_{ue8m0}^b$），$[d^i]_{i=1}^k$代表块内量化后的数据。
+    - 计算块缩放因子$S_{ue8m0}^b=2^{E_{int}^b}$，块转换因子$R_{fp32}^b=\frac{1}{fp32(S_{ue8m0}^b)}$，对每个块内元素$d^i = DType(d_{fp32}^i \cdot R_{fp32}^b)$。最终输出的量化结果是$\left(S^b, [d^i]_{i=1}^k\right)$，其中$S^b$代表块的缩放因子（即$S_{ue8m0}^b$），$[d^i]_{i=1}^k$代表块内量化后的数据。
 
   - 场景3，当scale\_alg为2时（只涉及float4类型）：
     - 当dst\_type\_max为0.0/6.0/7.0（`torch_npu.float4_e2m1fn_x2`）或1.875（`torch_npu.float4_e1m2fn_x2`）时：
@@ -110,7 +110,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 - **round\_mode**（`str`）：可选参数，表示数据转换的模式，公式中的$round\_mode$。默认值为"rint"。
   - 当dst\_type为`torch.float8_e5m2`、`torch.float8_e4m3fn`时，仅支持"rint"。
   - 当dst\_type为`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`时，支持"rint"、"round"、"floor"。
-- **dst\_type**（`int`）：可选参数，表示数据转换后y的数据类型。默认值为23，支持取值：
+- **dst\_type**（`torch.dtype`或`int`）：可选参数，表示数据转换后y的数据类型。默认值为23，支持取值：
   - 23：`torch.float8_e5m2`。
   - 24：`torch.float8_e4m3fn`。
   - 296：`torch_npu.float4_e2m1fn_x2`。
@@ -128,7 +128,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 ## 返回值说明
 
 - **y**（`Tensor`）：表示量化后的输出Tensor，公式中的$y$。shape与输入x保持一致。当dst\_type为float8时，数据类型为`torch.float8_e5m2`或`torch.float8_e4m3fn`；当dst\_type为float4时，实际返回的数据类型为`torch.uint8`，最后一维为输入x最后一维的一半（每个`torch.uint8`元素打包2个float4数据），查看具体值需自行解包，如`y.view(torch_npu.float4_e2m1fn_x2)`。支持空Tensor。float8支持非连续Tensor，float4不支持非连续Tensor。
-- **mxscale**（`Tensor`）：表示每个分组对应的量化尺度，公式中的$mxscale$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换，如`mxscale.view(torch.float8_e8m0fnu)`。假设x的shape为[m, n]，`group_index`的shape为[g]，则`mxscale`的shape为[(m/(blocksize∗2)+g), n, 2]。支持空Tensor，不支持非连续Tensor。
+- **mxscale**（`Tensor`）：表示每个分组对应的量化尺度，公式中的$mxscale$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换，如`mxscale.view(torch.float8_e8m0fnu)`。若`x`的形状为`[m, n]`、`group_index`的形状为`[g]`，则`mxscale`的形状为`[m // (blocksize * 2) + g, n, 2]`。除法向下取整。支持空Tensor，不支持非连续Tensor。
 
 ## 约束说明
 
@@ -188,10 +188,9 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 - 图模式调用
 
     ```python
+    # 将分组动态MX量化封装为模型，使用npugraph_ex编译后执行。
     import torch
     import torch_npu
-    import torchair as tng
-    from torchair.configs.compiler_config import CompilerConfig
 
     class Model(torch.nn.Module):
         def __init__(self):

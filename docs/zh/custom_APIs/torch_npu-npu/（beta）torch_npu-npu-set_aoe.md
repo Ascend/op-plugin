@@ -39,6 +39,7 @@ import torch
 import torch_npu
 import os
 
+# 创建用于存放AOE调优数据的目录，再把该路径传给set_aoe。
 os.mkdir("./aoe_dump")
 dump_path = "./aoe_dump"
 torch_npu.npu.set_aoe(dump_path)

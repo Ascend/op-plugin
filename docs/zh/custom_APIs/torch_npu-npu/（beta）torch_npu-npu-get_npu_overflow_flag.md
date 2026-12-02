@@ -16,12 +16,18 @@
 torch_npu.npu.get_npu_overflow_flag()
 ```
 
+## 返回值说明
+
+`bool`值。为`True`时表示当前NPU溢出状态已置位，为`False`时表示未置位。
+
 ## 调用示例
 
 ```python
 import torch
 import torch_npu
-a = torch.Tensor([65535]).npu().half()
+# 从torch.float16的最大有限值开始，下一次加法将超出该类型的表示范围。
+a = torch.full((1,), torch.finfo(torch.float16).max, dtype=torch.float16, device="npu")
 a = a + a
 ret = torch_npu.npu.get_npu_overflow_flag()
+print(ret)
 ```

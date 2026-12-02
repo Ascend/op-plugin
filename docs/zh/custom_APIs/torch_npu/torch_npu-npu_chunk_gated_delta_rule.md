@@ -45,19 +45,19 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 
 - **query** (`Tensor`)：必选参数，对应公式中的$q$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_k$, $D_k$），不支持空Tensor。
 
-- **key** (`Tensor`)：必选参数，对应公式中的$k$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_k$, $D_k$），不支持空tensor。
+- **key** (`Tensor`)：必选参数，对应公式中的$k$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_k$, $D_k$），不支持空Tensor。
 
-- **value** (`Tensor`)：必选参数，对应公式中的$v$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_v$, $D_v$），不支持空tensor。
+- **value** (`Tensor`)：必选参数，对应公式中的$v$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_v$, $D_v$），不支持空Tensor。
 
-- **beta** (`Tensor`)：可选参数，对应公式中的$β$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_v$），不支持空tensor。
+- **beta** (`Tensor`)：可选参数，对应公式中的$β$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_v$），不支持空Tensor。
 
-- **initial_state** (`Tensor`)：可选参数，对应公式中的状态矩阵$S_0$，数据类型支持`torch.bfloat16`、`torch.float32`，数据格式支持ND，shape为（$B$, $N_v$, $D_v$, $D_k$），不支持空tensor。
+- **initial_state** (`Tensor`)：可选参数，对应公式中的状态矩阵$S_0$，数据类型支持`torch.bfloat16`、`torch.float32`，数据格式支持ND，shape为（$B$, $N_v$, $D_v$, $D_k$），不支持空Tensor。
 
 - **actual_seq_lengths** (`Tensor`)：可选参数，表示各batch的输入序列长度。数据类型支持`torch.int32`，数据格式支持ND，shape为（$B$,）。
 
 - **scale** (`float`)：可选参数，表示query的缩放因子，对应公式中的 $scale$。数据类型支持`float32`。默认值None表示为1.0。实际场景一般设为 $1/\sqrt{D_k}$。
 
-- **g** (`Tensor`)：可选参数，衰减系数，对应公式中的$α=e^g$。默认为None，表示全0。数据类型支持`torch.float32`，数据格式支持ND，shape为（$T$, $N_v$），不支持空tensor。
+- **g** (`Tensor`)：可选参数，衰减系数，对应公式中的$α=e^g$。默认为None，表示全0。数据类型支持`torch.float32`，数据格式支持ND，shape为（$T$, $N_v$），不支持空Tensor。
 
 ## 返回值说明
 
@@ -72,8 +72,8 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 - initial_state、final_state `torch.float32`数据类型仅在Ascend 950PR&950DT系列产品支持。
 <!-- end id4 -->
 - 维度约束：
-  - $0 \lt Nv \le 64, 0 \lt Nk \le 64$, 且 $Nv \bmod Nk = 0$
-  - $0 \lt Dv \le 128$, $0 \lt Dk \le 128$
+  - $0 \lt N_v \le 64, 0 \lt N_k \le 64$, 且 $N_v \bmod N_k = 0$
+  - $0 \lt D_v \le 128$, $0 \lt D_k \le 128$
   - $B \gt 0$, $T \gt 0$
 - 由于算法特性，用户需保证以下数值约束，否则计算结果可能出现溢出：
   - $-1 \le query[i][j][k] \le 1$，且query需要归一化处理
@@ -178,7 +178,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
         query = torch.rand((T, nk, dk), dtype=torch.bfloat16, device='npu')
         key = torch.rand((T, nk, dk), dtype=torch.bfloat16, device='npu')
         value = torch.rand((T, nv, dv), dtype=torch.bfloat16, device='npu')
-        initial_state = torch.rand((bs, nv, dk, dv), dtype=torch.bfloat16, device='npu')
+        initial_state = torch.rand((bs, nv, dv, dk), dtype=torch.bfloat16, device='npu')
         beta = torch.rand((T, nv), dtype=torch.bfloat16, device='npu')
         gamma = torch.rand((T, nv), dtype=torch.float32).npu() * (-1.0)
         cu_seqlens = F.pad(actual_seq_lengths, (1, 0)).cumsum(dim=0).npu().to(torch.int32)
@@ -189,7 +189,6 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
         scale = dk ** -0.5
 
         print(f"\nInput Shape:\nQ:{query.shape}, K:{key.shape}, V:{value.shape},"
-            f"\nstate:{initial_state.shape}, beta:{beta.shape}, gamma:{gamma.shape},"
             f"\ninitial_state:{initial_state.shape}, beta:{beta.shape}, gamma:{gamma.shape},"
             f"\ncu_seqlens:{cu_seqlens.shape}, scale:{scale}")
 

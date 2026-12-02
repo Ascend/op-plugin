@@ -16,11 +16,11 @@
 - 计算公式：
 
     $$
-    lossOut = log(sum\_exp\_logits) - predicted\_logits
+    loss = log(sum\_exp\_logits) - predicted\_logits
     $$
 
     $$
-    softMaxOutOptional = exp(vocab\_parallel\_logits -logits\_max.unsqueeze(dim = -1)) / sum\_exp\_logits.unsqueeze(dim = -1)
+    softmax = exp(vocab\_parallel\_logits -logits\_max.unsqueeze(dim = -1)) / sum\_exp\_logits.unsqueeze(dim = -1)
     $$
 
 ## 函数原型
@@ -53,6 +53,7 @@ torch_npu.npu_fused_cross_entropy_loss_with_max_sum(logits_max, sum_exp_logits, 
 ## 调用示例
 
 ```python
+# loss对应batch内各样本的损失；传入本卡的vocab_parallel_logits时，还可取得对应的softmax张量。
 import torch
 import torch_npu
 

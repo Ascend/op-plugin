@@ -273,7 +273,7 @@
 ## 函数原型
 
 ```python
-torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, group_list, *, smooth_scale=None, weight_assist_matrix=None, bias=None, dequant_mode=0, dequant_dtype=6, quant_mode=0, quant_dtype=0, group_list_type=0, tuning_config=None, x_dtype=None, weight_dtype=None, weight_scale_dtype=None, x_scale_dtype=None) -> (Tensor, Tensor)
+torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, group_list, *, smooth_scale=None, weight_assist_matrix=None, bias=None, dequant_mode=0, dequant_dtype=6, quant_mode=0, quant_dtype=1, group_list_type=0, tuning_config=None, x_dtype=None, weight_dtype=None, weight_scale_dtype=None, x_scale_dtype=None) -> (Tensor, Tensor)
 ```
 
 ## 参数说明
@@ -281,7 +281,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - **`x`**（`Tensor`）：**必选参数**，矩阵乘法的左矩阵。`shape`支持2维\[m, k\]，数据格式支持$ND$，支持非连续的`Tensor`。
 
   <!-- npu="A3,910b" id6 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`。
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`。 A4W4中的激活矩阵用`torch.int32`张量存储，每个元素打包8个`torch_npu.int4`值。
   <!-- end id6 -->
   <!-- npu="950" id7 -->
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2`、`torch.int8`、`torch_npu.hifloat8`、`torch_npu.float4_e1m2fn_x2`（仅`weight`为$FRACTAL\_NZ$格式时支持）。其中`torch_npu.hifloat8`和`torch_npu.float4_e1m2fn_x2`系列需配置可选参数`x_dtype`为对应类型，此时输入`x`自身的`dtype`不再生效，但仍需保证输入`x`自身的`dtype`为8 bit数据类型，以保证`shape`正确；其中float4内轴`K`需为偶数，以保证8 bit数据可以转换为2个float4。数据格式支持$ND$。
@@ -290,9 +290,9 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - **`weight`**（`List[Tensor]`）：**必选参数**，权重矩阵（矩阵乘法右矩阵），支持非连续的`Tensor`。
 
   <!-- npu="A3,910b" id8 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`。
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`。 A8W4和A4W4中的权重用`torch.int32`张量存储，每个元素打包8个`torch_npu.int4`值。
     - 数据格式为$ND$时，`shape`支持3维\[e, k, n\]。
-    - 数据格式为$FRACTAL\_NZ$（通过接口`npu_format_cast`可实现格式转换）时，`shape`支持5维。以非转置为例，`torch.float8_e4m3fn`场景的`shape`为\[e, k/32, n/16, 16, 32\]，`torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2`场景的`shape`为\[e, k/64, n/16, 16, 64\]。
+    - 数据格式为$FRACTAL\_NZ$（通过接口`npu_format_cast`可实现格式转换）时，`shape`支持5维。
   <!-- end id8 -->
   <!-- npu="950" id9 -->
   - <term>Ascend 950PR&950DT系列产品</term>：支持单个`Tensor`（`Tensor`列表长度必须为1）和多个`Tensor`（`Tensor`列表长度为e）。
@@ -337,7 +337,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - <term>Ascend 950PR&950DT系列产品</term>：当前仅支持传入`0`以及`2`。
   <!-- end id15 -->
 
-- **`dequant_dtype`**（`int`）：**可选参数**，表示反量化类型，数据类型为`int32`。
+- **`dequant_dtype`**（`torch.dtype`或`int`）：**可选参数**，指定反量化数据类型，默认值为`6`（`torch.float32`）。各量化模式支持的取值见约束说明。
 
   <!-- npu="A3,910b" id16 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：预留输入，当前仅支持传入默认值`torch.float32`。
@@ -355,7 +355,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - <term>Ascend 950PR&950DT系列产品</term>：当前仅支持传入`0`以及`2`。
   <!-- end id19 -->
 
-- **`quant_dtype`**（`int`）：**可选参数**，表示量化后低比特数据类型，数据类型为`int32`。
+- **`quant_dtype`**（`torch.dtype`或`int`）：**可选参数**，指定量化输出的低比特数据类型，默认值为`1`（`torch.int8`）。各量化模式支持的取值见约束说明。
 
   <!-- npu="A3,910b" id20 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当前仅支持传入默认值`torch.int8`。
@@ -364,13 +364,13 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - <term>Ascend 950PR&950DT系列产品</term>：默认值为`torch.int8`，当前支持传入`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`、`torch.int8`、`torch_npu.hifloat8`。
   <!-- end id21 -->
 
-- **`group_list_type`**（`int`）：**可选参数**，表示`group_list`的输入类型，数据类型为`int32`，默认值为`0`。
+- **`group_list_type`**（`int`）：**可选参数**，表示`group_list`的输入类型，数据类型为`int32`，默认值为`0`。 `0`表示每组token数的累积和，`1`表示每组各自的token数。
   - 取值为`0`时，表示cumsum模式，`group_list`中的每个元素代表当前分组的累计长度。
   - 取值为`1`时，表示count模式，`group_list`中的每个元素代表该分组包含的元素个数。
 
 - **`tuning_config`**（`List[int]`）：**可选参数**，数组中的第一个元素表示各个专家处理的token数的预期值。从第二个元素开始预留，用户无须填写，未来会进行扩展。默认值为`None`。
 
-- **`x_dtype`**（`int`）：**可选参数**，指定输入`x`的真实数据类型。当前仅支持默认值`None`，表示输入`x`真实的`dtype`。
+- **`x_dtype`**（`int`）：**可选参数**，指定输入`x`的真实数据类型。默认值为`None`，使用`x.dtype`。
 
   <!-- npu="A3,910b" id22 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：暂不支持该参数，使用默认值。
@@ -379,7 +379,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - <term>Ascend 950PR&950DT系列产品</term>：当`x`为`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`、`torch_npu.hifloat8`时，`x_dtype`需要传入`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`、`torch_npu.hifloat8`。
   <!-- end id23 -->
 
-- **`weight_dtype`**（`int`）：**可选参数**，指定输入`weight`的真实数据类型。当前仅支持默认值`None`，表示输入`weight`真实的`dtype`。
+- **`weight_dtype`**（`int`）：**可选参数**，指定输入`weight`的真实数据类型。默认值为`None`，使用`weight.dtype`。
 
   <!-- npu="A3,910b" id24 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：暂不支持该参数，使用默认值。
@@ -470,8 +470,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     | 量化模式 | x | weight | group_list | weight_scale | x_scale | bias | weight_assist_matrix | smooth_scale | output | output_scale |
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     | MXFP8量化（ND格式） | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
-    | MXFP4量化（ND格式） | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
-     | MXFP4量化（ND格式） | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
+    | MXFP4量化（ND格式，FP4输出） | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
+    | MXFP4量化（ND格式，FP8输出） | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
     | MXFP8量化（FRACTAL_NZ格式） | `torch.float8_e4m3fn` | `torch.float8_e4m3fn` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
     | MXFP4量化（FRACTAL_NZ格式） | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2`/`torch.float8_e4m3fn`/`torch_npu.float4_e1m2fn_x2` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
     | Pertoken量化 | `torch.int8` | `torch.int8` | `torch.int64` | `torch.float32`/`torch.float16`/`torch.bfloat16` | `torch.float32` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.int8` | `torch.float32` |
@@ -480,7 +480,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     | Pertoken量化（FRACTAL_NZ格式） | `torch.float8_e4m3fn` | `torch.float8_e4m3fn` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float32` |
     | MxFP8FP4量化（FRACTAL_NZ格式） | `torch.float8_e4m3fn` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
 
-    > **MxA8W4场景**：
+    > **MxFP8FP4量化（FRACTAL_NZ格式）场景**：
     > - `x`数据类型为`torch.float8_e4m3fn`，`weight`数据类型为`torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2`。`weight`数据格式要求$FRACTAL\_NZ$格式，可通过`torch_npu.npu_format_cast`接口实现$ND$转$FRACTAL\_NZ$格式。`k`要求32对齐，N要求128对齐。
     > - 支持单单单和单多单场景。
     <!-- end id45 -->
@@ -519,6 +519,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Atlas A2系列产品、Atlas A3系列产品：
 
     ```python
+    # Atlas A2/A3示例使用int8权重执行分组矩阵乘和SwiGLU，输出量化张量及量化尺度。
     import numpy as np
     import torch
     import torch_npu
@@ -536,7 +537,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     K = 7168
     N = 4096
     x, weight, weight_scale, xScale, groupList = gen_input_data(E, M, K, N)
-    weight_npu = torch_npu.npu_format_cast(weight.npu(), 29)
+    FRACTAL_NZ = 29
+    weight_npu = torch_npu.npu_format_cast(weight.npu(), FRACTAL_NZ)
     output0_npu, output1_npu = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x.npu(), [weight_npu], [weight_scale.npu()], xScale.npu(), groupList.npu())
     ```
   <!-- end id35 -->
@@ -644,7 +646,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     ```
   <!-- end id38 -->
   <!-- npu="950" id39 -->
-  - Ascend 950PR&950DT系列产品：MxA8W4伪量化场景示例
+  - Ascend 950PR&950DT系列产品：MxFP8FP4量化（FRACTAL_NZ格式）场景示例
 
     ```python
     import numpy as np
@@ -714,7 +716,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
         g, m, k, n, is_dynamic = 4, 128, 32, 512, True
 
         groupType = 0
-        group_list_type = 1  # 0: cumsum 1: count
+        group_list_type = 1
         dequant_mode = 2  # mx量化
         dequant_dtype = torch.float32
         quant_mode = 2  # mx量化
@@ -750,7 +752,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     ```
   <!-- end id39 -->
   <!-- npu="950" id40 -->
-  - Ascend 950PR&950DT系列产品：MxA8W4伪量化单多单场景示例
+  - Ascend 950PR&950DT系列产品：MxFP8FP4量化（FRACTAL_NZ格式）单多单场景示例
 
     ```python
     import numpy as np
@@ -821,7 +823,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     def main():
         g, m, k, n, is_dynamic = 4, 128, 32, 512, True
         groupType = 0
-        group_list_type = 1  # 0: cumsun 1: count
+        group_list_type = 1
         dequant_mode = 2  # mx量化
         dequant_dtype = torch.float32
         quant_mode = 2  # mx量化
@@ -889,7 +891,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     K = 7168
     N = 4096
     x, weight, weight_scale, xScale, groupList = gen_input_data(E, M, K, N)
-    weight_npu = torch_npu.npu_format_cast(weight.npu(), 29)
+    FRACTAL_NZ = 29
+    weight_npu = torch_npu.npu_format_cast(weight.npu(), FRACTAL_NZ)
 
     model = Model().npu()
     model = torch.compile(model, backend=npu_backend, dynamic=False)
@@ -935,7 +938,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
             with torch.no_grad():
                 weight = self.weight
                 weight_scale = self.weight_scale.npu()
-                y, y_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x_npu, [weight.transpose(1, 2)], [weight_scale.transpose(1, 2)], xScale.npu(), group_list_npu, quant_mode=2, quant_dtype=torch.float8_e5m2, dequant_mode=2, dequant_dtype=torch.float32,weight_scale_dtype=torch_npu.float8_e8m0fnu, x_scale_dtype=torch_npu.float8_e8m0fnu)
+                y, y_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x_npu, [weight.transpose(1, 2)], [weight_scale.transpose(1, 2)], self.xScale.npu(), group_list_npu, quant_mode=2, quant_dtype=torch.float8_e5m2, dequant_mode=2, dequant_dtype=torch.float32,weight_scale_dtype=torch_npu.float8_e8m0fnu, x_scale_dtype=torch_npu.float8_e8m0fnu)
                 return y, y_scale
 
     def gen_input_data(E, M, K, N, transpose):
@@ -1126,7 +1129,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
             with torch.no_grad():
                 weight = self.weight
                 weight_scale = self.weight_scale.npu()
-                y, y_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x_npu, [weight.transpose(1, 2)], [weight_scale], xScale.npu(), group_list_npu, quant_mode=0, quant_dtype=torch.float8_e5m2, dequant_mode=0, dequant_dtype=torch.float)
+                y, y_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x_npu, [weight.transpose(1, 2)], [weight_scale], self.xScale.npu(), group_list_npu, quant_mode=0, quant_dtype=torch.float8_e5m2, dequant_mode=0, dequant_dtype=torch.float)
                 return y, y_scale
     def gen_input_data(E, M, K, N, transpose):
         x = torch.randint(-128, 127, (M, K), dtype=torch.int8).to(torch.float8_e4m3fn)
@@ -1140,8 +1143,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
         model = torch.compile(model, backend=npu_backend, dynamic=True)
         for k in range(1):
             torch_npu.npu.synchronize()
-            customyy_output, y_scale = model(x, None, groupList)
-            print(customyy_output, y_scale)
+            custom_output, y_scale = model(x, None, groupList)
+            print(custom_output, y_scale)
             torch_npu.npu.synchronize()
     if __name__ == "__main__":
         K = 1

@@ -80,7 +80,7 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 
 `Tensor`
 
-表示最终的计算结果，公式中的output，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，维度为2D，shape为\(BS\*rankSize, H2/rankSize\)，数据格式支持$ND$，不支持非连续的Tensor。当`y_dtype`传入且不为undefined时，根据`y_dtype`决定数据类型；当`y_dtype`为默认值None或者为undefined时，数据类型默认为`torch.float32`，表示高精度。
+表示最终的计算结果，公式中的output，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，维度为2D，shape为\(BS\*rankSize, H2/rankSize\)，数据格式支持$ND$，不支持非连续的Tensor。传入`y_dtype`时输出使用指定的数据类型，传入`None`时输出为`torch.float32`。，表示高精度。
 
 ## 约束说明
 
@@ -153,6 +153,7 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 - 单算子模式调用
 
     ```python
+    # 各rank对本卡量化数据执行矩阵乘，再通过AllToAll交换结果。
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -220,7 +221,7 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
     from ml_dtypes import int4, bfloat16, float8_e4m3fn, float8_e5m2, float8_e8m0fnu, float4_e2m1fn
     config = CompilerConfig()
     config.debug.graph_dump.type = 'pbtxt'
-    npu_backend = tng.get_npu_backend(compiler_config=None)
+    npu_backend = tng.get_npu_backend(compiler_config=config)
     DTYPE_MAP = {
             "fp16": np.float16,
             "bf16": bfloat16,
@@ -256,7 +257,7 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
                                                         common_quant_mode=0,
                                                         group_sizes=[0,0,0],
                                                         all2all_axes=None,
-                                                        comm_quant_dtype=28,
+                                                        comm_quant_dtype=None,
                                                         x1_dtype=None,
                                                         x2_dtype=None,
                                                         x1_scale_dtype=None,

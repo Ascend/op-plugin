@@ -148,7 +148,6 @@ torch_npu.npu_moe_token_permute(tokens, indices, num_out_tokens=None, padded_mod
     import torch
     import torch_npu
     import torchair
-    import numpy
 
     class Model(torch.nn.Module):
         def __init__(self):

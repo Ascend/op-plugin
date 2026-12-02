@@ -160,5 +160,9 @@ torch_npu.npu_attention_update(lse, local_out, update_type) -> (Tensor, Tensor)
     config = CompilerConfig()
     npu_backend = torchair.get_npu_backend(compiler_config=config)
     model = torch.compile(model, fullgraph=True, backend=npu_backend, dynamic=False)
+    num_heads, head_dim = 4, 32
+    lse = [torch.randn(num_heads, dtype=torch.float32, device="npu") for _ in range(2)]
+    local_out = [torch.randn(num_heads, head_dim, dtype=torch.float32, device="npu") for _ in range(2)]
     out, lse_out = model(lse, local_out, 1)
+    print(out, lse_out)
     ```

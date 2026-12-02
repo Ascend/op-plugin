@@ -36,7 +36,7 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 
 - **key** (`Tensor`)：必选参数。attention结构的Key输入，数据格式支持$ND$。
     <!-- npu="310p" id13 -->
-    - <term>Atlas推理系列产品</term>：数据类型支持`torch.float16`、`torch.bfloat16`、`torch.int8`。
+    - <term>Atlas推理系列产品</term>：数据类型支持`torch.float16`。
     <!-- end id13 -->
 
     <!-- npu="910b" id3 -->
@@ -45,7 +45,7 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 
 - **value** (`Tensor`)：必选参数。attention结构的Value输入，数据格式支持$ND$。
     <!-- npu="310p" id14 -->
-    - <term>Atlas推理系列产品</term>：数据类型支持`torch.float16`、`torch.int8`。
+    - <term>Atlas推理系列产品</term>：数据类型支持`torch.float16`。
     <!-- end id14 -->
 
     <!-- npu="910b" id4 -->
@@ -117,7 +117,7 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 - **kv_padding_size** (`Tensor`)：可选参数。数据类型支持`torch.int64`，数据格式支持$ND$，表示KV左`padding`场景开启时，最后一个有效`token`到$S$的距离。如不使用该功能时可传入`None`。
 - **num_heads** (`int`)：可选参数。代表`query`的头数，即`query`的$N$，默认值为`1`；以Python `int` 传入。
 - **scale_value** (`float`)：可选参数。代表缩放系数，用来约束梯度，默认值为`1.0`，典型值为$\frac{1}{\sqrt{D}}$；数据类型为`float32`。
-- **input_layout** (`str`)：可选参数。代表`query`、`key`、`value`的布局，根据输入的`query`、`key`、`value`的`shape`确定，三维`Tensor`是$BSH$，四维`Tensor`是$BNSD$或$BSND$，默认值为$BSH$，不支持其他值；数据类型为`str`。
+- **input_layout** (`str`)：可选参数。代表`query`、`key`、`value`的布局，根据输入的`query`、`key`、`value`的`shape`确定，三维输入使用 $BSH$（默认值）。四维输入需明确指定 $BNSD$ 或 $BSND$。
 
     > [!NOTE]  
     > `query`、`key`、`value`支持多种排布格式，其中$B$（Batch Size）表示输入样本批量大小、$S$（Seq-Length）表示输入样本序列长度、$H$（Hidden Size）表示隐藏层总维度、$N$（Head-Num）表示多头数、$D$（Head-Dim）表示每个Head的隐藏维度。
@@ -165,7 +165,7 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 - page attention使用限制：
     - page attention开启必要条件是`block_table`存在且有效，且传入每个batch对应的`actual_seq_lengths`。page attention场景下，`key`、`value`按照`block_table`中的索引映射到一片连续内存中的kv cache，支持`key`、`value`数据类型为`torch.float16`、`torch.bfloat16`、`torch.int8`。
     - page attention场景下，输入kv cache排布格式为$（blocknum, numKvHeads, blocksize, headDims）$或$（blocknum, blocksize, H）$，其中$blocknum$表示kv cache中物理block总数，不应小于每个batch所需block个数的总和。通常情况下，kv cache排布格式为$（blocknum, numKvHeads, blocksize, headDims）$时，性能比kv cache排布格式为$（blocknum, blocksize, H）$时更好。
-    - page attention场景下，支持kv cache排布格式为$（blocknum, numKvHeads, blocksize, headDims）$，但此时`query layout`仅支持$BNSD$。
+    - page attention场景下，支持kv cache排布格式为$（blocknum, numKvHeads, blocksize, headDims）$，但此时`input_layout`仅支持$BNSD$。
     - page attention场景下，当输入kv cache排布格式为$（blocknum, blocksize, H）$，且$H（H=numKvHeads * headDims）$超过64k时，受硬件指令约束，会被拦截报错。
     - page attention场景下，必须传入`actual_seq_lengths`，每个batch的`actual_seq_length`表示每个batch的`sequence`真实长度，该值除以属性输入`block_size`即表示每个batch所需block数量。
     - page attention场景下，`block_table`必须为二维`Tensor`，shape为`(B, maxBlockNumPerSeq)`，其中`B`表示batch数，`maxBlockNumPerSeq`表示各batch中所需block数量的最大值。`block_table[i][j]`表示第`i`个batch的第`j`个逻辑block映射到kv cache中的物理block索引。
@@ -175,7 +175,7 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 
 - `quant_scale2`、`quant_offset2`为一组参数，其中`quant_offset2`可选，传入该组参数后算子输出数据类型会推导为`torch.int8`，若不期望`torch.int8`输出，请勿传入该组参数。
 - KV左`padding`场景使用限制：
-    - `kvCache`的搬运起点计算公式为：`Smax-kv_padding_size-actual_seq_lengths`。`kvCache`的搬运终点计算公式为：`Smax-kv_padding_size`。其中`kvCache`的搬运起点或终点小于0时，返回的结果全为0。
+    - KV缓存的搬运起点计算公式为：`Smax-kv_padding_size-actual_seq_lengths`。KV缓存的搬运终点计算公式为：`Smax-kv_padding_size`。其中KV缓存的搬运起点或终点小于0时，返回的结果全为0。
     - KV左`padding`场景`kv_padding_size`小于0时将被置为0。
     - KV左`padding`场景需要同时存在`kv_padding_size`和`actual_seq_lengths`参数，否则默认为KV右`padding`场景。
 
@@ -184,22 +184,26 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 - 单算子调用
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>> import math
-    >>>
-    >>> # 生成随机数据，并发送到npu
-    >>> q = torch.randn(2, 1, 40 * 128, dtype=torch.float16).npu()
-    >>> k = torch.randn(2, 1, 40 * 128, dtype=torch.float16).npu()
-    >>> v = torch.randn(2, 1, 40 * 128, dtype=torch.float16).npu()
-    >>> scale = 1/math.sqrt(128.0)
-    >>>
-    >>> # 调用IFA算子
-    >>> out = torch_npu.npu_incre_flash_attention(q, k, v, num_heads=40, input_layout="BSH", scale_value=scale)                                        
-    >>> print(out)
+    import torch
+    import torch_npu
+    import math
+
+    # 生成随机数据，并发送到npu
+    q = torch.randn(2, 1, 40 * 128, dtype=torch.float16).npu()
+    k = torch.randn(2, 1, 40 * 128, dtype=torch.float16).npu()
+    v = torch.randn(2, 1, 40 * 128, dtype=torch.float16).npu()
+    scale = 1/math.sqrt(128.0)
+
+    # 调用IFA算子
+    out = torch_npu.npu_incre_flash_attention(q, k, v, num_heads=40, input_layout="BSH", scale_value=scale)
+    print(out)
+    ```
+
+    输出示例如下：
+
+    ```text
     [W compiler_depend.ts:133] Warning: Warning: Device do not support double dtype now, dtype cast replace with float. (function operator())
     tensor([[[-1.4863,  0.1667,  0.7256,  ...,  0.3052, -0.3630, -0.1936]],
-
             [[-1.5840, -2.2305, -0.3462,  ..., -2.1055,  0.4392, -1.2842]]],
         device='npu:0', dtype=torch.float16)
     ```
@@ -211,14 +215,14 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
     import torch
     import torch_npu
     import math
-    
+
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
     import os
     os.environ["TORCHDYNAMO_VERBOSE"] = "1"
     os.environ["TORCH_LOGS"] = "+dynamo"
-    
+
     # 支持入图的打印宏
     import logging
     from torchair.core.utils import logger
@@ -227,14 +231,14 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
     config.debug.graph_dump.type = "pbtxt"
     npu_backend = tng.get_npu_backend(compiler_config=config)
     from torch.library import Library, impl
-    
+
     # 数据生成
     q = torch.randn(2, 1, 40 * 128, dtype=torch.float16).npu()
     k = torch.randn(2, 2048, 40 * 128, dtype=torch.float16).npu()
     v = torch.randn(2, 2048, 40 * 128, dtype=torch.float16).npu()
     atten = torch.randn(2, 1, 1, 2048).bool().npu()
     scale_value = 1/math.sqrt(128.0)
-    
+
     class Model(torch.nn.Module):
         def __init__(self):
             super().__init__()
@@ -254,8 +258,11 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 
     if __name__ == "__main__":
         MetaInfershape()
-    
-    # 执行上述代码的输出类似如下
+    ```
+
+    输出示例如下：
+
+    ```text
     single op output with mask: tensor([[[ 0.2488, -0.6572,  1.0928,  ...,  0.1694,  0.1142, -2.2266]],
             [[-0.9595, -0.9609, -0.6602,  ...,  0.7959,  1.7920,  0.0783]]],
            device='npu:0', dtype=torch.float16) torch.Size([2, 1, 5120])

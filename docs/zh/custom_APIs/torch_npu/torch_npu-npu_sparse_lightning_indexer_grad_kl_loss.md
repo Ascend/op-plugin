@@ -63,7 +63,7 @@
         $$
 
         $$
-        d\tilde{K}\mathop{{}}\nolimits_{{:t,:}}=\left(dS\mathop{{}}\nolimits_{{t,:}} \left) \mathop{{}}\nolimits^{\top}@\tilde{q}\mathop{{}}\nolimits_{{:t, :}}\right. \right.
+        d\tilde{K}\mathop{{}}\nolimits_{{:t,:}}=\left(dS\mathop{{}}\nolimits_{{t,:}} \left) \mathop{{}}\nolimits^{\top}@\tilde{q}\mathop{{}}\nolimits_{{t,:}}\right. \right.
         $$
 
         其中，$S$为$Q_{index}$和$K_{index}$矩阵乘的结果。
@@ -71,7 +71,7 @@
 ## 函数原型
 
 ```python
-npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, weights, sparse_indices, softmax_max, softmax_sum, scale_value, *, query_rope=None, key_rope=None, actual_seq_qlen=None, actual_seq_klen=None, layout='BSND', sparse_mode=3, pre_tokens=2^63-1, next_tokens=2^63-1, sinks=None) -> (Tensor, Tensor, Tensor, Tensor)
+npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, weights, sparse_indices, softmax_max, softmax_sum, scale_value, *, query_rope=None, key_rope=None, actual_seq_qlen=None, actual_seq_klen=None, layout='BSND', sparse_mode=3, pre_tokens=2**63-1, next_tokens=2**63-1, sinks=None) -> (Tensor, Tensor, Tensor, Tensor)
 ```
 
 ## 参数说明
@@ -88,9 +88,9 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 
 - **sparse_indices**(`Tensor`)：必选参数，表示排序后`key`和`key_index`的token序号。数据格式支持$ND$，数据类型支持`torch.int32`。shape支持$(B, S1, N2index, topK)$、$(T1, N2index, topK)$。
 
-- **softmax_max**(`Tensor`)：必选参数，表示Attention softmax结果中的最大值。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`。shape支持$(B, N2, S1, G)$、$(N2, T1, G)$。
+- **softmax_max**(`Tensor`)：必选参数，表示Attention softmax结果中的最大值。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`。shape支持$(B, N2, S1, G)$、$(N2, T1, G)$。 G为每个KV头对应的Query头数（N1/N2）。
 
-- **softmax_sum**(`Tensor`)：必选参数，表示Attention softmax结果的求和。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2, S1, G)$、$(N2, T1, G)$。
+- **softmax_sum**(`Tensor`)：必选参数，表示Attention softmax结果的求和。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2, S1, G)$、$(N2, T1, G)$。 G为每个KV头对应的Query头数（N1/N2）。
 
 - **scale_value**(`float`)：必选参数，表示缩放系数，数据类型支持`float`。
 
@@ -104,7 +104,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 
 - **layout**(`str`)：可选参数，用于标识输入`query`的数据排布格式。当前支持$BSND$、$TND$，默认值为"BSND"。
 
-- **sparse_mode**(`int`)：可选参数，表示sparse的模式，数据类型支持`int32`，默认值为`3`。
+- **sparse_mode**(`int`)：可选参数，表示sparse的模式，数据类型支持`int32`，默认值为`3`。 默认模式`3`使用右下角对齐的因果掩码（`rightDownCausal`）。
 
 - **pre_tokens**(`int`)：可选参数，用于稀疏计算，表示Attention需要和前几个token计算关联。数据类型支持`int64`，默认值为2^63-1。
 
@@ -121,7 +121,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 - **d\_query\_index**(`Tensor`)：对应公式中的$d\tilde{q}_{t}$，表示`query_index`的梯度，数据类型支持`torch.bfloat16`、`torch.float16`。
 - **d\_key\_index**(`Tensor`)：对应公式中的$d\tilde{K}_{t}$，表示`key_index`的梯度，数据类型支持`torch.bfloat16`、`torch.float16`。
 - **d\_weights**(`Tensor`)：对应公式中的$dW_{t}$，表示`weights`的梯度，数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`。
-- **loss**(`Tensor`)：对应公式中的$dI_{t}$，表示网络正向输出和golden值的差异，数据类型支持`torch.float`。
+- **loss**(`Tensor`)：对应公式中的 $Loss$，表示KL散度损失，数据类型支持`torch.float`。
 
 ## 约束说明
 
@@ -140,7 +140,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
   | N2index | 1                                     | -                     |
   | D       | 512（query/key）/ 128（query_index/key_index） | query与query_index的D可取不同值 |
   | Dr      | 64                                    | -                     |
-  | K       | 1024、2048、3081、4096、5120、6144、7168、8192 | -                     |
+  | K       | 1024、2048、3072、4096、5120、6144、7168、8192 | -                     |
   | layout  | BSND/TND                              | -                     |
 
   <!-- npu="950" id5 -->
@@ -150,6 +150,8 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 ## 调用示例
 
 - 单算子模式调用
+
+  构造`weights`时，用`a`和`b`设置正态分布的目标区间。示例取`kk=3.0`，使该区间覆盖均值两侧各三个标准差。
 
     ```python
     import torch
@@ -180,9 +182,9 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
             q_rope = None
             k_rope = None
         weights = torch.randn(B, S1, NQueryIndex, dtype=output_dtype, device=torch.device('npu'))
-        a = -0.05  # 最小值
-        b = 0.05 # 最大值
-        kk = 3.0  # 控制分布范围（3σ 覆盖绝大多数值）
+        a = -0.05
+        b = 0.05
+        kk = 3.0
         scale = (b - a) / (2 * kk)
         shift = (a + b) / 2
         weights = weights * scale + shift
@@ -237,17 +239,17 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
             return q, k, q_index, k_index, q_rope, k_rope, weights, sparse_indices, softmax_max, softmax_sum
 
 
-   actual_seq_qlen = [128]
-   actual_seq_kvlen = [128]
-   input_layout = 'TND'
-   isTnd = True
-   sparse_mode = 3
-   scale = 1.0 / math.sqrt(512)
-   q, k, q_index, k_index, q_rope, k_rope, weights, sparse_indices, softmax_max, softmax_sum = gen_inputs(actual_seq_qlen, actual_seq_kvlen, isTnd)
+    actual_seq_qlen = [128]
+    actual_seq_kvlen = [128]
+    input_layout = 'TND'
+    isTnd = True
+    sparse_mode = 3
+    scale = 1.0 / math.sqrt(512)
+    q, k, q_index, k_index, q_rope, k_rope, weights, sparse_indices, softmax_max, softmax_sum = gen_inputs(actual_seq_qlen, actual_seq_kvlen, isTnd)
 
-   torch_npu.npu_sparse_lightning_indexer_grad_kl_loss(
-          q, k, q_index, k_index, weights, sparse_indices, softmax_max, softmax_sum, scale,
-          query_rope=q_rope, key_rope=k_rope, actual_seq_qlen=actual_seq_qlen,
-          actual_seq_klen=actual_seq_kvlen, layout=input_layout, sparse_mode=sparse_mode,
-          pre_tokens=65536, next_tokens=65536, sinks=None)
+    torch_npu.npu_sparse_lightning_indexer_grad_kl_loss(
+           q, k, q_index, k_index, weights, sparse_indices, softmax_max, softmax_sum, scale,
+           query_rope=q_rope, key_rope=k_rope, actual_seq_qlen=actual_seq_qlen,
+           actual_seq_klen=actual_seq_kvlen, layout=input_layout, sparse_mode=sparse_mode,
+           pre_tokens=65536, next_tokens=65536, sinks=None)
     ```

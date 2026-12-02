@@ -17,78 +17,78 @@
 
 ## 功能说明<a name="zh-cn_topic_0000002271534921_section1650913464367"></a>
 
-- API功能：MoE（Mixture-of-Experts）的routing计算，根据[torch_npu.npu_moe_gating_top_k_softmax](torch_npu-npu_moe_gating_top_k_softmax.md)的计算结果做routing处理，支持不量化、动态量化、静态量化、MXFP8、HIF8、MXFP4、FP8 PerBlock和`torch_npu.int4`动态量化模式。
+- API功能：MoE（Mixture-of-Experts）的routing计算，根据[torch_npu.npu_moe_gating_top_k_softmax](torch_npu-npu_moe_gating_top_k_softmax.md)的计算结果做routing处理，支持不量化、动态量化、静态量化、MXFP8、HIF8、MXFP4、FP8 PerGroup、FP8 PerBlock和`torch_npu.int4`动态量化模式。各产品支持的具体模式和取值见`quant_mode`参数说明。
 - 计算公式：  
 
-    1. 对输入expertIdx做排序，得出排序后的结果sortedExpertIdx和对应的序号sortedRowIdx：
+    1. 对输入`expert_idx`做排序，得出排序后的结果`sorted_expert_idx`和对应的序号`sorted_row_idx`：
 
         $$
-        sortedExpertIdx, sortedRowIdx=keyValueSort(expertIdx,rowIdx)
+        sorted\_expert\_idx, sorted\_row\_idx=keyValueSort(expert\_idx,row\_idx)
         $$
 
-    2. 以sortedRowIdx做位置映射得出expandedRowIdxOut：
-        - rowIdxType等于1时，输出scatter索引
+    2. 以`sorted_row_idx`做位置映射得出`expanded_row_idx`：
+        - `row_idx_type`等于1时，输出scatter索引
             $$
-            expandedRowIdxOut[i]=sortedRowIdx[i]
+            expanded\_row\_idx[i]=sorted\_row\_idx[i]
             $$
-        - rowIdxType等于0时，输出gather索引
+        - `row_idx_type`等于0时，输出gather索引
             $$
-            expandedRowIdxOut[sortedRowIdx[i]]=i
+            expanded\_row\_idx[sorted\_row\_idx[i]]=i
             $$
         
-    3. 对sortedExpertIdx的每个专家统计直方图结果，得出expertTokensCountOrCumsumOutOptional：
+    3. 对`sorted_expert_idx`的每个专家统计直方图结果，得出`expert_tokens_count_or_cumsum`：
 
         $$
-        expertTokensCountOrCumsumOutOptional[i]=Histogram(sortedExpertIdx)
+        expert\_tokens\_count\_or\_cumsum[i]=Histogram(sorted\_expert\_idx)
         $$
 
-    4. 如果quantMode不等于-1，计算量化结果：
+    4. 如果`quant_mode`不等于-1，计算量化结果：
         - 静态量化：
             $$
-            quantResult=round((x∗scaleOptional)+offsetOptional)
+            quant\_result=round((x∗scale)+offset)
             $$
         
         - 动态量化：
             - 若不输入scale：
                 $$
-                dynamicQuantScaleOutOptional = row\_max(abs(x)) / 127
+                dynamic\_quant\_scale = row\_max(abs(x)) / 127
                 $$
 
                 $$
-                quantResult = round(x / dynamicQuantScaleOutOptional)
+                quant\_result = round(x / dynamic\_quant\_scale)
                 $$
             - 若输入scale：
                 $$
-                dynamicQuantScaleOutOptional = row\_max(abs(x * scaleOptional)) / 127
+                dynamic\_quant\_scale = row\_max(abs(x * scale)) / 127
                 $$
 
                 $$
-                quantResult = round(x / dynamicQuantScaleOutOptional)
+                quant\_result = round((x * scale) / dynamic\_quant\_scale)
                 $$
   
-    5. 若活跃的expert范围为全专家范围时，按照Scatter索引搬运token；反之按照Gather索引搬运token。在dropPadMode为1时将每个专家需要处理的Token个数对齐为expertCapacity个，超过expertCapacity个的Token会被Drop，不足的会用0填充。得出expandedXOut：
+    5. 若活跃的expert范围为全专家范围时，按照Scatter索引搬运token；反之按照Gather索引搬运token。在`drop_pad_mode`为1时将每个专家需要处理的Token个数对齐为`expert_capacity`个，超过`expert_capacity`个的Token会被Drop，不足的会用0填充。得出`expanded_x`：
         - 非量化场景
             - 按照Scatter索引搬运
                 $$
-                expandedXOut[i]=x[scatterRowIdx[i]//K]
+                expanded\_x[i]=x[scatter\_row\_idx[i]//K]
                 $$
             - 按照Gather索引搬运
                 $$
-                expandedXOut[gatherRowIdx[i]]=x[i//K]
+                expanded\_x[gather\_row\_idx[i]]=x[i//K]
                 $$
         - 量化场景
             - 按照Scatter索引搬运
                 $$
-                expandedXOut[i]=quantResult[scatterRowIdx[i]//K]
+                expanded\_x[i]=quant\_result[scatter\_row\_idx[i]//K]
                 $$
             - 按照Gather索引搬运
                 $$
-                expandedXOut[gatherRowIdx[i]]=quantResult[i//K]
+                expanded\_x[gather\_row\_idx[i]]=quant\_result[i//K]
                 $$
 
-    6. expandedRowIdxOut的有效元素数量availableIdxNum，计算方式为expertIdx中activeExpertRangeOptional范围内的元素的个数
+    6. `expanded_row_idx`的有效元素数量`available_idx_num`，计算方式为`expert_idx`中`active_expert_range`范围内的元素的个数
         $$
-        availableIdxNum = |\{x\in expertIdx| expert\_start \le x<expert\_end \ \}|
+        available\_idx\_num = |\{x\in expert\_idx| expert\_start \le x<expert\_end \ \}|
         $$
 
 - 等价计算逻辑
@@ -247,7 +247,7 @@
         def cpu_op_exec(x, expert_idx, scale=None, offset=None, expert_range=None, 
                         quant_mode=-1, row_idx_type=0, expert_tokens_num_flag=False, 
                         expert_tokens_num_type=0, drop_pad_mode=0, active_num=-1, 
-                        expert_capacity=-1):
+                        expert_capacity=-1, expert_num=None):
             """
             CPU上MoeInitRoutingV2的等价计算逻辑
             
@@ -257,13 +257,14 @@
                 scale: 量化scale, 可选
                 offset: 量化offset, 可选
                 expert_range: 专家范围 [start, end], 默认 [0, 16]
-                quant_mode: 量化模式 (-1:无量化, 0:静态量化, 1:动态量化, 2/3:MXFP8)
+                quant_mode: 此 CPU 参考示例实现 -1（非量化）、0（静态量化）、1（动态量化）及 2/3（MXFP8）。
                 row_idx_type: row_idx类型 (0或1)
                 expert_tokens_num_flag: 是否计算专家token数量
                 expert_tokens_num_type: 专家token数量类型 (0,1,2)
                 drop_pad_mode: drop_pad模式 (0或1)
                 active_num: 激活数量
                 expert_capacity: 专家容量
+                expert_num: 专家总数。省略时使用专家范围的右端点。
                 
             返回:
                 expanded_x, expanded_row_idx, expert_tokens_count, expanded_scale
@@ -273,7 +274,8 @@
                 
             expert_start = expert_range[0]
             expert_end = expert_range[1]
-            expert_num = 32
+            if expert_num is None:
+                expert_num = expert_end
             num_rows = x.shape[0]
             h = x.shape[1]
             k = expert_idx.shape[-1]
@@ -313,9 +315,10 @@
                         expert_id, counts = np.unique(
                             sorted_expert_idx[:actual_expert_total_num], return_counts=True)
                         expert_tokens_count = np.column_stack((expert_id, counts))
-                        if expert_tokens_count.shape[0] < expert_num:
-                            expert_tokens_count = np.concatenate(
-                                (expert_tokens_count, [[0, 0],]), axis=0)
+                        missing = expert_num - expert_tokens_count.shape[0]
+                        if missing > 0:
+                            padding = np.zeros((missing, 2), dtype=expert_tokens_count.dtype)
+                            expert_tokens_count = np.concatenate((expert_tokens_count, padding), axis=0)
                 else:
                     expert_tokens_count = np.bincount(
                         sorted_expert_idx[:actual_expert_total_num] - expert_start)
@@ -579,9 +582,9 @@
                 x, expert_idx, scale, offset,
                 expert_range=expert_range,
                 quant_mode=-1,
-                row_idx_type=0,  # drop_pad_mode=1时row_idx_type强制为0
+                row_idx_type=0,
                 expert_tokens_num_flag=True,
-                expert_tokens_num_type=1,  # drop_pad_mode=1时强制为1
+                expert_tokens_num_type=1,
                 drop_pad_mode=1,
                 active_num=active_num,
                 expert_capacity=expert_capacity
@@ -664,8 +667,8 @@ torch_npu.npu_moe_init_routing_v2(x, expert_idx, *, scale=None, offset=None, act
 
 ## 返回值说明<a name="zh-cn_topic_0000002271534921_section18510124618368"></a>
 
-- **expanded_x** (`Tensor`)：根据`expert_idx`进行扩展过的特征，Dropless场景shape为[NUM_ROWS \* K, H]。Active场景shape为[min(activeNum, NUM_ROWS * K), H]。Drop/Pad场景下要求是一个3D的Tensor，shape为[expertNum, expertCapacity, H]。非量化场景下数据类型同`x`；`quant_mode`为0/1时数据类型为`torch.int8`；为2/4/14/16时数据类型为`torch.float8_e5m2`；为3/5/15/17时数据类型为`torch.float8_e4m3fn`；为6/7/8时数据类型为`torch_npu.hifloat8`；为9时数据类型为`torch_npu.float4_e2m1fn_x2`；为11/12时数据类型分别为`torch.float8_e5m2`/`torch.float8_e4m3fn`；为13时数据类型为`torch_npu.int4`。数据格式要求为$ND$。量化场景下，当`x`的数据类型为`torch.int8`时，输出值无意义。
-- **expanded_row_idx** (`Tensor`)：`expanded_x`和`x`的映射关系，要求是1维张量，shape为(NUM_ROWS \* K, )，数据类型支持`torch.int32`，数据格式要求为$ND$。当`row_idx_type`为1时，前available_idx_num个元素为有效数据，无效数据未初始化；当`row_idx_type`为0时，无效数据由-1填充。
+- **expanded_x** (`Tensor`)：根据`expert_idx`进行扩展过的特征，Dropless场景shape为[NUM_ROWS \* K, H]。Active场景分配的shape为`[min(active_num, NUM_ROWS * K), H]`。前缀中有效行数为分配行数与`active_expert_range`内路由条数的较小值。Drop/Pad场景下要求是一个3D的Tensor，shape为[expertNum, expertCapacity, H]。非量化场景下数据类型同`x`；`quant_mode`为0/1时数据类型为`torch.int8`；为2/4/14/16时数据类型为`torch.float8_e5m2`；为3/5/15/17时数据类型为`torch.float8_e4m3fn`；为6/7/8时数据类型为`torch_npu.hifloat8`；为9时数据类型为`torch_npu.float4_e2m1fn_x2`；为11/12时数据类型分别为`torch.float8_e5m2`/`torch.float8_e4m3fn`；为13时数据类型为`torch_npu.int4`。数据格式要求为$ND$。量化场景下，当`x`的数据类型为`torch.int8`时，输出值无意义。
+- **expanded_row_idx** (`Tensor`)：`expanded_x`和`x`的映射关系，要求是1维张量，shape为(NUM_ROWS \* K, )，数据类型支持`torch.int32`，数据格式要求为$ND$。当`row_idx_type`为1时， 前available_idx_num个元素为有效数据，无效数据未初始化；当`row_idx_type`为0时，无效数据由-1填充。
 - **expert_token_cumsum_or_count** (`Tensor`)：表示输出每个专家处理的token数量的统计结果或累加值。
     - 在`expert_tokens_num_type`为0时，表示`active_expert_range`范围内expert在排序后处理token总数的前缀和；
     - 在`expert_tokens_num_type`为1的场景下，要求是1维张量，表示`active_expert_range`范围内expert对应的处理token的总数，shape为(expert_end-expert_start, )；
@@ -675,10 +678,10 @@ torch_npu.npu_moe_init_routing_v2(x, expert_idx, *, scale=None, offset=None, act
 - **expanded_scale** (`Tensor`)：数据格式要求为$ND$。令available_idx_num为`active_expert_range`范围的元素的个数。不同产品的输出说明如下：
 
     <!-- npu="A3,910b" id12 -->
-    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型为`torch.float32`，输出shape为`expert_idx`的shape去掉最后一维之后所有维度的乘积。
-        - 非量化场景下，当`scale`输入时，前`available_idx_num`个元素为有效数据；
-        - 动态量化场景下，输出量化计算过程中`scale`的中间值，前`available_idx_num`个元素为有效数据；
-        - 静态量化场景下不输出；
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型为`torch.float32`，Dropless场景下分配`[NUM_ROWS * K]`，Active场景下分配`[min(active_num, NUM_ROWS * K)]`，Drop/Pad场景下分配`[expert_num * expert_capacity]`。
+        - 非量化场景下，当`scale`输入时，前`min(available_idx_num, expanded_scale.numel())`个元素为有效数据。
+        - 动态量化场景下，输出量化计算过程中`scale`的中间值，前`min(available_idx_num, expanded_scale.numel())`个元素为有效数据。
+        - 静态量化场景下不输出。
     <!-- end id12 -->
     <!-- npu="950" id13 -->
     - <term>Ascend 950PR&950DT系列产品</term>：默认数据类型为`torch.float32`，默认输出shape为`expert_idx`的shape去掉最后一维之后所有维度的乘积。各量化模式下的数据类型和shape如下：
@@ -742,6 +745,7 @@ Atlas推理系列产品在该接口上有以下特殊约束：
 - 单算子模式调用
 
     ```python
+    # 按expert_idx对token进行重排。选择的量化模式决定重排结果及动态缩放输出。
     import torch
     import torch_npu
     
@@ -773,6 +777,7 @@ Atlas推理系列产品在该接口上有以下特殊约束：
 - 图模式调用
 
     ```python
+    # 按expert_idx对token进行重排。选择的量化模式决定重排结果及动态缩放输出。
     import torch
     import torch.nn as nn
     import torch_npu

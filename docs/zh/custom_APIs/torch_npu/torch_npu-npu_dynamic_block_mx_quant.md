@@ -22,7 +22,7 @@
       P_i = cast\_to\_dst\_type(V_i/scale, round\_mode), \space i\space from\space 1\space to\space 32*32
       $$
 
-    - 同时将scale（1\*1）广播为scale1（32\*1）和scale2（1\*32）作为输出scale1和scale2，量化后的$P_i$按对应的$V_i$的位置组成输出y。
+    - 同时将scale（1\*1）广播为scale1（32\*1）和scale2（1\*32）作为输出`scale1_out`和`scale2_out`，量化后的$P_i$按对应的$V_i$的位置组成输出y。
 
     - emax：对应数据类型的最大正规数的指数位。
 
@@ -34,7 +34,7 @@
       | `torch.float8_e5m2` | 15 |
 
   - 场景2，当`scale_alg`为2时，只涉及`torch_npu.float4_e2m1fn_x2`类型：
-    - 将输入按块分，每块长度为k，对每块单独计算一个块缩放因子$S_{fp32}^b$，再把块内所有元素用同一个$S_{fp32}^b$映射到目标低精度类型`torch_npu.float4_e2m1fn_x2`，scale存储类型为`torch.float8_e8m0fnu`。如果最后一块不足k个元素，把缺失值视为0，按照完整块处理。
+    - 仍按32行乘32列划分输入块。以下公式将每个二维块视为包含$k=32\times32$个元素的向量，对每块单独计算一个块缩放因子$S_{fp32}^b$，再把块内所有元素用同一个$S_{fp32}^b$映射到目标低精度类型`torch_npu.float4_e2m1fn_x2`，scale存储类型为`torch.float8_e8m0fnu`。末尾块行数或列数不足32时，把缺失位置视为0，按照完整块计算缩放因子。
     - 找到该块中数值的最大绝对值：
 
       $$
@@ -73,13 +73,13 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 - **round_mode** (`str`)：可选参数，指定量化结果cast到输出y的数据类型模式，默认值为`"rint"`。
   - 当`dst_type`为`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`时，支持取值`"rint"`、`"floor"`、`"round"`。
   - 当`dst_type`为`torch.float8_e5m2`、`torch.float8_e4m3fn`时，仅支持取值`"rint"`。
-- **dst_type** (`int`)：可选参数，表示输出y的数据类型，支持的类型为`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`，默认类型为`torch_npu.float4_e2m1fn_x2`。
+- **dst_type** (`torch.dtype`或`int`)：可选参数，表示输出y的数据类型，支持的类型为`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`，默认类型为`torch_npu.float4_e2m1fn_x2`。
 - **scale_alg** (`int`)：可选参数，表示scale的计算方法，默认值为0。取值范围：0（代表场景1）、2（代表场景2）。当`dst_type`为`torch_npu.float4_e1m2fn_x2`、`torch.float8_e5m2`、`torch.float8_e4m3fn`时仅支持取值为0。
 - **dst_type_max** (`float`)：可选参数，表示目标数据类型的最大值，默认值为0.0。只支持在`scale_alg`=2且`dst_type`为`torch_npu.float4_e2m1fn_x2`场景设置该值，当前仅支持取值0.0、6.0、7.0。
 
 ## 返回值说明
 
-- **y** (`Tensor`)：表示input量化后的对应结果，数据类型由参数`dst_type`指定，shape与输入`input`一致。当`dst_type`为`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`时，y的数据类型实际为`torch.uint8`，查看具体值需自行解包。
+- **y** (`Tensor`)：量化结果。一般情况下，形状与`input`相同，数据类型由`dst_type`指定。采用`torch_npu.float4_e2m1fn_x2`或`torch_npu.float4_e1m2fn_x2`时，返回`torch.uint8`张量，每个元素打包两个FP4值，因此最后一维长度为输入的一半。
 - **scale1_out** (`Tensor`)：表示-1轴每个分组对应的量化尺度。逻辑数据类型为`torch.float8_e8m0fnu`，实际数据类型为`torch.uint8`，查看具体值需要自行转换。Shape为input的-1轴的值除以32向上取整，并对其进行偶数pad，pad填充值为0。
 - **scale2_out** (`Tensor`)：表示-2轴各分组的缩放因子，逻辑数据类型为`torch.float8_e8m0fnu`，实际存储类型为`torch.uint8`。若输入形状为`(..., M, N)`，则输出形状为`(..., ceil(M / 64), N, 2)`。沿-2轴每32个元素对应一个缩放因子，每两个分组交织存放，分组数为奇数时补0。
 
@@ -91,18 +91,19 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 - 输入`input`和输出`scale1_out`、`scale2_out`的shape约束关系：
   - rank(scale1_out) = rank(input) + 1
   - rank(scale2_out) = rank(input) + 1
-  - scale1_out.shape[-2] = (ceil(input.shape[-1] / 32) + 2 - 1) / 2
-  - scale2_out.shape[-3] = (ceil(input.shape[-2] / 32) + 2 - 1) / 2
+  - scale1_out.shape[-2] = ceil(ceil(input.shape[-1] / 32) / 2)
+  - scale2_out.shape[-3] = ceil(ceil(input.shape[-2] / 32) / 2)
   - scale1_out.shape[-1] = 2
   - scale2_out.shape[-1] = 2
   - 其他维度与输入input一致
-  - 举例：输入input的shape为[B, M, N]，对应的y的shape为[B, M, N]，scale1_out的shape为[B, M, (ceil(N/32)+2-1)/2, 2]，scale2_out的shape为[B, (ceil(M/32)+2-1)/2, N, 2]
+  - 举例：输入input的shape为[B, M, N]，对应的y的shape为[B, M, N]，scale1_out的shape为[B, M, ceil(ceil(N / 32) / 2), 2]，scale2_out的shape为[B, ceil(ceil(M / 32) / 2), N, 2]。
 
 ## 调用示例
 
 - 单算子模式调用
 
     ```python
+    # round_mode控制量化取整，dst_type指定量化目标类型。两个scale分别对应沿两个轴划分的块。
     import torch
     import torch_npu
 
@@ -129,6 +130,7 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 - 图模式调用
 
     ```python
+    # round_mode控制量化取整，dst_type指定量化目标类型。两个scale分别对应沿两个轴划分的块。
     import torch
     import torch_npu
     import torchair

@@ -148,7 +148,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
 
 - 量化模式：当`k_rope_scale`和`c_kv_scale`非空时，`k_cache`和`ckv_cache`的dtype为`torch.int8`，缓存形状的最后一个维度需要为32（Cache数据格式为FRACTAL\_NZ模式），`k_rope_scale`和`c_kv_scale`必须同时非空。
 - 非量化模式：当`k_rope_scale`和`c_kv_scale`为空时，`k_cache`和`ckv_cache`的dtype为`torch.bfloat16`或`torch.float16`。
-- 非对称量化参数：`k_rope_offset`和`c_kv_offset`暂不支持配置。
+- 非对称量化参数：<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>不支持配置`k_rope_offset`和`c_kv_offset`。<term>Ascend 950PR&950DT系列产品</term>的用法见对应参数说明。
 - 索引映射：所有`cache_mode`缓存模式下，index的值不可以重复，如果传入的index值存在重复，算子的行为是未定义的且不可预知的。
     - Norm：index的值表示每个batch下的偏移。
     - PA/PA\_BNSD/PA\_NZ：index的值表示全局的偏移。
@@ -195,7 +195,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
         def forward(self, kv, gamma, cos, sin, index, k_cache, ckv_cache,
                     k_rope_scale=None, c_kv_scale=None, k_rope_offset=None, c_kv_offset=None,
                     epsilon=1e-05, cache_mode="Norm", is_output_kv=False):
-            k_cache, v_cache, k_rope, c_kv = torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index,
+            k_cache, ckv_cache, k_embed_out, y_out = torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index,
                                                                                  k_cache, ckv_cache,
                                                                                  k_rope_scale=k_rope_scale,
                                                                                  c_kv_scale=c_kv_scale,
@@ -204,7 +204,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
                                                                                  epsilon=epsilon,
                                                                                  cache_mode=cache_mode,
                                                                                  is_output_kv=is_output_kv)
-            return k_cache, v_cache, k_rope, c_kv
+            return k_cache, ckv_cache, k_embed_out, y_out
     
     model = Model().npu()
     _, _, k_rope, c_kv = model(kv, gamma, cos, sin, index, k_cache, ckv_cache, k_rope_scale, c_kv_scale, None, None, 1e-5, cache_mode, is_output_kv)
@@ -212,10 +212,10 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
     # 示例2： 量化模式
     ## 1. 创建int8 cache (量化)
     k_cache = torch.ones(page_num, page_size, 1, 64, dtype = torch.int8).npu()
-    ckv_cache = torch.ones(page_num, page_size, 1, 512, dtype = input_dtype).npu()
+    ckv_cache = torch.ones(page_num, page_size, 1, 512, dtype = torch.int8).npu()
     ## 2. 准备量化参数 
-    k_rope_scale = torch.randn([64], dtype=torch.float32).npu() # K的RoPE部分scale
-    c_kv_scale = torch.randn([512], dtype=torch.float32).npu() # 压缩KV的scale
+    k_rope_scale = torch.randn([64], dtype=torch.float32).npu()
+    c_kv_scale = torch.randn([512], dtype=torch.float32).npu()
     # 其余代码不变
 
     # 示例3： Norm
@@ -279,7 +279,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
         def forward(self, kv, gamma, cos, sin, index, k_cache, ckv_cache,
                     k_rope_scale=None, c_kv_scale=None, k_rope_offset=None, c_kv_offset=None,
                     epsilon=1e-05, cache_mode="Norm", is_output_kv=False):
-            k_cache, v_cache, k_rope, c_kv = torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index,
+            k_cache, ckv_cache, k_embed_out, y_out = torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index,
                                                                                  k_cache, ckv_cache,
                                                                                  k_rope_scale=k_rope_scale,
                                                                                  c_kv_scale=c_kv_scale,
@@ -288,7 +288,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
                                                                                  epsilon=epsilon,
                                                                                  cache_mode=cache_mode,
                                                                                  is_output_kv=is_output_kv)
-            return k_cache, v_cache, k_rope, c_kv
+            return k_cache, ckv_cache, k_embed_out, y_out
     
     model = Model().npu()
     model = torch.compile(model, backend=npu_backend, dynamic=False)
@@ -297,10 +297,10 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
     # 示例2： 量化模式
     ## 1. 创建int8 cache (量化)
     k_cache = torch.ones(page_num, page_size, 1, 64, dtype = torch.int8).npu()
-    ckv_cache = torch.ones(page_num, page_size, 1, 512, dtype = input_dtype).npu()
+    ckv_cache = torch.ones(page_num, page_size, 1, 512, dtype = torch.int8).npu()
     ## 2. 准备量化参数 
-    k_rope_scale = torch.randn([64], dtype=torch.float32).npu() # K的RoPE部分scale
-    c_kv_scale = torch.randn([512], dtype=torch.float32).npu() # 压缩KV的scale
+    k_rope_scale = torch.randn([64], dtype=torch.float32).npu()
+    c_kv_scale = torch.randn([512], dtype=torch.float32).npu()
     # 其余代码不变
 
     # 示例3： Norm

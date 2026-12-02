@@ -84,7 +84,7 @@
       P_i = cast\_to\_dst\_type(V_i/mxscale, round\_mode), \space i\space from\space 1\space to\space 32
       $$
 
-    - 当dst\_type\_max不为上述特殊取值时，将输入x在-1轴和-2轴上分别按照32个数进行分组，每组长度为32，采用与场景2相同的块缩放算法：对每组单独计算块缩放因子$S_{fp32}^b$，映射到目标低精度类型`torch_npu.float4_e2m1fn_x2`。其中$Amax(DType)$在dst\_type\_max为0时是目标精度能表示的最大值，不为0时是dst\_type\_max传入值：
+    - 当dst\_type\_max不为上述特殊取值时，将输入x在-1轴和-2轴上分别按照32个数进行分组，每组长度为32，采用与场景2相同的块缩放算法：对每组单独计算块缩放因子$S_{fp32}^b$，映射到目标低精度类型`torch_npu.float4_e2m1fn_x2`。此分支使用传入的`dst_type_max`作为$Amax(DType)$：
 
       $$
       S_{fp32}^b = \frac{Amax(D_{fp32}^b)}{Amax(DType)}
@@ -113,7 +113,7 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 - **round\_mode**（`str`）：可选参数，表示数据转换的模式，对应公式中的$round\_mode$。默认值为"rint"。
   - 当dst\_type为`torch.float8_e5m2`、`torch.float8_e4m3fn`时，仅支持"rint"。
   - 当dst\_type为`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`时，支持"rint"、"floor"、"round"。
-- **dst\_type**（`int`）：可选参数，表示数据转换后y1和y2的数据类型。默认值为296，支持取值：
+- **dst\_type**（`torch.dtype`或`int`）：可选参数，表示数据转换后y1和y2的数据类型。默认值为296，支持取值：
   - 23：`torch.float8_e5m2`。
   - 24：`torch.float8_e4m3fn`。
   - 296：`torch_npu.float4_e2m1fn_x2`。
@@ -122,14 +122,14 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
   - 0：场景1（OCP MX规格实现），float8、float4均支持。
   - 1：场景2（cuBLAS Scale计算算法），仅float8支持。
   - 2：场景3（fp4动态量化），仅`torch_npu.float4_e2m1fn_x2`支持。
-- **dst\_type\_max**（`float`）：可选参数，表示maxType的取值，对应公式中的$Amax(DType)$。默认值为0.0。仅支持在dst\_type为`torch_npu.float4_e2m1fn_x2`且scale\_alg为2时设置该值，支持取值0.0和6.0-12.0。取值为0.0代表Amax(DType)为量化结果数据类型的最大值，取值为6.0-12.0代表Amax(DType)为传入值。
+- **dst\_type\_max**（`float`）：可选参数，表示目标数据类型的最大绝对值，对应公式中的$Amax(DType)$。默认值为0.0。仅支持在dst\_type为`torch_npu.float4_e2m1fn_x2`且scale\_alg为2时设置该值，支持取值0.0和6.0-12.0。传入0.0、6.0或7.0时，按场景3的共享指数规则处理。其他支持的取值直接作为$Amax(DType)$。
 
 ## 返回值说明
 
-- **y1**（`Tensor`）：输入`x`沿-1轴量化后的结果。当`dst_type`为Float8（23、24）时，形状与`x`一致，数据类型为`torch.float8_e5m2`或`torch.float8_e4m3fn`。当`dst_type`为Float4（296、297）时，返回`torch.uint8`张量，最后一维为`x`最后一维的一半，其余维度不变。每个`torch.uint8`元素打包两个Float4值。不支持非连续Tensor。
-- **mxscale1**（`Tensor`）：表示-1轴每个分组对应的量化尺度，对应公式中的$mxscale1$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换，如`mxscale1.view(torch.float8_e8m0fnu)`。shape为输入x的-1轴的值除以32向上取整，并对其进行偶数pad（pad填充值为0），最后追加一维大小为2。不支持非连续Tensor。
+- **y1**（`Tensor`）：输入`x`沿-1轴量化后的结果。当`dst_type`为Float8（23、24）时，形状与`x`一致，数据类型为`torch.float8_e5m2`或`torch.float8_e4m3fn`。当`dst_type`为Float4（296、297）时，返回`torch.uint8`张量，最后一维为`x`最后一维的一半，其余维度不变。每个`torch.uint8`元素打包两个Float4值，可通过`y1.view(torch_npu.float4_e2m1fn_x2)`查看。不支持非连续Tensor。
+- **mxscale1**（`Tensor`）：表示-1轴每个分组对应的量化尺度，对应公式中的$mxscale1$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换，如`mxscale1.view(torch.float8_e8m0fnu)`。输出沿输入最后一轴每32个元素分一组，组数向上取整并用0补齐到偶数，每两个尺度放在最后一维。形状为`[..., ceilDiv(input.shape[-1], 64), 2]`。不支持非连续Tensor。
 - **y2**（`Tensor`）：表示输入x量化-2轴后的对应结果。shape和输入x一致。数据类型与y1相同（float4时实际返回的数据类型为`torch.uint8`，最后一维为输入x最后一维的一半）。不支持非连续Tensor。
-- **mxscale2**（`Tensor`）：表示-2轴每个分组对应的量化尺度，对应公式中的$mxscale2$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换。shape为输入x的-2轴的值除以32向上取整，并对其进行偶数pad（pad填充值为0），最后追加一维大小为2，且输出需要对每两行数据进行交织处理。不支持非连续Tensor。
+- **mxscale2**（`Tensor`）：表示-2轴每个分组对应的量化尺度，对应公式中的$mxscale2$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换。沿输入倒数第二轴分组，将该轴长度换为`ceilDiv(input.shape[-2], 64)`，并在末尾追加长度为2的维度，交织存放相邻两组的尺度。不支持非连续Tensor。
 
 ## 约束说明
 

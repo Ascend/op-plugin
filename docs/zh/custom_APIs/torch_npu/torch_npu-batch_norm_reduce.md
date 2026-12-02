@@ -42,6 +42,7 @@ torch_npu.batch_norm_reduce(input, eps) -> (Tensor, Tensor)
 ## 调用示例
 
 ```python
+# 使用构造的NPU张量计算batch normalization的归约结果，取得各通道统计量。
 import torch
 import torch_npu
 

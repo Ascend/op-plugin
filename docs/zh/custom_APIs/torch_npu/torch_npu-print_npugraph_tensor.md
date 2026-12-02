@@ -43,15 +43,17 @@ torch_npu.print_npugraph_tensor(input, tensor_name=None) -> None
 - 单算子模式调用
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>> a = torch.randn([5, 5]).npu()
-    >>> torch_npu.print_npugraph_tensor(a, tensor_name = "a")
+    # 给张量指定易于识别的打印名称，然后输出其内容。
+    import torch
+    import torch_npu
+    a = torch.randn([5, 5]).npu()
+    torch_npu.print_npugraph_tensor(a, tensor_name = "a")
     ```
 
 - 基于`torch.npu.graph`调用
 
     ```python
+    # 在捕获的图中插入张量打印操作，重放时查看输入和平方后的结果。
     import torch
     import torch_npu
 
@@ -69,6 +71,7 @@ torch_npu.print_npugraph_tensor(input, tensor_name=None) -> None
 - 基于`torch.compile`调用
 
     ```python
+    # 把张量打印放在模型forward中，在编译模型执行时观察两个中间结果。
     import torch
     import torch_npu
 

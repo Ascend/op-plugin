@@ -69,29 +69,16 @@ torch_npu._npu_dropout(self, p) -> (Tensor, Tensor)
     import torch
     import torch_npu
     import torchair
-    from torchair import patch_for_hcom, get_npu_backend
 
-    # 补丁支持Hcom
-    patch_for_hcom()
 
-    # 获取NPU backend
-    npu_backend = torchair.get_npu_backend()
-
-    # 定义简单模型
     class Model(torch.nn.Module):
-        def forward(self):
-            x = torch.randn(4, 8, 16, device='npu')
-            m = torch.nn.Dropout(p=0.9)
-            return m(x)
+        def forward(self, x):
+            return torch_npu._npu_dropout(x, 0.9)
 
-    # 实例化模型并移动到NPU
-    model = Model().npu()
 
-    # 使用TorchAir编译模型
-    opt_model = torch.compile(model, backend=npu_backend)
-
-    # 执行模型
-    output = opt_model()
-    print("Output shape:", output.shape)
+    model = torch.compile(Model().npu(), backend=torchair.get_npu_backend())
+    x = torch.randn(4, 8, 16, device="npu")
+    output, mask = model(x)
+    print(output.shape, mask.shape)
     ```
 <!-- end id7 -->

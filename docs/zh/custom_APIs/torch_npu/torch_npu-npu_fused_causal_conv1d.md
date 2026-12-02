@@ -136,7 +136,7 @@
       y[i, dim] = \sum_{k=0}^{K-1} w[k, dim] \cdot x'[i + k, dim], \quad i = 0, 1, \dots, L-1
       $$
 
-  - 零填充重置（可选，当convMode == 1 并且 numComputedTokens不为空时）
+  - 零填充重置（可选，当`conv_mode="pangu"`且`num_computed_tokens`不为空时）
 
       $$
       resetIdx = \min\!\Big(\max\!\big(K - 1 - numComputedTokens[batchId], \; 0\big), \; L\Big)
@@ -196,7 +196,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - weight: [K, dim]，其中K=3
     - conv_states: [-1, K-1, dim]
     - query_start_loc: [batch+1]
-    - cache_indices: 不开APC:[batch]或None, 开APC:[block, maxNumBlocks]
+    - cache_indices: 不开APC:[batch]或None, 开APC:[batch, maxNumBlocks]
     - initial_state_mode: [batch]（无作用）
     - bias: [dim]（无作用）
     - num_accepted_tokens: [batch]（无作用）
@@ -228,7 +228,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - weight: [K, dim]，其中K=3
     - conv_states: [-1, K-1+m, dim]
     - query_start_loc: [batch+1]
-    - cache_indices: 不开APC:[batch]或None, 开APC:[block, maxNumBlocks]
+    - cache_indices: 不开APC:[batch]或None, 开APC:[batch, maxNumBlocks]
     - initial_state_mode: [batch]（无作用）
     - bias: [dim]（无作用）
     - num_accepted_tokens: [batch]
@@ -260,7 +260,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - weight: [K, dim]，其中K=3
     - conv_states: [-1, K-1+m, dim]
     - query_start_loc: [batch+1]
-    - cache_indices: 不开APC:[batch]或None, 开APC:[block, maxNumBlocks]
+    - cache_indices: 不开APC:[batch]或None, 开APC:[batch, maxNumBlocks]
     - initial_state_mode: [batch]（无作用）
     - bias: [dim]（无作用）
     - num_accepted_tokens: [batch]
@@ -277,7 +277,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - conv_mode：Qwen3-Next模式: "default", Pangu V2: "pangu"
     - y: [cu_seq_len, dim]
 
-    其中state_len必须大于所有batch中最大的token个数加1。
+    其中`state_len`表示`conv_states`的状态长度，必须大于所有batch中最大的token个数加1。
 
     输入shape限制：
     - x支持2维[cu_seq_len, dim]
@@ -292,7 +292,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - weight: [K, dim]，其中K=3
     - conv_states: [-1, K-1+m, dim]
     - query_start_loc: [batch+1]
-    - cache_indices: 不开APC:[batch]或None, 开APC:[block, maxNumBlocks]
+    - cache_indices: 不开APC:[batch]或None, 开APC:[batch, maxNumBlocks]
     - initial_state_mode: [batch]（无作用）
     - bias: [dim]（无作用）
     - num_accepted_tokens: [batch]
@@ -318,7 +318,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - maxNumBlocks >= ceil(max_query_len / block_size)
 
 - 输入值域限制：
-  - query_start_loc是累计偏移量，取值范围[0, cu_seq_len]，长度为batch+1，query_start_loc[i]表示第i个序列的起始偏移，query_start_loc[batch+1]表示最后一个序列的结束位置。
+  - query_start_loc是累计偏移量，取值范围[0, cu_seq_len]，长度为batch+1，query_start_loc[i]表示第i个序列的起始偏移，query_start_loc[batch]表示最后一个序列的结束位置。
   - block_size 必须大于等于2。
   - APC开启时，必须提供 block_idx_first_scheduled_token、block_idx_last_scheduled_token、initial_state_idx和num_computed_tokens，且满足如下需求，i为batch的索引：
       - initial_state_idx[i] <= block_idx_first_scheduled_token[i]+1
@@ -326,7 +326,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
       - block_idx_first_scheduled_token[i] <= block_idx_last_scheduled_token[i]
       - block_idx_last_scheduled_token[i] < maxNumBlocks
   - num_accepted_tokens分为None和非None，非None情况下长度为batch，每个元素取值不超过当前batch的token数-1且大于0。
-  - cache_indices的取值范围为[0, conv_states.dim[0]-1]，且元素均不能相等。
+  - cache_indices的取值范围为[0, conv_states.size(0)-1]，且元素均不能相等。
   - Pangu V2 模式（conv_mode = "pangu"）下，num_computed_tokens不能为None。
   - 算子入参与中间计算结果，在对应数据类型（`torch.float16`/`torch.bfloat16`）下，数值均不会超出该类型值域范围。
   - 算子输入不支持有±inf和nan的情况。
@@ -337,6 +337,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - prefill场景：
 
     ```python
+    # 因果卷积示例，覆盖prefill场景。输入中的序列边界、缓存状态和索引共同确定每次卷积处理的位置。
     import torch
     import torch_npu
 
@@ -388,6 +389,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - prefill和decode混合场景：
 
     ```python
+    # 因果卷积示例，覆盖prefill和decode混合场景。输入中的序列边界、缓存状态和索引共同确定每次卷积处理的位置。
     import torch
     import torch_npu
 
@@ -442,6 +444,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - decode场景（变长序列）：
 
     ```python
+    # 因果卷积示例，覆盖decode场景（变长序列）。输入中的序列边界、缓存状态和索引共同确定每次卷积处理的位置。
     import torch
     import torch_npu
 
@@ -496,6 +499,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - decode场景（固定batch）：
 
     ```python
+    # 因果卷积示例，覆盖decode场景（固定batch）。输入中的序列边界、缓存状态和索引共同确定每次卷积处理的位置。
     import torch
     import torch_npu
 
@@ -550,6 +554,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - prefill场景：
 
     ```python
+    # 因果卷积示例，覆盖prefill场景。输入中的序列边界、缓存状态和索引共同确定每次卷积处理的位置。
     import torch
     import torch_npu
     import torchair as tng
@@ -612,6 +617,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - prefill和decode场景：
 
     ```python
+    # 因果卷积示例，覆盖prefill和decode场景。输入中的序列边界、缓存状态和索引共同确定每次卷积处理的位置。
     import torch
     import torch_npu
     import torchair as tng
@@ -677,6 +683,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - decode场景（变长序列）：
 
     ```python
+    # 因果卷积示例，覆盖decode场景（变长序列）。输入中的序列边界、缓存状态和索引共同确定每次卷积处理的位置。
     import torch
     import torch_npu
     import torchair as tng
@@ -742,6 +749,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - decode场景（固定batch）：
 
     ```python
+    # 因果卷积示例，覆盖decode场景（固定batch）。输入中的序列边界、缓存状态和索引共同确定每次卷积处理的位置。
     import torch
     import torch_npu
     import torchair as tng

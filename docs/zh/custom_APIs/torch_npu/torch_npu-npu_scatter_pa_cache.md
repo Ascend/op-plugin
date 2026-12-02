@@ -57,7 +57,8 @@ torch_npu.npu_scatter_pa_cache(key, slot_mapping, *, compress_lens = None, compr
 - 该接口支持训练、推理场景下使用。
 - 该接口仅支持单算子模式。
 - 不支持非连续的Tensor。支持空Tensor。
-- `seq_lens`和`compress_lens`里面的每个元素值必须满足公式：reduceSum\(seq\_lens\[i\] - compress\_lens\[i\] + 1\) <= num\_blocks \* block\_size（对应场景二、三）。
+- 场景二写入的token总数满足`reduceSum(seq_lens[i] - compress_lens[i] + 1) <= num_blocks * block_size`。
+- 场景三写入的token总数满足`reduceSum(compress_lens[i]) <= num_blocks * block_size`。
 - 参数说明里Shape使用的变量说明：
   - batch：当前输入的序列数量（一次处理的样本数），取值为正整数。
   - seq\_len：序列的长度，取值为正整数。

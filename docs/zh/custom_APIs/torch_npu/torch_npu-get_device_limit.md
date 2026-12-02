@@ -25,7 +25,7 @@ torch.npu.get_device_limit(device) ->Dict
 
 ## 参数说明
 
-**device** (`Device`)：必选参数，指定要查询资源限制的设备ID。
+**device** (`int`)：必选参数，指定要查询资源限制的设备编号，范围为`0`到`torch.npu.device_count() - 1`。
 
 ## 返回值说明
 
@@ -40,11 +40,17 @@ torch.npu.get_device_limit(device) ->Dict
 ## 调用示例
 
  ```python
->>> import torch
->>> import torch_npu
+ # 设置 0 号设备的Cube核及Vector核上限，再用get_device_limit查看配置。
+ import torch
+ import torch_npu
 
->>> torch.npu.set_device(0)
->>> torch.npu.set_device_limit(0,12,20)
->>> print(torch.npu.get_device_limit(0))
-{"cube_core_num":12, "vector_core_num":20}
+ torch.npu.set_device(0)
+ torch.npu.set_device_limit(0,12,20)
+ print(torch.npu.get_device_limit(0))
+ ```
+
+ 输出示例如下：
+
+ ```text
+ {"cube_core_num":12, "vector_core_num":20}
  ```

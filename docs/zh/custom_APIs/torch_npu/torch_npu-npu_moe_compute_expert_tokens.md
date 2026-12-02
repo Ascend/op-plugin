@@ -46,6 +46,7 @@ torch_npu.npu_moe_compute_expert_tokens(sorted_expert_for_source_row, num_expert
 - 单算子模式调用
 
     ```python
+    # 输入sorted_experts是已排序的专家编号，输出记录各专家分段对应的token计数信息。
     import torch
     import torch_npu
     sorted_experts = torch.tensor([0,0,0,1,1,2], dtype=torch.int32)
@@ -56,6 +57,7 @@ torch_npu.npu_moe_compute_expert_tokens(sorted_expert_for_source_row, num_expert
 - 图模式调用
 
     ```python
+    # 输入sorted_experts是已排序的专家编号，输出记录各专家分段对应的token计数信息。
     import torch
     import torch.nn as nn
     import torch_npu
@@ -74,7 +76,7 @@ torch_npu.npu_moe_compute_expert_tokens(sorted_expert_for_source_row, num_expert
         num_experts = 3
         model = GMMModel().npu()
         model = torch.compile(model, backend=npu_backend, dynamic=False)
-        custom_output = model(sorted_experts, num_experts)
+        custom_output = model(sorted_experts.npu(), num_experts)
     if __name__ == '__main__':
         main()
     ```

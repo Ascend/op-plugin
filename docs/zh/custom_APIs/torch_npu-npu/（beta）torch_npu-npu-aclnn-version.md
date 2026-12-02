@@ -35,7 +35,8 @@ torch_npu.npu.aclnn.version()
 ## 调用示例
 
 ```python
->>> import torch
->>> import torch_npu
->>> res = torch_npu.npu.aclnn.version()
+import torch
+import torch_npu
+# 当前版本没有提供ACLNN版本号，此处的返回值为None。
+res = torch_npu.npu.aclnn.version()
 ```

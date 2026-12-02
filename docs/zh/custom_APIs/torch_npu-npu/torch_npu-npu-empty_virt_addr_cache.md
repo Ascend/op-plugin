@@ -41,12 +41,14 @@ torch_npu.npu.empty_virt_addr_cache() -> None
 ## 调用示例
 
 ```python
->>> import os
->>> import torch
->>> import torch_npu
->>> os.environ["PYTORCH_NPU_ALLOC_CONF"] = "expandable_segments:True"
->>> x = torch.empty((15000, 1024, 1024), device="npu")
->>> del x
->>> torch_npu.npu.empty_virt_addr_cache()
->>> print(torch_npu.npu.memory_summary())
+import os
+import torch
+import torch_npu
+# 在分配NPU张量前启用可扩展内存段。
+os.environ["PYTORCH_NPU_ALLOC_CONF"] = "expandable_segments:True"
+x = torch.empty((15000, 1024, 1024), device="npu")
+del x
+# 删除张量引用后，清理已释放内存对应的虚拟地址缓存。
+torch_npu.npu.empty_virt_addr_cache()
+print(torch_npu.npu.memory_summary())
 ```
