@@ -649,5 +649,31 @@ int8_t get_cube_math_type_with_passthrough()
     return cube_math_type;
 }
 
+static bool is_fp32_nd(const at::Tensor& self, const at::Tensor& mat2) {
+  auto is_valid = [](const at::Tensor& tensor) {
+    const torch_npu::NPUStorageDesc& tensor_desc = torch_npu::NPUBridge::GetNpuStorageImpl(tensor)->npu_desc_;
+    return tensor.scalar_type() == at::ScalarType::Float &&
+        tensor_desc.npu_format_ == ACL_FORMAT_ND;
+  };
+  return is_valid(self) && is_valid(mat2);
+}
+
+int8_t get_cube_math_type_by_matmul(const at::Tensor &self, const at::Tensor &mat2)
+{
+    constexpr int8_t USE_HF32 = 3;
+    constexpr int8_t USE_FP32_ADD = 4;
+    int8_t cube_math_type = at_npu::native::OpPreparation::get_cube_math_type(at_npu::native::env::IsAllowMatmulHF32());
+    int8_t cube_math_type_passthrough = at_npu::native::OpPreparation::get_cube_math_type();
+    if (cube_math_type_passthrough >= 0) {
+        cube_math_type = cube_math_type_passthrough;
+        return cube_math_type;
+    }
+    /*默认使能USE_FP32_ADD场景*/
+    if (is_gte_soc_version_950() && is_fp32_nd(self, mat2) && cube_math_type != USE_HF32) {
+        cube_math_type = USE_FP32_ADD;
+    }
+    return cube_math_type;
+}
+
 }  // namespace utils
 }  // namespace op_plugin

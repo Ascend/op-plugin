@@ -26,7 +26,7 @@ at::Tensor npu_linear(const at::Tensor& input, const at::Tensor& weight, const c
   const at::Tensor& weight_t = weight.t();
   auto output_size = {input.size(0), weight.size(0)};
   at::Tensor result = npu_preparation::apply_tensor_without_format(output_size, input.options());
-  int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
+  int8_t cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(input, weight_t);
   if (bias_opt.defined()) {
     const at::Scalar beta = 1;
     const at::Scalar alpha = 1;
@@ -45,11 +45,12 @@ std::tuple<at::Tensor, at::Tensor> npu_linear_backward(
     const at::Tensor& weight) {
   DO_COMPATIBILITY(aclnnMm, acl_op::npu_linear_backward(grad, input, weight));
   at::Tensor input_grad = npu_preparation::apply_tensor_without_format(input.sizes(), grad.options());
-  int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
+  int8_t cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(grad, weight);
   EXEC_NPU_CMD(aclnnMm, grad, weight, input_grad, cube_math_type);
 
   const at::Tensor& grad_t = grad.t();
   at::Tensor weight_grad = npu_preparation::apply_tensor_without_format(weight.sizes(), grad.options());
+  cube_math_type = op_plugin::utils::get_cube_math_type_by_matmul(grad_t, input);
   EXEC_NPU_CMD(aclnnMm, grad_t, input, weight_grad, cube_math_type);
 
   return std::tie(input_grad, weight_grad);
