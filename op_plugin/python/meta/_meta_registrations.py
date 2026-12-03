@@ -4036,6 +4036,7 @@ def add_quant_gmm_check(*args):
 @impl(m, "npu_add_quant_gmm_")
 def npu_add_quant_gmm__meta(y, x1, x2, x2_scale, group_list, *, x1_scale=None, group_list_type=0, group_sizes=None,
                             x1_dtype=None, x2_dtype=None, x1_scale_dtype=None, x2_scale_dtype=None):
+    torch._check(y.is_contiguous(), lambda: "y must be contiguous." + ops_error(ErrCode.VALUE))
     m, n, k = x1.shape[0], x2.shape[1], x2.shape[0]
     add_quant_gmm_check(m, n, k, group_sizes, x1_dtype, x2_dtype, x1_scale_dtype, x2_scale_dtype)
     return y

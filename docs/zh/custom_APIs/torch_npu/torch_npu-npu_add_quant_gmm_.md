@@ -106,6 +106,8 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   | T-T/T-C量化 | pertensor场景：2维tensor或1维tensor，shape为(g, 1)或(g,)；perchannel场景：2维tensor，shape为(g, N) | 2维tensor或1维tensor，shape为(g, 1)或(g,) |
   | mx量化 | 3维tensor，shape为((K / 64) + g, N, 2) | 3维tensor，shape为(M, (K / 64) + g, 2) |
 
+- 原地累加目标`self`不支持非连续张量。
+
 ## 调用示例
 
 - 单算子模式调用
