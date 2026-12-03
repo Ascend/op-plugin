@@ -90,7 +90,11 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor, at::Tensor> _thnn_fus
         grad_hy.size(1) * GRU_CELL_WORKSPACE_PLANES, ") to match grad_hy, but got ", workspace.sizes(),
         OPS_ERROR(ErrCode::PARAM));
 
-    static const bool fused_available = check_aclnn_kernel_available("aclnnThnnFusedGruCellBackward");
+    // Same SoC condition as the forward gate: the package's host symbols
+    // resolve wherever it is installed, so symbol lookup alone would route
+    // pre-950 SoCs into the fused path.
+    static const bool fused_available = c10_npu::GetSocVersion() >= c10_npu::SocVersion::Ascend950 &&
+        check_aclnn_kernel_available("aclnnThnnFusedGruCellBackward");
     if (fused_available) {
         // grad_hy/workspace may be non-contiguous: the aclnn descriptors carry strides.
         const auto batch_size = workspace.size(0);
