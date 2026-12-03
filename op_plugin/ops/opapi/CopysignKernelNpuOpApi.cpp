@@ -18,6 +18,7 @@
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
+#include "torch_npu/csrc/aten/mirror/NPUMemoryOverlap.h"
 
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
@@ -52,7 +53,7 @@ void copysign_check_out_dtype(at::ScalarType high_type, at::ScalarType out_type)
 }
 
 // 用整数运算实现位精确的 IEEE-754 copysign：
-//     result_bits = (self_bits & 0x7FFF...) | (other_bits & 0x8000...)
+//     result_bits = self ^ ((self ^ other) & sign_mask)   (等价于 (self & ~sign) | (other & sign))
 at::ScalarType copysign_bits_type(at::ScalarType float_type) {
   switch (float_type) {
     case at::kDouble:
@@ -72,16 +73,36 @@ void copysign_npu_impl(const at::Tensor& self, const at::Tensor& other, at::Tens
   const auto bits_type = copysign_bits_type(self.scalar_type());
   const bool is64 = bits_type == at::kLong;
   const bool is32 = bits_type == at::kInt;
-  const int64_t abs_mask = is64 ? std::numeric_limits<int64_t>::max() : (is32 ? 0x7FFFFFFFLL : 0x7FFFLL);
-  const int64_t sign_mask = is64 ? std::numeric_limits<int64_t>::min()
-                                 : (is32 ? static_cast<int64_t>(std::numeric_limits<int32_t>::min())
-                                         : static_cast<int64_t>(std::numeric_limits<int16_t>::min()));
+  // sign_mask 必须用与 bits_type 等宽的标量张量，而不能用 int64 标量：CANN 的
+  // PromoteTypeScalar 在 A2 上走 op::PromoteType（把 int32/int16 × int64 提升为 int64），
+  // 会使 bitwise_and_(int64 标量) 在升精度时产生整段 int64 往返临时内存；A5 走
+  // CombineCategoriesWithComplex 不提升，从而不产生该临时内存。等宽标量张量两端都不触发提升。
+  const int64_t sign_mask_value =
+      is64 ? std::numeric_limits<int64_t>::min()
+           : (is32 ? static_cast<int64_t>(std::numeric_limits<int32_t>::min())
+                   : static_cast<int64_t>(std::numeric_limits<int16_t>::min()));
+  auto sign_mask = at::scalar_tensor(sign_mask_value, self.options().dtype(bits_type));
   auto self_bits = self.view(bits_type);
   auto other_bits = other.view(bits_type);
-  auto abs_bits = self_bits.bitwise_and(abs_mask);
-  auto sign_bits = other_bits.bitwise_and(sign_mask);
   auto out_bits = out.view(bits_type);
-  at::bitwise_or_out(out_bits, abs_bits, sign_bits);
+  // copysign(self, other) = self ^ ((self ^ other) & sign_mask)：只翻转 self 的符号位，
+  // 幅值与 NaN payload 逐位保持，与 (self & abs_mask) | (other & sign_mask) 等价。
+  const bool out_overlaps_self =
+      at_npu::native::get_overlap_status(out, self) != at_npu::native::MemOverlapStatus::NO;
+  const bool out_overlaps_other =
+      at_npu::native::get_overlap_status(out, other) != at_npu::native::MemOverlapStatus::NO;
+  if (out_overlaps_self || out_overlaps_other) {
+    // out 与输入共享存储：先在独立临时张量上算完整结果，再整体写回，1 个中间张量。
+    auto t = at::bitwise_xor(self_bits, other_bits);
+    t.bitwise_and_(sign_mask);
+    t.bitwise_xor_(self_bits);
+    out_bits.copy_(t);
+  } else {
+    // out 独立：中间量直接写进 out，0 个额外中间张量。
+    at::bitwise_xor_out(out_bits, self_bits, other_bits);
+    out_bits.bitwise_and_(sign_mask);
+    out_bits.bitwise_xor_(self_bits);
+  }
 }
 } // namespace
 
