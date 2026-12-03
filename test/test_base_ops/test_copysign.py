@@ -181,6 +181,75 @@ class TestCopysign(TestCase):
         self.assertTrue(npu_out.dtype == cpu_out.dtype)
         self.assertRtolEqual(cpu_out.numpy(), npu_out.numpy())
 
+    def test_copysign_fp64(self):
+        # double 路径走 CPU fallback（NPU 无 fp64 算子）：结果 dtype 保持 fp64 且与 CPU 一致。
+        # NPU 上 fp64 张量实际以 fp32 存储（.to(fp64) 会被静默降精度），故使用能被 fp32
+        # 精确表示的值，保证 NPU 拷回 CPU 后与原始 CPU 值完全一致。
+        a = torch.tensor([1.5, -2.5, 3.25, -0.5, 7.0, -8.0], dtype=torch.float64)
+        b = torch.tensor([-1.0, 1.0, -1.0, 1.0, -1.0, 1.0], dtype=torch.float64)
+        cpu_out = torch.copysign(a, b)
+        npu_out = torch.copysign(a.npu(), b.npu()).cpu()
+        self.assertEqual(npu_out.dtype, torch.float64)
+        self.assertEqual(npu_out.dtype, cpu_out.dtype)
+        self.assertRtolEqual(cpu_out.numpy(), npu_out.numpy())
+
+        # broadcast
+        a3 = torch.tensor([1.5, -2.5, 3.25], dtype=torch.float64).reshape(3, 1)
+        b3 = torch.tensor([-1.0, 1.0], dtype=torch.float64).reshape(1, 2)
+        cpu_out = torch.copysign(a3, b3)
+        npu_out = torch.copysign(a3.npu(), b3.npu()).cpu()
+        self.assertEqual(npu_out.dtype, torch.float64)
+        self.assertRtolEqual(cpu_out.numpy(), npu_out.numpy())
+
+        # out / inplace 变体
+        cpu_out = torch.empty(6, dtype=torch.float64)
+        torch.copysign(a, b, out=cpu_out)
+        npu_out = torch.empty(6, dtype=torch.float64, device="npu")
+        torch.copysign(a.npu(), b.npu(), out=npu_out)
+        self.assertEqual(npu_out.dtype, torch.float64)
+        self.assertRtolEqual(cpu_out.numpy(), npu_out.cpu().numpy())
+
+        cpu_inp = a.clone()
+        cpu_inp.copysign_(b)
+        npu_inp = a.npu().clone()
+        npu_inp.copysign_(b.npu())
+        self.assertEqual(npu_inp.dtype, torch.float64)
+        self.assertRtolEqual(cpu_inp.numpy(), npu_inp.cpu().numpy())
+
+        # fp64 与整型混合（result_type 提升为 double，同样走 CPU fallback）
+        i = torch.tensor([1, -2, 3], dtype=torch.int32)
+        cpu_out = torch.copysign(a[:3], i)
+        npu_out = torch.copysign(a[:3].npu(), i.npu()).cpu()
+        self.assertEqual(npu_out.dtype, torch.float64)
+        self.assertEqual(npu_out.dtype, cpu_out.dtype)
+        self.assertRtolEqual(cpu_out.numpy(), npu_out.numpy())
+
+    def test_copysign_fp64_zero_nan(self):
+        # fp64 边界值：±0 符号位、±inf、NaN 符号位（CPU fallback 用 aten copysign，位精确）
+        z = torch.tensor([0.0, -0.0, 1.0, -1.0], dtype=torch.float64)
+        y = torch.tensor([-0.0, 0.0, -0.0, -0.0], dtype=torch.float64)
+        zout = torch.copysign(z.npu(), y.npu()).cpu().numpy()
+        self.assertTrue(np.signbit(zout[0]))    # copysign(0.0, -0.0) = -0.0
+        self.assertFalse(np.signbit(zout[1]))   # copysign(-0.0, 0.0) = +0.0
+        self.assertTrue(np.signbit(zout[2]))    # copysign(1.0, -0.0) = -1.0
+        self.assertTrue(np.signbit(zout[3]))    # copysign(-1.0, -0.0) = -1.0
+
+        # ±inf：符号位正确（assertRtolEqual 的相减无法处理 inf，故显式断言）
+        p = torch.tensor([float("inf"), float("-inf")], dtype=torch.float64)
+        s = torch.tensor([1.0, -1.0], dtype=torch.float64)
+        pout = torch.copysign(p.npu(), s.npu()).cpu().numpy()
+        self.assertTrue(np.isposinf(pout[0]))   # copysign(inf, 1.0) = +inf
+        self.assertTrue(np.isneginf(pout[1]))   # copysign(-inf, -1.0) = -inf
+
+        # NaN 作为 other：结果符号取自 NaN 的符号位
+        pos_nan = torch.tensor([0x7FF8000000000000], dtype=torch.uint64).view(torch.float64)
+        neg_nan = torch.tensor([0xFFF8000000000000], dtype=torch.uint64).view(torch.float64)
+        mag = torch.tensor([1.0], dtype=torch.float64)
+        r_pos = torch.copysign(mag.npu(), pos_nan.npu()).cpu().item()
+        r_neg = torch.copysign(mag.npu(), neg_nan.npu()).cpu().item()
+        self.assertTrue(r_pos == 1.0 and not np.signbit(r_pos))
+        self.assertTrue(r_neg == -1.0 and np.signbit(r_neg))
+
     def test_copysign_bf16(self):
         # bf16 走 int16 位宽路径（copysign_bits_type -> kShort），与 CPU 位级对齐
         # ±0/±inf 的符号位逐位比对
@@ -249,8 +318,8 @@ class TestCopysign(TestCase):
 
     def test_copysign_default_dtype(self):
         # 整型输入提升应遵循 torch.set_default_dtype（promote_integer_inputs_to_float
-        # 用的是 get_default_dtype，而非硬编码 float32）。NPU 不支持 double，故用
-        # 受支持的 float16 验证提升逻辑；float64 场景应明确报错。
+        # 用的是 get_default_dtype，而非硬编码 float32）。用受支持的 float16 验证提升
+        # 逻辑；float64 场景提升为 double，走 CPU fallback，结果与 CPU 一致（不再报错）。
         a = torch.tensor([1, -2, 3], dtype=torch.int32)
         b = torch.tensor([-1, 1, -1], dtype=torch.int32)
         old_dtype = torch.get_default_dtype()
@@ -264,8 +333,8 @@ class TestCopysign(TestCase):
         finally:
             torch.set_default_dtype(old_dtype)
 
-        # NPU 不支持 double，整型输入在 default dtype 为 float64 时应明确报错，
-        # 而不是静默降精度产生错误结果。三条会触发 double 的路径都应命中 guard：
+        # 整型输入在 default dtype 为 float64 时提升为 double，走 CPU fallback，
+        # 结果与 CPU 一致（不再报错）。覆盖三条触发 double 的路径：
         #   int32×int32（get_default_dtype 路径）、int32×float标量（result_type 标量路径）、
         #   int64×int64（确认非 int32 也生效）。
         a64 = torch.tensor([1, -2, 3], dtype=torch.int64)
@@ -273,12 +342,23 @@ class TestCopysign(TestCase):
         old_dtype = torch.get_default_dtype()
         try:
             torch.set_default_dtype(torch.float64)
-            with self.assertRaises(RuntimeError):
-                torch.copysign(a.npu(), b.npu())
-            with self.assertRaises(RuntimeError):
-                torch.copysign(a.npu(), 2.5)
-            with self.assertRaises(RuntimeError):
-                torch.copysign(a64.npu(), b64.npu())
+            cpu_out = torch.copysign(a, b)
+            npu_out = torch.copysign(a.npu(), b.npu()).cpu()
+            self.assertEqual(cpu_out.dtype, torch.float64)
+            self.assertEqual(npu_out.dtype, cpu_out.dtype)
+            self.assertRtolEqual(cpu_out.numpy(), npu_out.numpy())
+
+            cpu_out = torch.copysign(a, 2.5)
+            npu_out = torch.copysign(a.npu(), 2.5).cpu()
+            self.assertEqual(cpu_out.dtype, torch.float64)
+            self.assertEqual(npu_out.dtype, cpu_out.dtype)
+            self.assertRtolEqual(cpu_out.numpy(), npu_out.numpy())
+
+            cpu_out = torch.copysign(a64, b64)
+            npu_out = torch.copysign(a64.npu(), b64.npu()).cpu()
+            self.assertEqual(cpu_out.dtype, torch.float64)
+            self.assertEqual(npu_out.dtype, cpu_out.dtype)
+            self.assertRtolEqual(cpu_out.numpy(), npu_out.numpy())
         finally:
             torch.set_default_dtype(old_dtype)
 

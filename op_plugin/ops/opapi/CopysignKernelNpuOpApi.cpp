@@ -15,6 +15,8 @@
 
 #include <limits>
 
+#include <ATen/ops/copysign.h>
+
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
@@ -108,15 +110,14 @@ void copysign_npu_impl(const at::Tensor& self, const at::Tensor& other, at::Tens
 
 at::Tensor& copysign_out(const at::Tensor& self, const at::Tensor& other, at::Tensor& out) {
   auto high_type = copysign_result_type(self, other);
-  // NPU 无法将整型输入转换为 double（To 算子会把 double 静默转换为 float，
-  // 这会破坏下面位精确的计算并返回错误结果）。double 结果只有在两个输入都
-  // 已经是浮点 double 张量时才会出现；因此拒绝整型 -> double 的路径。
-  TORCH_CHECK(
-      high_type != at::kDouble ||
-          (!isIntegralType(self.scalar_type(), true) &&
-           !isIntegralType(other.scalar_type(), true)),
-      "copysign: double dtype is not supported on NPU",
-      OPS_ERROR(ErrCode::TYPE));
+  if (high_type == at::kDouble) {
+    // NPU 的 To/位运算对 double 不可靠，
+    // 对齐 dispatcher CPU fallback 语义：搬 CPU 用 aten 逐位精确实现
+    auto out_cpu = at::empty(out.sizes(), out.options().device(at::kCPU));
+    at::copysign_out(out_cpu, self.cpu(), other.cpu());
+    out.copy_(out_cpu);
+    return out;
+  }
   copysign_check_out_dtype(high_type, out.scalar_type());
   auto [self_device, other_device] = prepare_binary_tensors(self, other);
   auto output_size = op_infer::broadcast_ops_npu_output_size(self_device, other_device);
