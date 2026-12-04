@@ -154,7 +154,7 @@ static c10::optional<at::Tensor> preprocess_attn_mask_for_npu(
 
 static int64_t calculate_inner_precise_for_fa(
     const at::Tensor &query, const c10::optional<at::Tensor> &attn_mask, bool is_causal) {
-    if (!is_causal && query.size(2) > 1 && attn_mask.has_value()) {
+    if (!is_causal && query.sym_size(2) > 1 && attn_mask.has_value()) {
         return 2;
     }
     return 0;
@@ -275,7 +275,7 @@ at::Tensor scaled_dot_product_attention(const at::Tensor &query, const at::Tenso
     validate_sdpa_input(query, key, value, attn_mask, is_causal);
 
     if (query.scalar_type() == at::kFloat &&
-        (query.size(-1) % 4 != 0 || key.size(-1) % 4 != 0 || value.size(-1) % 4 != 0)) {
+        (query.sym_size(-1) % 4 != 0 || key.sym_size(-1) % 4 != 0 || value.sym_size(-1) % 4 != 0)) {
         auto atten_mask_math = convert_boolean_attn_mask_math(attn_mask, query.dtype());
         auto output = at::_scaled_dot_product_attention_math(
             query, key, value, atten_mask_math, dropout_p, is_causal, c10::nullopt, scale, enable_gqa);
@@ -287,7 +287,7 @@ at::Tensor scaled_dot_product_attention(const at::Tensor &query, const at::Tenso
     if (compatible_impl) {
         auto &ctx = at::globalContext();
         force_math = ctx.userEnabledMathSDP() && !ctx.userEnabledFlashSDP();
-        if (query.size(-1) > 256 || key.size(-1) > 256 || value.size(-1) > 256) {
+        if (query.sym_size(-1) > 256 || key.sym_size(-1) > 256 || value.sym_size(-1) > 256) {
             force_math = true;
         }
     }
@@ -296,9 +296,9 @@ at::Tensor scaled_dot_product_attention(const at::Tensor &query, const at::Tenso
         (query.scalar_type() == at::kHalf || query.scalar_type() == at::kBFloat16 ||
             query.scalar_type() == at::kFloat) &&
         ((attn_mask.has_value() && attn_mask->dtype() == at::kBool) || !attn_mask.has_value()) &&
-        query.dim() == BNSD_DIM && key.dim() == BNSD_DIM && value.dim() == BNSD_DIM && query.size(1) <= N_LIMIT &&
-        query.size(3) <= D_LIMIT && key.size(1) <= N_LIMIT && query.size(1) % key.size(1) == 0 &&
-        query.size(1) / key.size(1) > 0 && op_plugin::utils::is_gte_soc_version_910b1()) {
+        query.dim() == BNSD_DIM && key.dim() == BNSD_DIM && value.dim() == BNSD_DIM && query.sym_size(1) <= N_LIMIT &&
+        query.sym_size(3) <= D_LIMIT && key.sym_size(1) <= N_LIMIT && query.sym_size(1) % key.sym_size(1) == 0 &&
+        query.sym_size(1) / key.sym_size(1) > 0 && op_plugin::utils::is_gte_soc_version_910b1()) {
         auto processed_mask = preprocess_attn_mask_for_npu(attn_mask, query, key);
 
         /* The implementation of the NPU FlashAttention fusion operator without grad constraints:
@@ -309,7 +309,7 @@ at::Tensor scaled_dot_product_attention(const at::Tensor &query, const at::Tenso
         4. For GQA, the key shape is [B, N2, S2, D], where N2 <= N_LIMIT, and N1 is a positive integer
             multiple of N2. */
         c10::optional<at::Tensor> atten_mask = convert_boolean_attn_mask(query, processed_mask, is_causal);
-        int64_t head_num = query.size(1);
+        const int64_t head_num = query.sym_size(1).guard_int(__FILE__, __LINE__);
         std::string_view input_layout = "BNSD";
         auto input_scale = calculate_scale(query, scale);
         double keep_prob = 1 - dropout_p;
