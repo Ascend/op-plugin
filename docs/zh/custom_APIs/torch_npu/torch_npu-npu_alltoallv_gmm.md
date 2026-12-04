@@ -88,7 +88,6 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 
 ## 约束说明
 
-- 该接口支持推理场景下使用。
 - 该接口支持单算子模式和TorchAir图模式。
 - **单卡通信量要求**：
 
@@ -111,7 +110,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
   - A：本卡收到的token数，是recv\_counts参数累加之和。
   - EP通信域内所有卡上的A累加和等于所有卡上的BSK累加和。
 
-- 当走CCU通信时，AlltoAllv集合通信单次最大通信数据量不能超过256MB，数据总量不能超过16 \* 256MB。由于shape不同，算子内部实现可能存在差异，实际支持的总通信量可能略小于该值。
+- 当走CCU通信时，AlltoAllv集合通信单次最大通信数据量不能超过256MB，数据总量不能超过8 \* 256MB。由于shape不同，算子内部实现可能存在差异，实际支持的总通信量可能略小于该值。
 
 ## 调用示例
 
