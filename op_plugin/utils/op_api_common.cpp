@@ -530,7 +530,7 @@ void add_param_to_buf_v2(const std::vector<bool>& at_array) {
   for (size_t i = 0; i < at_array.size(); i++) {
     value_ptr[i] = at_array[i];
   }
-  MEMCPY_TO_BUF(value_ptr, static_cast<int64_t>(at_array.size() * sizeof(int64_t)));
+  MEMCPY_TO_BUF(value_ptr, static_cast<int64_t>(at_array.size() * sizeof(bool)));
   free(value_ptr);
 
   auto counter = at_array.size();
@@ -1759,9 +1759,9 @@ aclOpExecutor* GetCacheExecutorV2(uint64_t* workspace_size) {
 
   if (g_hash_offset == g_hash_buf_max_size) {
     setPTACacheHashKeyFunc(nullptr, 0);
-  } else {
-    setPTACacheHashKeyFunc(reinterpret_cast<uint8_t*>(g_hash_buf), g_hash_offset);
+    return nullptr;
   }
+  setPTACacheHashKeyFunc(reinterpret_cast<uint8_t*>(g_hash_buf), g_hash_offset);
   return ptaFindExecCacheFunc(reinterpret_cast<uint8_t*>(g_hash_buf), g_hash_offset, workspace_size);
 }
 

@@ -295,6 +295,11 @@ at::Tensor npu_convert_weight_to_int4pack(const at::Tensor& weight, int64_t inne
     return npu_convert_weight_to_b4pack(weight);
   }
   auto weight_dim_num = weight.dim();
+  TORCH_CHECK(
+      weight_dim_num == WEIGHT_SHAPE_SIZE,
+      "weight shape only support dim num 2 on soc version below Ascend950, but it is ",
+      weight_dim_num,
+      OPS_ERROR(ErrCode::PARAM));
   auto weight_first_dim = weight.size(weight_dim_num - 2);
   auto weight_last_dim = weight.size(weight_dim_num - 1);
   int64_t weight_format = at_npu::native::custom_ops::get_npu_format(weight);

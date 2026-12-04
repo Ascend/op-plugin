@@ -267,9 +267,9 @@ bool hit_cache_v2(
   add_param_to_buf_v2((uintptr_t)acl_stream);
   if (g_hash_offset == g_hash_buf_max_size) {
     setPTACacheHashKeyFunc(nullptr, 0);
-  } else {
-    setPTACacheHashKeyFunc(reinterpret_cast<uint8_t*>(g_hash_buf), g_hash_offset);
+    return false;
   }
+  setPTACacheHashKeyFunc(reinterpret_cast<uint8_t*>(g_hash_buf), g_hash_offset);
   aclOpExecutor* executor =
       ptaFindExecCacheFunc(reinterpret_cast<uint8_t*>(g_hash_buf), g_hash_offset, workspace_size_addr);
   if (executor == nullptr) {
