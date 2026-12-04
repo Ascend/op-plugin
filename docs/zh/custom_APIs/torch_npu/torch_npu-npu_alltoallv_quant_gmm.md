@@ -129,7 +129,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
     - 设置原理：如果groupSizeM=0，表示m方向量化分组值由接口推导，推导公式为groupSizeM = m / scaleM（需保证m能被scaleM整除），其中m与`gmm_x`、`mm_x`中的m方向值一致，scaleM与`gmm_x_scale`、`mm_x_scale`中的m方向值一致；如果groupSizeK=0，表示k方向量化分组值由接口推导，推导公式为groupSizeK = k / scaleK（需保证k能被scaleK整除），其中k与`gmm_x`、`mm_x`中的k方向值一致，scaleK与`gmm_x_scale`、`mm_x_scale`中的k方向值一致；如果groupSizeN=0，表示n方向量化分组值由接口推导，推导公式为groupSizeN = n / scaleN（需保证n能被scaleN整除），其中n与`gmm_weight`、`mm_weight`中的n方向值一致，scaleN与`gmm_weight_scale`、`mm_weight_scale`中的n方向值一致。
     - 如果满足重新设置条件，当`gmm_x_scale`、`mm_x_scale`、`mm_weight_scale`输入都是3维，`gmm_weight_scale`是4维时，且数据类型都为`torch.float8_e8m0fnu`时，\[groupSizeM, groupSizeN, groupSizeK\]取值组合会推导为\[1, 1, 32\]。
 - 当存在某张卡的输出张量（`gmm_y`、`mm_y`、`permute_out`）均为空Tensor时，必须显式调用 `torch.distributed.barrier()`，确保这张卡进程同步等待其他卡完成通信与计算。若未添加同步，AlltoAllv通信将因进程不同步而阻塞。
-- 当走CCU通信时，AlltoAllv集合通信单次最大通信数据量不能超过256MB，数据总量不能超过16 \* 256MB。由于shape不同，算子内部实现可能存在差异，实际支持的总通信量可能略小于该值。
+- 当走CCU通信时，AlltoAllv集合通信单次最大通信数据量不能超过256MB，数据总量不能超过8 \* 256MB。由于shape不同，算子内部实现可能存在差异，实际支持的总通信量可能略小于该值。
 
 - 各量化模式下输入输出数据类型详细约束如下表：
 

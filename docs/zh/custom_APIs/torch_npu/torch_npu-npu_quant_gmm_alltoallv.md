@@ -132,7 +132,7 @@ torch_npu.npu_quant_gmm_alltoallv(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 
 - 当存在某张卡的输出张量（y、mm\_y）均为空Tensor时，必须显式调用torch.distributed.barrier\(\)，确保这张卡进程同步等待其他卡完成通信与计算。若未添加同步，AlltoAllv通信将因进程不同步而阻塞。
 
-- 当走CCU通信时，AlltoAllv集合通信单次最大通信数据量不能超过256MB，数据总量不能超过16 \* 256MB。由于shape不同，算子内部实现可能存在差异，实际支持的总通信量可能略小于该值。
+- 当走CCU通信时，AlltoAllv集合通信单次最大通信数据量不能超过256MB，数据总量不能超过8 \* 256MB。由于shape不同，算子内部实现可能存在差异，实际支持的总通信量可能略小于该值。
 
 - 各量化模式下输入输出数据类型详细约束如下表：
 
