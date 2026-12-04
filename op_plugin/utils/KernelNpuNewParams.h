@@ -31,6 +31,24 @@ OP_PLUGIN_HIDDEN bool npu_add_rms_norm_quant_param_check(
     int64_t axis,
     bool div_mode);
 
+enum class ClampBoundSide {
+  LOWER = 0,
+  UPPER = 1
+};
+
+// Prepares a scalar clamp bound for the op_api path: an out-of-range bound that cannot change any
+// element is saturated to the dtype limit (same result as dropping it), a bound that would force
+// every element out of range raises, and a representable bound is returned as is. For non-integral
+// result dtypes the bound is only checked against the operation math type range, as the scalar
+// kernels do.
+OP_PLUGIN_HIDDEN c10::optional<at::Scalar> prepare_clamp_bound(
+    const c10::optional<at::Scalar>& bound, at::ScalarType result_dtype, ClampBoundSide side);
+
+// hardtanh keeps the input dtype for integral tensors, so its bounds are truncated to int64
+// before being prepared like clamp bounds.
+OP_PLUGIN_HIDDEN at::Scalar prepare_hardtanh_bound(
+    const at::Scalar& bound, at::ScalarType result_dtype, ClampBoundSide side);
+
 } // namespace op_infer
 
 #include "op_plugin/utils/SearchsortedSideUtil.h"

@@ -132,6 +132,30 @@ at::ScalarType clamp_scalar_out_dtype(
   return at::native::result_type(state);
 }
 
+static void check_clamp_inplace_dtype(const at::Tensor& self, at::ScalarType result_dtype, const at::Tensor& out)
+{
+  TORCH_CHECK(
+      result_dtype == self.scalar_type() || !out.is_same(self),
+      "result type ",
+      result_dtype,
+      " can't be cast to the desired output type ",
+      self.dtype(),
+      OPS_ERROR(ErrCode::TYPE));
+}
+
+at::ScalarType check_clamp_out_dtype(const at::Tensor& self, at::ScalarType result_dtype, const at::Tensor& out)
+{
+  check_clamp_inplace_dtype(self, result_dtype, out);
+  TORCH_CHECK(
+      result_dtype == out.scalar_type(),
+      "Found dtype ",
+      out.scalar_type(),
+      " but expected ",
+      result_dtype,
+      OPS_ERROR(ErrCode::TYPE));
+  return result_dtype;
+}
+
 at::ScalarType abs_out_dtype(const at::Tensor& self) {
   at::ScalarType output = self.scalar_type();
   if (output == at::ScalarType::ComplexFloat) {
