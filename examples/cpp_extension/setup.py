@@ -110,7 +110,7 @@ class AscendBuildExtension(BuildExtension):
             f"--npu-arch={npu_arch}",
             "-shared",
             "-fPIC",
-            "-std=c++17",
+            "-std=c++20",
             f"-D_GLIBCXX_USE_CXX11_ABI={abi_value}",
             "-ltorch_npu", "-ltorch", "-lc10",
             *ext.sources,
