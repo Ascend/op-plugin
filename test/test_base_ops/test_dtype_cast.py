@@ -73,6 +73,13 @@ class TestDtypeCast(TestCase):
         y[::2].copy_(x[::2])
         self.assertEqual(y, [1, 0, 3, 0, 5, 0])
 
+    def test_dtype_cast_non_differentiable_dtype(self):
+        for dst_dtype in (torch.bool, torch.int32, torch.uint8):
+            a = torch.rand(2).npu()
+            a.requires_grad = True
+            b = torch_npu.npu_dtype_cast(a, dst_dtype)
+            self.assertFalse(b.requires_grad)
+
     @SupportedDevices(['Ascend950'])
     def test_dtype_cast_int4(self):
         input1 = torch.tensor([1, 2, 3, 4], dtype=torch.int32).npu()

@@ -134,7 +134,7 @@ backward:
 
 - name: npu_dtype_cast(Tensor self, int dtype, int? input_dtype=None) -> Tensor
   self: npu_dtype_cast_backward(grad, self.scalar_type(), dtype, input_dtype)
-  output_differentiability: [true]
+  output_differentiability: ["dtype != static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) && isDifferentiableType(c10_npu::GetATenDType(dtype))"]
   version: [v2.1, newest]
 
 - name: _npu_dtype_cast(Tensor self, ScalarType dtype) -> Tensor
