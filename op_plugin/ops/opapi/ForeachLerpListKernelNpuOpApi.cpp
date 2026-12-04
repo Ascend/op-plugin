@@ -20,6 +20,22 @@
 namespace op_api {
 
 #if VERSION_BETWEEN(V2R1, VERSION_NEWEST)
+constexpr size_t FOREACH_LERP_LIST_MAX_TENSOR_COUNT = 256;
+
+static bool IsAllScalarTensorList(
+    const at::TensorList& tensors1,
+    const at::TensorList& tensors2,
+    const at::TensorList& weight) {
+  for (const at::TensorList* list : {&tensors1, &tensors2, &weight}) {
+    for (const at::Tensor& tensor : *list) {
+      if (tensor.numel() != 1) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 void _split_and_exec_npu_cmd_lerp(
     at::TensorList& tensors1,
     at::TensorList& tensors2,
@@ -27,7 +43,10 @@ void _split_and_exec_npu_cmd_lerp(
     at::TensorList& result_list,
     bool is_inplace) {
   size_t tensor_count = tensors1.size();
-  size_t max_tensor_count = is_inplace ? 16 : 12;
+  size_t max_tensor_count =
+      op_plugin::utils::is_gte_soc_version_950() && IsAllScalarTensorList(tensors1, tensors2, weight)
+      ? FOREACH_LERP_LIST_MAX_TENSOR_COUNT
+      : (is_inplace ? 16 : 12);
   size_t loop_time = tensor_count / max_tensor_count;
   if (tensor_count <= max_tensor_count) {
     EXEC_NPU_CMD(aclnnForeachLerpList, tensors1, tensors2, weight, result_list);
