@@ -2681,6 +2681,9 @@
   "func: fmax.out(Tensor self, Tensor other, *, Tensor(a!) out) -> Tensor(a!)": {
     "version": ["all_version"]
   },
+  "func: fmin.out(Tensor self, Tensor other, *, Tensor(a!) out) -> Tensor(a!)": {
+    "version": ["all_version"]
+  },
   "func: fmod.Scalar(Tensor self, Scalar other) -> Tensor": {
     "version": ["all_version"]
   },
