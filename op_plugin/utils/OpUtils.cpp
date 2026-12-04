@@ -578,6 +578,11 @@ bool is_gte_cann_version_920() {
   return result;
 }
 
+bool is_gte_cann_version_930() {
+  const static bool result = IsGteCANNVersion("9.3.0", "CANN");
+  return result;
+}
+
 const std::string DTypeToString(int64_t input_type)
 {
     return c10_npu::IsCustomDType(input_type) ?
@@ -668,8 +673,9 @@ int8_t get_cube_math_type_by_matmul(const at::Tensor &self, const at::Tensor &ma
         cube_math_type = cube_math_type_passthrough;
         return cube_math_type;
     }
-    /*默认使能USE_FP32_ADD场景*/
-    if (is_gte_soc_version_950() && is_fp32_nd(self, mat2) && cube_math_type != USE_HF32) {
+    /*默认使能USE_FP32_ADD场景，CANN版本9.3.0及以上才支持fp32 vector高精度模式*/
+    if (is_gte_soc_version_950() && is_gte_cann_version_930() && is_fp32_nd(self, mat2) &&
+        cube_math_type != USE_HF32) {
         cube_math_type = USE_FP32_ADD;
     }
     return cube_math_type;
