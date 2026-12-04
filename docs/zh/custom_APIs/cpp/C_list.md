@@ -4,7 +4,7 @@
 
 ## 常规C++接口
 
-常规C++接口覆盖了NPU设备初始化与释放、设备/流管理、事件与随机数管理、Tensor格式处理以及分布式通信等基础能力，详细接口见表1。这些接口符号统一由`libtorch_npu.so`导出。
+常规C++接口覆盖了NPU设备初始化与释放、设备/流管理、事件与随机数管理、Tensor格式处理以及分布式通信等基础能力，详细接口见表1。这些接口符号统一由`libtorch_npu.so`导出。开发含Python依赖的C++扩展时，如果扩展直接引用PyTorch的`libtorch_python.so`或TorchNPU的`libtorch_npu_python.so`导出的符号，需要在链接配置中显式链接对应的库。
 
 **表1** C++ API
 <a name="table1728514451512"></a>
