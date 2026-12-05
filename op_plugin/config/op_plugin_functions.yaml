@@ -1610,6 +1610,7 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
+      integral_identity_tensor: self
       out:
         size: self
         dtype: self
@@ -1620,7 +1621,7 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
-      exec: aclnnInplaceCeil
+      structured_inherit: ceil.out
 
   - func: _coalesce(Tensor self) -> Tensor
     sparse: [v2.1, newest]
@@ -2332,18 +2333,16 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
-      out:
-        size: self
-        dtype: self
-        name: self
-      exec: aclnnFloor
+      structured_inherit: floor.out
 
   - func: floor.out(Tensor self, *, Tensor(a!) out) -> Tensor(a!)
     acl_op: all_version
     op_api: all_version
     gen_opapi:
+      integral_identity_tensor: self
       out:
         size: self
+        dtype: self
         name: self
       exec: aclnnFloor
 
@@ -2351,7 +2350,7 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
-      exec: aclnnInplaceFloor
+      structured_inherit: floor.out
 
   - func: floor_divide(Tensor self, Tensor other) -> Tensor
     acl_op: all_version

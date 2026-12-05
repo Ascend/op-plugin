@@ -72,9 +72,23 @@ DO_COMPATIBILITY(${aclnnname}, acl_op::${func_name}(${args_exprs_str}));
 """)
 
 
+# 整数恒等守卫（无 out 变体）：仅对 yaml 声明 integral_identity_tensor 的算子注入，
+# 声明即承诺该算子整型输入恒等（守卫模板本身不承担取整语义）；
+# 与 ATen eager 的整型短路一致（includeBool=false，bool 仍不支持），纯 aten 结构性原语、不回落 aclop
 INTEGRAL_IDENTITY_GUARD = CodeTemplate("""\
 if (at::isIntegralType(${tensor}.scalar_type(), /*includeBool=*/false)) {
-    return acl_op::${func_name}(${args_exprs_str});
+    return ${tensor}.clone();
+}
+
+""")
+
+# 整数恒等守卫（out 变体）：先做与 CPU out= 一致的校验（dtype/设备/重叠、形状不符按
+# resize_output 语义处理），再 copy_ 写回 out
+INTEGRAL_IDENTITY_GUARD_OUT = CodeTemplate("""\
+if (at::isIntegralType(${tensor}.scalar_type(), /*includeBool=*/false)) {
+    npu_preparation::check_tensor({${tensor}}, ${out}, ${tensor}.scalar_type(), ${tensor}.sizes());
+    ${out}.copy_(${tensor});
+    return ${out};
 }
 
 """)
@@ -331,16 +345,18 @@ def compute_op_api_definition(struct: StructInfo, env_aclnn_extension_switch: bo
 
         integral_identity_guard = ""
         if struct.integral_identity_tensor is not None:
-            integral_identity_guard = INTEGRAL_IDENTITY_GUARD.substitute(
-                tensor=struct.integral_identity_tensor, func_name=name, args_exprs_str=args_exprs_str
-            )
-
-        integral_identity_guard = ""
-        if struct.integral_identity_tensor is not None:
-            integral_identity_guard = INTEGRAL_IDENTITY_GUARD.substitute(
-                tensor=struct.integral_identity_tensor,
-                func_name=name,
-                args_exprs_str=args_exprs_str)
+            # ATen eager integer identity (includeBool=false): clone / copy_ only,
+            # no aclop fallback; out= validation follows CPU resize_output semantics
+            if kind == SchemaKind.out:
+                if not res_infos:
+                    raise RuntimeError(
+                        f"The integral identity guard of {name} requires result infos")
+                integral_identity_guard = INTEGRAL_IDENTITY_GUARD_OUT.substitute(
+                    tensor=struct.integral_identity_tensor,
+                    out=res_infos[0].name)
+            else:
+                integral_identity_guard = INTEGRAL_IDENTITY_GUARD.substitute(
+                    tensor=struct.integral_identity_tensor)
 
         if struct.cpu_scalar_op and struct.acl_op:
             for op in struct.cpu_scalar_op:

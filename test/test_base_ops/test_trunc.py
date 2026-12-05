@@ -83,6 +83,43 @@ class TestTrunc(TestCase):
             npu_inplace.trunc_()
             self.assertEqual(npu_inplace.cpu(), cpu_x)
 
+    def test_trunc_integer_out_npu(self):
+        """Integer trunc with out= matches CPU: resize an empty or mismatched out, dtype mismatch must raise."""
+        dtypes = [
+            torch.int8,
+            torch.uint8,
+            torch.int16,
+            torch.int32,
+            torch.int64,
+        ]
+        for dt in dtypes:
+            cpu_x = torch.tensor([[1, -2, 7], [-3, 0, 42]], dtype=dt)
+            npu_x = cpu_x.npu()
+
+            for shape in [(0,), (3,), (5, 2)]:
+                cpu_out = torch.empty(shape, dtype=dt)
+                npu_out = torch.empty(shape, dtype=dt, device="npu")
+                torch.trunc(cpu_x, out=cpu_out)
+                torch.trunc(npu_x, out=npu_out)
+                self.assertEqual(npu_out.cpu(), cpu_out)
+                self.assertEqual(npu_out.shape, cpu_x.shape)
+
+            bad_out = torch.empty(2, 2, dtype=torch.float32, device="npu")
+            with self.assertRaises(RuntimeError):
+                torch.trunc(npu_x, out=bad_out)
+
+    def test_trunc_bool_rejected_npu(self):
+        """Bool must stay rejected on NPU as in CPU eager (the aten integer no-op uses includeBool=false)."""
+        cpu_x = torch.tensor([True, False, True])
+        npu_x = cpu_x.npu()
+
+        with self.assertRaises(NotImplementedError):
+            torch.trunc(cpu_x)
+        with self.assertRaises(RuntimeError):
+            torch.trunc(npu_x)
+        with self.assertRaises(RuntimeError):
+            npu_x.trunc_()
+
 
 if __name__ == "__main__":
     run_tests()

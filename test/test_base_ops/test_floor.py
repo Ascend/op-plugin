@@ -137,6 +137,63 @@ class TestFloor(TestCase):
                 cpu_output = cpu_output.astype(np.float16)
             self.assertRtolEqual(cpu_output, npu_output)
 
+    def test_floor_integer_identity_npu(self):
+        """Integer floor/floor_ is identity on NPU (see the integral identity guard in the codegen templates)."""
+        dtypes = [
+            torch.int8,
+            torch.uint8,
+            torch.int16,
+            torch.int32,
+            torch.int64,
+        ]
+        for dt in dtypes:
+            cpu_x = torch.tensor([[1, -2, 7], [-3, 0, 42]], dtype=dt)
+            npu_x = cpu_x.npu()
+
+            self.assertEqual(torch.floor(cpu_x), cpu_x)
+            self.assertEqual(torch.floor(npu_x).cpu(), cpu_x)
+
+            npu_inplace = cpu_x.clone().npu()
+            npu_inplace.floor_()
+            self.assertEqual(npu_inplace.cpu(), cpu_x)
+
+    def test_floor_integer_out_npu(self):
+        """Integer floor with out= matches CPU: resize an empty or mismatched out, dtype mismatch must raise."""
+        dtypes = [
+            torch.int8,
+            torch.uint8,
+            torch.int16,
+            torch.int32,
+            torch.int64,
+        ]
+        for dt in dtypes:
+            cpu_x = torch.tensor([[1, -2, 7], [-3, 0, 42]], dtype=dt)
+            npu_x = cpu_x.npu()
+
+            for shape in [(0,), (3,), (5, 2)]:
+                cpu_out = torch.empty(shape, dtype=dt)
+                npu_out = torch.empty(shape, dtype=dt, device="npu")
+                torch.floor(cpu_x, out=cpu_out)
+                torch.floor(npu_x, out=npu_out)
+                self.assertEqual(npu_out.cpu(), cpu_out)
+                self.assertEqual(npu_out.shape, cpu_x.shape)
+
+            bad_out = torch.empty(2, 2, dtype=torch.float32, device="npu")
+            with self.assertRaises(RuntimeError):
+                torch.floor(npu_x, out=bad_out)
+
+    def test_floor_bool_rejected_npu(self):
+        """Bool must stay rejected on NPU as in CPU eager (the aten integer no-op uses includeBool=false)."""
+        cpu_x = torch.tensor([True, False, True])
+        npu_x = cpu_x.npu()
+
+        with self.assertRaises(NotImplementedError):
+            torch.floor(cpu_x)
+        with self.assertRaises(RuntimeError):
+            torch.floor(npu_x)
+        with self.assertRaises(RuntimeError):
+            npu_x.floor_()
+
 
 if __name__ == "__main__":
     run_tests()
