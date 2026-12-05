@@ -221,11 +221,6 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> conv_tbc_backward(
   DO_COMPATIBILITY(aclnnConvTbcBackward, acl_op::conv_tbc_backward(self, input, weight, bias, pad));
   // construct other inputs of the NPU
   int8_t cube_math_type = npu_preparation::get_cube_math_type(at_npu::native::env::IsAllowConvHF32());
-  at::IntArrayRef stride = {1, 1};
-  at::IntArrayRef padding = {0, pad};
-  at::IntArrayRef dilation = {1, 1};
-  int64_t groups = 1;
-  std::array<bool, 3> grad_input_mask = {1, 1, 1};
   // calculate outputSizes of every output
   auto outputSizes = op_infer::conv2d_backward_tbc_output_size(input, self, weight);
 
@@ -250,7 +245,8 @@ tensor_list3 slow_conv_transpose2d_backward(
     std::array<bool, 3> output_mask) {
   int64_t groups = 1;
   bool transposed = true;
-  c10::optional<at::IntArrayRef> bias_sizes_opt = {grad_output.size(1)};
+  c10::SmallVector<int64_t, SIZE> bias_sizes = {grad_output.size(1)};
+  c10::optional<at::IntArrayRef> bias_sizes_opt = bias_sizes;
   DO_COMPATIBILITY(
       aclnnConvolutionBackward,
       acl_op::convolution_backward(
@@ -288,10 +284,11 @@ tensor_list3 slow_conv_dilated2d_backward(
     at::IntArrayRef padding,
     at::IntArrayRef dilation,
     std::array<bool, 3> output_mask) {
-  at::IntArrayRef output_padding = {0, 0};
+  c10::SmallVector<int64_t, SIZE> output_padding = {0, 0};
   int64_t groups = 1;
   bool transposed = true;
-  c10::optional<at::IntArrayRef> bias_sizes_opt = {grad_output.size(1)};
+  c10::SmallVector<int64_t, SIZE> bias_sizes = {grad_output.size(1)};
+  c10::optional<at::IntArrayRef> bias_sizes_opt = bias_sizes;
   DO_COMPATIBILITY(
       aclnnConvolutionBackward,
       acl_op::convolution_backward(
@@ -328,11 +325,14 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> _slow_conv2d_backward(
     at::IntArrayRef stride,
     at::IntArrayRef padding,
     std::array<bool, 3> output_mask) {
-  c10::optional<at::IntArrayRef> bias_sizes_opt = {grad_output.size(1)};
-  at::IntArrayRef dilation = {1, 1};
+  c10::SmallVector<int64_t, SIZE> bias_sizes = {grad_output.size(1)};
+  c10::optional<at::IntArrayRef> bias_sizes_opt = bias_sizes;
+  c10::SmallVector<int64_t, SIZE> dilation = {1, 1};
+  at::IntArrayRef dilation_ref = dilation;
   int64_t groups = 1;
   bool transposed = false;
-  at::IntArrayRef output_padding = {0, 0};
+  c10::SmallVector<int64_t, SIZE> output_padding = {0, 0};
+  at::IntArrayRef output_padding_ref = output_padding;
   auto w_sizes = weight.sizes();
   at::Tensor orig_weight = npu_preparation::apply_tensor_without_format(w_sizes, weight.options());
   int64_t s1 = w_sizes[0];
@@ -402,9 +402,9 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> _slow_conv2d_backward(
       bias_sizes_opt,
       stride,
       padding,
-      dilation,
+      dilation_ref,
       transposed,
-      output_padding,
+      output_padding_ref,
       groups,
       output_mask,
       cube_math_type,

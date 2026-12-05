@@ -552,7 +552,7 @@ at::Tensor slow_conv_dilated2d(
     at::IntArrayRef padding,
     at::IntArrayRef dilation) {
   bool transposed = false;
-  at::IntArrayRef output_padding = {0, 0};
+  c10::SmallVector<int64_t, SIZE> output_padding = {0, 0};
   int64_t groups = 1;
   DO_COMPATIBILITY(
       aclnnConvolution,
@@ -583,10 +583,10 @@ at::Tensor _slow_conv2d_forward(
     at::IntArrayRef padding) {
   c10::MaybeOwned<at::Tensor> bias_maybe_owned = at::borrow_from_optional_tensor(bias_opt);
   const at::Tensor& bias = *bias_maybe_owned;
-  at::IntArrayRef dilation = {1, 1};
+  c10::SmallVector<int64_t, SIZE> dilation = {1, 1};
   int64_t groups = 1;
   bool transposed = false;
-  at::IntArrayRef output_padding = {0, 0};
+  c10::SmallVector<int64_t, SIZE> output_padding = {0, 0};
   auto w_sizes = weight.sizes();
   int64_t s1 = w_sizes[0];
   // get the product of w_sizes from the 1 index to the last
@@ -624,10 +624,12 @@ at::Tensor& _slow_conv2d_forward_out(
     at::Tensor& output) {
   c10::MaybeOwned<at::Tensor> bias_maybe_owned = at::borrow_from_optional_tensor(bias_opt);
   const at::Tensor& bias = *bias_maybe_owned;
-  at::IntArrayRef dilation = {1, 1};
+  c10::SmallVector<int64_t, SIZE> dilation = {1, 1};
+  at::IntArrayRef dilation_ref = dilation;
   int64_t groups = 1;
   bool transposed = false;
-  at::IntArrayRef output_padding = {0, 0};
+  c10::SmallVector<int64_t, SIZE> output_padding = {0, 0};
+  at::IntArrayRef output_padding_ref = output_padding;
   auto w_sizes = weight.sizes();
   int64_t s1 = w_sizes[0];
   // get the product of w_sizes from the 1 index to the last
@@ -671,9 +673,9 @@ at::Tensor& _slow_conv2d_forward_out(
       bias,
       stride,
       padding,
-      dilation,
+      dilation_ref,
       transposed,
-      output_padding,
+      output_padding_ref,
       groups,
       output,
       cube_math_type);
