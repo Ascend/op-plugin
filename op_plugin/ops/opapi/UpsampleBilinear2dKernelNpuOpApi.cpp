@@ -15,6 +15,7 @@
 
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
+#include "op_plugin/utils/UpsampleScaleUtil.h"
 #include "op_plugin/utils/op_api_common.h"
 
 namespace op_api {
@@ -37,8 +38,8 @@ at::Tensor& upsample_bilinear2d_out(
       OPS_ERROR(ErrCode::TYPE));
   auto outputSize = op_infer::upsample_bilinear2d_npu_output_size(self, output_size);
   npu_preparation::check_tensor({self}, result, self, outputSize);
-  double scales_h_attr = scales_h.value_or(0);
-  double scales_w_attr = scales_w.value_or(0);
+  double scales_h_attr = op_plugin::upsample_scale_attr(scales_h);
+  double scales_w_attr = op_plugin::upsample_scale_attr(scales_w);
 
   EXEC_NPU_CMD(aclnnUpsampleBilinear2d, self, output_size, align_corners, scales_h_attr, scales_w_attr, result);
   return result;
@@ -57,8 +58,8 @@ at::Tensor upsample_bilinear2d(
       self.scalar_type() != at::ScalarType::Double,
       "upsample_binlinear_2d not support torch.fp64 dtypes",
       OPS_ERROR(ErrCode::TYPE));
-  double scales_h_attr = scales_h.value_or(0);
-  double scales_w_attr = scales_w.value_or(0);
+  double scales_h_attr = op_plugin::upsample_scale_attr(scales_h);
+  double scales_w_attr = op_plugin::upsample_scale_attr(scales_w);
   auto outputSize = op_infer::upsample_bilinear2d_npu_output_size(self, output_size);
   at::Tensor result = npu_preparation::apply_tensor_without_format(outputSize, self.options());
 

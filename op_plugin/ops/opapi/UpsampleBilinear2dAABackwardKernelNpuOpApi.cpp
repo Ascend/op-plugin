@@ -15,6 +15,7 @@
 
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
+#include "op_plugin/utils/UpsampleScaleUtil.h"
 #include "op_plugin/utils/op_api_common.h"
 #include "op_plugin/utils/custom_functions/opapi/UpsampleConstants.h"
 #include "torch_npu/csrc/framework/utils/UtilForOpAdapter.h"
@@ -97,8 +98,8 @@ at::Tensor& _upsample_bilinear2d_aa_backward_out(
           grad_output, output_size, input_size, align_corners, scales_h, scales_w, grad_input));
 
   npu_preparation::check_tensor({grad_output}, grad_input, grad_output, input_size);
-  double scales_h_attr = scales_h.value_or(0);
-  double scales_w_attr = scales_w.value_or(0);
+  double scales_h_attr = op_plugin::upsample_scale_attr(scales_h);
+  double scales_w_attr = op_plugin::upsample_scale_attr(scales_w);
   if (!checkBilinearBackwardUseFast(grad_output, align_corners, scales_h_attr, scales_w_attr, grad_input)) {
     return upsample_bilinear2d_aa_backward_out_slow(
         grad_output, output_size, input_size, align_corners, scales_h, scales_w, grad_input);
@@ -126,8 +127,8 @@ at::Tensor _upsample_bilinear2d_aa_backward(
       aclnnUpsampleBilinear2dAABackward,
       upsample_bilinear2d_aa_backward_slow(grad_output, output_size, input_size, align_corners, scales_h, scales_w));
 
-  double scales_h_attr = scales_h.value_or(0);
-  double scales_w_attr = scales_w.value_or(0);
+  double scales_h_attr = op_plugin::upsample_scale_attr(scales_h);
+  double scales_w_attr = op_plugin::upsample_scale_attr(scales_w);
   at::Tensor grad_input = npu_preparation::apply_tensor_without_format(grad_output, input_size);
   if (!checkBilinearBackwardUseFast(grad_output, align_corners, scales_h_attr, scales_w_attr, grad_input)) {
     return upsample_bilinear2d_aa_backward_slow(

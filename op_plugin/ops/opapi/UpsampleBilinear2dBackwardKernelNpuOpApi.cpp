@@ -15,6 +15,7 @@
 
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
+#include "op_plugin/utils/UpsampleScaleUtil.h"
 #include "op_plugin/utils/op_api_common.h"
 
 namespace op_api {
@@ -33,8 +34,8 @@ at::Tensor& upsample_bilinear2d_backward_old_out(
       acl_op::upsample_bilinear2d_backward_out(
           grad_output, output_size, input_size, align_corners, scales_h, scales_w, grad_input));
   npu_preparation::check_tensor({grad_output}, grad_input, grad_output, input_size);
-  double scales_h_attr = scales_h.value_or(0);
-  double scales_w_attr = scales_w.value_or(0);
+  double scales_h_attr = op_plugin::upsample_scale_attr(scales_h);
+  double scales_w_attr = op_plugin::upsample_scale_attr(scales_w);
   EXEC_NPU_CMD(
       aclnnUpsampleBilinear2dBackward,
       grad_output,
@@ -59,8 +60,8 @@ at::Tensor upsample_bilinear2d_backward_old(
       acl_op::upsample_bilinear2d_backward(grad_output, output_size, input_size, align_corners, scales_h, scales_w));
   auto outputSize = input_size;
   at::Tensor grad_input = npu_preparation::apply_tensor(grad_output, outputSize);
-  double scales_h_attr = scales_h.value_or(0);
-  double scales_w_attr = scales_w.value_or(0);
+  double scales_h_attr = op_plugin::upsample_scale_attr(scales_h);
+  double scales_w_attr = op_plugin::upsample_scale_attr(scales_w);
 
   EXEC_NPU_CMD(
       aclnnUpsampleBilinear2dBackward,
@@ -87,8 +88,8 @@ at::Tensor upsample_bilinear2d_backward(
           grad_output, output_size, input_size, align_corners, scales_h, scales_w));
   auto outputSize = input_size;
   at::Tensor grad_input = npu_preparation::apply_tensor(grad_output, outputSize);
-  double scales_h_attr = scales_h.value_or(0);
-  double scales_w_attr = scales_w.value_or(0);
+  double scales_h_attr = op_plugin::upsample_scale_attr(scales_h);
+  double scales_w_attr = op_plugin::upsample_scale_attr(scales_w);
 
   EXEC_NPU_CMD(
       aclnnUpsampleBilinear2dBackwardV2,
@@ -115,8 +116,8 @@ at::Tensor& upsample_bilinear2d_backward_out(
       op_api::upsample_bilinear2d_backward_old_out(
           grad_output, output_size, input_size, align_corners, scales_h, scales_w, grad_input));
   npu_preparation::check_tensor({grad_output}, grad_input, grad_output, input_size);
-  double scales_h_attr = scales_h.value_or(0);
-  double scales_w_attr = scales_w.value_or(0);
+  double scales_h_attr = op_plugin::upsample_scale_attr(scales_h);
+  double scales_w_attr = op_plugin::upsample_scale_attr(scales_w);
   EXEC_NPU_CMD(
       aclnnUpsampleBilinear2dBackwardV2,
       grad_output,
