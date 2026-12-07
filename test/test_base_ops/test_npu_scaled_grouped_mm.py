@@ -231,20 +231,6 @@ class TestScaledGroupedMm(TestCase):
                                      None, None, None, torch.float32, False)
         self.assertTrue("_scaled_grouped_mm on NPU only supports BF16 output type" in str(context.exception))
 
-    # ========== K_SPLIT 不支持测试 ==========
-
-    @SupportedDevices(['Ascend950'])
-    def test_npu_scaled_grouped_mm_k_split_not_supported_single_weight(self):
-        """测试 mat_b 只有 1 个 weight 时触发 K_SPLIT 报错 """
-        mat_a = torch.rand(4, 128, 64, dtype=torch.bfloat16).to(torch.float8_e4m3fn)  # 4 groups
-        mat_b = torch.rand(1, 64, 32, dtype=torch.bfloat16).to(torch.float8_e4m3fn)  # 1 weight shared
-        scale_a = torch.rand(4, 128, dtype=torch.float32)
-        scale_b = torch.rand(1, 32, dtype=torch.float32)
-        with self.assertRaises(RuntimeError) as context:
-            torch._scaled_grouped_mm(mat_a.npu(), mat_b.npu(), scale_a.npu(), scale_b.npu(),
-                                     None, None, None, torch.bfloat16, False)
-        self.assertTrue("K_SPLIT (group_type=2) is not supported yet" in str(context.exception))
-
     # ========== FP8 K-C 量化功能测试 (pertoken-perchannel, scale 为 fp32) ==========
 
     @SupportedDevices(['Ascend950'])
@@ -380,6 +366,120 @@ class TestScaledGroupedMm(TestCase):
         self.assertEqual(output.shape, (M_total, N))
         self.assertEqual(output.dtype, torch.bfloat16)
         self.assertTrue(output.device.type == 'npu')
+
+    # ========== FP8 K-C K_SPLIT (k轴分组) 功能测试 ==========
+
+    @SupportedDevices(['Ascend950'])
+    def test_npu_scaled_grouped_mm_fp8_kc_k_split_2d_2d(self):
+        """对齐上游 test_scaled_grouped_gemm_2d_2d 的 K 分组数值用例
+
+        上游参数: m=16, n=32, k=64, n_groups=4, strided ∈ {False, True},
+        fast_accum ∈ {False, True}。X: (m, G*k), W: (n, G*k) -> W.t(),
+        offs 沿 K 累计, scale_a: (m*G,), scale_b: (n*G,), 输出: (G, m, n)。
+        """
+        m, n, k = 16, 32, 64
+        cases = [
+            ([k], False, False),                    # G=1
+            ([k, k], False, False),                 # G=2
+            ([k, k, k, k], False, False),           # G=4（上游主用例）
+            ([k, k, k, k], True, False),            # strided
+            ([k, k, k, k], False, True),            # fast_accum
+            ([k, k, k, k], True, True),             # strided + fast_accum
+            ([k, 3 * k], False, False),             # 非均匀 K 切分
+        ]
+        for group_k, strided, fast_accum in cases:
+            with self.subTest(group_k=group_k, strided=strided, fast_accum=fast_accum):
+                E = len(group_k)
+                K_total = sum(group_k)
+                pad = k if strided else 0
+                torch.manual_seed(2024)
+                X_fp8 = torch.randn(m, K_total + pad).to(torch.float8_e4m3fn)[:, :K_total]
+                W_fp8 = torch.randn(n, K_total + pad).to(torch.float8_e4m3fn)[:, :K_total]
+                scale_a = torch.rand(m * E, dtype=torch.float32)
+                scale_b = torch.rand(n * E, dtype=torch.float32)
+                import itertools
+                offs = torch.tensor(list(itertools.accumulate(group_k)), dtype=torch.int32)
+
+                # 参考结果按上游语义逐 group 反量化后做 GEMM
+                ref = self.k_split_2d_2d_reference(
+                    X_fp8, W_fp8.t(), scale_a, scale_b, group_k)
+
+                # NPU 计算：weight 以列主序 (K, N) 传入，与上游 b.t() 一致
+                output = torch._scaled_grouped_mm(
+                    X_fp8.npu(), W_fp8.t().npu(),
+                    scale_a.npu(), scale_b.npu(),
+                    offs.npu(), None, None,
+                    torch.bfloat16, fast_accum)
+
+                if isinstance(output, (list, tuple)):
+                    output = output[0]
+                self.assertEqual(output.shape, (E, m, n))
+                self.assertEqual(output.dtype, torch.bfloat16)
+                self.assertTrue(output.device.type == 'npu')
+                torch.testing.assert_close(
+                    ref.float(), output.float().cpu(),
+                    rtol=5e-4, atol=5e-2)
+
+    @SupportedDevices(['Ascend950'])
+    def test_npu_scaled_grouped_mm_k_split_invalid_3d_single_weight(self):
+        """测试 K_SPLIT + 3D 单 weight 时报错"""
+        mat_a = torch.rand(2, 128, 64, dtype=torch.bfloat16).to(torch.float8_e4m3fn)
+        mat_b = torch.rand(1, 64, 32, dtype=torch.bfloat16).to(torch.float8_e4m3fn)
+        scale_a = torch.rand(2, 128, dtype=torch.float32)
+        scale_b = torch.rand(1, 32, dtype=torch.float32)
+        with self.assertRaises(RuntimeError) as context:
+            torch._scaled_grouped_mm(mat_a.npu(), mat_b.npu(), scale_a.npu(), scale_b.npu(),
+                                     None, None, None, torch.bfloat16, False)
+        self.assertTrue("only supports 2D mat_a" in str(context.exception))
+
+    @SupportedDevices(['Ascend950'])
+    def test_npu_scaled_grouped_mm_k_split_mxfp8_not_supported(self):
+        """测试 K_SPLIT + MXFP8 scale 时报错"""
+        M, K, N = 128, 128, 64
+        num_blocks_half = K // 64
+        mat_a = torch.rand(M, K, dtype=torch.bfloat16).to(torch.float8_e4m3fn)
+        mat_b = torch.rand(K, N, dtype=torch.bfloat16).to(torch.float8_e4m3fn)
+        scale_a = torch.rand(M, num_blocks_half, 2, dtype=torch.bfloat16).to(torch.float8_e8m0fnu)
+        scale_b = torch.rand(num_blocks_half, N, 2, dtype=torch.bfloat16).to(torch.float8_e8m0fnu)
+        offs = torch.tensor([K], dtype=torch.int32)
+        with self.assertRaises(RuntimeError) as context:
+            torch._scaled_grouped_mm(mat_a.npu(), mat_b.npu(), scale_a.npu(), scale_b.npu(),
+                                     offs.npu(), None, None, torch.bfloat16, False)
+        self.assertTrue("MXFP8 scales is not supported yet" in str(context.exception))
+
+    @SupportedDevices(['Ascend950'])
+    def test_npu_scaled_grouped_mm_k_split_invalid_scale_a_size(self):
+        """测试 K_SPLIT 下 scale_a 长度不是 M*E 时报错"""
+        group_k = [128, 128]
+        E = len(group_k)
+        K_total = sum(group_k)
+        M, N = 256, 64
+        mat_a = torch.rand(M, K_total, dtype=torch.bfloat16).to(torch.float8_e4m3fn)
+        mat_b = torch.rand(K_total, N, dtype=torch.bfloat16).to(torch.float8_e4m3fn)
+        scale_a = torch.rand(M * E - 1, dtype=torch.float32)  # 长度错误
+        scale_b = torch.rand(N * E, dtype=torch.float32)
+        offs = torch.tensor([group_k[0], K_total], dtype=torch.int32)
+        with self.assertRaises(RuntimeError) as context:
+            torch._scaled_grouped_mm(mat_a.npu(), mat_b.npu(), scale_a.npu(), scale_b.npu(),
+                                     offs.npu(), None, None, torch.bfloat16, False)
+        self.assertTrue("scale_a size[0] must equal" in str(context.exception))
+
+    @SupportedDevices(['Ascend950'])
+    def test_npu_scaled_grouped_mm_k_split_invalid_scale_b_size(self):
+        """测试 K_SPLIT 下 scale_b 长度不是 N*E 时报错"""
+        group_k = [128, 128]
+        E = len(group_k)
+        K_total = sum(group_k)
+        M, N = 256, 64
+        mat_a = torch.rand(M, K_total, dtype=torch.bfloat16).to(torch.float8_e4m3fn)
+        mat_b = torch.rand(K_total, N, dtype=torch.bfloat16).to(torch.float8_e4m3fn)
+        scale_a = torch.rand(M * E, dtype=torch.float32)
+        scale_b = torch.rand(N * E - 1, dtype=torch.float32)  # 长度错误
+        offs = torch.tensor([group_k[0], K_total], dtype=torch.int32)
+        with self.assertRaises(RuntimeError) as context:
+            torch._scaled_grouped_mm(mat_a.npu(), mat_b.npu(), scale_a.npu(), scale_b.npu(),
+                                     offs.npu(), None, None, torch.bfloat16, False)
+        self.assertTrue("scale_b size mismatch" in str(context.exception))
 
     # ========== MXFP8 功能测试 (scale 为 float8_e8m0fnu) ==========
 
@@ -525,6 +625,27 @@ class TestScaledGroupedMm(TestCase):
         self.assertEqual(output.shape, (M_total, N))
         self.assertEqual(output.dtype, torch.bfloat16)
         self.assertTrue(output.device.type == 'npu')
+
+    def k_split_2d_2d_reference(self, mat_a, mat_b, scale_a, scale_b, group_k):
+        """逐 group 计算 K 分组（group_type=2）的参考结果。
+
+        语义与上游 test_scaled_grouped_gemm_2d_2d 一致：
+            ref[i] = (a[:, k_i] * scale_a[i*M:(i+1)*M]) @ (b[k_i, :] * scale_b[i*N:(i+1)*N])
+        mat_a: (M, K_total) fp8；mat_b: 逻辑 (K_total, N) fp8（通常为 weight 转置）；
+        group_k: 每个 group 沿 K 的长度。返回 (E, M, N) 的 bfloat16 结果。
+        """
+        m = mat_a.size(0)
+        n = mat_b.size(1)
+        ref = []
+        start = 0
+        for i, k_i in enumerate(group_k):
+            a_i = mat_a[:, start:start + k_i].to(torch.float32)
+            b_i = mat_b[start:start + k_i, :].to(torch.float32)
+            a_i = a_i * scale_a[i * m:(i + 1) * m].reshape(-1, 1)
+            b_i = b_i * scale_b[i * n:(i + 1) * n].reshape(1, -1)
+            ref.append(a_i @ b_i)
+            start += k_i
+        return torch.stack(ref).to(torch.bfloat16)
 
 
 if __name__ == "__main__":
