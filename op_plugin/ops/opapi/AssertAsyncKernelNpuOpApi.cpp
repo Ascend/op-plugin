@@ -17,6 +17,7 @@
 
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
+#include "torch_npu/csrc/core/npu/NpuVariables.h"
 
 namespace op_api {
 namespace {
@@ -33,7 +34,12 @@ void assert_async_cpu(const at::Tensor& self, std::string_view assert_msg) {
 
 bool is_npu_supported() {
   static const bool is_assert_async_available = check_aclnn_kernel_available("aclnnAssertAsync");
-  return is_assert_async_available && is_ascend950_path();
+  static const bool is_supported_soc =
+      (c10_npu::GetSocVersion() >= c10_npu::SocVersion::Ascend910B1 &&
+       c10_npu::GetSocVersion() < c10_npu::SocVersion::Ascend310B1) ||
+      (c10_npu::GetSocVersion() > c10_npu::SocVersion::Ascend310B4);
+  return is_assert_async_available && is_supported_soc &&
+         op_plugin::utils::is_gte_cann_version_930();
 }
 } // namespace
 
@@ -57,10 +63,10 @@ void _assert_async(const at::Tensor& self, std::string_view assert_msg) {
       OPS_ERROR(ErrCode::PARAM));
 
   if (!is_npu_supported()) {
-    // Either the platform is not Ascend950 with a recent enough CANN, or the
-    // loaded CANN does not provide aclnnAssertAsync, so run on the host instead
-    // of failing. The check then becomes synchronous and a failure raises a
-    // regular RuntimeError rather than aborting the device.
+    // Either the platform is not Atlas A2/A3 or Ascend950 with CANN 9.3.0 or
+    // later, or the loaded CANN does not provide aclnnAssertAsync, so run on
+    // the host instead of failing. The check then becomes synchronous and a
+    // failure raises a regular RuntimeError rather than aborting the device.
     TORCH_WARN_ONCE("_assert_async falls back to CPU.");
     assert_async_cpu(self, assert_msg);
     return;
