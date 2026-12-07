@@ -15,6 +15,7 @@
 
 #include <ATen/ATen.h>
 #include <string_view>
+#include <utility>
 
 #include "torch_npu/csrc/core/npu/NPUException.h"
 #include "op_plugin/utils/AdvancedIndex.h"
@@ -36,18 +37,13 @@ enum class ClampBoundSide {
   UPPER = 1
 };
 
-// Prepares a scalar clamp bound for the op_api path: an out-of-range bound that cannot change any
-// element is saturated to the dtype limit (same result as dropping it), a bound that would force
-// every element out of range raises, and a representable bound is returned as is. For non-integral
-// result dtypes the bound is only checked against the operation math type range, as the scalar
-// kernels do.
+// Integral bounds follow Scalar conversion before PyTorch 2.15 and directional saturation thereafter.
 OP_PLUGIN_HIDDEN c10::optional<at::Scalar> prepare_clamp_bound(
     const c10::optional<at::Scalar>& bound, at::ScalarType result_dtype, ClampBoundSide side);
 
-// hardtanh keeps the input dtype for integral tensors, so its bounds are truncated to int64
-// before being prepared like clamp bounds.
-OP_PLUGIN_HIDDEN at::Scalar prepare_hardtanh_bound(
-    const at::Scalar& bound, at::ScalarType result_dtype, ClampBoundSide side);
+OP_PLUGIN_HIDDEN std::pair<at::Scalar, at::Scalar> prepare_hardtanh_bounds(
+    const at::Scalar& min, const at::Scalar& max, at::ScalarType result_dtype,
+    c10::optional<at::ScalarType> out_dtype = c10::nullopt);
 
 } // namespace op_infer
 

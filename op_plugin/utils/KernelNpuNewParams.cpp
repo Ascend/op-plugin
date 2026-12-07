@@ -11,6 +11,7 @@
 // limitations under the License.
 
 #include "op_plugin/utils/KernelNpuNewParams.h"
+#include "op_plugin/utils/Version.h"
 #include <limits>
 
 namespace op_infer {
@@ -75,8 +76,9 @@ void check_float_clamp_bound(const at::Scalar& bound, at::ScalarType result_dtyp
 
 template <typename scalar_t>
 c10::optional<at::Scalar> prepare_integral_bound(
-    const at::Scalar& bound, at::ScalarType result_dtype, ClampBoundSide side)
+    const at::Scalar& bound, [[maybe_unused]] at::ScalarType result_dtype, [[maybe_unused]] ClampBoundSide side)
 {
+#if VERSION_BETWEEN(V2R15, VERSION_NEWEST)
   constexpr auto lowest = std::numeric_limits<scalar_t>::lowest();
   constexpr auto highest = std::numeric_limits<scalar_t>::max();
   bool below_range = false;
@@ -104,6 +106,10 @@ c10::optional<at::Scalar> prepare_integral_bound(
       result_dtype,
       OPS_ERROR(ErrCode::VALUE));
   return integral_limit<scalar_t>(side);
+#else
+  // Older PyTorch kernels preserve Scalar's signed-to-unsigned wrapping behavior.
+  return at::Scalar(static_cast<int64_t>(bound.to<scalar_t>()));
+#endif
 }
 } // namespace
 
@@ -133,14 +139,36 @@ c10::optional<at::Scalar> prepare_clamp_bound(
   }
 }
 
-at::Scalar prepare_hardtanh_bound(const at::Scalar& bound, at::ScalarType result_dtype, ClampBoundSide side)
+std::pair<at::Scalar, at::Scalar> prepare_hardtanh_bounds(
+    const at::Scalar& min, const at::Scalar& max, at::ScalarType result_dtype,
+    c10::optional<at::ScalarType> out_dtype)
 {
-  // prepare_clamp_bound only validates non-integral bounds and always returns one, so both
-  // branches can unwrap safely.
-  if (!at::isIntegralType(result_dtype, /*includeBool=*/false)) {
-    return prepare_clamp_bound(bound, result_dtype, side).value();
+  at::Scalar min_bound = min;
+  at::Scalar max_bound = max;
+  if (at::isIntegralType(result_dtype, /*includeBool=*/false)) {
+    const int64_t min_value = min.toLong();
+    const int64_t max_value = max.toLong();
+#if VERSION_BETWEEN(V2R1, V2R14)
+    TORCH_CHECK(
+        result_dtype != at::kByte || (min_value >= 0 && max_value >= 0),
+        "cannot do hardtanh on an unsigned type with negative limits",
+        OPS_ERROR(ErrCode::VALUE));
+#endif
+    min_bound = min_value;
+    max_bound = max_value;
   }
-  return prepare_clamp_bound(at::Scalar(bound.toLong()), result_dtype, side).value();
+  if (out_dtype.has_value()) {
+    TORCH_CHECK(
+        out_dtype.value() == result_dtype,
+        "Found dtype ",
+        out_dtype.value(),
+        " but expected ",
+        result_dtype,
+        OPS_ERROR(ErrCode::TYPE));
+  }
+  return {
+      prepare_clamp_bound(min_bound, result_dtype, ClampBoundSide::LOWER).value(),
+      prepare_clamp_bound(max_bound, result_dtype, ClampBoundSide::UPPER).value()};
 }
 
 } // namespace op_infer
