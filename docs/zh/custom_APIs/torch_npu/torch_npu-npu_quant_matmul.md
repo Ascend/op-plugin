@@ -295,8 +295,10 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch.float32`、`torch.int32`。
         - 对于`torch_npu.hifloat8`，以及以`torch.uint8`/`torch.int8`承载的`torch_npu.float4_e2m1fn_x2`，需配置可选参数`x2_dtype`为对应类型，此时x2本身dtype不再生效，但仍需保证x2 dtype为8bit数据类型，以保证shape正确；PyTorch 2.8及以上版本单算子（eager）模式下可直接传入原生`torch.float4_e2m1fn_x2`张量，此时`x2_dtype`可保留默认值None，图模式下须显式传入`torch_npu.float4_e2m1fn_x2`。
         - 当数据类型为`torch_npu.float4_e2m1fn_x2`时，用两个float4的数拼成一个8bit类型的数。
-        - 当数据类型为`torch.float32`时，通过`torch.float32`承载`torch_npu.float4_e2m1fn_x2`的输入，具体参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)调用示例。仅在FRACTAL\_NZ场景支持。
-        - 全量化场景且数据类型为`torch.int8`（仅T-C量化、T-T量化、K-C量化或K-T量化）、`torch_npu.hifloat8`\(T-C量化、T-T量化、K-C量化、K-T量化、G-B量化或B-B量化\)、`torch.float8_e4m3fn`（mx全量化、T-C量化、T-T量化、K-C量化、K-T量化、G-B量化或B-B量化）、`torch_npu.float4_e2m1fn_x2`\(mx全量化\)，或mx伪量化场景、T-CG伪量化场景，且数据类型为`torch.float32`时，数据格式还支持FRACTAL\_NZ，可通过torch\_npu.npu\_format\_cast接口实现ND转FRACTAL\_NZ格式。
+        - 当数据类型为`torch.float32`时，通过`torch.float32`承载`torch_npu.float4_e2m1fn_x2`的输入，具体参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)调用示例。
+        - FRACTAL\_NZ数据格式支持场景：
+          - 全量化场景：数据类型为`torch.int8`（仅T-C量化、T-T量化、K-C量化或K-T量化）、`torch_npu.hifloat8`\(T-C量化、T-T量化、K-C量化、K-T量化、G-B量化或B-B量化\)、`torch.float8_e4m3fn`（MX全量化、T-C量化、T-T量化、K-C量化、K-T量化、G-B量化或B-B量化）、`torch_npu.float4_e2m1fn_x2`\(MX全量化\)。
+          - 伪量化场景：MX伪量化、数据类型为`torch.float32`的T-CG伪量化。
     <!-- end id15 -->
 
 - **scale**各产品差异化约束：
@@ -311,8 +313,10 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     - <term>Atlas A3系列产品</term>：常规场景支持`torch.float32`、`torch.int64`、`torch.bfloat16`，shape为1维$(t, )$，其中$t=1$或$n$，$n$表示`x2`的最后一维。G-B和K-G量化场景的dtype和shape见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
     <!-- end id18 -->
     <!-- npu="950" id19 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`、`torch.int64`、`torch.uint64`、`torch.float16`、`torch.bfloat16`、`torch.float8_e8m0fnu`（eager模式下，原生`torch.float8_e8m0fnu` Tensor可保留`scale_dtype`默认值None；使用`torch.uint8`/`torch.int8`承载E8M0编码时，需配置可选参数`scale_dtype`为`torch_npu.float8_e8m0fnu`，此时scale本身dtype不再生效，但仍需保证scale dtype为8bit数据类型，以保证shape正确；图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`）。shape支持1维或多维，1维场景要求shape为\(t, \)，t=1或n，其中n与x2的n一致；多维场景的shape和dtype约束参见[约束说明](#约束说明)。
-        - mx全量化场景下，当`x2`为FRACTAL\_NZ格式（WeightNZ），且`x1`、`x2`的数据类型均为`torch.float8_e4m3fn`或均为`torch_npu.float4_e2m1fn_x2`时，实际数据类型为FLOAT8\_E8M0的`scale`还支持FRACTAL\_NZ格式（ScaleNZ），可通过`torch_npu.npu_format_cast`接口转换；mx伪量化A8W4场景下，当`x1`为`torch.float8_e4m3fn`、`x2_dtype`为`torch_npu.float4_e2m1fn_x2`且`x2`为FRACTAL\_NZ格式时，`scale`同样支持ScaleNZ。ScaleNZ的shape、转置及调用模式要求参见[约束说明](#约束说明)。
+    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`、`torch.int64`、`torch.uint64`、`torch.float16`、`torch.bfloat16`、`torch.float8_e8m0fnu`（eager模式下，原生`torch.float8_e8m0fnu` Tensor可保留`scale_dtype`默认值None；使用`torch.uint8`/`torch.int8`承载E8M0编码时，需配置可选参数`scale_dtype`为`torch_npu.float8_e8m0fnu`，此时scale本身dtype不再生效，但仍需保证scale dtype为8bit数据类型，以保证shape正确；图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`）。shape支持1维或多维，1维场景要求shape为\(t, \)，t=1或n，其中n与x2的n一致；多维场景的shape和dtype约束及ScaleNZ的shape、转置及调用模式要求参见[约束说明](#约束说明)。
+      - FRACTAL\_NZ（ScaleNZ）数据格式支持场景：
+        - MX全量化场景：`x2`为FRACTAL\_NZ格式（WeightNZ），且`x1`、`x2`的数据类型均为`torch.float8_e4m3fn`或均为`torch_npu.float4_e2m1fn_x2`。
+        - MX伪量化场景：`x1`为`torch.float8_e4m3fn`、`x2_dtype`为`torch_npu.float4_e2m1fn_x2`且`x2`为FRACTAL\_NZ格式。
     <!-- end id19 -->
 
 - **pertoken_scale**各产品差异化约束：
@@ -434,7 +438,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
   - <term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
   <!-- end id47 -->
   <!-- npu="950" id48 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：该参数仅当x1为`torch.float8_e4m3fn`、x2为`torch_npu.float4_e2m1fn_x2`时才支持。shape是2维\(1, n\)，其中n与`x2`的n一致。数据类型支持`torch.int64`，如需传入`torch.int64`类型数据，需借助torch\_npu.npu\_trans\_quant\_param来获取`torch.int64`数据类型的scale。参数约束参见[约束说明](#约束说明)。
+  - <term>Ascend 950PR&950DT系列产品</term>：该参数仅当`x1`为`torch.float8_e4m3fn`、`x2`为`torch_npu.float4_e2m1fn_x2`时才支持。shape是2维\(1, n\)，其中n与`x2`的n一致。数据类型支持`torch.int64`，如需传入`torch.int64`类型数据，需借助`torch_npu.npu_trans_quant_param`来获取`torch.int64`数据类型的scale。参数约束参见[约束说明](#约束说明)。
   <!-- end id48 -->
 
 ## 返回值说明
@@ -466,18 +470,22 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
 <!-- npu="950" id51 -->
 - <term>Ascend 950PR&950DT系列产品</term>约束：
   - **空Tensor说明**：`x1`、`x2`、`scale`通常不能是空Tensor。特殊情况下，若`x2`为ND格式，对于m或n=0的空Tensor，返回空Tensor作为输出；若`x2`为FRACTAL\_NZ格式，对于m=0的空Tensor，返回空Tensor作为输出。
+  - **伪量化数据预处理方案说明**：
+    - 通过`torch_npu.npu_format_cast`和`torch_npu.npu_convert_weight_to_int4pack`对伪量化输入进行预处理的方案（包括以`torch.float32`承载`torch.float4_e2m1fn_x2`的输入数据类型）将在后续版本废弃。为确保预处理结果符合算子输入要求，自TorchNPU 26.3.0版本起，请在本接口调用前统一使用[torch\_npu.npu\_weight\_quant\_preprocess](torch_npu-npu_weight_quant_preprocess.md)预处理输入。该接口会为输入确定芯片亲和的数据类型和排布格式，用户无需自行选择；其输出`out_weight`、`out_weight_scale`、`out_weight_offset`、`out_bias`可以直接作为本接口的`x2`、`scale`、`offset`、`bias`输入。
+    - 如需传入`torch.int64`类型的`y_scale`，仍需额外调用[torch\_npu.npu\_trans\_quant\_param](torch_npu-npu_trans_quant_param.md)处理。
   - **x1、x2相关约束**：
-    - `x2`数据格式（全量化）：当为T-C量化、T-T量化、K-C量化或K-T量化场景（且`x2`的数据类型为`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`），或为mx量化场景（且`x2`的数据类型为`torch.float8_e4m3fn`或`torch_npu.float4_e2m1fn_x2`），或为G-B、B-B量化场景（且`x2`的数据类型为`torch.float8_e4m3fn`或`torch_npu.hifloat8`）时，支持将`x2`转为FRACTAL\_NZ格式。如需将`x2`转为FRACTAL\_NZ，`x2`和`scale`的shape的所有维度不支持为1（某些特殊场景下存在1可以正常运行，但不保证使能了FRACTAL\_NZ特性）。
-    - `x2`数据格式（伪量化）：`x2`支持ND格式的场景包括mx伪量化的eager模式，以及T-CG伪量化的eager模式、静态图和动态图模式。ND格式下，`x2`的数据类型为`torch_npu.float4_e2m1fn_x2`（由1个`torch.uint8`或`torch.int8`承载两个`torch_npu.float4_e2m1fn_x2`）。`x2`支持FRACTAL\_NZ格式的场景包括mx伪量化和T-CG伪量化的eager模式、静态图和动态图模式。FRACTAL\_NZ格式下，`x2`支持`torch.float32`或`torch_npu.float4_e2m1fn_x2`：所有FRACTAL\_NZ场景均支持`torch.float32`，表示1个`torch.float32`承载8个`torch_npu.float4_e2m1fn_x2`；`torch_npu.float4_e2m1fn_x2`仅支持mx伪量化场景。
+    - `x2`数据格式（全量化）：当为T-C量化、T-T量化、K-C量化或K-T量化场景（且`x2`的数据类型为`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`），或为MX量化场景（且`x2`的数据类型为`torch.float8_e4m3fn`或`torch_npu.float4_e2m1fn_x2`），或为G-B、B-B量化场景（且`x2`的数据类型为`torch.float8_e4m3fn`或`torch_npu.hifloat8`）时，支持将`x2`转为FRACTAL\_NZ格式。如需将`x2`转为FRACTAL\_NZ，`x2`和`scale`的shape的所有维度不支持为1（某些特殊场景下存在1可以正常运行，但不保证使能了FRACTAL\_NZ特性）。
+    - `x2`数据格式（伪量化）：`x2`支持ND格式的场景包括MX伪量化的eager模式，以及T-CG伪量化的eager模式、静态图和动态图模式。ND格式下，`x2`的数据类型为`torch_npu.float4_e2m1fn_x2`（由1个`torch.uint8`或`torch.int8`承载两个`torch_npu.float4_e2m1fn_x2`）。`x2`支持FRACTAL\_NZ格式的场景包括MX伪量化和T-CG伪量化的eager模式、静态图和动态图模式。FRACTAL\_NZ格式下，`x2`支持`torch.float32`或`torch_npu.float4_e2m1fn_x2`：所有FRACTAL\_NZ场景均支持`torch.float32`，表示1个`torch.float32`承载8个`torch_npu.float4_e2m1fn_x2`；`torch_npu.float4_e2m1fn_x2`仅支持MX伪量化场景。
   - **scale、pertoken_scale相关约束**：
-    - 在mx、G-B、B-B量化中，当`scale`为ND格式时，其转置应和`x2`保持一致；`pertoken_scale`的转置应和`x1`保持一致。在mx量化中，`scale`的batch维度应和`x2`的batch维度保持一致，`pertoken_scale`的batch维度应和`x1`的batch维度保持一致；使用图模式时，转置节点应写在图中。
+    - 在MX、G-B、B-B量化中，当`scale`为ND格式时，其转置应和`x2`保持一致；`pertoken_scale`的转置应和`x1`保持一致。在MX量化中，`scale`的batch维度应和`x2`的batch维度保持一致，`pertoken_scale`的batch维度应和`x1`的batch维度保持一致；使用图模式时，转置节点应写在图中。
     - 当输入`x1`、`x2`的数据类型为`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`且无`pertoken_scale`时，图模式不支持`scale`直接传入`torch.float32`。
   - **ScaleNZ相关约束**：
-    - 仅支持MX全量化或MX伪量化A8W4的单算子调用（eager模式），不支持TorchAir图模式。MX全量化要求`x1`、`x2`的数据类型均为`torch.float8_e4m3fn`或均为`torch_npu.float4_e2m1fn_x2`；MX伪量化A8W4要求`x1`为`torch.float8_e4m3fn`、`x2_dtype`为`torch_npu.float4_e2m1fn_x2`。`x2`必须为FRACTAL\_NZ格式（WeightNZ），`scale`、`pertoken_scale`的实际数据类型均为FLOAT8\_E8M0，`pertoken_scale`保持ND格式，其他参数遵循对应量化模式约束。
-    - MX伪量化A8W4场景推荐先调用[torch\_npu.npu\_weight\_quant\_preprocess](torch_npu-npu_weight_quant_preprocess.md)预处理`weight`和`weight_scale`，其`out_weight`传给本接口的`x2`、`out_weight_scale`传给`scale`，后者采用ScaleNZ格式。
-    - `scale`转换前后的逻辑shape均为\(batch, ceil(k/64), n, 2\)，不随`x2`的转置状态改变；转换后的底层存储shape为\(batch, ceil(n/16), ceil(k/64), 16, 2\)。其中k、n为矩阵乘的逻辑维度，batch与`x2`的batch维度一致。`npu_format_cast`的E8M0转换支持3维或4维输入，即无batch轴或有一个batch轴。
-    - 调用`npu_format_cast`前，须将scale数据按上述逻辑轴顺序排列并保持连续。例如，原shape为\(batch, n, ceil(k/64), 2\)时，先在ND格式下执行`transpose(-3, -2).contiguous()`调整数据，再转换格式，不能仅通过`reshape`改变shape。转换后的ScaleNZ须保持连续的逻辑stride且`storage_offset()`为0，不应随`x2`再次转置。接口校验shape等参数，调用者须保证scale数据与weight的K分组和N通道正确对应。
-    - 使用`torch.uint8`或`torch.int8`承载E8M0编码时，格式转换须指定`customize_dtype=torch_npu.float8_e8m0fnu`和`input_dtype=torch_npu.float8_e8m0fnu`，矩阵乘须通过`scale_dtype`、`pertoken_scale_dtype`声明对应scale的实际类型。这些参数不会将普通整数数值转换为E8M0编码。原生`torch.float8_e8m0fnu` Tensor可使用自身dtype。
+    - 仅支持MX全量化或MX伪量化的单算子调用（eager模式），不支持TorchAir图模式。MX全量化要求`x1`、`x2`的数据类型均为`torch.float8_e4m3fn`或均为`torch_npu.float4_e2m1fn_x2`；MX伪量化要求`x1`为`torch.float8_e4m3fn`、`x2_dtype`为`torch_npu.float4_e2m1fn_x2`。`x2`必须为FRACTAL\_NZ格式（WeightNZ），`scale`、`pertoken_scale`的实际数据类型均为FLOAT8\_E8M0，`pertoken_scale`保持ND格式，其他参数遵循对应量化模式约束。
+    - MX全量化需调用`torch_npu.npu_format_cast`将`scale`转换成FRACTAL\_NZ格式。MX伪量化需调用`torch_npu.npu_weight_quant_preprocess`对`x2`和`scale`进行统一预处理，使能ScaleNZ。
+    - `torch_npu.npu_format_cast`调用指引：
+      - `scale`转换前后的逻辑shape均为\(batch, ceil(k/64), n, 2\)，不随`x2`的转置状态改变；转换后的底层存储shape为\(batch, ceil(n/16), ceil(k/64), 16, 2\)。其中k、n为矩阵乘的逻辑维度，batch与`x2`的batch维度一致。`torch_npu.npu_format_cast`的E8M0转换支持3维或4维输入，即无batch轴或有一个batch轴。
+      - 调用`torch_npu.npu_format_cast`前，须将scale数据按上述逻辑轴顺序排列并保持连续。例如，原shape为\(batch, n, ceil(k/64), 2\)时，先在ND格式下执行`transpose(-3, -2).contiguous()`调整数据，再转换格式，不能仅通过`reshape`改变shape。转换后的ScaleNZ须保持连续的逻辑stride且`storage_offset()`为0，不应随`x2`再次转置。接口校验shape等参数，调用者须保证scale数据与weight的K分组和N通道正确对应。
+      - 使用`torch.uint8`或`torch.int8`承载E8M0编码时，格式转换须指定`customize_dtype=torch_npu.float8_e8m0fnu`和`input_dtype=torch_npu.float8_e8m0fnu`，矩阵乘须通过`scale_dtype`、`pertoken_scale_dtype`声明对应scale的实际类型。这些参数不会将普通整数数值转换为E8M0编码。原生`torch.float8_e8m0fnu` Tensor可使用自身dtype。
     - MXFP4的shape按逻辑k、n计算，不能使用打包后8bit Tensor的轴长度代替。例如，非转置`x2`以8bit Tensor承载时shape为\(batch, k, n/2\)，对应ScaleNZ的逻辑shape仍为\(batch, ceil(k/64), n, 2\)。`x1`仅支持非转置，其他限制与原有WeightNZ场景一致。
   - **Batch一致性相关约束**：参见[确定性/Batch一致性](#确定性batch一致性)章节。
 <!-- end id51 -->
@@ -593,29 +601,29 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
 
     | 量化模式 | x1 | x2 | scale | pertoken_scale | offset | bias | output_dtype |
     | --- | --- | --- | --- | --- | --- | --- | --- |
-    | mx全量化 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | None/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
-    | mx全量化 | `torch_npu.float4_e2m1fn_x2` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | None/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
-    | mx伪量化 | `torch.float8_e4m3fn` | `torch_npu.float4_e2m1fn_x2`/`torch.float32` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | None/`torch.bfloat16`/`torch.float16` | `torch.bfloat16`/`torch.float16` |
+    | MX全量化 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | None/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
+    | MX全量化 | `torch_npu.float4_e2m1fn_x2` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | None/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
+    | MX伪量化 | `torch.float8_e4m3fn` | `torch_npu.float4_e2m1fn_x2`/`torch.float32` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | None/`torch.bfloat16`/`torch.float16` | `torch.bfloat16`/`torch.float16` |
 
     **表8** MX量化参数shape和dtype的关系<a id="table8"></a>
 
     | 量化模式 | x1_dtype | x2_dtype | scale数据类型 | pertoken_scale数据类型 | y_scale数据类型 | x1 shape | x2 shape | scale shape | pertoken_scale shape | y_scale shape | group_sizes值 |
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    | mx全量化 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/64), n, 2) | (batch, m, ceil(k/64), 2) | None | [1,1,32] |
-    | mx全量化 | `torch_npu.float4_e2m1fn_x2` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/64), n, 2) | (batch, m, ceil(k/64), 2) | None | [1,1,32] |
-    | mx伪量化 | `torch.float8_e4m3fn` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (m, k) | (n, k/2) | (n, k/64, 2) | (m, k/64, 2) | None | [1,1,32] |
-    | mx伪量化 | `torch.float8_e4m3fn` | `torch.float32` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (m, k) | (n, k/8) | (n, k/64, 2) | (m, k/64, 2) | None | [1,1,32] |
+    | MX全量化 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/64), n, 2) | (batch, m, ceil(k/64), 2) | None | [1,1,32] |
+    | MX全量化 | `torch_npu.float4_e2m1fn_x2` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/64), n, 2) | (batch, m, ceil(k/64), 2) | None | [1,1,32] |
+    | MX伪量化 | `torch.float8_e4m3fn` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (m, k) | (n, k/2) | (n, k/64, 2) | (m, k/64, 2) | None | [1,1,32] |
+    | MX伪量化 | `torch.float8_e4m3fn` | `torch.float32` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (m, k) | (n, k/8) | (n, k/64, 2) | (m, k/64, 2) | None | [1,1,32] |
 
     > **MX量化场景说明**：
-    > - mx全量化场景下，`x1`与`x2`的输入类型均为`torch_npu.float4_e2m1fn_x2`时，内轴必须为偶数，k必须大于2。
-    > - mx全量化场景下，`x1`与`x2`的输入类型均为`torch_npu.float4_e2m1fn_x2`时，若`x2`的数据格式为FRACTAL\_NZ，仅支持`x1`不转置，且k或n不能为1。
-    > - mx全量化场景下，`scale`为ND格式且`x1`与`x2`的输入类型均为`torch_npu.float4_e2m1fn_x2`时，当`x2`的数据格式为ND时支持静态图和动态图模式；当`x2`的数据格式为FRACTAL\_NZ时仅支持静态图模式，不支持动态图模式。
-    > - 在mx全量化动态图模式下，`scale`须为ND格式。若`x2`为`torch.float8_e4m3fn`/`torch.float8_e5m2`（ND格式）、`torch.float8_e4m3fn`（FRACTAL\_NZ格式）或`torch_npu.float4_e2m1fn_x2`（ND格式），必须同时满足：k值大于64，且`x1`与`x2`的batch轴维度均不为1。
-    > - mx全量化场景下，若`x2`为FRACTAL\_NZ格式，则`x1`和`x2`的数据类型必须均为`torch_npu.float4_e2m1fn_x2`或均为`torch.float8_e4m3fn`。
-    > - mx全量化场景下，ND格式的`scale`及`pertoken_scale`仅最后三轴支持非连续的Tensor；ScaleNZ须满足上述连续性要求。
-    > - mx伪量化场景下，当`x1`的数据类型为`torch.float8_e4m3fn`，`x2`的数据类型为`torch_npu.float4_e2m1fn_x2`时，仅支持`x1`不转置、`x2`转置。如果`x2`的数据格式为ND，要求k是8的倍数，k、n大小不能超过2<sup>31</sup>-1，该场景不支持图模式。如果`x2`的数据格式为FRACTAL\_NZ，要求k、n是8的倍数且大小不能超过2<sup>31</sup>-1，该场景支持图模式，但要求k大于64。
-    > - mx伪量化场景下，当`x1`的数据类型为`torch.float8_e4m3fn`，`x2_dtype`为`torch.float32`时，仅支持`x1`不转置、`x2`转置，且`x2`必须为FRACTAL\_NZ格式。`x1`、`x2`的k值必须是8的倍数且大小不能超过2<sup>31</sup>-1，`x2`的n值必须是8的倍数且大小不能超过2<sup>31</sup>-1。该场景支持图模式，但要求k大于64。
-    > - mx伪量化场景下，`bias`为可选参数，数据类型支持`torch.bfloat16`或`torch.float16`，且与输出数据类型保持一致。数据格式支持ND，shape支持2维，表示为\(1, n\)。
+    > - MX全量化场景下，`x1`与`x2`的输入类型均为`torch_npu.float4_e2m1fn_x2`时，内轴必须为偶数，k必须大于2。
+    > - MX全量化场景下，`x1`与`x2`的输入类型均为`torch_npu.float4_e2m1fn_x2`时，若`x2`的数据格式为FRACTAL\_NZ，仅支持`x1`不转置，且k或n不能为1。
+    > - MX全量化场景下，`scale`为ND格式且`x1`与`x2`的输入类型均为`torch_npu.float4_e2m1fn_x2`时，当`x2`的数据格式为ND时支持静态图和动态图模式；当`x2`的数据格式为FRACTAL\_NZ时仅支持静态图模式，不支持动态图模式。
+    > - 在MX全量化动态图模式下，`scale`须为ND格式。若`x2`为`torch.float8_e4m3fn`/`torch.float8_e5m2`（ND格式）、`torch.float8_e4m3fn`（FRACTAL\_NZ格式）或`torch_npu.float4_e2m1fn_x2`（ND格式），必须同时满足：k值大于64，且`x1`与`x2`的batch轴维度均不为1。
+    > - MX全量化场景下，若`x2`为FRACTAL\_NZ格式，则`x1`和`x2`的数据类型必须均为`torch_npu.float4_e2m1fn_x2`或均为`torch.float8_e4m3fn`。
+    > - MX全量化场景下，ND格式的`scale`及`pertoken_scale`仅最后三轴支持非连续的Tensor；ScaleNZ须满足上述连续性要求。
+    > - MX伪量化场景下，当`x1`的数据类型为`torch.float8_e4m3fn`，`x2`的数据类型为`torch_npu.float4_e2m1fn_x2`时，仅支持`x1`不转置、`x2`转置。如果`x2`的数据格式为ND，要求k是8的倍数，k、n大小不能超过2<sup>31</sup>-1，该场景不支持图模式。如果`x2`的数据格式为FRACTAL\_NZ，要求k、n是8的倍数且大小不能超过2<sup>31</sup>-1，该场景支持图模式，但要求k大于64。
+    > - MX伪量化场景下，当`x1`的数据类型为`torch.float8_e4m3fn`，`x2_dtype`为`torch.float32`时，仅支持`x1`不转置、`x2`转置，且`x2`必须为FRACTAL\_NZ格式。`x1`、`x2`的k值必须是8的倍数且大小不能超过2<sup>31</sup>-1，`x2`的n值必须是8的倍数且大小不能超过2<sup>31</sup>-1。该场景支持图模式，但要求k大于64。
+    > - MX伪量化场景下，`bias`为可选参数，数据类型支持`torch.bfloat16`或`torch.float16`，且与输出数据类型保持一致。数据格式支持ND，shape支持2维，表示为\(1, n\)。
     > - `group_sizes`中为0的维度会自动推导。上述表中的`group_sizes`是不使用自动推导时的取值。MX全量化场景下，`group_k`在eager模式且K为64的整数倍时可由shape推导得到32，否则（如K=96时会推导为24）须显式传入32。图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`。
 
     **表9** T-CG伪量化数据类型组合<a id="table9"></a>
@@ -723,99 +731,85 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     ```
   <!-- end id57 -->
   <!-- npu="950" id58 -->
-  - `torch.float8_e4m3fn`类型+`torch_npu.float4_e2m1fn_x2`类型+双路scale场景，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
+  - MX伪量化示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>。
 
     ```python
-    import math
     import torch
     import torch_npu
-    import logging
-    import os
-    M = 256
-    K = 768
-    N = 16
-    cpu_x1 = torch.randint(-5, 5, (M, K), dtype=torch.int8).to(torch.float8_e4m3fn)
-    # float4_e2m1fn_x2数据类型可用int8或uint8表示
-    cpu_x2 = torch.randint(-5, 5, (N, int(K/2)), dtype=torch.int8)
-    # float8_e8m0fnu数据类型可用int8或uint8表示
-    scale_x2 = torch.randint(1, 5, (N, int(K/64), 2), dtype=torch.int8)
-    scale_x1 = torch.randint(1, 5, (M, int(K/64), 2), dtype=torch.int8)
-    bias = torch.randint(-5, 5, (1, N), dtype=torch.bfloat16)
-    npu_out = torch_npu.npu_quant_matmul(cpu_x1.npu(), cpu_x2.npu().transpose(-1, -2), scale_x2.npu().transpose(-3,-2), bias=bias.npu(), pertoken_scale=scale_x1.npu(), output_dtype=torch.bfloat16, x2_dtype=torch_npu.float4_e2m1fn_x2, pertoken_scale_dtype=torch_npu.float8_e8m0fnu, scale_dtype=torch_npu.float8_e8m0fnu, group_sizes=[0, 0, 32])
+
+    m, k, n = 256, 768, 128
+    g = (k + 63) // 64
+    # weight: float4_e2m1，每个 uint8 打包2个fp4数据
+    # logical shape: {K, N}, view: {K/2, N}, storage: {N, K/2}
+    weight = torch.randint(0, 256, (n, k // 2), dtype=torch.uint8).npu().transpose(0, 1)
+    # weight_scale: float8_e8m0, 3-D transposed
+    # view: {ceil_div(K, 64), N, 2}, storage: {N, ceil_div(K, 64), 2}
+    weight_scale = torch.full((n, g, 2), 127, dtype=torch.uint8).npu().transpose(0, 1)
+    bias = torch.randn((1, n), dtype=torch.bfloat16).npu()
+
+    out_weight, out_weight_scale, _, out_bias = torch_npu.npu_weight_quant_preprocess(
+        weight, weight_scale,
+        x_dtype=torch.float8_e4m3fn, weight_dtype=torch_npu.float4_e2m1fn_x2,
+        weight_scale_dtype=torch_npu.float8_e8m0fnu, x_scale_dtype=torch_npu.float8_e8m0fnu,
+        bias=bias, k_group_size=32,
+    )
+
+    # weight和weight_scale 已转换为 WeightNZ 和 ScaleNZ，pertoken_scale 使用 ND 格式。
+    x1 = torch.randint(-5, 5, (m, k), dtype=torch.int8).to(torch.float8_e4m3fn).npu()
+    pertoken_scale = torch.full((m, g, 2), 127, dtype=torch.uint8).npu()
+    npu_out = torch_npu.npu_quant_matmul(
+        x1, out_weight, out_weight_scale,
+        pertoken_scale=pertoken_scale, bias=out_bias,
+        x2_dtype=torch_npu.float4_e2m1fn_x2, scale_dtype=torch_npu.float8_e8m0fnu,
+        pertoken_scale_dtype=torch_npu.float8_e8m0fnu,
+        group_sizes=[1, 1, 32], output_dtype=torch.bfloat16,
+    )
     ```
   <!-- end id58 -->
-  <!-- npu="950" id59 -->
-  - `torch.float8_e4m3fn`类型+`torch_npu.float4_e2m1fn_x2`类型+双路scale场景+weightNZ场景，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
-
-    ```python
-    import torch
-    import torch_npu
-    M = 256
-    K = 768
-    N = 128
-    cpu_x1 = torch.randint(-5, 5, (M, K), dtype=torch.int8).to(torch.float8_e4m3fn)
-    # float4_e2m1fn_x2数据类型可用int8或uint8表示
-    cpu_x2 = torch.randint(-5, 5, (N, int(K/2)), dtype=torch.int8)
-    npu_x2 = cpu_x2.npu()
-    npu_x2 = torch_npu.npu_format_cast(npu_x2, 29, customize_dtype = torch.float8_e4m3fn, input_dtype=torch_npu.float4_e2m1fn_x2)
-    # float8_e8m0fnu数据类型可用int8或uint8表示
-    scale_x2 = torch.randint(1, 5, (N, int(K/64), 2), dtype=torch.int8)
-    scale_x1 = torch.randint(1, 5, (M, int(K/64), 2), dtype=torch.int8)
-    bias = torch.randint(-5, 5, (1, N), dtype=torch.int16).to(torch.bfloat16)
-    npu_out = torch_npu.npu_quant_matmul(cpu_x1.npu(), npu_x2.transpose(-1, -2), scale_x2.npu().transpose(-3,-2), bias=bias.npu(), pertoken_scale=scale_x1.npu(), output_dtype=torch.bfloat16, x2_dtype=torch_npu.float4_e2m1fn_x2, pertoken_scale_dtype=torch_npu.float8_e8m0fnu, scale_dtype=torch_npu.float8_e8m0fnu, group_sizes=[0, 0, 32])
-    ```
-  <!-- end id59 -->
   <!-- npu="950" id60 -->
-  - `torch.float8_e4m3fn`+`torch_npu.float4_e2m1fn_x2`+FRACTAL\_NZ场景，代码示例如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
+  - T-CG伪量化示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
 
     ```python
     import torch
     import torch_npu
-    import numpy as np
-    from ml_dtypes import float4_e2m1fn
-    from ml_dtypes import float8_e4m3fn
 
-    m = 128
-    k = 64
-    n = 64
-    group_sizes = 32
-    E2M1_MIN, E2M1_MAX = -6, 6
+    weight_trans = True
 
-    cpu_x1 = torch.randint(-5, 5, (m, k), dtype=torch.int8).to(torch.float8_e4m3fn)
-    cpu_x2 = (E2M1_MIN + (E2M1_MAX - E2M1_MIN) * np.random.random(k * n).reshape((k, n))).astype(float4_e2m1fn)
-    cpu_x2 = torch.from_numpy(cpu_x2.astype(np.float32))
+    m, k, n = 64, 256, 128
+    k_group_size = 32  # T-CG 伪量化场景 k_group_size 固定为 32
+    g = k // k_group_size
 
-    x2_scale = torch.randint(1, 5, (k//group_sizes, n), dtype=torch.bfloat16).npu()
-    y_scale = torch.randint(-5, 5, (1, n), dtype=torch.float32).npu()
-    x2_dtype = None
-    bias = None
-    pertoken_scale=None
-    pertoken_scale_dtype = None
-    scale_dtype = None
+    x1 = torch.randint(-5, 5, (m, k), dtype=torch.int8).to(torch.float8_e4m3fn).npu()
 
-    npu_x2 = cpu_x2.npu()
-    npu_x2 = torch_npu.npu_format_cast(npu_x2, 29, customize_dtype=torch.float8_e4m3fn)
-    npu_x2 = torch_npu.npu_convert_weight_to_int4pack(npu_x2)
-    # pergroup场景把y_scale从float32变为int64
-    if (pertoken_scale == None) :
-        y_scale = torch_npu.npu_trans_quant_param(y_scale)
+    # weight: float4_e2m1，每个 uint8 打包2个fp4数据
+    # weight_scale: float16，pergroup shape {G, N}
+    if weight_trans:
+        # 转置输入：沿K维打包，view shape {K/2, N}，stride [1, K/2]
+        # 转置输入时 weight_scale 需与 weight 布局一致（同为转置视图）
+        weight = torch.randint(0, 255, (n, k // 2), dtype=torch.uint8).npu().transpose(0, 1)
+        weight_scale = torch.randn((n, g), dtype=torch.float16).npu().transpose(0, 1)
+    else:
+        # 非转置输入：沿N维打包，shape {K, N/2}
+        weight = torch.randint(0, 255, (k, n // 2), dtype=torch.uint8).npu()
+        weight_scale = torch.randn((g, n), dtype=torch.float16).npu()
 
-    npu_out = torch_npu.npu_quant_matmul(
-        cpu_x1.npu(),
-        npu_x2,
-        x2_scale,
-        bias=bias,
-        pertoken_scale=pertoken_scale,
-        pertoken_scale_dtype=pertoken_scale_dtype,
-        scale_dtype=scale_dtype,
-        output_dtype=torch.bfloat16,
-        x2_dtype=x2_dtype,
-        group_sizes=[1, 1, group_sizes],
-        y_scale=y_scale)
+    out_weight, out_weight_scale, _, _ = torch_npu.npu_weight_quant_preprocess(
+        weight,
+        weight_scale,
+        x_dtype=torch.float8_e4m3fn,
+        weight_dtype=torch_npu.float4_e2m1fn_x2,
+        weight_scale_dtype=torch.float16,
+        k_group_size=k_group_size
+    )
+
+    # y_scale 需由 float32 打包为 int64
+    y_scale = torch_npu.npu_trans_quant_param(torch.randn(1, n, dtype=torch.float32).npu())
+    npu_out = torch_npu.npu_quant_matmul(x1, out_weight, out_weight_scale, x2_dtype=torch_npu.float4_e2m1fn_x2,
+                                        y_scale=y_scale, group_sizes=[0, 0, k_group_size], output_dtype=torch.float16)
     ```
   <!-- end id60 -->
   <!-- npu="950" id61 -->
-  - mx全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` weightNZ类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
+  - MX全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` weightNZ类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
 
     ```python
     import math
@@ -852,7 +846,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     ```
   <!-- end id61 -->
   <!-- npu="950" id78 -->
-  - mx全量化：`torch.float8_e4m3fn`+`torch.float8_e4m3fn` WeightNZ与ScaleNZ场景，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>。
+  - MX全量化：`torch.float8_e4m3fn`+`torch.float8_e4m3fn` WeightNZ与ScaleNZ场景，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>。
 
     ```python
     import torch
@@ -892,7 +886,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     ```
   <!-- end id78 -->
   <!-- npu="950" id62 -->
-  - mx全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` weightND类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
+  - MX全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` weightND类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
 
     ```python
     import math
@@ -1023,7 +1017,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
 - 图模式调用（FRACTAL\_NZ）
 
   <!-- npu="950" id65 -->
-  - mx全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` weightNZ类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
+  - MX全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` weightNZ类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
 
     ```python
     import torch
