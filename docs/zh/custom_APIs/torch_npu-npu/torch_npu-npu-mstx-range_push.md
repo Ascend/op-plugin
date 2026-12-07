@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-标识打点开始。
+标识打点开始，线程级。
 
 与[torch_npu.npu.mstx.range_pop](./torch_npu-npu-mstx-range_pop.md)成对使用。
 

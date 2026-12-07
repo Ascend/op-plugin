@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-根据rois和deltas生成边界框。自定义Faster R-CNN算子。
+根据rois和deltas生成边界框，即自定义Faster R-CNN算子。
 
 ## 函数原型
 

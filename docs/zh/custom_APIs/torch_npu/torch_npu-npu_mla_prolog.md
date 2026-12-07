@@ -18,16 +18,16 @@
 
   主要计算过程分为四路：
 
-  - 首先对输入x乘以W<sup>DQ</sup>进行下采样和RmsNorm后分成两路：第一路乘以W<sup>UQ</sup>和W<sup>UK</sup>经过两次上采样后得到q<sup>N</sup>；第二路乘以W<sup>QR</sup>后经过旋转位置编码（RoPE）得到q<sup>R</sup>。
-  - 第三路是将输入x乘以W<sup>DKV</sup>进行下采样和RmsNorm后传入Cache中得到k<sup>C</sup>。
+  - 首先对输入x乘以W<sup>DQ</sup>进行下采样和RMSNorm后分成两路：第一路乘以W<sup>UQ</sup>和W<sup>UK</sup>经过两次上采样后得到q<sup>N</sup>；第二路乘以W<sup>QR</sup>后经过旋转位置编码（RoPE）得到q<sup>R</sup>。
+  - 第三路是将输入x乘以W<sup>DKV</sup>进行下采样和RMSNorm后传入Cache中得到k<sup>C</sup>。
   - 第四路是输入x乘以W<sup>KR</sup>后经过旋转位置编码后传入另一个Cache中得到k<sup>R</sup>。
   
 - 计算公式：
-    - RmsNorm公式：
-        $$RmsNorm(x) = \gamma \cdot \frac{x} {\sqrt{\frac{1}{N} \sum_{i=1}^{N} x_i^2 + \epsilon}}$$
+    - RMSNorm公式：
+        $$RMSNorm(x) = \gamma \cdot \frac{x} {\sqrt{\frac{1}{N} \sum_{i=1}^{N} x_i^2 + \epsilon}}$$
 
     - Query计算公式：
-        $$c^Q = RmsNorm(x \cdot W^{DQ})$$
+        $$c^Q = RMSNorm(x \cdot W^{DQ})$$
         $$q^C = c^Q \cdot W^{UQ}$$
         $$q^N = q^C \cdot W^{UK}$$
 
@@ -35,7 +35,7 @@
         $$q^R = ROPE(c^Q \cdot W^{QR})$$
 
     - Key计算公式：
-        $$k^C = Cache(RmsNorm(x \cdot W^{DKV}))$$
+        $$k^C = Cache(RMSNorm(x \cdot W^{DKV}))$$
 
     - Key RoPE旋转位置编码：
         $$k^R = Cache(ROPE(x \cdot W^{KR}))$$
@@ -59,8 +59,8 @@ torch_npu.npu_mla_prolog(token_x, weight_dq, weight_uq_qr, weight_uk, weight_dkv
   
 - **weight\_uk**（`Tensor`）：必选参数，表示Key的上投影权重。在MLA计算中，它与Query的中间结果相乘以得到`q_nope`，即公式中W<sup>UK</sup>。shape支持3维，格式为\(N, D, Hckv\)，dtype支持`torch.bfloat16`，数据格式支持ND。
 - **weight\_dkv\_kr**（`Tensor`）：必选参数，表示计算Key的下采样权重矩阵和Key的位置编码权重矩阵，即公式中W<sup>DKV</sup>和W<sup>KR</sup>。shape支持2维，格式为\(He, Hckv+Dr\)，dtype支持`torch.bfloat16`，数据格式支持FRACTAL\_NZ。
-- **rmsnorm\_gamma\_cq**（`Tensor`）：必选参数，表示计算c<sup>Q</sup>的RmsNorm公式中的_γ_参数。shape支持1维，格式为\(Hcq,\)，dtype支持`torch.bfloat16`，数据格式支持ND。
-- **rmsnorm\_gamma\_ckv**（`Tensor`）：必选参数，表示计算c<sup>KV</sup>的RmsNorm公式中的_γ_参数。shape支持1维，格式为\(Hckv,\)，dtype支持`torch.bfloat16`，数据格式支持ND。
+- **rmsnorm\_gamma\_cq**（`Tensor`）：必选参数，表示计算c<sup>Q</sup>的RMSNorm公式中的_γ_参数。shape支持1维，格式为\(Hcq,\)，dtype支持`torch.bfloat16`，数据格式支持ND。
+- **rmsnorm\_gamma\_ckv**（`Tensor`）：必选参数，表示计算c<sup>KV</sup>的RMSNorm公式中的_γ_参数。shape支持1维，格式为\(Hckv,\)，dtype支持`torch.bfloat16`，数据格式支持ND。
 - **rope\_sin**（`Tensor`）：必选参数，表示用于计算旋转位置编码的正弦参数矩阵。shape支持2维和3维，格式为\(T, Dr\)和\(B, S, Dr\)，dtype支持`torch.bfloat16`，数据格式支持ND。
 - **rope\_cos**（`Tensor`）：必选参数，表示用于计算旋转位置编码的余弦参数矩阵。shape支持2维和3维，格式为\(T, Dr\)和\(B, S, Dr\)，dtype支持`torch.bfloat16`，数据格式支持ND。
 - **cache\_index**（`Tensor`）：必选参数，表示用于存储`kv_cache`和`kr_cache`的索引。shape支持1维和2维，格式为\(T,\)和\(B, S\)，dtype支持`torch.int64`，数据格式支持ND。`cache_index`的取值范围为[0,BlockNum*BlockSize)，当前不会对`cache_index`传入值的合法性进行校验，需用户自行保证。
@@ -74,8 +74,8 @@ torch_npu.npu_mla_prolog(token_x, weight_dq, weight_uq_qr, weight_uk, weight_dkv
 - **quant\_scale\_ckv**（`Tensor`）：可选参数，用于对输出到`kv_cache_out`中的数据做量化操作时的参数。shape支持2维，格式为\(1, Hckv\)，dtype支持`torch.float`，数据格式支持ND。
 - **quant\_scale\_ckr**（`Tensor`）：可选参数，用于对输出到`kr_cache_out`中的数据做量化操作时的参数。shape支持2维，格式为\(1, Dr\)，dtype支持`torch.float`，数据格式支持ND。
 - **smooth\_scales\_cq**（`Tensor`）：可选参数，用于对RmsNormCq输出做动态量化操作时的参数。shape支持2维，格式为\(1, Hcq\)，dtype支持`torch.float`，数据格式支持ND。
-- **rmsnorm\_epsilon\_cq**（`float`）：可选参数，表示计算c<sup>Q</sup>的RmsNorm公式中的ε参数，默认值为1e-05。
-- **rmsnorm\_epsilon\_ckv**（`float`）：可选参数，表示计算c<sup>KV</sup>的RmsNorm公式中的ε参数，默认值为1e-05。
+- **rmsnorm\_epsilon\_cq**（`float`）：可选参数，表示计算c<sup>Q</sup>的RMSNorm公式中的ε参数，默认值为1e-05。
+- **rmsnorm\_epsilon\_ckv**（`float`）：可选参数，表示计算c<sup>KV</sup>的RMSNorm公式中的ε参数，默认值为1e-05。
 - **cache\_mode**（`str`）：可选参数，表示`kv_cache`的模式，支持`PA_BSND`（使用BSND排布的分页缓存）和`PA_NZ`（使用NZ排布的分页缓存），默认值为`PA_BSND`。缓存的形状和格式见上文`kv_cache`与`kr_cache`参数说明。
 
 ## 返回值说明

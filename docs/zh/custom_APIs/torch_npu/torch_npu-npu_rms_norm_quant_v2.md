@@ -13,7 +13,7 @@
   - RMSNorm计算过程：
 
   $$
-  quant\_in_i=\frac{x_i}{\operatorname{Rms}(\mathbf{x})} gamma_i + beta_i, \quad \text { where } \operatorname{Rms}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+epsilon}
+  quant\_in_i=\frac{x_i}{\operatorname{RMS}(\mathbf{x})} gamma_i + beta_i, \quad \text { where } \operatorname{RMS}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+epsilon}
   $$
 
   - 量化计算过程：
@@ -57,7 +57,7 @@ torch_npu.npu_rms_norm_quant_v2(x, gamma, scale, *, offset=None, beta=None, epsi
 
 - **y** (`Tensor`)：返回结果，对应公式中的$y$，即最终量化输出张量，数据类型由`dst_dtype`指定。当`dst_dtype`是`torch.quint4x2`时，`y`的数据类型为`torch.int32`，形状最后一维为`x`最后一维除以8，其余维度与`x`一致，每个`torch.int32`元素包含8个`torch_npu.int4`结果。其他场景下`y`形状与输入`x`一致。
 
-- **rstd** (`Tensor`)：返回结果，对应公式中$Rms(x)$的倒数，表示标准化后均方根的倒数。数据类型仅支持`torch.float32`。维度数与`x`保持一致，不需要norm的维度与`x`对应维度保持一致，需要norm的维度为1。`rstd`shape与`x`shape、`gamma`shape关系举例：若`x`shape=(2,3,4,8)，`gamma`shape=(8,)，`rstd`shape=(2,3,4,1)。
+- **rstd** (`Tensor`)：返回结果，对应公式中$RMS(x)$的倒数，表示标准化后均方根的倒数。数据类型仅支持`torch.float32`。维度数与`x`保持一致，不需要norm的维度与`x`对应维度保持一致，需要norm的维度为1。`rstd`shape与`x`shape、`gamma`shape关系举例：若`x`shape=(2,3,4,8)，`gamma`shape=(8,)，`rstd`shape=(2,3,4,1)。
 
 ## 约束说明
 

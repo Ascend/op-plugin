@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-调用`torch.npu.set_stream_limit`接口设置指定Stream的Device资源限制后，可调用本接口重置指定Stream的Device资源限制，恢复默认配置，此时可通过`torch.npu.get_stream_limit`接口查询默认的资源设置。
+调用[torch.npu.set_stream_limit](torch_npu-set_stream_limit.md)接口设置指定Stream的Device资源限制后，可调用本接口重置指定Stream的Device资源限制，恢复默认配置，此时可通过[torch.npu.get_stream_limit](torch_npu-get_stream_limit.md) 接口查询默认的资源设置。
 
 ## 函数原型
 

@@ -4,1001 +4,202 @@
 
 **表1** torch_npu API
 
-<a name="table1849611717116"></a>
-
-<table><thead align="left"><tr id="row10496101716111"><th class="cellrowborder" valign="top" width="38.61%" id="mcps1.2.3.1.1"><p id="p1649713174119"><a name="p1649713174119"></a><a name="p1649713174119"></a>API名称</p>
-</th>
-<th class="cellrowborder" valign="top" width="61.39%" id="mcps1.2.3.1.2"><p id="p9497217151115"><a name="p9497217151115"></a><a name="p9497217151115"></a>说明</p>
-</th>
-</tr>
-</thead>
-<tbody><tr id="row1149711715114"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p13497217191119"><a name="p13497217191119"></a><a name="p13497217191119"></a><a href="（beta）torch_npu-_npu_dropout.md">（beta）torch_npu._npu_dropout</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p349751701118"><a name="p349751701118"></a><a name="p349751701118"></a>不使用种子（seed）进行dropout结果计数。</p>
-</td>
-</tr>
-<tr id="row949712178110"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p5497817161113"><a name="p5497817161113"></a><a name="p5497817161113"></a><a href="（beta）torch_npu-fast_gelu.md">（beta）torch_npu.fast_gelu</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p9497101717113"><a name="p9497101717113"></a><a name="p9497101717113"></a>快速高斯误差线性单元激活函数（Fast Gaussian Error Linear Units activation function）对输入的每个元素计算FastGelu的前向结果。</p>
-</td>
-</tr>
-<tr id="row17497217181119"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p16497617191116"><a name="p16497617191116"></a><a name="p16497617191116"></a><a href="（beta）torch_npu-npu_alloc_float_status.md">（beta）torch_npu.npu_alloc_float_status</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p6497141711115"><a name="p6497141711115"></a><a name="p6497141711115"></a>申请一个专门用于存储浮点运算状态标志的tensor。该tensor用于后续记录计算过程中的溢出状态。</p>
-</td>
-</tr>
-<tr id="row104977172114"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1849701710119"><a name="p1849701710119"></a><a name="p1849701710119"></a><a href="（beta）torch_npu-npu_anchor_response_flags.md">（beta）torch_npu.npu_anchor_response_flags</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p69023133817"><a name="zh-cn_topic_0000001655404257_p69023133817"></a><a name="zh-cn_topic_0000001655404257_p69023133817"></a>在单个特征图中生成锚点的责任标志。</p>
-</td>
-</tr>
-<tr id="row1920533291116"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p13205173251112"><a name="p13205173251112"></a><a name="p13205173251112"></a><a href="（beta）torch_npu-npu_batch_nms.md">（beta）torch_npu.npu_batch_nms</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p820523261113"><a name="p820523261113"></a><a name="p820523261113"></a>根据batch分类计算输入框评分，通过评分排序，删除评分高于阈值（iou_threshold）的框，支持多批多类处理。通过NonMaxSuppression（nms）操作可有效删除冗余的输入框，提高检测精度。NonMaxSuppression：抑制不是极大值的元素，搜索局部的极大值，常用于计算机视觉任务中的检测类模型。</p>
-</td>
-</tr>
-<tr id="row162057328112"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p11205193211112"><a name="p11205193211112"></a><a name="p11205193211112"></a><a href="（beta）torch_npu-npu_bert_apply_adam.md">（beta）torch_npu.npu_bert_apply_adam</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p12061132181116"><a name="p12061132181116"></a><a name="p12061132181116"></a>针对BERT模型，获取Adam优化器的计算结果。</p>
-</td>
-</tr>
-<tr id="row182061132151115"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p52061332161110"><a name="p52061332161110"></a><a name="p52061332161110"></a><a href="（beta）torch_npu-npu_bmmV2.md">（beta）torch_npu.npu_bmmV2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p1582323323616"><a name="zh-cn_topic_0000001655404257_p1582323323616"></a><a name="zh-cn_topic_0000001655404257_p1582323323616"></a>将矩阵“a”乘以矩阵“b”，生成“a*b”。</p>
-</td>
-</tr>
-<tr id="row520615328117"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p020653281114"><a name="p020653281114"></a><a name="p020653281114"></a><a href="（beta）torch_npu-npu_bounding_box_decode.md">（beta）torch_npu.npu_bounding_box_decode</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p2640134717250"><a name="zh-cn_topic_0000001655404257_p2640134717250"></a><a name="zh-cn_topic_0000001655404257_p2640134717250"></a>根据rois和deltas生成标注框。自定义Faster R-CNN算子。</p>
-</td>
-</tr>
-<tr id="row657717509111"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p2577105001114"><a name="p2577105001114"></a><a name="p2577105001114"></a><a href="（beta）torch_npu-npu_bounding_box_encode.md">（beta）torch_npu.npu_bounding_box_encode</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p2577105019119"><a name="p2577105019119"></a><a name="p2577105019119"></a>计算标注框和真值框之间的坐标变化。自定义Faster R-CNN算子。</p>
-</td>
-</tr>
-<tr id="row589165316115"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1489155321111"><a name="p1489155321111"></a><a name="p1489155321111"></a><a href="（beta）torch_npu-npu_ciou.md">（beta）torch_npu.npu_ciou</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p749621223015"><a name="zh-cn_topic_0000001655404257_p749621223015"></a><a name="zh-cn_topic_0000001655404257_p749621223015"></a>基于NPU的CIoU操作，计算预测边界框与真实边界框之间的CIoU（Complete Intersection over Union）损失。</p>
-</td>
-</tr>
-<tr id="row138914536113"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1289453191113"><a name="p1289453191113"></a><a name="p1289453191113"></a><a href="（beta）torch_npu-npu_clear_float_status.md">（beta）torch_npu.npu_clear_float_status</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p289105341110"><a name="p289105341110"></a><a name="p289105341110"></a>清除溢出检测相关标志位。</p>
-</td>
-</tr>
-<tr id="row158945317117"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p5901953141111"><a name="p5901953141111"></a><a name="p5901953141111"></a><a href="（beta）torch_npu-npu_confusion_transpose.md">（beta）torch_npu.npu_confusion_transpose</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p7908532119"><a name="p7908532119"></a><a name="p7908532119"></a>融合reshape和transpose运算。</p>
-</td>
-</tr>
-<tr id="row109045310113"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p49035381110"><a name="p49035381110"></a><a name="p49035381110"></a><a href="（beta）torch_npu-npu_conv3d.md">（beta）torch_npu.npu_conv3d</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p18901253111116"><a name="p18901253111116"></a><a name="p18901253111116"></a>在由多个输入平面组成的输入图像上应用一个3D卷积。</p>
-</td>
-</tr>
-<tr id="row75771250101115"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p15771150151111"><a name="p15771150151111"></a><a name="p15771150151111"></a><a href="（beta）torch_npu-npu_deformable_conv2d.md">（beta）torch_npu.npu_deformable_conv2d</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p1888192943717"><a name="zh-cn_topic_0000001655404257_p1888192943717"></a><a name="zh-cn_topic_0000001655404257_p1888192943717"></a>使用预期输入计算变形卷积输出（deformed convolution output）。</p>
-</td>
-</tr>
-<tr id="row125771550121117"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p16577135019112"><a name="p16577135019112"></a><a name="p16577135019112"></a><a href="（beta）torch_npu-npu_diou.md">（beta）torch_npu.npu_diou</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p12796833183010"><a name="zh-cn_topic_0000001655404257_p12796833183010"></a><a name="zh-cn_topic_0000001655404257_p12796833183010"></a>该接口用于实现基于NPU的DIoU（距离交并比）计算。该算法综合考虑预测框与真实框中心点之间的距离以及边界框的重叠率，使边界框回归趋于稳定，提升目标定位精度。</p>
-</td>
-</tr>
-<tr id="row195782506118"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1857885061113"><a name="p1857885061113"></a><a name="p1857885061113"></a><a href="（beta）torch_npu-npu_format_cast.md">（beta）torch_npu.npu_format_cast</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p68591917123"><a name="zh-cn_topic_0000001655404257_p68591917123"></a><a name="zh-cn_topic_0000001655404257_p68591917123"></a>修改NPU张量的格式。</p>
-</td>
-</tr>
-<tr id="row457855012117"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p557813506114"><a name="p557813506114"></a><a name="p557813506114"></a><a href="（beta）torch_npu-npu_format_cast_.md">（beta）torch_npu.npu_format_cast_</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p125789503117"><a name="p125789503117"></a><a name="p125789503117"></a>原地修改self张量格式，与src格式保持一致。</p>
-</td>
-</tr>
-<tr id="row1757895091111"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p17578195010114"><a name="p17578195010114"></a><a name="p17578195010114"></a><a href="（beta）torch_npu-npu_get_float_status.md">（beta）torch_npu.npu_get_float_status</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p8144193193519"><a name="zh-cn_topic_0000001655404257_p8144193193519"></a><a name="zh-cn_topic_0000001655404257_p8144193193519"></a>获取溢出检测结果。</p>
-</td>
-</tr>
-<tr id="row3206113212114"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p42065329112"><a name="p42065329112"></a><a name="p42065329112"></a><a href="（beta）torch_npu-npu_giou.md">（beta）torch_npu.npu_giou</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p0835111286"><a name="zh-cn_topic_0000001655404257_p0835111286"></a><a name="zh-cn_topic_0000001655404257_p0835111286"></a>首先计算两个框的最小封闭面积和IoU，然后计算封闭区域中不属于两个框的面积占封闭面积的比例，最后从IoU中减去这个比例，得到GIoU。</p>
-</td>
-</tr>
-<tr id="row5377163616111"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p937723691115"><a name="p937723691115"></a><a name="p937723691115"></a><a href="（beta）torch_npu-npu_grid_assign_positive.md">（beta）torch_npu.npu_grid_assign_positive</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p258994112512"><a name="zh-cn_topic_0000001655404257_p258994112512"></a><a name="zh-cn_topic_0000001655404257_p258994112512"></a><span>执行position-sensitive的候选区域池化梯度计算。</span></p>
-</td>
-</tr>
-<tr id="row557919470115"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p157994710118"><a name="p157994710118"></a><a name="p157994710118"></a><a href="（beta）torch_npu-npu_indexing.md">（beta）torch_npu.npu_indexing</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p191786291"><a name="zh-cn_topic_0000001655404257_p191786291"></a><a name="zh-cn_topic_0000001655404257_p191786291"></a>以begin为起始索引，end为结束索引，strides为步长，对输入张量进行切片。</p>
-</td>
-</tr>
-<tr id="row11579164761115"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p195798473119"><a name="p195798473119"></a><a name="p195798473119"></a><a href="（beta）torch_npu-npu_iou.md">（beta）torch_npu.npu_iou</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p10544194202310"><a name="zh-cn_topic_0000001655404257_p10544194202310"></a><a name="zh-cn_topic_0000001655404257_p10544194202310"></a>根据ground-truth和预测区域计算交并比（IoU）或前景交叉比（IoF）。</p>
-</td>
-</tr>
-<tr id="row11579104721117"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p135794473113"><a name="p135794473113"></a><a name="p135794473113"></a><a href="（beta）torch_npu-npu_linear.md">（beta）torch_npu.npu_linear</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p8579144781110"><a name="p8579144781110"></a><a name="p8579144781110"></a>将矩阵“a”乘以矩阵“b”，生成“a*b”。</p>
-</td>
-</tr>
-<tr id="row9579184715119"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p85793478116"><a name="p85793478116"></a><a name="p85793478116"></a><a href="（beta）torch_npu-npu_lstm.md">（beta）torch_npu.npu_lstm</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p757912479111"><a name="p757912479111"></a><a name="p757912479111"></a>计算LSTM（长短期记忆网络）前向传播。</p>
-</td>
-</tr>
-<tr id="row3579194701112"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p16579184717113"><a name="p16579184717113"></a><a name="p16579184717113"></a><a href="（beta）torch_npu-npu_max.md">（beta）torch_npu.npu_max</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1758054719115"><a name="p1758054719115"></a><a name="p1758054719115"></a>使用dim对最大结果进行计算。类似于torch.max，优化NPU设备实现。</p>
-</td>
-</tr>
-<tr id="row558010477110"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p17580147201113"><a name="p17580147201113"></a><a name="p17580147201113"></a><a href="（beta）torch_npu-npu_nms_rotated.md">（beta）torch_npu.npu_nms_rotated</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p2907120192218"><a name="zh-cn_topic_0000001655404257_p2907120192218"></a><a name="zh-cn_topic_0000001655404257_p2907120192218"></a>按分数降序选择旋转标注框的子集。</p>
-</td>
-</tr>
-<tr id="row1158054718119"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1858004714112"><a name="p1858004714112"></a><a name="p1858004714112"></a><a href="（beta）torch_npu-npu_nms_v4.md">（beta）torch_npu.npu_nms_v4</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p296295602119"><a name="zh-cn_topic_0000001655404257_p296295602119"></a><a name="zh-cn_topic_0000001655404257_p296295602119"></a>按分数降序选择标注框的子集。</p>
-</td>
-</tr>
-<tr id="row85801547131119"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p105802478112"><a name="p105802478112"></a><a name="p105802478112"></a><a href="（beta）torch_npu-npu_nms_with_mask.md">（beta）torch_npu.npu_nms_with_mask</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1358054721113"><a name="p1358054721113"></a><a name="p1358054721113"></a>生成值0或1，用于NMS算子确定有效位。</p>
-</td>
-</tr>
-<tr id="row858014718113"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p25801047101117"><a name="p25801047101117"></a><a name="p25801047101117"></a><a href="（beta）torch_npu-npu_one_hot.md">（beta）torch_npu.npu_one_hot</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p5580547191120"><a name="p5580547191120"></a><a name="p5580547191120"></a>返回一个one-hot张量。input中每个元素的值v作为类别索引：输出在one_hot维（深度为depth）索引v处填充on_value，其余位置填充off_value。input应为整数索引张量，元素取值建议在[0, depth)范围内，越界的元素对应的输出全部填充off_value。</p>
-</td>
-</tr>
-<tr id="row2037715364114"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p173771360112"><a name="p173771360112"></a><a name="p173771360112"></a><a href="（beta）torch_npu-npu_pad.md">（beta）torch_npu.npu_pad</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p93771036191114"><a name="p93771036191114"></a><a name="p93771036191114"></a>填充张量。</p>
-</td>
-</tr>
-<tr id="row1537743614119"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p737793615117"><a name="p737793615117"></a><a name="p737793615117"></a><a href="（beta）torch_npu-npu_ps_roi_pooling.md">（beta）torch_npu.npu_ps_roi_pooling</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1037763620111"><a name="p1037763620111"></a><a name="p1037763620111"></a>执行Position Sensitive ROI Pooling。</p>
-</td>
-</tr>
-<tr id="row2037743613112"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p12377203601118"><a name="p12377203601118"></a><a name="p12377203601118"></a><a href="（beta）torch_npu-npu_ptiou.md">（beta）torch_npu.npu_ptiou</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1593155184019"><a name="p1593155184019"></a><a name="p1593155184019"></a>根据ground-truth和预测区域计算交并比（IoU）或前景交叉比（IoF）。</p>
-</td>
-</tr>
-<tr id="row1337793616112"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p133781436181115"><a name="p133781436181115"></a><a name="p133781436181115"></a><a href="（beta）torch_npu-npu_random_choice_with_mask.md">（beta）torch_npu.npu_random_choice_with_mask</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001655404257_p219311346269"><a name="zh-cn_topic_0000001655404257_p219311346269"></a><a name="zh-cn_topic_0000001655404257_p219311346269"></a>混洗非零元素的index。</p>
-</td>
-</tr>
-<tr id="row11378336161116"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p83782360112"><a name="p83782360112"></a><a name="p83782360112"></a><a href="（beta）torch_npu-npu_roi_align.md">（beta）torch_npu.npu_roi_align</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p11378133620112"><a name="p11378133620112"></a><a name="p11378133620112"></a>从特征图中获取ROI特征矩阵。自定义Faster R-CNN算子。</p>
-</td>
-</tr>
-<tr id="row168411042171118"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p11841184214110"><a name="p11841184214110"></a><a name="p11841184214110"></a><a href="（beta）torch_npu-npu_rotated_iou.md">（beta）torch_npu.npu_rotated_iou</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p384134214117"><a name="p384134214117"></a><a name="p384134214117"></a>计算旋转框的IoU。</p>
-</td>
-</tr>
-<tr id="row1284118427112"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p0841184211115"><a name="p0841184211115"></a><a name="p0841184211115"></a><a href="（beta）torch_npu-npu_rotated_overlaps.md">（beta）torch_npu.npu_rotated_overlaps</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p20841164221110"><a name="p20841164221110"></a><a name="p20841164221110"></a>计算旋转框的重叠面积。</p>
-</td>
-</tr>
-<tr id="row68411842121111"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1384134221114"><a name="p1384134221114"></a><a name="p1384134221114"></a><a href="（beta）torch_npu-npu_sign_bits_pack.md">（beta）torch_npu.npu_sign_bits_pack</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p484114213112"><a name="p484114213112"></a><a name="p484114213112"></a>将float类型1位Adam打包为<code>torch.uint8</code>。</p>
-</td>
-</tr>
-<tr id="row128412042131111"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p784116424113"><a name="p784116424113"></a><a name="p784116424113"></a><a href="（beta）torch_npu-npu_sign_bits_unpack.md">（beta）torch_npu.npu_sign_bits_unpack</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p58411242191112"><a name="p58411242191112"></a><a name="p58411242191112"></a>将<code>torch.uint8</code>类型1位Adam拆包为float。</p>
-</td>
-</tr>
-<tr id="row68428425112"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1842204218113"><a name="p1842204218113"></a><a name="p1842204218113"></a><a href="（beta）torch_npu-npu_slice.md">（beta）torch_npu.npu_slice</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p0842124210117"><a name="p0842124210117"></a><a name="p0842124210117"></a>从张量中提取切片。</p>
-</td>
-</tr>
-<tr id="row7842204261115"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p13842442161112"><a name="p13842442161112"></a><a name="p13842442161112"></a><a href="（beta）torch_npu-npu_softmax_cross_entropy_with_logits.md">（beta）torch_npu.npu_softmax_cross_entropy_with_logits</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1842144291119"><a name="p1842144291119"></a><a name="p1842144291119"></a>计算softmax的交叉熵损失。</p>
-</td>
-</tr>
-<tr id="row884254219118"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1784284271118"><a name="p1784284271118"></a><a name="p1784284271118"></a><a href="（beta）torch_npu-npu_transpose.md">（beta）torch_npu.npu_transpose</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1884294261114"><a name="p1884294261114"></a><a name="p1884294261114"></a>返回原始张量视图，其维度已permute，结果连续。</p>
-</td>
-</tr>
-<tr id="row118421942161116"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p188423429111"><a name="p188423429111"></a><a name="p188423429111"></a><a href="（beta）torch_npu-npu_yolo_boxes_encode.md">（beta）torch_npu.npu_yolo_boxes_encode</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p68421942191116"><a name="p68421942191116"></a><a name="p68421942191116"></a>根据YOLO的锚点框（anchor box）和真值框（ground-truth box）生成标注框。自定义mmdetection算子。</p>
-</td>
-</tr>
-<tr id="row6842164251115"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p19842134241119"><a name="p19842134241119"></a><a name="p19842134241119"></a><a href="（beta）torch_npu-npu_fused_attention_score.md">（beta）torch_npu.npu_fused_attention_score</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p98421642101113"><a name="p98421642101113"></a><a name="p98421642101113"></a>实现“Transformer attention score”的融合计算逻辑，主要将matmul、transpose、add、softmax、dropout、batchmatmul、permute等计算进行了融合。</p>
-</td>
-</tr>
-<tr id="row2378193620119"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p9378836161118"><a name="p9378836161118"></a><a name="p9378836161118"></a><a href="（beta）torch_npu-npu_multi_head_attention.md">（beta）torch_npu.npu_multi_head_attention</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p14378143615111"><a name="p14378143615111"></a><a name="p14378143615111"></a>实现Transformer模块中的MultiHeadAttention计算逻辑。</p>
-</td>
-</tr>
-<tr id="row14545161172716"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p854661182710"><a name="p854661182710"></a><a name="p854661182710"></a><a href="（beta）torch_npu-npu_rms_norm.md">（beta）torch_npu.npu_rms_norm</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p125461318273"><a name="p125461318273"></a><a name="p125461318273"></a>RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。</p>
-</td>
-</tr>
-<tr id="row2791419328"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1990671211278"><a name="p1990671211278"></a><a name="p1990671211278"></a><a href="（beta）torch_npu-npu_dropout_with_add_softmax.md">（beta）torch_npu.npu_dropout_with_add_softmax</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p15906141216278"><a name="p15906141216278"></a><a name="p15906141216278"></a>实现axpy_v2、softmax_v2、drop_out_domask_v3功能。</p>
-</td>
-</tr>
-<tr id="row3892520439"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p2991782322389"><a name="p2991782322389"></a><a name="p2991782322389"></a><a href="torch_npu-npu_rms_norm_quant.md">torch_npu.npu_rms_norm_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p16917252327389"><a name="p16917252327389"></a><a name="p16917252327389"></a>融合RmsNorm算子和Quantize算子，减少搬入搬出的操作。</p>
-</td>
-</tr>
-<tr id="row3892520439"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p2991782322389"><a name="p2991782322389"></a><a name="p2991782322389"></a><a href="torch_npu-npu_rms_norm_quant_v2.md">torch_npu.npu_rms_norm_quant_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p16917252327389"><a name="p16917252327389"></a><a name="p16917252327389"></a>融合RmsNorm算子和Quantize算子，减少搬入搬出的操作，v2版本新增了rstd的输出。</p>
-</td>
-</tr>
-<tr id="row3892520439"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p2991782322389"><a name="p2991782322389"></a><a name="p2991782322389"></a><a href="torch_npu-npu_rms_norm_dynamic_mx_quant.md">torch_npu.npu_rms_norm_dynamic_mx_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p16917252327389"><a name="p16917252327389"></a><a name="p16917252327389"></a>实现RmsNorm算子与DynamicMxQuant算子融合，先对输入进行RmsNorm归一化，将RmsNorm结果与beta相加后再进行动态MX量化，减少搬入搬出操作。其中RmsNorm是大模型常用的归一化操作，相比LayerNorm其去掉了减去均值的部分。</p>
-</td>
-</tr>
-<tr id="row17801219526"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p89062124277"><a name="p89062124277"></a><a name="p89062124277"></a><a href="torch_npu-npu_rotary_mul.md">torch_npu.npu_rotary_mul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p69061812102715"><a name="p69061812102715"></a><a name="p69061812102715"></a>实现RotaryEmbedding旋转位置编码。</p>
-</td>
-</tr>
-<tr id="row58015194219"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1590618121275"><a name="p1590618121275"></a><a name="p1590618121275"></a><a href="torch_npu-npu_scaled_masked_softmax.md">torch_npu.npu_scaled_masked_softmax</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1290691218270"><a name="p1290691218270"></a><a name="p1290691218270"></a>计算输入张量x经缩放和mask遮蔽后的Softmax结果。</p>
-</td>
-</tr>
-<tr id="row480181910211"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p137651452352"><a name="p137651452352"></a><a name="p137651452352"></a><a href="（beta）torch_npu-npu_swiglu.md">（beta）torch_npu.npu_swiglu</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p14325153814812"><a name="p14325153814812"></a><a name="p14325153814812"></a>提供swiglu的激活函数。</p>
-</td>
-</tr>
-<tr id="row106843515114"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p168510515113"><a name="p168510515113"></a><a name="p168510515113"></a><a href="torch_npu-npu_group_norm_swish.md">torch_npu.npu_group_norm_swish</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p19342196105315"><a name="p19342196105315"></a><a name="p19342196105315"></a>计算输入input的组归一化结果y、均值mean、标准差的倒数rstd，以及swish的输出。</p>
-</td>
-</tr>
-<tr id="row10636159121815"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p763620598183"><a name="p763620598183"></a><a name="p763620598183"></a><a href="torch_npu-npu_cross_entropy_loss.md">torch_npu.npu_cross_entropy_loss</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p18198201124816"><a name="p18198201124816"></a><a name="p18198201124816"></a>将原生CrossEntropyLoss中的log_softmax和nll_loss融合，降低计算时使用的内存。接口允许计算zloss。</p>
-</td>
-</tr>
-<tr id="row142536475869"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p142536475870"><a name="p142536475870"></a><a name="p142536475870"></a><a href="torch_npu-npu_add_rms_norm_quant.md">torch_npu.npu_add_rms_norm_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p142536475871"><a name="p142536475871"></a><a name="p142536475871"></a>将RmsNorm前的Add算子以及RmsNorm后的Quantize算子融合起来，减少搬入搬出操作。</p>
-</td>
-</tr>
-<tr id="row724843692712"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p162481336102714"><a name="p162481336102714"></a><a name="p162481336102714"></a><a href="torch_npu-npu_advance_step_flashattn.md">torch_npu.npu_advance_step_flashattn</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p13248936102717"><a name="p13248936102717"></a><a name="p13248936102717"></a>在NPU上实现vLLM库中advance_step_flashattn的功能，在每个生成步骤中原地更新input_tokens，input_positions，seq_lens和slot_mapping。</p>
-</td>
-</tr>
-<tr id="row1526115194711"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p9360134415216"><a name="p9360134415216"></a><a name="p9360134415216"></a><a href="torch_npu-npu_all_gather_base_mm.md">torch_npu.npu_all_gather_base_mm</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001694916914_p444492882116"><a name="zh-cn_topic_0000001694916914_p444492882116"></a><a name="zh-cn_topic_0000001694916914_p444492882116"></a>TP切分场景下，实现allgather和matmul的融合，融合算子内部实现通信和计算流水并行。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_all_gather_quant_mm.md">torch_npu.npu_all_gather_quant_mm</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>TP切分的量化场景下，实现allgather和matmul的融合，输出反量化结果。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_all_to_all_matmul.md">torch_npu.npu_all_to_all_matmul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>完成AlltoAll通信、Permute（保证通信后地址连续）和Matmul计算的融合，先通信后计算。</p>
-</td>
-</tr>
-<tr id="row950000000021"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p950000000022"><a name="p950000000022"></a><a name="p950000000022"></a><a href="torch_npu-npu_all_to_all_quant_matmul.md">torch_npu.npu_all_to_all_quant_matmul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p950000000023"><a name="p950000000023"></a><a name="p950000000023"></a>完成量化的Matmul计算、Permute（保证通信后地址连续）和AlltoAll通信的融合，先通信后计算。支持K-C动态量化模式和mx量化模式。</p>
-</td>
-</tr>
-<tr id="npu_anti_mx_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_anti_mx_quant"><a name="p_npu_anti_mx_quant"></a><a name="p_npu_anti_mx_quant"></a><a href="torch_npu-npu_anti_mx_quant.md">torch_npu.npu_anti_mx_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_anti_mx_quant_desc"><a name="p_npu_anti_mx_quant_desc"></a><a name="p_npu_anti_mx_quant_desc"></a><span>将调用npu_dynamic_mx_quant量化得到的float4/float8的Tensor反量化为<code>torch.float16</code>/<code>torch.bfloat16</code>/<code>torch.float32</code>格式，是npu_dynamic_mx_quant的逆过程。</span></p></td>
-</tr>
-<tr id="row952719519471"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p18248651143510"><a name="p18248651143510"></a><a name="p18248651143510"></a><a href="torch_npu-npu_anti_quant.md">torch_npu.npu_anti_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001850161621_p0996174814315"><a name="zh-cn_topic_0000001850161621_p0996174814315"></a><a name="zh-cn_topic_0000001850161621_p0996174814315"></a>对张量x进行反量化操作，即将量化后的低精度数据恢复为浮点数。反量化是量化的逆过程，用于将低精度数据（如<code>torch.int8</code>、<code>torch_npu.int4</code>、<code>torch_npu.hifloat8</code>、<code>torch.float8_e4m3fn</code>、<code>torch.float8_e5m2</code>）转换回高精度浮点数。</p>
-</td>
-</tr>
-<tr id="row952719519471"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p18248651143510"><a name="p18248651143510"></a><a name="p18248651143510"></a><a href="torch_npu-npu_attention_to_ffn.md">torch_npu.npu_attention_to_ffn</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001850161621_p0996174814315"><a name="zh-cn_topic_0000001850161621_p0996174814315"></a><a name="zh-cn_topic_0000001850161621_p0996174814315"></a>将Attention节点上数据发往FFN节点。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_attention_update.md">torch_npu.npu_attention_update</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>将各SP域PA算子输出的中间结果lse、local_out两个局部变量结果更新成全局结果。</p>
-</td>
-</tr>
-<tr id="row_block_sparse_attention"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p10326218132921"><a name="p10326218132921"></a><a name="p10326218132921"></a><a href="torch_npu-npu_block_sparse_attention.md">torch_npu.npu_block_sparse_attention</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p10326218132922"><a name="p10326218132922"></a><a name="p10326218132922"></a>BlockSparseAttention 稀疏注意力正向计算，支持块级稀疏模式，通过 block_sparse_mask 指定每个 Q 块选择的 KV 块，实现高效稀疏注意力。</p>
-</td>
-</tr>
-<tr id="row_chunk_gated_delta_rule"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p10326218132923"><a name="p10326218132923"></a><a name="p10326218132923"></a><a href="torch_npu-npu_chunk_gated_delta_rule.md">torch_npu.npu_chunk_gated_delta_rule</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p10326218132924"><a name="p10326218132924"></a><a name="p10326218132924"></a>Chunked Gated Delta Rule(CGDR)是GDR的chunk版实现，它通过将输入序列切块，实现了一定的并行效果，在长上下文场景其计算效率相对Recurrent Gated Delta Rule更高，适用于prefill阶段。</p>
-</td>
-</tr>
-<tr id="row16527145114477"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1338142581"><a name="p1338142581"></a><a name="p1338142581"></a><a href="torch_npu-npu_convert_weight_to_int4pack.md">torch_npu.npu_convert_weight_to_int4pack</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p16338242582"><a name="p16338242582"></a><a name="p16338242582"></a>将数据类型为<code>torch.int32</code>的输入tensor打包为<code>torch_npu.int4</code>存放，每8个<code>torch_npu.int4</code>数据通过一个<code>torch.int32</code>数据承载，并进行交叠排放。</p>
-</td>
-</tr>
-<tr id="row194591911194818"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p633812455816"><a name="p633812455816"></a><a name="p633812455816"></a><a href="torch_npu-npu_dynamic_quant.md">torch_npu.npu_dynamic_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p93381541583"><a name="p93381541583"></a><a name="p93381541583"></a>对输入的张量进行动态量化，支持pertoken、pertensor、perchannel和MoE（Mixture of Experts，混合专家模型）场景。</p>
-</td>
-</tr>
-<tr id="row44591911184819"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p820225218412"><a name="p820225218412"></a><a name="p820225218412"></a><a href="torch_npu-npu_dynamic_quant_asymmetric.md">torch_npu.npu_dynamic_quant_asymmetric</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p271341016220"><a name="p271341016220"></a><a name="p271341016220"></a>对输入的张量进行动态非对称量化。支持pertoken、pertensor、perchannel和MoE（Mixture of Experts，混合专家模型）场景。</p>
-</td>
-</tr>
-<tr id="npu_dynamic_mx_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_dynamic_mx_quant"><a name="p_npu_dynamic_mx_quant"></a><a name="p_npu_dynamic_mx_quant"></a><a href="torch_npu-npu_dynamic_mx_quant.md">torch_npu.npu_dynamic_mx_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_dynamic_mx_quant_desc"><a name="p_npu_dynamic_mx_quant_desc"></a><a name="p_npu_dynamic_mx_quant_desc"></a><span>对输入张量进行目的数据类型为float4、float8的动态MX量化，在给定的轴上根据每block_size个数计算出对应的量化尺度，再对组内数据除以该尺度后转换为目的数据类型。</span></p></td>
-</tr>
-<tr id="npu_dynamic_block_mx_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_dynamic_block_mx_quant"><a name="p_npu_dynamic_block_mx_quant"></a><a name="p_npu_dynamic_block_mx_quant"></a><a href="torch_npu-npu_dynamic_block_mx_quant.md">torch_npu.npu_dynamic_block_mx_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_dynamic_block_mx_quant_desc"><a name="p_npu_dynamic_block_mx_quant_desc"></a><a name="p_npu_dynamic_block_mx_quant_desc"></a><span>对输入变量，以数据块（32*32）为基本块进行MX量化并转换为目标数据类型。</span></p></td>
-</tr>
-<tr id="npu_gelu_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_gelu_quant"><a name="p_npu_gelu_quant"></a><a name="p_npu_gelu_quant"></a><a href="torch_npu-npu_gelu_quant.md">torch_npu.npu_gelu_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_gelu_quant_desc"><a name="p_npu_gelu_quant_desc"></a><a name="p_npu_gelu_quant_desc"></a><span>对张量进行GELU（Gaussian Error Linear Unit，高斯误差线性单元）激活操作，再对结果进行静态/动态量化。</span></p></td>
-</tr>
-<tr id="row1245931134815"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1055135819577"><a name="p1055135819577"></a><a name="p1055135819577"></a><a href="torch_npu-npu_fast_gelu.md">torch_npu.npu_fast_gelu</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p135525810574"><a name="p135525810574"></a><a name="p135525810574"></a>快速高斯误差线性单元激活函数（Fast Gaussian Error Linear Units activation function），对输入的每个元素计算FastGelu；输入是具有任何有效形状的张量。</p>
-</td>
-</tr>
-<tr id="row545919116481"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p099812152913"><a name="p099812152913"></a><a name="p099812152913"></a><a href="torch_npu-npu_ffn.md">torch_npu.npu_ffn</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1998152112915"><a name="p1998152112915"></a><a name="p1998152112915"></a>该FFN算子提供MoeFFN和FFN的计算功能。在没有专家分组（expert_tokens为空）时是FFN，有专家分组时是MoeFFN。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p43681016105618"></a><a name="p43681016105618"></a><a href="torch_npu-npu_fused_infer_attention_score.md">torch_npu.npu_fused_infer_attention_score</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p836911165560"><a name="p836911165560"></a><a name="p836911165560"></a>适配增量&amp;全量推理场景的FlashAttention算子，既可以支持全量计算场景（PromptFlashAttention），也可支持增量计算场景（IncreFlashAttention）。</p>
-</td>
-</tr>
-<tr id="row545919116481"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p099812152913"><a name="p099812152913"></a><a name="p099812152913"></a><a href="torch_npu-npu_ffn_to_attention.md">torch_npu.npu_ffn_to_attention</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1998152112915"><a name="p1998152112915"></a><a name="p1998152112915"></a>将FFN节点上的数据发往Attention节点。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p43681016105618"></a><a name="p43681016105618"></a><a href="torch_npu-npu_fused_infer_attention_score_v2.md">torch_npu.npu_fused_infer_attention_score_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p836911165560"><a name="p836911165560"></a><a name="p836911165560"></a>适配增量&amp;全量推理场景的FlashAttention算子，既可以支持全量计算场景（PromptFlashAttention），也可支持增量计算场景（IncreFlashAttention）。新增支持MLA（MultiHead Latent Attention）全量化功能。</p>
-</td>
-</tr>
-<tr id="row_npu_fused_matmul"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_fused_matmul.md">torch_npu.npu_fused_matmul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>矩阵乘与通用向量计算融合，减少数据搬运提升性能。</p>
-</td>
-</tr>
-<tr id="row14601311184810"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1799710217294"><a name="p1799710217294"></a><a name="p1799710217294"></a><a href="torch_npu-npu_fusion_attention.md">torch_npu.npu_fusion_attention</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p129971221112919"><a name="p129971221112919"></a><a name="p129971221112919"></a>实现“Transformer Attention Score”的融合计算。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_fusion_attention_v2.md">torch_npu.npu_fusion_attention_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>实现“Transformer Attention Score”的融合计算，支持Rope扩展，偏置sink以及GQA。</p>
-</td>
-</tr>
-<tr id="row14601311184810"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1799710217294"><a name="p1799710217294"></a><a name="p1799710217294"></a><a href="torch_npu-npu_fusion_attention_v3.md">torch_npu.npu_fusion_attention_v3</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p129971221112919"><a name="p129971221112919"></a><a name="p129971221112919"></a>实现“Transformer Attention Score”的融合计算，支持图模式。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p1720095217417"></a><a name="p1720095217417"></a><a href="torch_npu-npu_gelu.md">torch_npu.npu_gelu</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p9269284217"><a name="p9269284217"></a><a name="p9269284217"></a>计算高斯误差线性单元（GELU）激活函数。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p1720095217417"></a><a name="p1720095217417"></a><a href="torch_npu-npu_gelu_mul.md">torch_npu.npu_gelu_mul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p9269284217"><a name="p9269284217"></a><a name="p9269284217"></a>当输入tensor的尾轴为32B对齐场景时，使用该API可对输入tensor进行GELU与MUL结合的复合计算操作以提高算子性能，若尾轴为非32B对齐场景时，建议走小算子拼接逻辑，即按照下述公式分步拼接计算。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p5338134195811"></a><a name="p5338134195811"></a><a href="torch_npu-npu_group_norm_silu.md">torch_npu.npu_group_norm_silu</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p5338546582"><a name="p5338546582"></a><a name="p5338546582"></a>对输入张量input依次执行GroupNorm和SiLU激活，返回三个张量：out（SiLU激活后的输出）、meanOut（归一化均值）、rstdOut（归一化标准差的倒数）。</p>
-</td>
-</tr>
-<tr id="row174571042727"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p10203752943"><a name="p10203752943"></a><a name="p10203752943"></a><a href="torch_npu-npu_group_quant.md">torch_npu.npu_group_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p4382954217"><a name="p4382954217"></a><a name="p4382954217"></a>对输入的张量进行分组量化操作。</p>
-</td>
-</tr>
-<tr id="npu_grouped_dynamic_mx_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_grouped_dynamic_mx_quant"><a name="p_npu_grouped_dynamic_mx_quant"></a><a name="p_npu_grouped_dynamic_mx_quant"></a><a href="torch_npu-npu_grouped_dynamic_mx_quant.md">torch_npu.npu_grouped_dynamic_mx_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_grouped_dynamic_mx_quant_desc"><a name="p_npu_grouped_dynamic_mx_quant_desc"></a><a name="p_npu_grouped_dynamic_mx_quant_desc"></a><span>根据传入的分组索引的起始值（group_index）对各个group以基本块（blocksize）为粒度进行目标数据类型为float8/float4的动态MX量化，并输出量化尺度mxscale（<code>torch.float8_e8m0fnu</code>）。</span></p>
-</td>
-</tr>
-<tr id="row1045718422215"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p64370382369"><a name="p64370382369"></a><a name="p64370382369"></a><a href="torch_npu-npu_grouped_matmul_add.md">torch_npu.npu_grouped_matmul_add</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1437638113619"><a name="p1437638113619"></a><a name="p1437638113619"></a><span>npu_grouped_matmul_add是一种对多个矩阵乘法（matmul）操作进行分组计算并与累加矩阵相加的高效方法，支持K轴分组。</span></p>
-</td>
-</tr>
-<tr id="row_npu_grouped_matmul_add"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_grouped_matmul_add_.md">torch_npu.npu_grouped_matmul_add_</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>在micro-batch训练场景，需要做micro-batch的梯度累加，会存在大量GroupedMatmul操作接InplaceAdd操作的融合场景。本算子（GroupedMatmulAdd）在非量化场景中将上述算子融合起来，以提高网络性能。</p>
-</td>
-</tr>
-<tr id="row1045718422215"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p64370382369"><a name="p64370382369"></a><a name="p64370382369"></a><a href="torch_npu-npu_grouped_matmul.md">torch_npu.npu_grouped_matmul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1437638113619"><a name="p1437638113619"></a><a name="p1437638113619"></a><span>npu_grouped_matmul是一种对多个矩阵乘法（matmul）操作进行分组计算的高效方法。</span></p>
-</td>
-</tr>
-<tr id="npu_grouped_matmul_finalize_routing"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_grouped_matmul_finalize_routing"><a name="p_npu_grouped_matmul_finalize_routing"></a><a name="p_npu_grouped_matmul_finalize_routing"></a><a href="torch_npu-npu_grouped_matmul_finalize_routing.md">torch_npu.npu_grouped_matmul_finalize_routing</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_grouped_matmul_finalize_routing_desc"><a name="p_npu_grouped_matmul_finalize_routing_desc"></a><a name="p_npu_grouped_matmul_finalize_routing_desc"></a><span>GroupedMatMul与MoeFinalizeRouting的融合算子。</span></p>
-</td>
-</tr>
-<tr id="row1045718422215"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p64370382369"><a name="p64370382369"></a><a name="p64370382369"></a><a href="torch_npu-npu_grouped_matmul_swiglu_quant.md">torch_npu.npu_grouped_matmul_swiglu_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1437638113619"><a name="p1437638113619"></a><a name="p1437638113619"></a><span>npu_grouped_matmul_swiglu_quant是一种融合分组矩阵乘法（GroupedMatmul）、反量化（dequant）、SwiGLu激活函数、量化（quant）的计算方法，用于模型性能优化。</span></p>
-</td>
-</tr>
-<tr id="row1231245645712"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p548217963045654"><a name="p548217963045654"></a><a name="p548217963045654"></a><a href="torch_npu-npu_grouped_matmul_swiglu_quant_v2.md">torch_npu.npu_grouped_matmul_swiglu_quant_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p5420573896217596"><a name="p5420573896217596"></a><a name="p5420573896217596"></a><span>npu_grouped_matmul_swiglu_quant_v2是一种融合分组矩阵乘法（GroupedMatmul）、反量化（dequant）、SwiGLu激活函数、量化（quant）的计算方法，用于模型性能优化。</span></p>
-</td>
-</tr>
-<tr id="row1545717422219"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p58181296368"><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_incre_flash_attention.md">torch_npu.npu_incre_flash_attention</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1281815913362"><a name="p1281815913362"></a><a name="p1281815913362"></a>增量FA实现。</p>
-</td>
-</tr>
-<tr id="row1545717422219"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p58181296368"><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_kv_quant_sparse_flash_attention.md">torch_npu.npu_kv_quant_sparse_flash_attention</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1281815913362"><a name="p1281815913362"></a><a name="p1281815913362"></a>Sparse Flash Attention伪量化实现。</p>
-</td>
-</tr>
-<tr id="row_npu_kronecker_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_kronecker_quant.md">torch_npu.npu_kronecker_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>对输入张量依次进行两次矩阵乘法，并对矩阵乘结果量化至<code>torch_npu.int4</code>类型或<code>torch_npu.float4_e2m1fn_x2</code>类型。</p>
-</td>
-</tr>
-<tr id="row1545717422219"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p58181296368"><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_lightning_indexer.md">torch_npu.npu_lightning_indexer</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1281815913362"><a name="p1281815913362"></a><a name="p1281815913362"></a>获取每一个token对应的Top-k个位置（全量化）。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_matmul_all_to_all.md">torch_npu.npu_matmul_all_to_all</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p><a name="p1281815913362"></a><a name="p1281815913362"></a>完成Matmul计算、Permute（保证通信后地址连续）和AlltoAll通信的融合，先计算后通信。</p>
-</td>
-</tr>
-<tr id="row1457134215217"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p258365124912"><a name="p258365124912"></a><a name="p258365124912"></a><a href="torch_npu-npu_mla_prolog.md">torch_npu.npu_mla_prolog</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p55830512496"><a name="p55830512496"></a><a name="p55830512496"></a><span>推理场景下，Multi-Head Latent Attention（MLA）前处理的计算操作</span>。</p>
-</td>
-</tr>
-<tr id="row1457134215217"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p258365124912"><a name="p258365124912"></a><a name="p258365124912"></a><a href="torch_npu-npu_mla_prolog_v2.md">torch_npu.npu_mla_prolog_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p55830512496"><a name="p55830512496"></a><a name="p55830512496"></a><span>推理场景下，Multi-Head Latent Attention（MLA）前处理的计算操作</span>。</p>
-</td>
-</tr>
-<tr id="row1457134215217"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p258365124912"><a name="p258365124912"></a><a name="p258365124912"></a><a href="torch_npu-npu_mla_prolog_v3.md">torch_npu.npu_mla_prolog_v3</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p55830512496"><a name="p55830512496"></a><a name="p55830512496"></a><span>推理场景下，Multi-Head Latent Attention（MLA）前处理的计算操作。v3版本相比v2新增query_norm和dequant_scale_q_norm输出、pertoken-pergroup量化模式、尺度矫正因子、多种cache_mode格式支持及多个量化配置参数，并调整cache_index为可选参数。</span>。</p>
-</td>
-</tr>
-<tr id="row125419366217"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p18998182119294"><a name="p18998182119294"></a><a name="p18998182119294"></a><a href="torch_npu-npu_mm_all_reduce_base.md">torch_npu.npu_mm_all_reduce_base</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001721582972_p2122194522714"><a name="zh-cn_topic_0000001721582972_p2122194522714"></a><a name="zh-cn_topic_0000001721582972_p2122194522714"></a>TP切分场景下，实现mm和all_reduce的融合，融合算子内部实现计算和通信流水并行。</p>
-</td>
-</tr>
-<tr id="row102221513433"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p273718419525"><a name="p273718419525"></a><a name="p273718419525"></a><a href="torch_npu-npu_mm_reduce_scatter_base.md">torch_npu.npu_mm_reduce_scatter_base</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1385231745515"><a name="p1385231745515"></a><a name="p1385231745515"></a>TP切分场景下，实现matmul和reduce_scatter的融合，融合算子内部实现计算和通信流水并行。</p>
-</td>
-</tr>
-<tr id="row192221013132"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1474331220582"><a name="p1474331220582"></a><a name="p1474331220582"></a><a href="torch_npu-npu_moe_compute_expert_tokens.md">torch_npu.npu_moe_compute_expert_tokens</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p12743131265818"><a name="p12743131265818"></a><a name="p12743131265818"></a>MoE计算中，通过二分查找的方式查找每个专家处理的最后一行的位置。</p>
-</td>
-</tr>
-<tr id="row622320135311"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p2743141295810"><a name="p2743141295810"></a><a name="p2743141295810"></a><a href="torch_npu-npu_moe_finalize_routing.md">torch_npu.npu_moe_finalize_routing</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1974341219588"><a name="p1974341219588"></a><a name="p1974341219588"></a>MoE计算中，最后处理合并MoE FFN的输出结果。</p>
-</td>
-</tr>
-<tr id="row11308231313"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p57431312165820"><a name="p57431312165820"></a><a name="p57431312165820"></a><a href="torch_npu-npu_moe_gating_top_k_softmax.md">torch_npu.npu_moe_gating_top_k_softmax</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p14743151275819"><a name="p14743151275819"></a><a name="p14743151275819"></a>在MoE（混合专家模型，Mixture of Experts）架构的门控机制中，用于专家路由计算。对输入x做Softmax计算，再做topk操作，以挑选出权重最高的前K个专家。</p>
-</td>
-</tr>
-<tr id="row133111231730"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p147431112105811"><a name="p147431112105811"></a><a name="p147431112105811"></a><a href="torch_npu-npu_moe_init_routing.md">torch_npu.npu_moe_init_routing</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1174351212586"><a name="p1174351212586"></a><a name="p1174351212586"></a>MoE的routing计算，根据<a href="torch_npu-npu_moe_gating_top_k_softmax.md">torch_npu.npu_moe_gating_top_k_softmax</a>的计算结果做routing处理。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_token_permute.md">torch_npu.npu_moe_token_permute</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE计算中，根据索引indices将输入tokens扩展，并按照专家索引排序，返回排序后的token及其与原始token的映射关系。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_token_unpermute.md">torch_npu.npu_moe_token_unpermute</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE计算中，torch_npu.npu_moe_token_permute的逆操作，根据sorted_indices将扩展排序后的token特征映射回原始token位置并累加，支持probs加权。</p>
-</td>
-</tr>
-<tr id="row1531023733"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p7819527225"><a name="p7819527225"></a><a name="p7819527225"></a><a href="torch_npu-npu_prefetch.md">torch_npu.npu_prefetch</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p11819162142215"><a name="p11819162142215"></a><a name="p11819162142215"></a>提供网络weight预取功能，用于在计算执行前将指定的权重数据预先加载到L2 Cache中，减少算子访问这些权重时的访存等待时间。例如，在MatMul等算子之前进行预取，算子执行时可直接从低时延的L2 Cache中读取权重，进而提升算子数据访问与计算效率。实际性能收益取决于用户采用的并行方式和配置。</p>
-</td>
-</tr>
-<tr id="row13116234313"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p35366207112"><a name="p35366207112"></a><a name="p35366207112"></a><a href="torch_npu-npu_prompt_flash_attention.md">torch_npu.npu_prompt_flash_attention</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p20536122017115"><a name="p20536122017115"></a><a name="p20536122017115"></a>全量FA实现。</p>
-</td>
-</tr>
-<tr id="row950000000031"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p950000000032"><a name="p950000000032"></a><a name="p950000000032"></a><a href="torch_npu-npu_quant_gmm_alltoallv.md">torch_npu.npu_quant_gmm_alltoallv</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p950000000033"><a name="p950000000033"></a><a name="p950000000033"></a>实现路由专家GroupedMatmul和AlltoAllv的融合，先计算后通信，同时与共享专家MatMul计算并行融合。支持T-T量化模式和mx量化模式。</p>
-</td>
-</tr>
-<tr id="row1545717422219"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p58181296368"><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_quant_lightning_indexer.md">torch_npu.npu_quant_lightning_indexer</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1281815913362"><a name="p1281815913362"></a><a name="p1281815913362"></a>QuantLightningIndexer是推理场景下SparseFlashAttention（SFA）的前处理计算模块，用于选出关键的稀疏token，并对输入query和key进行量化实现存8算8，获取最大收益。</p>
-</td>
-</tr>
-<tr id="row9719124019218"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p14326218132919"><a name="p14326218132919"></a><a name="p14326218132919"></a><a href="torch_npu-npu_quant_matmul.md">torch_npu.npu_quant_matmul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001814195101_p156512056161014"><a name="zh-cn_topic_0000001814195101_p156512056161014"></a><a name="zh-cn_topic_0000001814195101_p156512056161014"></a>完成量化的矩阵乘计算，最小支持输入维度为2维，最大支持输入维度为6维。</p>
-</td>
-</tr>
-<tr id="row950000000041"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p950000000042"><a name="p950000000042"></a><a name="p950000000042"></a><a href="torch_npu-npu_quant_matmul_all_to_all.md">torch_npu.npu_quant_matmul_all_to_all</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p950000000043"><a name="p950000000043"></a><a name="p950000000043"></a>完成量化的Matmul计算、Permute（保证通信后地址连续）和AlltoAll通信的融合，先通信后计算。支持K-C量化模式和mx量化模式。</p>
-</td>
-</tr>
-<tr id="row9719124019219"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p104326218132920"><a name="p104326218132920"></a><a name="p104326218132920"></a><a href="torch_npu-npu_quant_matmul_gelu.md">torch_npu.npu_quant_matmul_gelu</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p2026022511100607"><a name="p2026022511100607"></a><a name="p2026022511100607"></a>完成量化的矩阵乘和GELU激活函数的融合计算，支持A8W8和A4W4量化。</p>
-</td>
-</tr>
-<tr id="row202508121056216"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p202508121056216"><a name="p202508121056216"></a><a name="p202508121056216"></a><a href="torch_npu-npu_quant_matmul_reduce_sum.md">torch_npu.npu_quant_matmul_reduce_sum</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p2025081210578767"><a name="p2025081210578767"></a><a name="p2025081210578767"></a>完成量化的分组矩阵计算，然后所有组的矩阵计算结果相加后输出。</p>
-</td>
-</tr>
-<tr id="row202508121056216"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p202508121056216"><a name="p202508121056216"></a><a name="p202508121056216"></a><a href="torch_npu-npu_quant_mm_reduce_scatter.md">torch_npu.npu_quant_mm_reduce_scatter</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p2025081210578767"><a name="p2025081210578767"></a><a name="p2025081210578767"></a>融合MatMul与ReduceScatter集合通信计算，对矩阵乘结果按卡数做归约散射通信，支持低精度量化和反量化。</p>
-</td>
-</tr>
-<tr id="row9368201625615"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p432973317361"><a name="p432973317361"></a><a name="p432973317361"></a><a href="torch_npu-npu_quant_scatter.md">torch_npu.npu_quant_scatter</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p133291433113614"><a name="p133291433113614"></a><a name="p133291433113614"></a>先将updates进行量化，然后将updates中的值按指定的轴axis和索引indices更新self中的值，并将结果保存到输出tensor，self本身的数据不变。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p20338144125814"></a><a name="p20338144125814"></a><a href="torch_npu-npu_recurrent_gated_delta_rule.md">torch_npu.npu_recurrent_gated_delta_rule</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p><a name="p33382046580"></a><a name="p33382046580"></a>完成变步长的Recurrent Gated Delta Rule计算。</p>
-</td>
-</tr>
-<tr id="row159729564415"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p109331430113612"><a name="p109331430113612"></a><a name="p109331430113612"></a><a href="torch_npu-npu_quant_scatter_.md">torch_npu.npu_quant_scatter_</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p693315307360"><a name="p693315307360"></a><a name="p693315307360"></a>先将updates进行量化，然后将updates中的值按指定的轴axis和索引indices更新self中的值，self中的数据被改变。</p>
-</td>
-</tr>
-<tr id="row1432501813299"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p20338144125815"><a name="p20338144125815"></a><a name="p20338144125815"></a><a href="torch_npu-npu_quantize.md">torch_npu.npu_quantize</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p33382046581"><a name="p33382046581"></a><a name="p33382046581"></a>对输入的张量进行量化处理。</p>
-</td>
-</tr>
-<tr id="row16875125182711"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p77002833617"><a name="p77002833617"></a><a name="p77002833617"></a><a href="torch_npu-npu_scatter_nd_update.md">torch_npu.npu_scatter_nd_update</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001863744477_p15682749165813"><a name="zh-cn_topic_0000001863744477_p15682749165813"></a><a name="zh-cn_topic_0000001863744477_p15682749165813"></a>将updates中的值按指定的索引indices更新input中的值，并将结果保存到输出tensor，input本身的数据不变。</p>
-</td>
-</tr>
-<tr id="row1545717422219"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p58181296368"><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_sparse_flash_attention.md">torch_npu.npu_sparse_flash_attention</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1281815913362"><a name="p1281815913362"></a><a name="p1281815913362"></a>Sparse Flash Attention实现。</p>
-</td>
-</tr>
-<tr id="row16875125182711"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p58181296368"><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_sparse_lightning_indexer_grad_kl_loss.md">torch_npu.npu_sparse_lightning_indexer_grad_kl_loss</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1281815913362"><a name="p1281815913362"></a><a name="p1281815913362"></a>该接口实现了npu_lightning_indexer的反向功能，并融合了Loss的计算。</p>
-</td>
-</tr>
-<tr id="row16875125182711"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p77002833617"><a name="p77002833617"></a><a name="p77002833617"></a><a href="torch_npu-npu_top_k_top_p.md">torch_npu.npu_top_k_top_p</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001863744477_p15682749165813"><a name="zh-cn_topic_0000001863744477_p15682749165813"></a><a name="zh-cn_topic_0000001863744477_p15682749165813"></a>对原始输入<code>logits</code>进行<code>top-k</code>和<code>top-p</code>采样过滤。</p>
-</td>
-</tr>
-<tr id="row16875125182712"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p77002833617"><a name="p77002833617"></a><a name="p77002833617"></a><a href="torch_npu-npu_top_k_top_p_sample.md">torch_npu.npu_top_k_top_p_sample</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001863744477_p15682749165813"><a name="zh-cn_topic_0000001863744477_p15682749165813"></a><a name="zh-cn_topic_0000001863744477_p15682749165813"></a>根据输入词频<code>logits</code>、<code>top_k</code>/<code>top_p</code>采样参数、随机采样权重分布<code>q</code>，进行topK-topP-Sample采样计算，输出每个batch的最大词频<code>logits_select_idx</code>，以及topK-topP采样后的词频分布<code>logits_top_kp_select</code>。</p>
-</td>
-</tr>
-<tr id="row16875125182713"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p77002833617"><a name="p77002833617"></a><a name="p77002833617"></a><a href="torch_npu-npu_scatter_pa_cache.md">torch_npu.npu_scatter_pa_cache</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001863744477_p15682749165813"><a name="zh-cn_topic_0000001863744477_p15682749165813"></a><a name="zh-cn_topic_0000001863744477_p15682749165813"></a>更新KCache中指定位置的<code>key</code>。</p>
-</td>
-</tr>
-<tr id="row16875125182713"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p77002833617"><a name="p77002833617"></a><a name="p77002833617"></a><a href="torch_npu-npu_scatter_pa_kv_cache.md">torch_npu.npu_scatter_pa_kv_cache</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001863744477_p15682749165813"><a name="zh-cn_topic_0000001863744477_p15682749165813"></a><a name="zh-cn_topic_0000001863744477_p15682749165813"></a>更新KVCache中指定位置的<code>key</code>和<code>value</code>。</p>
-</td>
-</tr>
-<tr id="row9470191314519"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p83781723143618"><a name="p83781723143618"></a><a name="p83781723143618"></a><a href="torch_npu-npu_scatter_nd_update_.md">torch_npu.npu_scatter_nd_update_</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="zh-cn_topic_0000001816704932_p12276121818501"><a name="zh-cn_topic_0000001816704932_p12276121818501"></a><a name="zh-cn_topic_0000001816704932_p12276121818501"></a>将updates中的值按指定的索引indices更新input中的值，并将结果保存到输出tensor，input中的数据被改变。</p>
-</td>
-</tr>
-<tr id="row1243753818365"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1332519186295"><a name="p1332519186295"></a><a name="p1332519186295"></a><a href="torch_npu-npu_trans_quant_param.md">torch_npu.npu_trans_quant_param</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p10325181832913"><a name="p10325181832913"></a><a name="p10325181832913"></a>完成量化计算参数scale数据类型的转换。</p>
-</td>
-</tr>
-<tr id="row1432853315360"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p34567614299"><a name="p34567614299"></a><a name="p34567614299"></a><a href="torch_npu-npu_weight_quant_batchmatmul.md">torch_npu.npu_weight_quant_batchmatmul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p154556613293"><a name="p154556613293"></a><a name="p154556613293"></a>该接口用于实现矩阵乘计算中的weight输入和输出的量化操作，支持pertensor，perchannel，pergroup多场景量化。</p>
-</td>
-</tr>
-<tr id="row250825154001"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p250825154002"><a name="p250825154002"></a><a name="p250825154002"></a><a href="torch_npu-npu_weight_quant_preprocess.md">torch_npu.npu_weight_quant_preprocess</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p250825154003"><a name="p250825154003"></a><a name="p250825154003"></a>该接口针对Matmul类算子的伪量化参数进行预处理。</p>
-</td>
-</tr>
-<tr id="row10933133063618"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p5743101211585"><a name="p5743101211585"></a><a name="p5743101211585"></a><a href="torch_npu-scatter_update.md">torch_npu.scatter_update</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p874318124582"><a name="p874318124582"></a><a name="p874318124582"></a>将tensor updates中的值按指定的轴axis和索引indices更新tensor data中的值，并将结果保存到输出tensor，data本身的数据不变。</p>
-</td>
-</tr>
-<tr id="row57012280360"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1274381212587"><a name="p1274381212587"></a><a name="p1274381212587"></a><a href="torch_npu-scatter_update_.md">torch_npu.scatter_update_</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p3743712125811"><a name="p3743712125811"></a><a name="p3743712125811"></a>将tensor updates中的值按指定的轴axis和索引indices更新tensor data中的值，并将结果保存到输出tensor，data本身的数据被改变。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-empty_with_swapped_memory.md">torch_npu.empty_with_swapped_memory</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>申请一个device信息为NPU且实际内存在host侧的特殊tensor。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-erase_stream.md">torch_npu.erase_stream</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>tensor通过record_stream在内存池上添加标记后，该标记已被stream使用，可以通过该接口移除该标记。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_gather_sparse_index.md">torch_npu.npu_gather_sparse_index</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>从输入tensor的指定维度，按照<code>index</code>中的下标序号提取元素，保存到输出tensor中。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_distribute_combine.md">torch_npu.npu_moe_distribute_combine</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>先进行reduce_scatterv通信，再进行alltoallv通信，最后将接收的数据整合（乘权重再相加）。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_distribute_dispatch.md">torch_npu.npu_moe_distribute_dispatch</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>对Token数据先进行量化（可选），再进行EP（Expert Parallelism）域的alltoallv通信，再进行TP（Tensor Parallelism）域的allgatherv通信（可选）。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_distribute_combine_v2.md">torch_npu.npu_moe_distribute_combine_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>先进行reduce_scatterv通信，再进行alltoallv通信，最后将接收的数据整合（乘权重再相加）。v2版本新增特殊专家场景（零专家、拷贝专家、常量专家）支持，并配合dispatch_v2的assist_info_for_combine实现更高效的全卡同步。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_distribute_dispatch_v2.md">torch_npu.npu_moe_distribute_dispatch_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>对Token数据先进行量化（可选），再进行EP（Expert Parallelism）域的alltoallv通信，再进行TP（Tensor Parallelism）域的allgatherv通信（可选）。v2版本将返回值expand_idx替换为assist_info_for_combine以包含更详细的token信息，并新增comm_alg参数用于代替HCCL_INTRA_PCIE_ENABLE和HCCL_INTRA_ROCE_ENABLE环境变量。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_gating_top_k.md">torch_npu.npu_moe_gating_top_k</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE计算中，对输入x做Sigmoid、Softmax或者SqrtSoftplus计算，对计算结果分组进行排序，最后根据分组排序的结果选取前k个专家。支持TopK模式和Hash模式。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_init_routing_v2.md">torch_npu.npu_moe_init_routing_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE（Mixture of Experts）的routing计算，根据<a href="torch_npu-npu_moe_gating_top_k_softmax.md">torch_npu.npu_moe_gating_top_k_softmax</a>的计算结果做routing处理，支持不量化和动态量化模式。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_swiglu_quant.md">torch_npu.npu_swiglu_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>在swiglu激活函数后添加quant操作，实现输入x的SwiGluQuant计算，支持<code>torch.int8</code>或<code>torch_npu.int4</code>量化输出，支持MoE场景和非MoE场景（group_index为空），支持分组量化，支持动态/静态量化。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_dequant_swiglu_quant.md">torch_npu.npu_dequant_swiglu_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>对张量x做dequant反量化+swiglu+quant量化操作，同时支持分组。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_swiglu_mx_quant.md">torch_npu.npu_swiglu_mx_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>在Swiglu激活函数后添加DynamicMxQuant操作，实现输入x的SwigluMxQuant计算，支持MoE场景和非MoE场景（group_index为空），支持多种swiglu计算模式。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_kv_rmsnorm_rope_cache.md">torch_npu.npu_kv_rmsnorm_rope_cache</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>融合了MLA（Multi-head Latent Attention）结构中RMSNorm归一化计算与RoPE（Rotary Position Embedding）位置编码以及更新KVCache的ScatterUpdate操作。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_kv_rmsnorm_rope_cache_v2.md">torch_npu.npu_kv_rmsnorm_rope_cache_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>融合了MLA（Multi-head Latent Attention）结构中RMSNorm归一化计算与RoPE（Rotary Position Embedding）位置编码以及更新KVCache的ScatterUpdate操作。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_interleave_rope.md">torch_npu.npu_interleave_rope</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>针对单输入x进行旋转位置编码。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_mrope.md">torch_npu.npu_mrope</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>推理场景下将预计算的sin、cos位置编码cache作用于query与key，实现旋转位置编码（RoPE），并支持多模态MRoPE。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_re_routing.md">torch_npu.npu_moe_re_routing</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE网络中，进行AlltoAll操作从其他卡上拿到需要算的token后，将token按照专家序重新排列。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-matmul_checksum.md">torch_npu.matmul_checksum</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>提供基于原生torch.matmul和Tensor.matmul接口的AI Core错误硬件故障接口，内部执行矩阵计算结果校验过程，并对校验误差和实时计算的校验门限进行对比，判断校验误差是否超过门限，若超过则认为发生了AI Core错误。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_alltoallv_gmm.md">torch_npu.npu_alltoallv_gmm</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE网络中，完成路由专家AlltoAllv、Permute、GroupedMatMul融合并实现与共享专家MatMul并行融合，先通信后计算。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_gmm_alltoallv.md">torch_npu.npu_gmm_alltoallv</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE网络中，完成路由专家GroupedMatMul、AlltoAllv融合并实现与共享专家MatMul并行融合，先计算后通信。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_alltoallv_quant_gmm.md">torch_npu.npu_alltoallv_quant_gmm</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>实现路由专家AlltoAllv和GroupedMatMul的量化融合，先通信后计算。同时与共享专家MatMul计算并行融合。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_distribute_combine_add_rms_norm.md">torch_npu.npu_moe_distribute_combine_add_rms_norm</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>完成moe_distribute_combine+add+rms_norm融合。需与torch_npu.npu_moe_distribute_dispatch配套使用，相当于按npu_moe_distribute_dispatch算子收集数据的路径原路返回后对数据进行add_rms_norm操作。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_transpose_batchmatmul.md">torch_npu.npu_transpose_batchmatmul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>完成张量input与张量weight的矩阵乘计算。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_update_expert.md">torch_npu.npu_moe_update_expert</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>本API支持负载均衡和专家剪枝功能。经过映射后的专家表和mask可传入MoE层进行数据分发和处理。</p>
-</td>
-</tr>
-<tr id="row285193313382"><td class="cellrowborder" valign="top" width="38.22%" headers="mcps1.2.3.1.1 "><p id="p2851433193819"><a name="p2851433193819"></a><a name="p2851433193819"></a><a href="torch_npu-npu_dynamic_block_quant.md">torch_npu.npu_dynamic_block_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.78%" headers="mcps1.2.3.1.2 "><p id="p785143323817"><a name="p785143323817"></a><a name="p785143323817"></a>对输入张量，通过给定的row_block_size和col_block_size将输入划分成多个数据块，以数据块为基本粒度进行量化。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-set_device_limit.md">torch_npu.set_device_limit</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>设置一个进程上指定device执行算子时所使用的cube和vector核数。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-get_device_limit.md">torch.npu.get_device_limit</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>获取指定Device上的资源限制。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-set_stream_limit.md">torch.npu.set_stream_limit</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>设置指定流上算子在执行时所使用的cube和vector核数。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-reset_stream_limit.md">torch.npu.reset_stream_limit</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>恢复指定流上算子在执行时所使用的cube和vector核数为默认配置。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-get_stream_limit.md">torch.npu.get_stream_limit</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>获取指定流上算子执行的cube和vector核数。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_sim_exponential_.md">torch_npu.npu_sim_exponential_</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>原地获取输入张量中元素的指数分布采样。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_dense_lightning_indexer_softmax_lse.md">torch_npu.npu_dense_lightning_indexer_softmax_lse</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p><a name="p1281815913362"></a><a name="p1281815913362"></a>是npu_dense_lightning_indexer_grad_kl_loss接口的前置接口，通过把Lightning Indexer组件的Softmax求最大值和求和运算提前来降低接口的显存占用。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_dense_lightning_indexer_grad_kl_loss.md">torch_npu.npu_dense_lightning_indexer_grad_kl_loss</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p><a name="p1281815913362"></a><a name="p1281815913362"></a>该接口实现了Lightning Indexer组件warmup阶段训练的反向梯度计算，并融合了Loss的计算。</p>
-</td>
-</tr>
-<tr id="batch_norm_reduce"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_batch_norm_reduce"><a name="p_batch_norm_reduce"></a><a name="p_batch_norm_reduce"></a><a href="torch_npu-batch_norm_reduce.md">torch_npu.batch_norm_reduce</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_batch_norm_reduce_desc"><a name="p_batch_norm_reduce_desc"></a><a name="p_batch_norm_reduce_desc"></a><span>该接口用于按BatchNorm通道维对输入Tensor进行归约，计算通道维以外维度上的元素和 <code>sum</code> 与平方和 <code>square_sum</code> 。</span></p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_apply_adam_w.md">torch_npu.npu_apply_adam_w</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>实现AdamW优化器的参数更新计算，在Adam的基础上将权重衰减与梯度更新解耦，常用于大模型训练场景下的参数优化。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm.md">torch_npu.npu_add_rms_norm</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>将Add计算与RMSNorm归一化融合，常用于大模型中将残差连接后的张量进行归一化处理。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm_v2.md">torch_npu.npu_add_rms_norm_v2</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>AddRmsNorm算子是Add算子和RmsNorm算子的融合。其中RmsNorm算子是大模型常用的归一化操作，相比LayerNorm算子，去掉了减去均值的部分。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm_cast.md">torch_npu.npu_add_rms_norm_cast</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>RmsNorm算子是大模型常用的归一化操作，AddRmsNormCast算子将AddRmsNorm后的Cast算子融合起来，减少搬入搬出操作。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm_dynamic_quant.md">torch_npu.npu_add_rms_norm_dynamic_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>RmsNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。DynamicQuant算子则是为输入张量进行对称动态量化的算子。AddRmsNormDynamicQuant算子将RmsNorm前的Add算子和RmsNorm归一化输出给到的1个或2个DynamicQuant算子融合起来，减少搬入搬出操作。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm_dynamic_mx_quant.md">torch_npu.npu_add_rms_norm_dynamic_mx_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>RmsNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。DynamicMxQuant算子则是在尾轴上按blocksize分组进行动态MX量化的算子。AddRmsNormDynamicMxQuant算子将RmsNorm前的Add算子和RmsNorm归一化输出给到的DynamicMxQuant算子融合起来，减少搬入搬出操作。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_fused_floyd_attention.md">torch_npu.npu_fused_floyd_attention</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p><a name="p1281815913362"></a><a name="p1281815913362"></a>训练场景下，npu_fused_floyd_attention相较于传统FA(npu_fusion_attention)主要是计算QK/PV注意力时，会额外将维度(seq)作为batch轴处理，从而将注意力计算转换为批量矩阵乘法(batchMatmul)。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_masked_causal_conv1d.md">torch_npu.npu_masked_causal_conv1d</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>对hidden层的token之间进行带mask的因果一维分组卷积操作。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_clipped_swiglu.md">torch_npu.npu_clipped_swiglu</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>带截断的Swish门控线性单元激活函数，实现x的变体SwiGlu计算。</p>
-</td>
-</tr>
-<tr id="row_rotate_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_rotate_quant"><a name="p_rotate_quant"></a><a name="p_rotate_quant"></a><a href="torch_npu-npu_rotate_quant.md">torch_npu.npu_rotate_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_rotate_quant_desc"><a name="p_rotate_quant_desc"></a><a name="p_rotate_quant_desc"></a><span>npu_rotate_quant是一种融合旋转（Rotate）和量化（Quant）的计算方法，用于模型性能优化。</span></p>
-</td>
-</tr>
-<tr id="save_npugraph_tensor"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_save_npugraph_tensor"><a name="p_save_npugraph_tensor"></a><a name="p_save_npugraph_tensor"></a><a href="torch_npu-save_npugraph_tensor.md">torch_npu.save_npugraph_tensor</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_save_npugraph_tensor_desc"><a name="p_save_npugraph_tensor_desc"></a><a name="p_save_npugraph_tensor_desc"></a><span>当前接口提供了类似原生PyTorch的torch.save接口特性且不影响aclgraph捕获、重放的tensor dump能力，允许将aclgraph中间节点的tensor数据、数据类型、shape信息保存到指定二进制文件中以便用户观察aclgraph的执行过程的tensor数据，以快速定位问题。</span></p>
-</td>
-</tr>
-<tr id="print_npugraph_tensor"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_print_npugraph_tensor"><a name="p_print_npugraph_tensor"></a><a name="p_print_npugraph_tensor"></a><a href="torch_npu-print_npugraph_tensor.md">torch_npu.print_npugraph_tensor</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_print_npugraph_tensor_desc"><a name="p_print_npugraph_tensor_desc"></a><a name="p_print_npugraph_tensor_desc"></a><span>print_npugraph_tensor接口提供了类似原生Python的print接口特性且不影响aclgraph捕获、重放的tensor打印能力，允许将aclgraph中间节点的tensor数据、数据类型、shape信息直接打印出来，以便用户观察aclgraph的执行过程中的tensor数据，以快速定位问题。</span></p>
-</td>
-</tr>
-<tr id="npu_apply_rotary_pos_emb">
-<td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_apply_rotary_pos_emb"><a name="p_npu_apply_rotary_pos_emb"></a><a name="p_npu_apply_rotary_pos_emb"></a><a href="torch_npu-apply_rotary_pos_emb.md">torch_npu.npu_apply_rotary_pos_emb</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_apply_rotary_pos_emb_desc"><a name="p_npu_apply_rotary_pos_emb_desc"></a><a name="p_npu_apply_rotary_pos_emb_desc"></a><span>为提升推理网络性能，将query和key两路算子融合为单路，在旋转位置编码计算中直接对结果执行原地更新。</span></p>
-</td>
-</tr>
-<tr id="npu_add_quant_gmm_"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_add_quant_gmm_"><a name="p_npu_add_quant_gmm_"></a><a name="p_npu_add_quant_gmm_"></a><a href="torch_npu-npu_add_quant_gmm_.md">torch_npu.npu_add_quant_gmm_</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_add_quant_gmm__desc"><a name="p_npu_add_quant_gmm__desc"></a><a name="p_npu_add_quant_gmm__desc"></a><span>在micro-batch训练场景，需要做micro-batch的梯度累积，会存在大量GroupedMatmul操作接InplaceAdd操作的融合场景。</span></p>
-</td>
-</tr>
-<tr id="npu_add_quant_matmul_"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_add_quant_matmul_"><a name="p_npu_add_quant_matmul_"></a><a name="p_npu_add_quant_matmul_"></a><a href="torch_npu-npu_add_quant_matmul_.md">torch_npu.npu_add_quant_matmul_</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_add_quant_matmul__desc"><a name="p_npu_add_quant_matmul__desc"></a><a name="p_npu_add_quant_matmul__desc"></a><span>在micro-batch训练场景，需要做micro-batch的梯度累积，会存在大量QuantBatchMatmul操作接InplaceAdd操作的场景。</span></p>
-</td>
-</tr>
-<tr id="npu_dynamic_dual_level_mx_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_dynamic_dual_level_mx_quant"><a name="p_npu_dynamic_dual_level_mx_quant"></a><a name="p_npu_dynamic_dual_level_mx_quant"></a><a href="torch_npu-npu_dynamic_dual_level_mx_quant.md">torch_npu.npu_dynamic_dual_level_mx_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_dynamic_dual_level_mx_quant_desc"><a name="p_npu_dynamic_dual_level_mx_quant_desc"></a><a name="p_npu_dynamic_dual_level_mx_quant_desc"></a><span>实现目的数据类型为FLOAT4类的MX量化。只对输入张量的尾轴量化，其他轴均按合轴处理。</span></p>
-</td>
-</tr>
-<tr id="npu_dynamic_mx_quant_with_dual_axis"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_dynamic_mx_quant_with_dual_axis"><a name="p_npu_dynamic_mx_quant_with_dual_axis"></a><a name="p_npu_dynamic_mx_quant_with_dual_axis"></a><a href="torch_npu-npu_dynamic_mx_quant_with_dual_axis.md">torch_npu.npu_dynamic_mx_quant_with_dual_axis</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_dynamic_mx_quant_with_dual_axis_desc"><a name="p_npu_dynamic_mx_quant_with_dual_axis_desc"></a><a name="p_npu_dynamic_mx_quant_with_dual_axis_desc"></a><span>在输入张量的-1轴和-2轴上同时进行目标数据类型为float4类、float8类的MX量化，输出两轴各自的量化结果y1、y2与量化尺度mxscale1、mxscale2。</span></p>
-</td>
-</tr>
-<tr id="npu_fused_causal_conv1d"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_fused_causal_conv1d"><a name="p_npu_fused_causal_conv1d"></a><a name="p_npu_fused_causal_conv1d"></a><a href="torch_npu-npu_fused_causal_conv1d.md">torch_npu.npu_fused_causal_conv1d</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_fused_causal_conv1d_desc"><a name="p_npu_fused_causal_conv1d_desc"></a><a name="p_npu_fused_causal_conv1d_desc"></a><span>对序列执行因果一维卷积，沿序列维度使用缓存数据（长度为卷积核宽减1）对各序列头部进行padding，确保输出依赖当前及历史输入；卷积完成后，将当前序列部分数据更新到缓存；在因果一维卷积输出的基础上，将原始输入加到输出上以实现残差连接。支持 APC（Automatic Prefix Caching）、MTP（投机解码）、残差连接等特性。</span></p>
-</td>
-</tr>
-<tr id="npu_grouped_dynamic_block_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_grouped_dynamic_block_quant"><a name="p_npu_grouped_dynamic_block_quant"></a><a name="p_npu_grouped_dynamic_block_quant"></a><a href="torch_npu-npu_grouped_dynamic_block_quant.md">torch_npu.npu_grouped_dynamic_block_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_grouped_dynamic_block_quant_desc"><a name="p_npu_grouped_dynamic_block_quant_desc"></a><a name="p_npu_grouped_dynamic_block_quant_desc"></a><span>根据传入的分组索引的起始值（group_list）对各个group以基本块的粒度进行量化，量化为（FP8/HiF8），并输出量化参数scale（<code>torch.float32</code>）。</span></p></td>
-</tr>
-<tr id="npu_mhc_post"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_mhc_post"><a name="p_npu_mhc_post"></a><a name="p_npu_mhc_post"></a><a href="torch_npu-npu_mhc_post.md">torch_npu.npu_mhc_post</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_mhc_post_desc"><a name="p_npu_mhc_post_desc"></a><a name="p_npu_mhc_post_desc"></a><span>对mHC(Manifold-Constrained Hyper-Connections)架构中第l层输出h<sub>l</sub><sup>out</sup>进行Post Mapping，对第l层的输入x<sub>l</sub>进行Res Mapping，然后对二者进行残差连接，得到第(l+1)层的输入x<sub>l+1</sub>。当<code>h_res</code>传入<code>None</code>时，跳过Res Mapping，直接进行残差相加。</span></p></td>
-</tr>
-<tr id="npu_mhc_sinkhorn"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_mhc_sinkhorn"><a name="p_npu_mhc_sinkhorn"></a><a name="p_npu_mhc_sinkhorn"></a><a href="torch_npu-npu_mhc_sinkhorn.md">torch_npu.npu_mhc_sinkhorn</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_mhc_sinkhorn_desc"><a name="p_npu_mhc_sinkhorn_desc"></a><a name="p_npu_mhc_sinkhorn_desc"></a><span>对mHC架构中的H′<sub>res</sub>矩阵（即网络中mHC层的输入数据）执行Sinkhorn迭代归一化变换，最终得到双随机矩阵H<sub>res</sub>，支持输出迭代过程中的中间归一化结果（norm_out）和求和结果（sum_out），用于反向梯度计算。</span></p></td>
-</tr>
-<tr id="npu_transpose_quant_batchmatmul"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_transpose_quant_batchmatmul"><a name="p_npu_transpose_quant_batchmatmul"></a><a name="p_npu_transpose_quant_batchmatmul"></a><a href="torch_npu-npu_transpose_quant_batchmatmul.md">torch_npu.npu_transpose_quant_batchmatmul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_transpose_quant_batchmatmul_desc"><a name="p_npu_transpose_quant_batchmatmul_desc"></a><a name="p_npu_transpose_quant_batchmatmul_desc"></a><span>完成张量x1与张量x2量化的矩阵乘计算。仅支持三维的tensor传入。tensor支持转置，转置序列根据传入的序列进行变更。perm_x1代表张量x1的转置序列，perm_x2代表张量x2的转置序列，序列值为0的是batch维度，其余两个维度做矩阵乘法。</span></p></td>
-</tr>
-<tr id="npu_fused_linear_online_max_sum"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_fused_linear_online_max_sum"><a name="p_npu_fused_linear_online_max_sum"></a><a name="p_npu_fused_linear_online_max_sum"></a><a href="torch_npu-npu_fused_linear_online_max_sum.md">torch_npu.npu_fused_linear_online_max_sum</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_fused_linear_online_max_sum_desc"><a name="p_npu_fused_linear_online_max_sum_desc"></a><a name="p_npu_fused_linear_online_max_sum_desc"></a><span>词汇表并行场景下融合矩阵乘与交叉熵前处理算子。功能等价于Megatron的MatMul与fused_vocab_parallel_cross_entropy的实现，支持vocabulary_size维度切分融合MatMul与CELoss。本接口为通信前部分，需与npu_fused_cross_entropy_loss_with_max_sum配合使用。</span></p></td>
-</tr>
-<tr id="npu_fused_cross_entropy_loss_with_max_sum"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_fused_cross_entropy_loss_with_max_sum"><a name="p_npu_fused_cross_entropy_loss_with_max_sum"></a><a name="p_npu_fused_cross_entropy_loss_with_max_sum"></a><a href="torch_npu-npu_fused_cross_entropy_loss_with_max_sum.md">torch_npu.npu_fused_cross_entropy_loss_with_max_sum</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_fused_cross_entropy_loss_with_max_sum_desc"><a name="p_npu_fused_cross_entropy_loss_with_max_sum_desc"></a><a name="p_npu_fused_cross_entropy_loss_with_max_sum_desc"></a><span>词汇表并行场景下交叉熵计算模块的一部分，解决超大规模词汇表下的显存和计算效率问题。本接口为计算Loss与Softmax结果的部分，需配合npu_fused_linear_online_max_sum使用。在多卡场景下，需先对logits_max和sum_exp_logits执行全局通信（all-reduce），再调用本接口。</span></p></td>
-</tr>
-<tr id="npu_fused_linear_cross_entropy_loss_with_max_sum_backward"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_fused_linear_cross_entropy_loss_with_max_sum_backward"><a name="p_npu_fused_linear_cross_entropy_loss_with_max_sum_backward"></a><a name="p_npu_fused_linear_cross_entropy_loss_with_max_sum_backward"></a><a href="torch_npu-npu_fused_linear_cross_entropy_loss_with_max_sum_backward.md">torch_npu.npu_fused_linear_cross_entropy_loss_with_max_sum_backward</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_fused_linear_cross_entropy_loss_with_max_sum_backward_desc"><a name="p_npu_fused_linear_cross_entropy_loss_with_max_sum_backward_desc"></a><a name="p_npu_fused_linear_cross_entropy_loss_with_max_sum_backward_desc"></a><span>词汇表并行场景下交叉熵损失计算的梯度算子。用于计算叶子节点input和weight的梯度。需要获得npu_fused_linear_online_max_sum和npu_fused_cross_entropy_loss_with_max_sum的相关输出作为本接口输入。支持高性能模式（传入Softmax）和省显存模式（传入logits_max和sum_exp_logits）。</span></p></td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_dual_level_quant_matmul.md">torch_npu.npu_dual_level_quant_matmul</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p><span>QuantMatmul的二级量化功能，减少精度损失。</span></p></td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_token_permute.md">torch_npu.npu_moe_token_permute</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE的permute计算，根据索引indices将tokens广播并排序。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_token_permute_with_routing_map.md">torch_npu.npu_moe_token_permute_with_routing_map</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE的permute计算，将token和expert的标签作为routing_map传入，根据routing_map将tokens和可选probs广播后排序。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_token_unpermute.md">torch_npu.npu_moe_token_unpermute</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>MoE的unpermute计算，根据sorted_indices存储的下标获取permuted_tokens中的输入数据，与可选probs相乘后进行累加求和，输出还原后的计算结果。</p>
-</td>
-</tr>
-<tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_token_unpermute_with_routing_map.md">torch_npu.npu_moe_token_unpermute_with_routing_map</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>对经过permute计算处理的permuted_tokens，根据sorted_indices和routing_map累加回原unpermuted_tokens，支持drop_and_pad填充模式。</p>
-</td>
-</tr>
-<tr id="npu_apply_adam_w"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_apply_adam_w"><a name="p_npu_apply_adam_w"></a><a name="p_npu_apply_adam_w"></a><a href="torch_npu-npu_apply_adam_w.md">torch_npu.npu_apply_adam_w</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_apply_adam_w_desc"><a name="p_npu_apply_adam_w_desc"></a><a name="p_npu_apply_adam_w_desc"></a><span>实现AdamW优化器功能，将权重衰减与基于梯度的参数更新解耦，原地更新权重参数以及一阶、二阶矩估计。</span></p></td>
-</tr>
-<tr id="npu_dynamic_mx_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_dynamic_mx_quant"><a name="p_npu_dynamic_mx_quant"></a><a name="p_npu_dynamic_mx_quant"></a><a href="torch_npu-npu_dynamic_mx_quant.md">torch_npu.npu_dynamic_mx_quant</a></p>
-</td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_dynamic_mx_quant_desc"><a name="p_npu_dynamic_mx_quant_desc"></a><a name="p_npu_dynamic_mx_quant_desc"></a><span>目的数据类型为FLOAT4类、FLOAT8类的MX量化。在给定的轴axis上，每block_size个数为一组，计算出这组数对应的量化尺度mxscale，再根据round_mode将组内元素转换到对应的dst_type。</span></p>
-</td>
-</tr>
-</tbody>
-</table>
+| API名称 | 说明 |
+| --- | --- |
+| [（beta）torch_npu._npu_dropout](（beta）torch_npu-_npu_dropout.md) | 此接口根据默认NPU随机数生成器的种子和偏移量生成dropout掩码，调用时无需传入种子。 |
+| [（beta）torch_npu.fast_gelu](（beta）torch_npu-fast_gelu.md) | 快速高斯误差线性单元激活函数（Fast Gaussian Error Linear Units activation function），对输入的每个元素计算FastGelu。 |
+| [（beta）torch_npu.npu_alloc_float_status](（beta）torch_npu-npu_alloc_float_status.md) | 申请一个专门用于存储浮点运算状态标志的Tensor。 |
+| [（beta）torch_npu.npu_anchor_response_flags](（beta）torch_npu-npu_anchor_response_flags.md) | 在单个特征图中生成锚点的响应标志，即标识哪些锚点需要参与训练或推理。 |
+| [（beta）torch_npu.npu_batch_nms](（beta）torch_npu-npu_batch_nms.md) | 以批量处理方式对每个类别的检测框进行非极大值抑制（Non-Maximum Suppression，NMS），从而去除冗余检测框，输出保留下来的检测框及其对应的类别和得分。 |
+| [（beta）torch_npu.npu_bert_apply_adam](（beta）torch_npu-npu_bert_apply_adam.md) | 针对BERT模型，获取Adam优化器的计算结果。 |
+| [（beta）torch_npu.npu_bmmV2](（beta）torch_npu-npu_bmmV2.md) | 计算self与mat2的矩阵乘积，支持FakeTensor模式。 |
+| [（beta）torch_npu.npu_bounding_box_decode](（beta）torch_npu-npu_bounding_box_decode.md) | 根据rois和deltas生成边界框，即自定义Faster R-CNN算子。 |
+| [（beta）torch_npu.npu_bounding_box_encode](（beta）torch_npu-npu_bounding_box_encode.md) | 计算锚点框到对应真值框的中心位置和大小偏移，即自定义Faster R-CNN算子。 |
+| [（beta）torch_npu.npu_ciou](（beta）torch_npu-npu_ciou.md) | 基于NPU的CIoU操作，计算预测边界框与真实边界框之间的CIoU（Complete Intersection over Union）损失。 |
+| [（beta）torch_npu.npu_clear_float_status](（beta）torch_npu-npu_clear_float_status.md) | 清除溢出检测相关标志位。 |
+| [（beta）torch_npu.npu_confusion_transpose](（beta）torch_npu-npu_confusion_transpose.md) | 融合reshape和transpose运算。 |
+| [（beta）torch_npu.npu_conv3d](（beta）torch_npu-npu_conv3d.md) | 在由多个输入平面组成的输入图像上应用一个3D卷积。 |
+| [（beta）torch_npu.npu_deformable_conv2d](（beta）torch_npu-npu_deformable_conv2d.md) | 使用预期输入计算变形卷积（deformable convolution）的输出。 |
+| [（beta）torch_npu.npu_diou](（beta）torch_npu-npu_diou.md) | 该接口用于实现基于NPU的DIoU（距离交并比）计算。 |
+| [（beta）torch_npu.npu_format_cast](（beta）torch_npu-npu_format_cast.md) | 修改input的数据格式为目标格式，修改后的新张量不会替换原有张量。 |
+| [（beta）torch_npu.npu_format_cast_](（beta）torch_npu-npu_format_cast_.md) | 原地修改input的数据格式为目标格式。 |
+| [（beta）torch_npu.npu_get_float_status](（beta）torch_npu-npu_get_float_status.md) | 获取溢出检测结果。 |
+| [（beta）torch_npu.npu_giou](（beta）torch_npu-npu_giou.md) | 首先计算两个框的最小封闭面积和IoU，然后计算封闭区域中不属于两个框的面积占封闭面积的比例，最后从IoU中减去这个比例，得到GIoU。 |
+| [（beta）torch_npu.npu_grid_assign_positive](（beta）torch_npu-npu_grid_assign_positive.md) | 执行正样本分配计算，根据IoU阈值将检测框分配给GT。 |
+| [（beta）torch_npu.npu_indexing](（beta）torch_npu-npu_indexing.md) | 以begin为起始索引，end为结束索引，strides为步长，对输入张量进行切片。 |
+| [（beta）torch_npu.npu_iou](（beta）torch_npu-npu_iou.md) | 根据ground-truth和预测区域计算交并比（IoU）或前景交叉比（IoF）。 |
+| [（beta）torch_npu.npu_linear](（beta）torch_npu-npu_linear.md) | 对输入执行线性变换。 |
+| [（beta）torch_npu.npu_lstm](（beta）torch_npu-npu_lstm.md) | 计算LSTM（长短期记忆网络）前向传播。 |
+| [（beta）torch_npu.npu_max](（beta）torch_npu-npu_max.md) | 沿dim指定的维度计算最大值，语义与torch.max类似，并针对NPU设备做了优化实现。 |
+| [（beta）torch_npu.npu_nms_rotated](（beta）torch_npu-npu_nms_rotated.md) | 按分数降序选择旋转标注框的子集。 |
+| [（beta）torch_npu.npu_nms_v4](（beta）torch_npu-npu_nms_v4.md) | 按分数降序选择标注框的子集。 |
+| [（beta）torch_npu.npu_nms_with_mask](（beta）torch_npu-npu_nms_with_mask.md) | 生成值0或1，用于NMS算子确定有效位。 |
+| [（beta）torch_npu.npu_one_hot](（beta）torch_npu-npu_one_hot.md) | 返回一个one-hot张量，input中每个元素的值v作为类别索引：输出在one_hot维（深度为depth）索引v处填充on_value，其余位置填充off_value。input应为整数索引张量，元素取值建议在[0, depth)范围内，越界的元素对应的输出全部填充off_value。|
+| [（beta）torch_npu.npu_pad](（beta）torch_npu-npu_pad.md) | 填充张量。 |
+| [（beta）torch_npu.npu_ps_roi_pooling](（beta）torch_npu-npu_ps_roi_pooling.md) | 执行Position Sensitive ROI Pooling。 |
+| [（beta）torch_npu.npu_ptiou](（beta）torch_npu-npu_ptiou.md) | 根据ground-truth和预测区域计算交并比（IoU）或前景交叉比（IoF）。 |
+| [（beta）torch_npu.npu_random_choice_with_mask](（beta）torch_npu-npu_random_choice_with_mask.md) | 获取非零元素的index，混洗后输出。 |
+| [（beta）torch_npu.npu_roi_align](（beta）torch_npu-npu_roi_align.md) | 从特征图中获取ROI特征矩阵，即自定义Faster R-CNN算子。 |
+| [（beta）torch_npu.npu_rotated_iou](（beta）torch_npu-npu_rotated_iou.md) | 计算旋转框的IoU。 |
+| [（beta）torch_npu.npu_rotated_overlaps](（beta）torch_npu-npu_rotated_overlaps.md) | 计算旋转框的重叠面积。 |
+| [（beta）torch_npu.npu_sign_bits_pack](（beta）torch_npu-npu_sign_bits_pack.md) | 将一维torch.float16或torch.float32张量按符号位打包为torch.uint8。 |
+| [（beta）torch_npu.npu_sign_bits_unpack](（beta）torch_npu-npu_sign_bits_unpack.md) | 将torch.uint8输入按低位到高位的顺序拆包，每个字节解码为8个浮点数，0解码为-1.0，1解码为1.0。 |
+| [（beta）torch_npu.npu_slice](（beta）torch_npu-npu_slice.md) | 从张量中提取切片。 |
+| [（beta）torch_npu.npu_softmax_cross_entropy_with_logits](（beta）torch_npu-npu_softmax_cross_entropy_with_logits.md) | 计算softmax的交叉熵损失。 |
+| [（beta）torch_npu.npu_transpose](（beta）torch_npu-npu_transpose.md) | 返回维度已permute的张量，结果连续。 |
+| [（beta）torch_npu.npu_yolo_boxes_encode](（beta）torch_npu-npu_yolo_boxes_encode.md) | 根据YOLO的锚点框（anchor box）和真值框（ground-truth box）生成标注框，此为mmdetection框架下的自定义算子。 |
+| [（beta）torch_npu.npu_fused_attention_score](（beta）torch_npu-npu_fused_attention_score.md) | 实现“Transformer attention score”的融合计算逻辑，主要将matmul、transpose、add、softmax、dropout、batchmatmul、permute等计算进行了融合。 |
+| [（beta）torch_npu.npu_multi_head_attention](（beta）torch_npu-npu_multi_head_attention.md) | 实现Transformer模块中的MultiHeadAttention计算逻辑。 |
+| [（beta）torch_npu.npu_rms_norm](（beta）torch_npu-npu_rms_norm.md) | RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。 |
+| [（beta）torch_npu.npu_dropout_with_add_softmax](（beta）torch_npu-npu_dropout_with_add_softmax.md) | 实现axpy_v2、softmax_v2、drop_out_domask_v3功能。 |
+| [torch_npu.npu_rms_norm_quant](torch_npu-npu_rms_norm_quant.md) | RmsNormQuant算子是大模型常用的标准化操作，相比LayerNorm算子，其去掉了减去均值的部分。RmsNormQuant算子将RMSNorm算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出的操作。 |
+| [torch_npu.npu_rms_norm_quant_v2](torch_npu-npu_rms_norm_quant_v2.md) | RMSNorm算子是大模型常用的标准化操作，相比LayerNorm算子，其去掉了减去均值的部分。RmsNormQuantV2算子将RMSNorm算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。同时在RmsNormQuant算子的基础上新增了Rstd的输出。 |
+| [torch_npu.npu_rms_norm_dynamic_mx_quant](torch_npu-npu_rms_norm_dynamic_mx_quant.md) | 实现RMSNorm算子与DynamicMxQuant算子融合，先对输入进行RMSNorm归一化，将RMSNorm结果与beta相加后再进行动态MX量化，减少搬入搬出操作。其中RMSNorm是大模型常用的归一化操作，相比LayerNorm其去掉了减去均值的部分。 |
+| [torch_npu.npu_rotary_mul](torch_npu-npu_rotary_mul.md) | 实现Rotary Position Embedding (RoPE) 旋转位置编码，通过对输入特征进行二维平面旋转注入位置信息，支持FakeTensor模式。 |
+| [torch_npu.npu_scaled_masked_softmax](torch_npu-npu_scaled_masked_softmax.md) | 计算输入张量x经缩放和mask遮蔽后的Softmax结果。 |
+| [（beta）torch_npu.npu_swiglu](（beta）torch_npu-npu_swiglu.md) | Swish门控线性单元激活函数，实现张量input的swiglu计算。 |
+| [torch_npu.npu_group_norm_swish](torch_npu-npu_group_norm_swish.md) | 计算输入input的组归一化结果y、均值mean、标准差的倒数rstd，以及swish的输出。 |
+| [torch_npu.npu_cross_entropy_loss](torch_npu-npu_cross_entropy_loss.md) | 计算输入input和标签target之间的交叉熵损失，此API将原生`CrossEntropyLoss`中的`log_softmax`和`nll_loss`融合，降低计算时使用的内存。|
+| [torch_npu.npu_add_quant_gmm_](torch_npu-npu_add_quant_gmm_.md) | 在micro-batch训练场景，需要做micro-batch的梯度累积，会存在大量GroupedMatmul操作接InplaceAdd操作的融合场景。 |
+| [torch_npu.npu_add_rms_norm_quant](torch_npu-npu_add_rms_norm_quant.md) | RMSNorm是大模型常用的标准化操作，相比LayerNorm其去掉了减去均值的部分，torch_npu.npu_add_rms_norm_quant算子将RMSNorm前的Add算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。 |
+| [torch_npu.npu_advance_step_flashattn](torch_npu-npu_advance_step_flashattn.md) | 在NPU上实现vLLM库中advance_step_flashattn的功能，在每个生成步骤中原地更新input_tokens、input_positions、seq_lens和slot_mapping。 |
+| [torch_npu.npu_all_gather_base_mm](torch_npu-npu_all_gather_base_mm.md) | TP切分（Tensor Parallelism，张量并行）场景下，实现allgather和matmul的融合，实现通信和计算流水并行。 |
+| [torch_npu.npu_all_gather_quant_mm](torch_npu-npu_all_gather_quant_mm.md) | 在TP切分场景下，对输入的MM左矩阵x1执行AllGather集合通信后，与右矩阵x2进行MatMul计算，支持量化场景下的反量化计算，并可同时输出AllGather通信结果gatherOut与MatMul计算结果的最大值amaxOut。 |
+| [torch_npu.npu_all_to_all_matmul](torch_npu-npu_all_to_all_matmul.md) | 完成AlltoAll通信、Permute（保证通信后地址连续）和Matmul计算的融合，先通信后计算。 |
+| [torch_npu.npu_all_to_all_quant_matmul](torch_npu-npu_all_to_all_quant_matmul.md) | 完成量化的Matmul计算、Permute（保证通信后地址连续）和AlltoAll通信的融合，先通信后计算。支持K-C动态量化模式（即pertoken动态-perchannel量化模式）和MX量化模式（即特殊的pergroup-pergroup量化模式）。 |
+| [torch_npu.npu_anti_quant](torch_npu-npu_anti_quant.md) | 对张量x进行反量化操作，即将量化后的低精度数据恢复为浮点数。反量化是量化的逆过程，用于将低精度数据（如torch.int8、torch_npu.int4、torch_npu.hifloat8、torch.float8_e4m3fn、torch.float8_e5m2）转换回高精度浮点数。 |
+| [torch_npu.npu_anti_mx_quant](torch_npu-npu_anti_mx_quant.md) | 将调用npu_dynamic_mx_quant量化得到的float4/float8的Tensor反量化为torch.float16/torch.bfloat16/torch.float32格式，是npu_dynamic_mx_quant的逆过程。 |
+| [torch_npu.npu_attention_to_ffn](torch_npu-npu_attention_to_ffn.md) | 将Attention节点上的数据发往FFN节点。 |
+| [torch_npu.npu_attention_update](torch_npu-npu_attention_update.md) | 将各SP域PA算子输出的中间结果lse、local_out两个局部变量更新成全局结果。 |
+| [torch_npu.npu_block_sparse_attention](torch_npu-npu_block_sparse_attention.md) | BlockSparseAttention，即稀疏注意力计算，支持块级稀疏模式，通过block_sparse_mask指定每个Q块选择的KV块，实现高效稀疏注意力。 |
+| [torch_npu.npu_chunk_gated_delta_rule](torch_npu-npu_chunk_gated_delta_rule.md) | 该接口实现了chunk版本的Gated Delta Rule（GDR）的计算逻辑，是Transformer线性注意力机制的关键算子之一。 |
+| [torch_npu.npu_convert_weight_to_int4pack](torch_npu-npu_convert_weight_to_int4pack.md) | 将torch.int32类型的输入Tensor打包为torch_npu.int4存放，每8个torch_npu.int4数据通过一个torch.int32数据承载，并进行交叠排放。 |
+| [torch_npu.npu_dynamic_mx_quant_with_dual_axis](torch_npu-npu_dynamic_mx_quant_with_dual_axis.md) | 在输入张量的-1轴和-2轴上同时进行目标数据类型为float4（torch_npu.float4_e1m2fn_x2、torch_npu.float4_e2m1fn_x2）、float8（torch.float8_e4m3fn、torch.float8_e5m2）的MX量化。 |
+| [torch_npu.npu_dual_level_quant_matmul](torch_npu-npu_dual_level_quant_matmul.md) | QuantMatmul的二级量化功能，减少精度损失。 |
+| [torch_npu.npu_dynamic_quant](torch_npu-npu_dynamic_quant.md) | 对输入的张量进行动态量化，支持pertoken、pertensor、perchannel和MoE（Mixture of Experts，混合专家模型）场景。 |
+| [torch_npu.npu_dynamic_quant_asymmetric](torch_npu-npu_dynamic_quant_asymmetric.md) | 对输入的张量进行动态非对称量化，支持pertoken、pertensor、perchannel和MoE（Mixture of Experts，混合专家模型）场景。 |
+| [torch_npu.npu_fast_gelu](torch_npu-npu_fast_gelu.md) | 快速高斯误差线性单元激活函数（Fast Gaussian Error Linear Units activation function），对输入的每个元素计算npu_fast_gelu的前向结果。 |
+| [torch_npu.npu_ffn](torch_npu-npu_ffn.md) | FFN算子提供MoEFFN和FFN的计算功能。在没有专家分组（`expert_tokens`为空）时是FFN，有专家分组（`expert_tokens`不为空）时是MoEFFN。 |
+| [torch_npu.npu_ffn_to_attention](torch_npu-npu_ffn_to_attention.md) | 将FFN节点上的数据发往Attention节点。 |
+| [torch_npu.npu_fused_infer_attention_score](torch_npu-npu_fused_infer_attention_score.md) | 适配增量&全量推理场景的FlashAttention算子。 |
+| [torch_npu.npu_fused_infer_attention_score_v2](torch_npu-npu_fused_infer_attention_score_v2.md) | 适配增量&全量推理场景的FlashAttention算子，既可以支持全量计算场景（PromptFlashAttention），也可支持增量计算场景（IncreFlashAttention）。当不涉及system prefix、左padding、kv量化参数合一、pertensor全量化的场景，推荐使用本接口，否则使用老接口`npu_fused_infer_attention_score`。 |
+| [torch_npu.npu_fused_matmul](torch_npu-npu_fused_matmul.md) | 矩阵乘与通用向量计算融合，减少数据搬运提升性能。 |
+| [torch_npu.npu_fusion_attention](torch_npu-npu_fusion_attention.md) | 实现“Transformer Attention Score”的融合计算。 |
+| [torch_npu.npu_fusion_attention_v2](torch_npu-npu_fusion_attention_v2.md) | 训练场景下，使用Flash Attention算法实现self-attention（自注意力）的融合计算，支持非varlen（BSH、SBH、BSND、BNSD）与varlen（TND）两种场景，支持query/key的RoPE扩展输入（query_rope, key_rope）、每个注意力头的偏置sink，以及GQA（grouped-query attention）等特性。 |
+| [torch_npu.npu_fusion_attention_v3](torch_npu-npu_fusion_attention_v3.md) | 实现“Transformer Attention Score”的融合计算，支持图模式。 |
+| [torch_npu.npu_gelu](torch_npu-npu_gelu.md) | 计算高斯误差线性单元（GELU）激活函数。 |
+| [torch_npu.npu_gelu_mul](torch_npu-npu_gelu_mul.md) | 当输入tensor的最后一维为32B对齐场景时，使用该API可对输入tensor进行GELU与MUL结合的复合计算操作以提高算子性能，若最后一维为非32B对齐场景时，建议走小算子拼接逻辑。 |
+| [torch_npu.npu_group_norm_silu](torch_npu-npu_group_norm_silu.md) | 对输入张量input依次执行GroupNorm和SiLU激活，返回三个张量：out（SiLU激活后的输出）、meanOut（归一化均值）、rstdOut（归一化标准差的倒数）。 |
+| [torch_npu.npu_group_quant](torch_npu-npu_group_quant.md) | 对输入的张量进行分组量化操作。 |
+| [torch_npu.npu_grouped_dynamic_mx_quant](torch_npu-npu_grouped_dynamic_mx_quant.md) | 根据传入的分组索引的起始值（group_index）对输入x按组进行分组，以基本块（blocksize）为粒度，对数据执行目标数据类型为float8（torch.float8_e4m3fn、torch.float8_e5m2）或float4（torch_npu.float4_e2m1fn_x2、torch_npu.float4_e1m2fn_x2）的动态MX量化，并输出量化尺度mxscale（torch.float8_e8m0fnu）。 |
+| [torch_npu.npu_grouped_matmul](torch_npu-npu_grouped_matmul.md) | npu_grouped_matmul是一种对多个矩阵乘法（matmul）操作进行分组计算的高效方法。 |
+| [torch_npu.npu_grouped_matmul_add](torch_npu-npu_grouped_matmul_add.md) | 实现分组矩阵乘累加（GroupedMatmulAdd）计算，每组矩阵乘的维度大小可以不同，基本功能为矩阵乘加。 |
+| [torch_npu.npu_grouped_matmul_add_](torch_npu-npu_grouped_matmul_add_.md) | 在micro-batch训练场景，需要做micro-batch的梯度累加，会存在大量GroupedMatmul操作接InplaceAdd操作的融合场景。本算子（GroupedMatmulAdd）在非量化场景中将上述算子融合起来，以提高网络性能。 |
+| [torch_npu.npu_grouped_matmul_finalize_routing](torch_npu-npu_grouped_matmul_finalize_routing.md) | GroupedMatMul和MoeFinalizeRouting的融合算子，其中，GroupedMatMul负责分专家计算，MoeFinalizeRouting负责按路由关系回填并聚合GroupedMatMul结果，两者串联形成完整的MoE输出路径。 |
+| [torch_npu.npu_grouped_matmul_swiglu_quant](torch_npu-npu_grouped_matmul_swiglu_quant.md) | 融合GroupedMatmul（分组矩阵乘）、dequant（反量化）、SwiGLU（SwiGLU激活）和quant（量化）四个计算环节，deepseek模型使用，对比小算子做性能优化，weight需以FRACTAL_NZ格式传入。 |
+| [torch_npu.npu_grouped_matmul_swiglu_quant_v2](torch_npu-npu_grouped_matmul_swiglu_quant_v2.md) | torch_npu.npu_grouped_matmul_swiglu_quant_v2是一种融合分组矩阵乘法（GroupedMatmul）、SwiGLU激活函数、量化（quant）的计算方法。 |
+| [torch_npu.npu_incre_flash_attention](torch_npu-npu_incre_flash_attention.md) | 增量Flash Attention（IFA）实现。 |
+| [torch_npu.npu_kv_quant_sparse_flash_attention](torch_npu-npu_kv_quant_sparse_flash_attention.md) | kv_quant_sparse_flash_attention在sparse_flash_attention的基础上支持了Per-Token-Head-Tile-128量化输入。随着大模型上下文长度的增加，Sparse Attention的重要性与日俱增，这一技术通过“只计算关键部分”大幅减少计算量，然而会引入大量的离散访存，造成数据搬运时间增加，进而影响整体性能。 |
+| [torch_npu.npu_kronecker_quant](torch_npu-npu_kronecker_quant.md) | 推理场景下，对输入张量依次进行两次矩阵乘法，并对矩阵乘结果量化至torch_npu.int4类型或torch_npu.float4_e2m1fn_x2类型。 |
+| [torch_npu.npu_lightning_indexer](torch_npu-npu_lightning_indexer.md) | lightning_indexer基于一系列操作得到每一个token对应的Top-k个位置。 |
+| [torch_npu.npu_matmul_all_to_all](torch_npu-npu_matmul_all_to_all.md) | 完成Matmul计算、Permute（保证通信后地址连续）和AlltoAll通信的融合，先计算后通信。 |
+| [torch_npu.npu_mla_prolog](torch_npu-npu_mla_prolog.md) | 推理场景下，Multi-Head Latent Attention（MLA）前处理的计算操作。 |
+| [torch_npu.npu_mla_prolog_v2](torch_npu-npu_mla_prolog_v2.md) | 推理场景下，Multi-head Latent Attention（MLA）前处理的计算操作。 |
+| [torch_npu.npu_mla_prolog_v3](torch_npu-npu_mla_prolog_v3.md) | 推理场景下，Multi-Head Latent Attention（MLA）前处理的计算操作。v3版本相比v2新增query_norm和dequant_scale_q_norm输出、pertoken-pergroup量化模式、尺度校正因子、多种cache_mode格式支持及多个量化配置参数，并调整cache_index为可选参数。 |
+| [torch_npu.npu_mm_all_reduce_base](torch_npu-npu_mm_all_reduce_base.md) | TP切分（Tensor Parallelism，张量并行）场景下，实现mm和all_reduce的融合，融合算子内部实现计算和通信流水并行。 |
+| [torch_npu.npu_mm_reduce_scatter_base](torch_npu-npu_mm_reduce_scatter_base.md) | TP切分（Tensor Parallelism，张量并行）场景下，完成Matmul计算和ReduceScatter通信的融合，先计算后通信。 |
+| [torch_npu.npu_moe_compute_expert_tokens](torch_npu-npu_moe_compute_expert_tokens.md) | MoE（Mixture of Experts，混合专家模型）计算中，通过二分查找的方式查找每个专家处理的最后一行的位置。 |
+| [torch_npu.npu_moe_finalize_routing](torch_npu-npu_moe_finalize_routing.md) | 在MoE计算的最后，合并MoE FFN(Feedforward Neural Network)的输出结果。 |
+| [torch_npu.npu_moe_gating_top_k_softmax](torch_npu-npu_moe_gating_top_k_softmax.md) | 在MoE（Mixture-of-Experts，混合专家模型）架构的门控机制中，用于专家路由计算。对输入`x`做Softmax计算，再做topk操作，以挑选出权重最高的前K个专家。|
+| [torch_npu.npu_moe_init_routing](torch_npu-npu_moe_init_routing.md) | MoE的routing计算，根据[torch_npu.npu_moe_gating_top_k_softmax](torch_npu-npu_moe_gating_top_k_softmax.md)的计算结果做routing处理。 |
+| [torch_npu.npu_moe_token_permute](torch_npu-npu_moe_token_permute.md) | MoE（Mixture of Experts）的permute计算，根据索引indices将tokens广播并排序。 |
+| [torch_npu.npu_moe_token_unpermute](torch_npu-npu_moe_token_unpermute.md) | MoE的unpermute计算，根据sorted_indices存储的下标，获取permuted_tokens中存储的输入数据；如果存在probs数据，permuted_tokens会与probs相乘；最后进行累加求和，并输出计算结果。 |
+| [torch_npu.npu_prefetch](torch_npu-npu_prefetch.md) | 提供网络weight预取功能，用于在计算执行前将指定的权重数据预先加载到L2 Cache中，减少算子访问这些权重时的访存等待时间。 |
+| [torch_npu.npu_prompt_flash_attention](torch_npu-npu_prompt_flash_attention.md) | 全量FA（Flash Attention）实现。 |
+| [torch_npu.npu_quant_gmm_alltoallv](torch_npu-npu_quant_gmm_alltoallv.md) | 实现路由专家GroupedMatmul和AlltoAllv的融合，先计算后通信，同时与共享专家MatMul计算并行融合。 |
+| [torch_npu.npu_quant_lightning_indexer](torch_npu-npu_quant_lightning_indexer.md) | QuantLightningIndexer是推理场景下SparseFlashAttention（SFA）的前处理计算模块，用于选出关键的稀疏token，并对输入query和key进行量化实现存8算8，获取最大收益。 |
+| [torch_npu.npu_quant_matmul](torch_npu-npu_quant_matmul.md) | 完成量化的矩阵乘计算，最小支持输入维度为2维，最大支持输入维度为6维。 |
+| [torch_npu.npu_quant_matmul_all_to_all](torch_npu-npu_quant_matmul_all_to_all.md) | 完成量化的Matmul计算、Permute（保证通信后地址连续）和AlltoAll通信的融合，先计算后通信。支持K-C量化模式（即pertoken-perchannel量化模式）和MX量化模式（即特殊的pergroup-pergroup量化模式）。 |
+| [torch_npu.npu_quant_matmul_gelu](torch_npu-npu_quant_matmul_gelu.md) | 完成量化的矩阵乘和GELU激活函数的融合计算，支持A8W8和A4W4量化。 |
+| [torch_npu.npu_quant_matmul_reduce_sum](torch_npu-npu_quant_matmul_reduce_sum.md) | 完成量化的分组矩阵计算，然后所有组的矩阵计算结果相加后输出。 |
+| [torch_npu.npu_quant_mm_reduce_scatter](torch_npu-npu_quant_mm_reduce_scatter.md) | 融合MatMul（矩阵乘）与ReduceScatter（归约散射）集合通信计算，对入参x1（self）、x2进行矩阵乘（可选加bias、反量化）计算后，按卡数对M轴切分并进行ReduceScatter通信，常用于MoE等分布式场景（MC2）。 |
+| [torch_npu.npu_quant_scatter](torch_npu-npu_quant_scatter.md) | 先将updates进行量化，然后将updates中的值按指定的轴axis和索引indices更新self中的值，并将结果保存到输出tensor，self本身的数据不变。 |
+| [torch_npu.npu_quant_scatter_](torch_npu-npu_quant_scatter_.md) | 先将updates进行量化，然后将updates中的值按指定的轴axis和索引indices更新self中的值，self中的数据被改变。 |
+| [torch_npu.npu_quantize](torch_npu-npu_quantize.md) | 对输入的张量进行量化处理。 |
+| [torch_npu.npu_recurrent_gated_delta_rule](torch_npu-npu_recurrent_gated_delta_rule.md) | 该接口实现了变步长Recurrent Gated Delta Rule（RGDR）的计算逻辑，是Transformer线性注意力机制的关键算子之一。 |
+| [torch_npu.npu_scatter_nd_update](torch_npu-npu_scatter_nd_update.md) | 将updates中的值按指定的索引indices更新input中的值，并将结果保存到输出Tensor，input本身的数据不变。 |
+| [torch_npu.npu_scatter_nd_update_](torch_npu-npu_scatter_nd_update_.md) | 将updates中的值按指定的索引indices更新input中的值，并将结果保存到输出Tensor，input中的数据被改变。 |
+| [torch_npu.npu_sparse_flash_attention](torch_npu-npu_sparse_flash_attention.md) | sparse_flash_attention（SFA）是针对大序列长度推理场景的高效注意力计算模块，该模块通过“只计算关键部分”大幅减少计算量，然而会引入大量的离散访存，造成数据搬运时间增加，进而影响整体性能。 |
+| [torch_npu.npu_sparse_lightning_indexer_grad_kl_loss](torch_npu-npu_sparse_lightning_indexer_grad_kl_loss.md) | 该接口实现了npu_lightning_indexer的反向功能，并融合了Loss的计算。 |
+| [torch_npu.npu_top_k_top_p](torch_npu-npu_top_k_top_p.md) | 对原始输入logits进行top-k和top-p采样过滤。 |
+| [torch_npu.npu_top_k_top_p_sample](torch_npu-npu_top_k_top_p_sample.md) | 根据输入词频logits、top_k/top_p/min_ps采样参数、随机采样权重分布q，进行topK-topP-minP-Sample采样计算，输出每个batch的最大词频logits_select_idx，以及topK-topP采样后的词频分布logits_top_kp_select。 |
+| [torch_npu.npu_scatter_pa_cache](torch_npu-npu_scatter_pa_cache.md) | 更新keyCache中指定位置的key。 |
+| [torch_npu.npu_scatter_pa_kv_cache](torch_npu-npu_scatter_pa_kv_cache.md) | 更新KvCache中指定位置的key和value。 |
+| [torch_npu.npu_trans_quant_param](torch_npu-npu_trans_quant_param.md) | 完成量化计算参数scale数据类型的转换，将torch.float32数据按照bit位存储进一个torch.int64数据里。 |
+| [torch_npu.npu_weight_quant_batchmatmul](torch_npu-npu_weight_quant_batchmatmul.md) | 该接口用于实现矩阵乘计算中weight输入和输出的量化操作，支持pertensor、perchannel、pergroup多场景量化。 |
+| [torch_npu.npu_weight_quant_preprocess](torch_npu-npu_weight_quant_preprocess.md) | 该接口针对Matmul类算子的伪量化参数进行预处理。 |
+| [torch_npu.scatter_update](torch_npu-scatter_update.md) | 将Tensor updates中的值按指定的轴axis和索引indices更新Tensor data中的值，并将结果保存到输出Tensor，data本身的数据不变。 |
+| [torch_npu.scatter_update_](torch_npu-scatter_update_.md) | 将tensorupdates中的值按指定的轴axis和索引indices更新tensordata中的值，并将结果保存到输出tensor，data本身的数据被改变。 |
+| [torch_npu.empty_with_swapped_memory](torch_npu-empty_with_swapped_memory.md) | 申请一个设备信息为NPU且实际内存在Host侧的Tensor。 |
+| [torch_npu.erase_stream](torch_npu-erase_stream.md) | tensor通过record_stream在内存池上添加标记后，该标记已被stream使用，可以通过该接口移除该标记。 |
+| [torch_npu.npu_gather_sparse_index](torch_npu-npu_gather_sparse_index.md) | 从输入张量的第0维（最外层维度），按照index中的下标序号提取元素，保存到输出张量中。 |
+| [torch_npu.npu_moe_distribute_combine](torch_npu-npu_moe_distribute_combine.md) | 先进行ReduceScatterV通信，再进行AlltoAllv通信，最后将接收的数据整合（乘权重再相加）。 |
+| [torch_npu.npu_moe_distribute_dispatch](torch_npu-npu_moe_distribute_dispatch.md) | 需与[torch\_npu.npu\_moe\_distribute\_combine](torch_npu-npu_moe_distribute_combine.md)配套使用，完成MoE的并行部署下的token dispatch与combine。对token数据先进行量化（可选），再进行EP（Expert Parallelism）域的alltoallv通信，再进行TP（Tensor Parallelism）域的allgatherv通信（可选）。 |
+| [torch_npu.npu_moe_distribute_combine_v2](torch_npu-npu_moe_distribute_combine_v2.md) | 需与[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)配套使用，相当于按npu_moe_distribute_dispatch_v2算子收集数据的路径原路返回。 |
+| [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md) | 需与[torch\_npu.npu\_moe\_distribute\_combine\_v2](torch_npu-npu_moe_distribute_combine_v2.md)或[torch\_npu.npu\_moe\_distribute\_combine\_add\_rms\_norm](torch_npu-npu_moe_distribute_combine_add_rms_norm.md)配套使用，完成MoE的并行部署下的token dispatch_v2与combine_v2。 |
+| [torch_npu.npu_moe_gating_top_k](torch_npu-npu_moe_gating_top_k.md) | MoE计算中，对输入x做Sigmoid、Softmax或者SqrtSoftplus计算，对计算结果分组进行排序，最后根据分组排序的结果选取前k个专家。 |
+| [torch_npu.npu_moe_init_routing_v2](torch_npu-npu_moe_init_routing_v2.md) | MoE（Mixture-of-Experts）的routing计算，根据[torch_npu.npu_moe_gating_top_k_softmax](torch_npu-npu_moe_gating_top_k_softmax.md)的计算结果做routing处理，支持不量化、动态量化、静态量化、MXFP8、HIF8、MXFP4、FP8 PerGroup、FP8 PerBlock和torch_npu.int4动态量化模式。 |
+| [torch_npu.npu_swiglu_quant](torch_npu-npu_swiglu_quant.md) | 在swiglu激活函数后添加quant操作，实现输入x的SwiGluQuant计算，支持torch.int8或torch_npu.int4量化输出，支持MoE场景和非MoE场景（group_index为空），支持分组量化，支持动态/静态量化。 |
+| [torch_npu.npu_dequant_swiglu_quant](torch_npu-npu_dequant_swiglu_quant.md) | 对张量x做dequant反量化+SwiGLU激活+quant量化操作，同时支持分组。 |
+| [torch_npu.npu_swiglu_mx_quant](torch_npu-npu_swiglu_mx_quant.md) | 在Swish门控线性单元（SwiGLU）激活函数后接DynamicMxQuant（动态MX量化）操作，对输入x完成swiglu激活后量化输出。接口支持MoE分组场景与多种swiglu计算模式。 |
+| [torch_npu.npu_kv_rmsnorm_rope_cache](torch_npu-npu_kv_rmsnorm_rope_cache.md) | 融合了MLA（Multi-head Latent Attention）结构中RMSNorm归一化计算与RoPE（Rotary Position Embedding）位置编码以及更新KVCache的ScatterUpdate操作。 |
+| [torch_npu.npu_kv_rmsnorm_rope_cache_v2](torch_npu-npu_kv_rmsnorm_rope_cache_v2.md) | 融合了MLA（Multi-head Latent Attention）结构中RMSNorm归一化计算与RoPE（Rotary Position Embedding）位置编码以及更新KVCache的ScatterUpdate操作。 |
+| [torch_npu.npu_interleave_rope](torch_npu-npu_interleave_rope.md) | 针对单输入x进行旋转位置编码。 |
+| [torch_npu.npu_mrope](torch_npu-npu_mrope.md) | 推理场景下将sin、cos以预计算cache形式传入，对query、key做旋转式位置嵌入（RoPE）。 |
+| [torch_npu.npu_moe_re_routing](torch_npu-npu_moe_re_routing.md) | MoE网络中，进行AlltoAll操作从其他卡上拿到需要计算的token后，将token按照专家顺序重新排列。 |
+| [torch_npu.matmul_checksum](torch_npu-matmul_checksum.md) | 提供基于原生torch.matmul和Tensor.matmul接口的AI Core硬件故障检测接口。 |
+| [torch_npu.npu_alltoallv_gmm](torch_npu-npu_alltoallv_gmm.md) | MoE（Mixture of Experts，混合专家模型）网络中，完成路由专家AlltoAllv、Permute、GroupedMatMul融合并实现与共享专家MatMul并行融合，先通信后计算。 |
+| [torch_npu.npu_gmm_alltoallv](torch_npu-npu_gmm_alltoallv.md) | MoE网络中，完成路由专家GroupedMatMul、AlltoAllv融合并实现与共享专家MatMul并行融合，先计算后通信。 |
+| [torch_npu.npu_alltoallv_quant_gmm](torch_npu-npu_alltoallv_quant_gmm.md) | 实现路由专家AlltoAllv和GroupedMatMul的融合，先通信后计算，同时与共享专家MatMul计算并行融合。 |
+| [torch_npu.npu_moe_distribute_combine_add_rms_norm](torch_npu-npu_moe_distribute_combine_add_rms_norm.md) | 完成moe_distribute_combine+add+rms_norm融合。需与[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)配套使用，相当于按npu\_moe\_distribute\_dispatch\_v2算子收集数据的路径原路返回后对数据进行add\_rms\_norm操作。 |
+| [torch_npu.npu_transpose_batchmatmul](torch_npu-npu_transpose_batchmatmul.md) | 完成张量input与张量weight的矩阵乘计算。 |
+| [torch_npu.npu_moe_update_expert](torch_npu-npu_moe_update_expert.md) | 本API支持负载均衡和专家剪枝功能。经过映射后的专家表和mask可传入MoE层进行数据分发和处理。 |
+| [torch_npu.npu_dynamic_block_quant](torch_npu-npu_dynamic_block_quant.md) | 对输入张量，通过给定的row_block_size和col_block_size将输入划分成多个数据块，以数据块为基本粒度进行量化。 |
+| [torch_npu.npu_dynamic_mx_quant](torch_npu-npu_dynamic_mx_quant.md) | 目的数据类型为float4、float8的动态MX量化。在给定的轴axis上，根据每block_size个数，计算出这组数对应的量化尺度mxscale，然后对这组数每一个除以mxscale，根据round_mode转换到对应的dst_type，得到量化结果y。通过scale_alg选择mxscale的计算算法。 |
+| [torch_npu.npu_dynamic_block_mx_quant](torch_npu-npu_dynamic_block_mx_quant.md) | 对输入变量，以基本块（32*32）为单位进行MX量化并转换为目标数据类型。 |
+| [torch_npu.npu_gelu_quant](torch_npu-npu_gelu_quant.md) | 对张量进行GELU（Gaussian Error Linear Unit，高斯误差线性单元）激活操作，再对结果进行静态/动态量化。 |
+| [torch.npu.set_device_limit](torch_npu-set_device_limit.md) | 设置一个进程内指定Device执行算子时所使用的Cube和Vector核数。 |
+| [torch.npu.get_device_limit](torch_npu-get_device_limit.md) | 通过该接口，获取指定Device上的资源限制。 |
+| [torch.npu.set_stream_limit](torch_npu-set_stream_limit.md) | 设置指定Stream的Device资源限制。 |
+| [torch.npu.reset_stream_limit](torch_npu-reset_stream_limit.md) | 调用[torch.npu.set_stream_limit](torch_npu-set_stream_limit.md)接口设置指定Stream的Device资源限制后，可调用本接口重置指定Stream的Device资源限制，恢复默认配置，此时可通过[torch.npu.get_stream_limit](torch_npu-get_stream_limit.md) 接口查询默认的资源设置。 |
+| [torch.npu.get_stream_limit](torch_npu-get_stream_limit.md) | 通过该接口，获取指定Stream的Device资源限制。 |
+| [torch_npu.npu_moe_token_permute_with_routing_map](torch_npu-npu_moe_token_permute_with_routing_map.md) | MoE（Mixture of Experts）的permute计算，将token和expert的标签作为routing_map传入，根据routing_map将tokens和可选probs广播后排序。 |
+| [torch_npu.npu_moe_token_unpermute_with_routing_map](torch_npu-npu_moe_token_unpermute_with_routing_map.md) | 对经过permute计算处理的permuted_tokens，根据sorted_indices和routing_map累加回原unpermuted_tokens，支持drop_and_pad填充模式。 |
+| [torch_npu.npu_sim_exponential_](torch_npu-npu_sim_exponential_.md) | 根据参数lambd生成指数分布随机数，并原地填充至输入张量input。 |
+| [torch_npu.npu_dense_lightning_indexer_softmax_lse](torch_npu-npu_dense_lightning_indexer_softmax_lse.md) | 是npu_dense_lightning_indexer_grad_kl_loss接口的前置接口，通过把Lightning Indexer组件的Softmax求最大值和求和运算提前来降低接口的显存占用。 |
+| [torch_npu.npu_dense_lightning_indexer_grad_kl_loss](torch_npu-npu_dense_lightning_indexer_grad_kl_loss.md) | 计算Lightning Indexer训练预热阶段的反向梯度，并融合KL散度损失的计算。 |
+| [torch_npu.batch_norm_reduce](torch_npu-batch_norm_reduce.md) | 该接口用于按BatchNorm通道维对输入Tensor进行归约，计算通道维以外维度上的元素和sum与平方和square_sum。 |
+| [torch_npu.npu_apply_adam_w](torch_npu-npu_apply_adam_w.md) | 实现AdamW优化器的参数更新计算。AdamW在Adam的基础上将权重衰减（weight decay）与梯度更新解耦，直接作用于待优化参数，常用于大模型训练场景下的参数优化。 |
+| [torch_npu.npu_add_rms_norm](torch_npu-npu_add_rms_norm.md) | 将Add计算与RMSNorm归一化融合，常用于大模型中将残差连接后的张量进行归一化处理。 |
+| [torch_npu.npu_add_rms_norm_v2](torch_npu-npu_add_rms_norm_v2.md) | AddRmsNorm算子是Add算子和RMSNorm算子的融合。其中RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，去掉了减去均值的部分。 |
+| [torch_npu.npu_add_rms_norm_cast](torch_npu-npu_add_rms_norm_cast.md) | 将x1和x2相加，对相加结果做RMSNorm，再对归一化结果做类型转换。 |
+| [torch_npu.npu_add_rms_norm_dynamic_quant](torch_npu-npu_add_rms_norm_dynamic_quant.md) | RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。DynamicQuant算子则是为输入张量进行对称动态量化的算子。AddRmsNormDynamicQuant算子将RMSNorm前的Add算子和RMSNorm归一化输出后的1个或2个DynamicQuant算子融合起来，减少搬入搬出操作。 |
+| [torch_npu.npu_add_rms_norm_dynamic_mx_quant](torch_npu-npu_add_rms_norm_dynamic_mx_quant.md) | RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。DynamicMxQuant算子则是在尾轴上按blocksize分组进行动态MX量化的算子。AddRmsNormDynamicMxQuant算子将RMSNorm前的Add算子和RMSNorm归一化输出给到的DynamicMxQuant算子融合起来，减少搬入搬出操作。 |
+| [torch_npu.npu_fused_floyd_attention](torch_npu-npu_fused_floyd_attention.md) | 训练场景下，npu_fused_floyd_attention相较于传统Flash Attention(npu_fusion_attention)主要是计算QK/PV注意力时，会额外将维度(seq)作为batch轴处理，从而将注意力计算转换为批量矩阵乘法(batchMatmul)。 |
+| [torch_npu.npu_masked_causal_conv1d](torch_npu-npu_masked_causal_conv1d.md) | 对hidden层的token之间进行带mask的因果一维分组卷积操作。 |
+| [torch_npu.npu_clipped_swiglu](torch_npu-npu_clipped_swiglu.md) | 带截断的Swish门控线性单元激活函数，实现x的变体SwiGLU计算。 |
+| [torch_npu.npu_rotate_quant](torch_npu-npu_rotate_quant.md) | npu_rotate_quant是一种融合旋转（Rotate）和量化（Quant）的计算方法。该方法适用于需要对输入数据进行旋转变换后进行量化的场景，融合算子在底层能够对部分过程并行，达到性能优化的效果。 |
+| [torch_npu.save_npugraph_tensor](torch_npu-save_npugraph_tensor.md) | aclgraph模式下，由于原生PyTorch的torch.save函数包含同步处理，在torch.compile时会触发断图，并且无法被aclgraph捕获，导致图模式下无法观察aclgraph模式执行过程中的tensor数据。当前接口提供了类似原生PyTorch的torch.save接口特性且不影响aclgraph捕获、重放的tensor dump能力，允许将aclgraph中间节点的tensor数据、数据类型、shape信息保存到指定二进制文件中以便用户观察aclgraph的执行过程中的tensor数据，以快速定位问题。 |
+| [torch_npu.print_npugraph_tensor](torch_npu-print_npugraph_tensor.md) | aclgraph模式下，由于原生Python的print函数包含同步处理，在torch.compile时会触发断图，并且无法被aclgraph捕获，导致aclgraph模式下无法使用print接口观察执行过程中的tensor数据。当前接口提供了类似原生Python的print接口特性且不影响aclgraph捕获、重放的tensor打印能力，允许将aclgraph中间节点的tensor数据、数据类型、shape信息直接打印出来，以便用户观察aclgraph的执行过程中的tensor数据，以快速定位问题。 |
+| [torch_npu.npu_apply_rotary_pos_emb](torch_npu-apply_rotary_pos_emb.md) | 为提升推理网络性能，将query和key两路算子融合为单路，在旋转位置编码计算中直接对结果执行原地更新。 |
+| [torch_npu.npu_add_quant_matmul_](torch_npu-npu_add_quant_matmul_.md) | 在micro-batch训练场景，需要做micro-batch的梯度累积，会存在大量QuantBatchMatmul操作接InplaceAdd操作的场景。 |
+| [torch_npu.npu_dynamic_dual_level_mx_quant](torch_npu-npu_dynamic_dual_level_mx_quant.md) | 实现目的数据类型为FLOAT4类的MX量化。只对输入张量的尾轴量化，其他轴均按合轴处理。 |
+| [torch_npu.npu_fused_causal_conv1d](torch_npu-npu_fused_causal_conv1d.md) | 对序列执行因果1维卷积，沿序列维度使用缓存数据（长度为卷积核宽度减1）对各序列头部进行padding，确保输出依赖当前及历史输入；卷积完成后，将当前序列部分数据更新到缓存；在因果一维卷积输出的基础上，将原始输入加到输出上以实现残差连接。 |
+| [torch_npu.npu_grouped_dynamic_block_quant](torch_npu-npu_grouped_dynamic_block_quant.md) | 根据传入的分组索引的起始值（group_list）对各个group以基本块的粒度进行量化，量化为（FP8/HiF8），并输出量化参数scale（torch.float32）。 |
+| [torch_npu.npu_mhc_post](torch_npu-npu_mhc_post.md) |对mHC\(Manifold-Constrained Hyper-Connections\)架构中第$l$层输出$h_l^{out}$进行Post Mapping，对第$l$层的输入$x_l$进行Res Mapping，然后对二者进行残差连接，得到第$(l+1)$层的输入$x_{l+1}$。当`h_res`传入`None`时，跳过Res Mapping，直接进行残差相加。 |
+| [torch_npu.npu_mhc_pre](torch_npu-npu_mhc_pre.md) | 基于一系列计算得到mHC(Manifold-Constrained Hyper-Connections)架构中hidden层的H<sup>res</sup>和H<sup>post</sup>投影矩阵，以及Atten层或MLP层的输入矩阵h<sup>in</sup>。 |
+| [torch_npu.npu_mhc_sinkhorn](torch_npu-npu_mhc_sinkhorn.md) | 对mHC架构中的H′<sub>res</sub>矩阵（即网络中mHC层的输入数据）执行Sinkhorn迭代归一化变换，最终得到双随机矩阵H<sub>res</sub>，支持输出迭代过程中的中间归一化结果（norm_out）和求和结果（sum_out），用于反向梯度计算。 |
+| [torch_npu.npu_transpose_quant_batchmatmul](torch_npu-npu_transpose_quant_batchmatmul.md) | 完成张量x1与张量x2量化的矩阵乘计算。仅支持三维的Tensor传入。Tensor支持转置，转置序列根据传入的序列进行变更。perm_x1代表张量x1的转置序列，perm_x2代表张量x2的转置序列，按转置序列重排后，第一维是batch维度，其余两维用于矩阵乘法。 |
+| [torch_npu.npu_fused_linear_online_max_sum](torch_npu-npu_fused_linear_online_max_sum.md) | 词汇表并行场景下融合矩阵乘与交叉熵前处理算子。功能等价于Megatron的MatMul与fused_vocab_parallel_cross_entropy的实现，支持vocabulary_size维度切分融合MatMul与CELoss。本接口为通信前部分，需与npu_fused_cross_entropy_loss_with_max_sum配合使用。 |
+| [torch_npu.npu_fused_cross_entropy_loss_with_max_sum](torch_npu-npu_fused_cross_entropy_loss_with_max_sum.md) | 词汇表并行场景下交叉熵计算模块的一部分，解决超大规模词汇表下的显存和计算效率问题。本接口为计算Loss与Softmax结果的部分，需配合npu_fused_linear_online_max_sum使用。在多卡场景下，需先对logits_max和sum_exp_logits执行全局通信（all-reduce），再调用本接口。 |
+| [torch_npu.npu_fused_linear_cross_entropy_loss_with_max_sum_backward](torch_npu-npu_fused_linear_cross_entropy_loss_with_max_sum_backward.md) | 词汇表并行场景下交叉熵损失计算的梯度算子。用于计算叶子节点input和weight的梯度。需要获得npu_fused_linear_online_max_sum和npu_fused_cross_entropy_loss_with_max_sum的相关输出作为本接口输入。支持高性能模式（传入Softmax）和省显存模式（传入logits_max和sum_exp_logits）。 |

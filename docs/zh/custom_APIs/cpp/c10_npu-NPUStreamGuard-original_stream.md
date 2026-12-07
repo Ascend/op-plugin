@@ -11,7 +11,7 @@
 
 ## 功能说明
 
-返回Guard构造时设置的NPU流。
+返回构造Guard前，原NPU设备上使用的流。
 
 ## 定义文件
 
@@ -31,7 +31,7 @@ c10_npu::NPUStream c10_npu::NPUStreamGuard::original_stream() const
 
 `c10_npu::NPUStream`
 
-表示构造时设置的流。
+返回构造Guard前，当前线程在原NPU设备上使用的流。
 
 ## 约束说明
 

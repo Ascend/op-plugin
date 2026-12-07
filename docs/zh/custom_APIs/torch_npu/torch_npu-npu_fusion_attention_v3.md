@@ -8,7 +8,9 @@
 
 ## 功能说明<a name="zh-cn_topic_0000001742717129_section14441124184110"></a>
 
-实现“Transformer Attention Score”的融合计算，实现的计算公式如下：
+实现“Transformer Attention Score”的融合计算，支持图模式。
+
+实现的计算公式如下：
 
 $$
 attention\_out = Dropout(Softmax(Mask(scale*(pse+query*key^T), atten\_mask)), keep\_prob)*value

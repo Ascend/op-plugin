@@ -24,11 +24,11 @@
 - 计算公式：
 
   $$
-  \operatorname{RmsNorm}(x_i)=\frac{x_i}{\operatorname{Rms}(\mathbf{x})} g_i
+  \operatorname{RMSNorm}(x_i)=\frac{x_i}{\operatorname{RMS}(\mathbf{x})} g_i
   $$
 
   $$
-  \operatorname{Rms}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+eps}
+  \operatorname{RMS}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+eps}
   $$
 
 ## 函数原型
@@ -45,8 +45,8 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
 
 ## 返回值说明
 
-- **yOut**（`Tensor`）：表示进行归一化后的最终输出，对应计算公式的最终输出$RmsNorm(x)$。数据类型和shape与输入`self`一致。支持非连续Tensor，支持空Tensor。
-- **rstdOut**（`Tensor`）：均方根的倒数，对应公式中的$1/Rms(x)$，用于反向计算。数据类型为`torch.float32`。维数与`self`相同，末尾`gamma.ndim`个维度的长度为1，其余维度的长度与`self`一致。
+- **yOut**（`Tensor`）：表示进行归一化后的最终输出，对应计算公式的最终输出$RMSNorm(x)$。数据类型和shape与输入`self`一致。支持非连续Tensor，支持空Tensor。
+- **rstdOut**（`Tensor`）：均方根的倒数，对应公式中的$1/RMS(x)$，用于反向计算。数据类型为`torch.float32`。维数与`self`相同，末尾`gamma.ndim`个维度的长度为1，其余维度的长度与`self`一致。
 
 ## 约束说明
 

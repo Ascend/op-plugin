@@ -20,7 +20,9 @@
 
 ## 功能说明
 
-对输入执行线性变换，计算公式为`out = input @ weight.T + bias`。当`bias`为`None`时，计算`out = input @ weight.T`。
+对输入执行线性变换。
+
+计算公式为`out = input @ weight.T + bias`。当`bias`为`None`时，计算`out = input @ weight.T`。
 
 ## 函数原型
 

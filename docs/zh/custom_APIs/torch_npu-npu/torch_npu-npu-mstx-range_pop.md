@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-标识打点结束。
+标识打点结束，线程级。
 
 与[torch_npu.npu.mstx.range_push](./torch_npu-npu-mstx-range_push.md)成对使用。
 
