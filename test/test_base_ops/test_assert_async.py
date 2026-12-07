@@ -26,7 +26,7 @@ print("ASSERT_COMPLETED", flush=True)
 
 
 class TestAssertAsync(TestCase):
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend910B", "Ascend910_93", "Ascend950"])
     def test_assert_async_success(self):
         cases = [
             (True, torch.bool),
@@ -45,7 +45,7 @@ class TestAssertAsync(TestCase):
                 torch._assert_async(input_tensor, "value is nonzero")
                 torch.npu.synchronize()
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend910B", "Ascend910_93", "Ascend950"])
     def test_assert_async_boundary_pass(self):
         # aclnnAssertAsync judges bit-exactly: NaN/+-inf pass, and a complex value
         # passes unless both parts are zero.
@@ -67,7 +67,7 @@ class TestAssertAsync(TestCase):
                 torch._assert_async(input_tensor)
                 torch.npu.synchronize()
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend910B", "Ascend910_93", "Ascend950"])
     def test_assert_async_single_element_view(self):
         input_tensor = torch.arange(5, dtype=torch.int32, device="npu")[2:3]
         self.assertEqual(input_tensor.numel(), 1)
@@ -83,7 +83,7 @@ class TestAssertAsync(TestCase):
         torch._assert_async(strided_view)
         torch.npu.synchronize()
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend910B", "Ascend910_93", "Ascend950"])
     def test_assert_async_failure_in_subprocess(self):
         # One representative per zero-detection path; a device-side failure kills
         # the process, so every case runs in its own subprocess and the count is
@@ -124,7 +124,7 @@ class TestAssertAsync(TestCase):
                     # call site instead of trapping the device.
                     self.assertIn("ASSERT_HOST_ERROR", result.stdout)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend910B", "Ascend910_93", "Ascend950"])
     def test_assert_async_invalid_numel(self):
         cases = [
             (torch.empty(0, dtype=torch.int32, device="npu"), "empty"),
@@ -137,7 +137,7 @@ class TestAssertAsync(TestCase):
                 with self.assertRaises(RuntimeError):
                     torch._assert_async(input_tensor)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend910B", "Ascend910_93", "Ascend950"])
     def test_assert_async_msg_length(self):
         input_tensor = torch.tensor(1, dtype=torch.int32, device="npu")
         torch._assert_async(input_tensor, "a" * 254)
