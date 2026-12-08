@@ -813,8 +813,8 @@ q = torch.randn(B, Q_N, Q_S, D, dtype=torch.float16).npu()
 k = torch.randn(B, KV_N, KV_S, D, dtype=torch.float16).npu()
 v = torch.randn(B, KV_N, KV_S, D, dtype=torch.float16).npu()
 
-#下三角causal mask: (1, Q_S, KV_S)
-mask = torch.tril(torch.ones(Q_S, KV_S, dtype=torch.bool)).unsqueeze(0).npu()
+# 因果掩码的形状为(1, Q_S, KV_S)。True表示遮蔽未来位置。
+mask = torch.triu(torch.ones(Q_S, KV_S, dtype=torch.bool), diagonal=1).unsqueeze(0).npu()
 
 scale = 1.0 / math.sqrt(D)
 
