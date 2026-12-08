@@ -43,8 +43,8 @@ void _split_and_exec_npu_cmd_lerp(
     at::TensorList& result_list,
     bool is_inplace) {
   size_t tensor_count = tensors1.size();
-  size_t max_tensor_count =
-      op_plugin::utils::is_gte_soc_version_950() && IsAllScalarTensorList(tensors1, tensors2, weight)
+  size_t max_tensor_count = op_plugin::utils::is_gte_soc_version_950() && op_plugin::utils::is_gte_cann_version_930() &&
+          IsAllScalarTensorList(tensors1, tensors2, weight)
       ? FOREACH_LERP_LIST_MAX_TENSOR_COUNT
       : (is_inplace ? 16 : 12);
   size_t loop_time = tensor_count / max_tensor_count;
