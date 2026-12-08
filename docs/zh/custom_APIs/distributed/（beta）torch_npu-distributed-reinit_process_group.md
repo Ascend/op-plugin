@@ -25,7 +25,7 @@ torch_npu.distributed.reinit_process_group(group: Optional[ProcessGroup] = None,
 ## 参数说明
 
 - **group** (`Optional[ProcessGroup]`)：可选参数，指定已初始化的进程组。默认值`None`表示使用默认进程组。
-- **rebuild_link** (`bool`)：可选参数，默认值为`True`，销毁指定HCCL进程组的旧通信链接以便重建。取值为`False`时，恢复当前设备上已注册HCCL进程组的通信链接。
+- **rebuild_link** (`bool`)：可选参数，默认值为`True`，销毁指定HCCL进程组的旧通信连接以便重建。取值为`False`时，恢复当前设备上已注册HCCL进程组的通信连接。
 
 ## 返回值说明
 

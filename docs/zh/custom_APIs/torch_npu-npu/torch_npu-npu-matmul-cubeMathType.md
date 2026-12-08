@@ -22,7 +22,7 @@
 
 设置或查询matmul类算子的Cube计算类型。
 
-通过设置不同的`CubeMathType`枚举值，可切换matmul类算子的cube计算类型。
+通过设置不同的`CubeMathType`枚举值，可切换matmul类算子的Cube计算类型。
 
 ## 函数原型
 

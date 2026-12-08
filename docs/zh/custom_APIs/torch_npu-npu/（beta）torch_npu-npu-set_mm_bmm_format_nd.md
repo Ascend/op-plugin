@@ -30,7 +30,7 @@ torch_npu.npu.set_mm_bmm_format_nd(is_nd=True)
 
 ## 参数说明
 
-- **is_nd**（`bool`）：可选参数，默认值为`True`。设为`True`时启用MM/BMM的ND输出格式，设为`False`时关闭该配置。
+- **is_nd**（`bool`）：可选参数，默认值为`True`。设为`True`时启用mm和bmm算子的ND输出格式，设为`False`时关闭该配置。
 
 ## 调用示例
 

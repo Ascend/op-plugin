@@ -55,7 +55,7 @@ torch_npu/csrc/core/npu/NPUEvent.h
 
 - **bool c10_npu::NPUEvent::isCreated()**
 
-    NPUEvent创建询问，返回值类型bool，true表示已创建，与bool at::cuda::CUDAEvent::isCreated()相同。
+    NPUEvent创建查询，返回值类型bool，true表示已创建，与bool at::cuda::CUDAEvent::isCreated()相同。
 
 - **c10::DeviceIndex c10_npu::NPUEvent::device_index()**
 
@@ -63,7 +63,7 @@ torch_npu/csrc/core/npu/NPUEvent.h
 
 - **aclrtEvent c10_npu::NPUEvent::event()**
 
-    NPUEvent acl事件查询，返回值类型aclrtEvent，与cudaEvent_t at::cuda::CUDAEvent::event()相同。
+    NPUEvent ACL事件查询，返回值类型aclrtEvent，与cudaEvent_t at::cuda::CUDAEvent::event()相同。
 
 - **bool c10_npu::NPUEvent::query()**
 
@@ -93,7 +93,7 @@ torch_npu/csrc/core/npu/NPUEvent.h
 
 - **float c10_npu::NPUEvent::elapsed_time(const c10_npu::NPUEvent& other)**
 
-    NPUEvent事件耗时查询，返回值类型float，返回记录事件到当前事件经过的时间，单位为ms，与float at::cuda::CUDAEvent::elapsed_time(const at::cuda::CUDAEvent& _other_)相同。
+    NPUEvent事件耗时查询，返回值类型float，返回该事件记录后至other事件记录前经过的时间，单位为ms，与float at::cuda::CUDAEvent::elapsed_time(const at::cuda::CUDAEvent& _other_)相同。
 
     other：NPUEvent类型，指定计算时间的终点事件。
 

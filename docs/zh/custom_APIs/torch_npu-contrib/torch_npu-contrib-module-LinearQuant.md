@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-LinearQuant是对torch_npu.npu_quant_matmul接口的封装类，完成A8W8、A4W4量化算子的矩阵乘计算。
+LinearQuant是对`torch_npu.npu_quant_matmul`接口的封装类，完成A8W8、A4W4量化算子的矩阵乘计算。
 
 ## 函数原型
 
@@ -26,11 +26,11 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
 
 **计算参数**
 
-- **in_features**（`int`）：matmul计算中k轴的值。
-- **out_features**（`int`）：matmul计算中n轴的值。
-- **bias**（`bool`）：代表是否需要bias计算参数。如果设置成False，则bias不会加入量化matmul的计算。
-- **offset**（`bool`）：代表是否需要offset计算参数。如果设置成False，则offset不会加入量化matmul的计算。
-- **pertoken_scale**（`bool`）：可选参数，代表是否需要pertoken_scale计算参数。如果设置成False，则pertoken_scale不会加入量化matmul的计算。
+- **in_features**（`int`）：矩阵乘计算中k轴的值。
+- **out_features**（`int`）：矩阵乘计算中n轴的值。
+- **bias**（`bool`）：代表是否需要bias计算参数。如果设置成False，则bias不会加入量化矩阵乘的计算。
+- **offset**（`bool`）：代表是否需要offset计算参数。如果设置成False，则offset不会加入量化矩阵乘的计算。
+- **pertoken_scale**（`bool`）：可选参数，代表是否需要pertoken_scale计算参数。如果设置成False，则pertoken_scale不会加入量化矩阵乘的计算。
     <!-- npu="310p" id4 -->
     - <term>Atlas推理系列产品</term>当前不支持pertoken_scale。
     <!-- end id4 -->
@@ -64,7 +64,7 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
     - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`，需要调用`torchair.experimental.inference.use_internal_format_weight`或`torch_npu.npu_format_cast`完成weight（batch, n, k）高性能数据排布功能。
     <!-- end id9 -->
     <!-- npu="A3,910b" id10 -->
-    - <term>Atlas A2系列产品</term>/<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`和`torch.int32`（同`x1`，表示`torch_npu.int4`的数据计算），单算子模式可使用示例中的ND权重。需要高性能排布时，可调用`torch_npu.npu_format_cast`进行转换。推荐使用`torch_npu.npu_quant_matmul`。
+    - <term>Atlas A2系列产品</term>/<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`和`torch.int32`（同`x1`，表示`torch_npu.int4`的数据计算），单算子模式可使用示例中的ND权重。需要高性能数据排布时，可调用`torch_npu.npu_format_cast`进行转换。推荐使用`torch_npu.npu_quant_matmul`。
     <!-- end id10 -->
 
 - scale（`Tensor`）：量化计算的scale。数据格式支持$ND$，shape需要是1维(t,)，t=1或n，其中n与`weight`的n一致。如需传入`torch.int64`数据类型的scale，需要提前调用torch_npu.npu_trans_quant_param接口来获取`torch.int64`数据类型的scale。
@@ -76,13 +76,13 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
     - <term>Atlas A2系列产品</term>/<term>Atlas A3系列产品</term>：数据类型支持`torch.float32`、`torch.int64`、`torch.bfloat16`。
     <!-- end id12 -->
 
-- offset（`Tensor`）：量化计算的offset。可选参数。数据类型支持`torch.float32`，数据格式支持$ND$，shape需要是1维(t,)，t=1或n，其中n与`weight`的n一致。
+- offset（`Tensor`）：量化计算的offset。可选参数，数据类型支持`torch.float32`，数据格式支持$ND$，shape需要是1维(t,)，t=1或n，其中n与`weight`的n一致。
 
 - pertoken_scale（`Tensor`）：可选参数，量化计算的pertoken。数据类型支持`torch.float32`，数据格式支持$ND$，shape需要是1维(m,)，其中m与`x1`的m一致。
     <!-- npu="310p" id13 -->
     - <term>Atlas推理系列产品</term>当前不支持pertoken_scale。
     <!-- end id13 -->
-- bias（`Tensor`）：可选参数。矩阵乘中的bias。数据格式支持$ND$，shape支持1维(n,)或3维(batch, 1, n)，n与`weight`的n一致，同时batch值需要等于x1，weight broadcast后推导出的batch值。当输出为2、4、5、6维情况下，bias shape为1维；当输出为3维情况下，bias shape为1维或3维。
+- bias（`Tensor`）：可选参数，矩阵乘的偏置，数据格式为$ND$。输出为3维时，支持`(n,)`或`(batch, 1, n)`，其中`batch`为 `x1`和`weight`广播后的批次大小。输出为2、4、5或6维时，仅支持`(n,)`。`n`为输出特征数。
 
     <!-- npu="310p" id14 -->
     - <term>Atlas推理系列产品</term>：数据类型支持`torch.int32`。
@@ -91,7 +91,7 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
     - <term>Atlas A2系列产品</term>/<term>Atlas A3系列产品</term>：数据类型支持`torch.int32`、`torch.bfloat16`、`torch.float16`、`torch.float32`。
     <!-- end id15 -->
 
-- output_dtype（`ScalarType`）：可选参数。表示输出Tensor的数据类型。默认值为None，代表输出Tensor数据类型为`torch.int8`。
+- output_dtype（`ScalarType`）：可选参数，表示输出Tensor的数据类型。默认值为None，代表输出Tensor数据类型为`torch.int8`。
 
     <!-- npu="310p" id16 -->
     - <term>Atlas推理系列产品</term>：支持输入`torch.int8`、`torch.float16`。
@@ -104,7 +104,7 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
 
 `Tensor`
 
-代表量化matmul的计算结果：
+代表量化矩阵乘的计算结果：
 
 - 如果output_dtype为`torch.int8`或者None，输出的数据类型为`torch.int8`。
 - 如果output_dtype为`torch.float16`，输出的数据类型为`torch.float16`。
@@ -303,7 +303,7 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
 ## 调用示例
 
 - 单算子模式调用
-    - `torch.int8`输入场景。示例使用形状为 `(1, 512)`的输入和 `(128, 512)`的权重，绑定量化系数、偏移和偏置，得到形状为 `(1, 128)`的int8输出。
+    - `torch.int8`输入场景。示例使用形状为 `(1, 512)`的输入和 `(128, 512)`的权重，绑定scale（量化系数）、offset（偏移）和bias（偏置），得到形状为 `(1, 128)`的int8输出。
 
         ```python
         import torch

@@ -53,7 +53,7 @@ class torch_npu.optim.NpuFusedRMSpropTF(params, lr=1e-2, alpha=0.9, eps=1e-10, w
 
 ## 调用示例
 
-构造一个NPU参数及其模拟梯度，执行一次优化器更新。
+构造一个NPU参数及其模拟梯度并保存更新前副本，创建NpuFusedRMSpropTF优化器后执行一次step更新，最后断言参数已发生变化，断言通过即表示优化器更新生效。
 
 ```python
 import torch

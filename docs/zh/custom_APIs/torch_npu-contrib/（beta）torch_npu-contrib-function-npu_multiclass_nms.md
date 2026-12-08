@@ -28,7 +28,7 @@ torch_npu.contrib.function.npu_multiclass_nms(multi_bboxes, multi_scores, score_
 ## 参数说明
 
 - **multi_bboxes** (`Tensor`): 必选参数。候选框（bbox）张量，shape为(n, class, 4)或(n, 4)。
-- **multi_scores** (`Tensor`): 必选参数。每个候选框的类别得分，shape为(n, class+1)，其中最后一列包含background class分数，可忽略。
+- **multi_scores** (`Tensor`): 必选参数。每个候选框的类别得分，shape为(n, class+1)，其中最后一列包含背景类别分数，可忽略。
 - **score_thr** (`float`): 可选参数，默认值为0.05。候选框分数阈值，分数低于它的候选框将不被考虑。
 - **nms_thr** (`float`): 可选参数，默认值为0.45。NMS IoU阈值，取值范围为0到1；两个候选框的IoU大于该阈值时，保留分数较高的候选框。
 - **max_num** (`int`): 可选参数，默认值为50。如果NMS后的bbox数超过max_num值，则只保留max_num个；如果NMS后的bbox数小于max_num值，则输出将零填充到max_num值，其中无效框的bboxes全为0、labels为0，可通过bboxes全0识别。
@@ -46,7 +46,7 @@ torch_npu.contrib.function.npu_multiclass_nms(multi_bboxes, multi_scores, score_
 
 ## 调用示例
 
-示例为1000个候选框提供20个前景类别的分数。最后一列为背景类别分数。NMS后最多保留3个结果，输出包括边界框和分数，以及对应的类别标签。
+示例为1000个候选框提供20个前景类别的分数。最后一列为背景类别分数。NMS后最多保留3个结果，输出包括候选框和分数，以及对应的类别标签。
 
 ```python
 import torch, torch_npu
@@ -58,7 +58,7 @@ print(det_bboxes.shape)
 print(det_labels.shape)
 ```
 
-示例输出如下。
+示例输出如下：
 
 ```text
 torch.Size([3, 5])

@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-对输入特征图中的感兴趣区域执行位置敏感池化，得到固定空间尺寸的特征。可用于目标检测中从不同大小的候选区域提取特征。
+对输入特征图中的感兴趣区域执行位置敏感池化，得到固定空间尺寸的特征，可用于目标检测中从不同大小的候选区域提取特征。
 
 ## 函数原型
 
@@ -48,11 +48,11 @@ PSROIPool计算结果，shape为(`rois.size(0) * rois.size(2)`, `output_dim`, `p
 
 ## 约束说明
 
-仅实现了pooled_height == pooled_width == group_size。
+仅实现了`pooled_height` == `pooled_width` == `group_size`。
 
 ## 调用示例
 
-示例对一张包含8个通道的特征图执行位置敏感池化。池化高、宽和组大小均为2，输出通道数为2。使用`spatial_scale=1.0`，因为ROI坐标已在特征图尺度上。
+示例对一张包含8个通道的特征图执行位置敏感池化。池化高、宽和组数均为2，输出通道数为2。使用`spatial_scale=1.0`，因为ROI坐标已在特征图尺度上。
 
 ```python
 import torch
@@ -65,7 +65,7 @@ model = PSROIPool(pooled_height=2, pooled_width=2, spatial_scale=1.0, group_size
 print(model(features, rois).shape)
 ```
 
-示例输出如下。
+示例输出如下：
 
 ```text
 torch.Size([1, 2, 2, 2])

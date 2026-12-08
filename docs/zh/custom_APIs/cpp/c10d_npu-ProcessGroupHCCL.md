@@ -71,14 +71,14 @@ public:
 - **rank** (`int`)：必选参数，当前进程在组内的编号，满足`0 <= rank < size`。
 - **size** (`int`)：必选参数，组内进程数，为正整数。
 - **options** (`c10::intrusive_ptr<Options>`)：可选参数，默认值为`Options::create()`。
-- **is_high_priority_stream** (`bool`)：是否使用高优先级流，默认值为`false`。
+- **is_high_priority_stream** (`bool`)：`Options::create`的可选参数，是否使用高优先级流，默认值为`false`。
 - **timeout** (`std::chrono::milliseconds`)：`Options::create`的保留参数，默认值为`kNoTimeout`。当前实现通过`options->timeout`设置进程组超时。
 - **opTimeout** (`std::chrono::milliseconds`)：`Options`的成员，表示通信操作超时时间，初始值为`10000`毫秒。
 
 ## 约束说明
 
-- 为了更好的并发和性能，该类提供的所有HCCL通信操作均为异步函数，用户需要通过调用WorkHCCL::wait()或WorkHCCL::synchronize()来确保任务执行完成。
-- 该类继承自原生`c10d::Backend`，实现的基本通信算子相关接口资料可参考[原生文档](https://docs.pytorch.org/docs/stable/distributed.html)，本文档不作额外补充。基本通信算子列表如下：<br>
+- 为了更好的并发和性能，该类提供的所有HCCL通信操作均为异步函数，用户需要通过调用`WorkHCCL::wait()`或`WorkHCCL::synchronize()`来确保任务执行完成。
+- 该类继承自原生`c10d::Backend`，其基本通信算子相关接口资料可参考[原生文档](https://docs.pytorch.org/docs/stable/distributed.html)，本文档不作额外补充。该类函数原型中声明的通信算子及原生`c10d::Backend`提供的基本通信算子列表如下：<br>
 broadcast<br>
 allreduce<br>
 allreduce_coalesced<br>

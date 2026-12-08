@@ -37,4 +37,4 @@ torch_npu._C._distributed_c10d.ProcessGroupHCCL(store, rank, size, timeout=datet
 
 ## 返回值说明
 
-返回HCCL后端对象，类型为`torch_npu._C._distributed_c10d.ProcessGroupHCCL`，继承自`torch.distributed.Backend`。
+返回`torch_npu._C._distributed_c10d.ProcessGroupHCCL`对象，其基类为`torch._C._distributed_c10d.Backend`。

@@ -41,7 +41,7 @@
 | [（beta）torch_npu.npu.obfuscation_initialize](（beta）torch_npu-npu-obfuscation_initialize.md) | 该接口用于完成PMCC（Privacy and Model Confidential Computing）模型混淆引擎的资源初始化，即与PMCC混淆引擎CA（普通OS中的Client Application）建立socket连接，对CA、TA（TEE OS中的Trusted Application）进行初始化，并返回socket连接符。 |
 | [（beta）torch_npu.npu.obfuscation_finalize](（beta）torch_npu-npu-obfuscation_finalize.md) | 该接口用于完成PMCC（Privacy and Model Confidential Computing）模型混淆引擎的资源释放，即与PMCC混淆引擎CA（普通OS中的Client Application）断开socket连接。 |
 | [（beta）torch_npu.npu.obfuscation_calculate](（beta）torch_npu-npu-obfuscation_calculate.md) | 该接口用于将张量x和配置参数（如param）发送至PMCC（Privacy and Model Confidential Computing）混淆引擎。 |
-| [（beta）torch_npu.npu.aclnn.version](（beta）torch_npu-npu-aclnn-version.md) | 查询aclnn算子版本信息。 |
+| [（beta）torch_npu.npu.aclnn.version](（beta）torch_npu-npu-aclnn-version.md) | 预留的aclnn算子版本查询接口，当前返回None。 |
 | [torch_npu.npu.aclnn.allow_hf32](torch_npu-npu-aclnn-allow_hf32.md) | 设置或查询Conv类算子是否支持hf32。 |
 | [torch_npu.npu.set_op_timeout_ms](torch_npu-npu-set_op_timeout_ms.md) | 该接口用于设置NPU上算子的执行超时时间，单位为毫秒（ms）。 |
 | [torch_npu.npu.set_deterministic_level](torch_npu-npu-set_deterministic_level.md) | 该接口用于控制CANN侧确定性计算等级，具体为重新配置CANN侧参数，参数详细说明可见：aclSysParamOpt。 |
@@ -57,7 +57,7 @@
 | [（beta）torch_npu.npu.get_amp_supported_dtype](（beta）torch_npu-npu-get_amp_supported_dtype.md) | 获取NPU设备支持的数据类型，该设备可能支持不止一种数据类型。 |
 | [（beta）torch_npu.npu.is_autocast_enabled](（beta）torch_npu-npu-is_autocast_enabled.md) | 确认autocast是否已启用。 |
 | [（beta）torch_npu.npu.set_autocast_enabled](（beta）torch_npu-npu-set_autocast_enabled.md) | 在设备上开启或关闭AMP。 |
-| [（beta）torch_npu.npu.get_autocast_dtype](（beta）torch_npu-npu-get_autocast_dtype.md) | 在AMP场景获取设备支持的数据类型，该dtype由torch_npu.npu.set_autocast_dtype设置，若未设置则使用默认数据类型torch.float16。 |
+| [（beta）torch_npu.npu.get_autocast_dtype](（beta）torch_npu-npu-get_autocast_dtype.md) | 返回当前NPU自动混合精度（AMP）使用的目标数据类型，默认为`torch.float16`。可通过`torch_npu.npu.set_autocast_dtype`修改。 |
 | [（beta）torch_npu.npu.set_autocast_dtype](（beta）torch_npu-npu-set_autocast_dtype.md) | 设置设备在AMP场景支持的数据类型。 |
 
 **表3** Random Number Generator API
@@ -220,7 +220,7 @@
 </tr>
 <tr id="zh-cn_topic_0000001863035964_row10860101635518"><td class="cellrowborder" width="63.61%" valign="top" headers="mcps1.2.3.1.1 "><p id="zh-cn_topic_0000001863035964_p1486012165556"><a name="zh-cn_topic_0000001863035964_p1486012165556"></a><a name="zh-cn_topic_0000001863035964_p1486012165556"></a><a href="torch_npu-npu-empty_virt_addr_cache.md">torch_npu.npu.empty_virt_addr_cache</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="36.39%" headers="mcps1.2.3.1.2 "><p id="p26648741511"><a name="p26648741511"></a><a name="p26648741511"></a>轻量化的缓存释放接口，对应于torch.npu.empty_cache。只释放虚拟内存，解除虚拟内存与物理内存的映射，但不真正释放物理内存，从而降低调用耗时。</p>
+<td class="cellrowborder" valign="top" width="36.39%" headers="mcps1.2.3.1.2 "><p id="p26648741511"><a name="p26648741511"></a><a name="p26648741511"></a>轻量化的缓存释放接口，对应于torch.npu.empty_cache。只释放虚拟内存，解除空闲内存段的虚拟地址映射，保留物理内存供后续复用。需启用expandable_segments。</p>
 </td>
 </tr>
 <tr id="zh-cn_topic_0000001863035964_row1933424017243"><td class="cellrowborder" valign="top" width="63.61%" headers="mcps1.2.3.1.1 "><p id="zh-cn_topic_0000001863035964_p7819165411224"><a name="zh-cn_topic_0000001863035964_p7819165411224"></a><a name="zh-cn_topic_0000001863035964_p7819165411224"></a>torch_npu.npu.NPUPluggableAllocator</p>

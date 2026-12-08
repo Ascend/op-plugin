@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-控制是否使用私有格式，设置为`True`时允许使用私有格式，设置为`False`时，不允许申请任何私有格式的Tensor，避免了适配层出现私有格式流通。
+控制是否使用私有格式，设置为`True`时允许使用私有格式，设置为`False`时不允许申请任何私有格式的Tensor，避免了适配层出现私有格式流通。
 
 该配置直接影响以下API的行为：
 
@@ -35,7 +35,7 @@ torch_npu.npu.config.allow_internal_format = bool
 
 ## 参数说明
 
-输入`bool`值。
+输入`bool`值，取值范围为`True`/`False`：取值`True`时允许使用私有格式，取值`False`时不允许申请任何私有格式的Tensor。
 
 <!-- npu="A3,910b" id6 -->
 - <term>Atlas A2训练系列产品</term>/<term>Atlas A3训练系列产品</term>默认值为`False`。

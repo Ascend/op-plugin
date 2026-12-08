@@ -121,7 +121,7 @@ torch_npu/csrc/core/npu/NPUStream.h
 
     NPUStream aclrtStream流查询，返回值类型aclrtStream，允许输入参数need_empty。
 
-    need_empty：bool类型，false表示直接返回当前流；true表示确保当前stream关联的任务队列清空后，再返回当前stream。
+    need_empty：bool类型，false表示直接返回当前流；true表示确保当前流关联的任务队列清空后，再返回当前流。
 
 - **bool c10_npu::NPUStream::getRepoStopFlag()**
 

@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-使用NPU算子在单个特征图中生成锚点的responsible flags（有效标志）。
+使用NPU算子在单个特征图中生成锚框的responsible flags（有效标志）。
 
 ## 函数原型
 
@@ -30,7 +30,7 @@ torch_npu.contrib.function.npu_single_level_responsible_flags(featmap_size, gt_b
 - **featmap_size** (`tuple[int, int] | list[int]`)：特征图的尺寸。
 - **gt_bboxes** (`Tensor`)：Ground Truth的边界框。
 - **stride** (`tuple[int, int] | list[int]`)：当前等级的步长。
-- **num_base_anchors** (`int`)：基础锚点数。
+- **num_base_anchors** (`int`)：基础锚框数。
 
 ## 返回值说明
 
@@ -40,11 +40,11 @@ torch_npu.contrib.function.npu_single_level_responsible_flags(featmap_size, gt_b
 
 > [!NOTE]
 >
-> 此接口调用的`torch_npu.npu_anchor_response_flags`已标记为废弃，运行时可能提示弃用警告。
+> 此接口调用的`torch_npu.npu_anchor_response_flags`已标记为弃用，运行时可能提示弃用警告。
 
 ## 调用示例
 
-示例对三种分辨率的特征图分别计算锚框匹配标记。图像框作为 `(128, 4)`张量输入，每个位置设置3个基础锚框。
+示例对三种分辨率的特征图分别计算锚框匹配标志。边界框作为 `(128, 4)`张量输入，每个位置设置3个基础锚框。
 
 ```python
 import torch

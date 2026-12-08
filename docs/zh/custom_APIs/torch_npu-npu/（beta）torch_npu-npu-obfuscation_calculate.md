@@ -7,7 +7,7 @@
 - <term>Atlas A2系列产品</term>：支持
 <!-- end id1 -->
 <!-- npu="310p" id2 -->
-- <term>Atlas推理系列产品 </term>：支持
+- <term>Atlas推理系列产品</term>：支持
 <!-- end id2 -->
 
 ## 功能说明
@@ -46,7 +46,7 @@ torch_npu.npu.obfuscation_calculate(fd, x, param, obf_coefficient) -> Tensor
     <!-- npu="910b" id4 -->
     * <term>Atlas A2系列产品</term>：数据类型支持`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int8`。
     <!-- end id4 -->
-- **param**（`Tensor`）：必选参数，张量`x`的最后一维的维度，数据类型为`torch.int32`。
+- **param**（`Tensor`）：必选参数，张量`x`的最后一维的维度，需传入1D、shape为(1)、数据类型为`torch.int32`的`Tensor`，取值必须等于`x`最后一维的size，device与`x`保持一致。
 - **obf_coefficient**（`float`）：可选参数，混淆系数，支持输入范围为(0.0, 1.0]，默认值1.0。
 
 ## 返回值说明

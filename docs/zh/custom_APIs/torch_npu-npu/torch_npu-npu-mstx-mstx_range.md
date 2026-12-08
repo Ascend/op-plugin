@@ -26,21 +26,21 @@
 
 ## 功能说明
 
-mstx_range装饰器，用来采集被装饰函数的range执行耗时。
+mstx_range装饰器，用来采集被装饰函数对应range时间段事件的执行耗时。
 
 ## 函数原型
 
 ```python
-torch_npu.npu.mstx.mstx_range(msg: str, stream=None, domain: str='default')
+torch_npu.npu.mstx.mstx_range(message: str, stream=None, domain: str='default')
 ```
 
 ## 参数说明
 
-- **msg** (`str`)：必选参数，打点携带信息的字符串。
+- **message** (`str`)：必选参数，指定时间段事件的名称，例如`"train_one_step"`。
 - **stream** (`torch_npu.npu.Stream`)：可选参数，用于执行打点任务的stream，默认为None。
   - 配置为None时，只标记Host侧的时间段事件。
   - 配置为有效的stream时，标记Host侧和对应Device侧的时间段事件。
-- **domain** (`str`)：可选参数，指定时间段事件所属的域名。可以使用自定义字符串，例如`"training"`，便于按域过滤采集记录。默认值为`"default"`。
+- **domain** (`str`)：可选参数，指定时间段事件所属的域。可以使用自定义字符串，例如`"training"`，便于按域过滤采集记录。默认值为`"default"`。
 
 ## 返回值说明
 

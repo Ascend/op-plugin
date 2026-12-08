@@ -48,11 +48,11 @@ at::Tensor empty_with_swapped_memory(c10::IntArrayRef size, c10::optional<at::Sc
 `npu_hans_decode`<br>
 
 - 当安装CANN版本8.5.0及以上，且Ascend HDK版本26.0.rc1及以上时，该接口申请的特殊Tensor支持直接打印。
-- 当安装CANN版本小于8.5.0或者Ascend HDK版本小于26.0.rc1时，该接口申请的特殊Tensor不支持直接打印，此时会打印warning日志。若要查看值，请创建一个与该特殊张量具有相同shape、dtype和device的常规NPU张量，将其填充为1，以该特殊张量作为操作数对其调用`mul_`，然后打印该常规张量即可。
+- 当安装CANN版本小于8.5.0或者Ascend HDK版本小于26.0.rc1时，该接口申请的特殊Tensor不支持直接打印，此时会打印warning日志。若要查看值，请创建一个与该特殊Tensor具有相同shape、dtype和device的普通NPU Tensor，将其填充为1，以该特殊Tensor作为操作数对其调用`mul_`，然后打印该普通Tensor即可。
 
 ## 调用示例
 
-构建独立程序时链接LibTorch和`libtorch_npu`，并在创建NPU张量前初始化NPU运行时。
+构建独立程序时链接LibTorch和`libtorch_npu`，并在创建NPU Tensor前初始化NPU运行时。
 
 ```cpp
 #include <iostream>
@@ -66,7 +66,7 @@ int main() {
     at::Tensor tensor = at_npu::native::empty_with_swapped_memory({2, 3}, at::kFloat, c10::nullopt);
     tensor.fill_(3.14);
  
-    // 创建与特殊Tensor同shape、同dtype的普通NPU张量，并填充为1
+    // 创建与特殊Tensor同shape、同dtype的普通NPU Tensor，并填充为1
     auto out = at::empty(tensor.sizes(), tensor.options());
     out.fill_(1.0);
  

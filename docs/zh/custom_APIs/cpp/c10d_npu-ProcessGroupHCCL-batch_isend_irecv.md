@@ -11,7 +11,7 @@
 
 ## 功能说明
 
-发送或接收一批Tensor，异步处理P2P操作序列中的每一个操作，并返回对应的请求。
+批量提交异步发送和接收操作，并返回一个代表整批操作的Work对象。
 
 ## 定义文件
 
@@ -25,15 +25,15 @@ c10::intrusive_ptr<c10d::Work> batch_isend_irecv(std::vector<std::string>& op_ty
 
 ## 参数说明
 
-- **op_type** (`std::vector<std::string>&`)：必选参数，表示操作序列，向量中每个元素为isend或irecv，用于指定对应tensor的通信操作类型。
-- **tensors** (`std::vector<at::Tensor>&`)：必选参数，表示用于发送或接收的tensor本身，数量与op_type保持一致。
-- **remote_rank_list** (`std::vector<int64_t>`)：必选参数，表示对端的rank ID，这里指全局的rank ID，数量与op_type保持一致。
+- **op_type** (`std::vector<std::string>&`)：必选参数，表示操作序列，向量中每个元素为isend或irecv，用于指定对应Tensor的通信操作类型。
+- **tensors** (`std::vector<at::Tensor>&`)：必选参数，表示用于发送或接收的Tensor本身，数量与op_type保持一致。
+- **remote_rank_list** (`std::vector<int64_t>`)：必选参数，各操作对端在当前进程组内的rank，取值范围为`[0, 进程组大小)`，元素数量与`op_type`一致。
 
 ## 返回值说明
 
 `c10::intrusive_ptr<c10d::Work>`
 
-表示所有的isend和irecv任务，因为是异步操作的，所以将work返回，当进行tensor读取时，需要先执行`work->wait()`，保证batch_isend_irecv完成。
+表示所有的isend和irecv任务，因为是异步操作的，所以将work返回，当进行Tensor读取时，需要先执行`work->wait()`，保证batch_isend_irecv完成。
 
 ## 约束说明
 

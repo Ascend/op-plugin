@@ -30,7 +30,7 @@ torch_npu.contrib.BiLSTM(input_size, hidden_size)
 
 ## 参数说明
 
-- **input_size** (`int`)：必选参数，输入每个时间步的特征数，为正整数，须等于输入末维大小。
+- **input_size** (`int`)：必选参数，输入每个时间步的特征数，为正整数，须等于输入最后一维大小。
 - **hidden_size** (`int`)：必选参数，每个方向的隐藏状态特征数，为正整数。
 
 ## 调用示例

@@ -40,6 +40,7 @@ bool型配置属性，无返回值。直接赋值修改，默认值为True。
 import torch
 import torch_npu
 print(torch_npu.npu.conv.allow_hf32)
+# 关闭conv类算子的hf32能力
 torch_npu.npu.conv.allow_hf32=False
 print(torch_npu.npu.conv.allow_hf32)
 torch_npu.npu.conv.allow_hf32=True

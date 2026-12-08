@@ -29,16 +29,16 @@ torch_npu.contrib.module.MultiheadAttention(embed_dim, num_heads, kdim=None, vdi
 
 - **embed_dim** (`int`)：必选参数，模型总维度。
 - **num_heads** (`int`)：必选参数，多头注意力中并行计算的注意力头数量。
-- **kdim** (`int`)：可选参数，key的特征总数。默认值为None。
-- **vdim** (`int`)：可选参数，value的特征总数。默认值为None。
-- **dropout** (`float`)：可选参数，Dropout概率。
-- **bias** (`bool`)：可选参数，如果指定此参数，则向输入/输出投影层添加偏置。默认值为True。
-- **add_bias_kv** (`bool`)：可选参数，如果指定此参数，则在dim=0处向键值序列添加偏置。默认值为False。
-- **add_zero_attn** (`bool`)：可选参数，如果指定此参数，则在dim=1处向键值序列新加一批零。默认值为False。
-- **self_attention** (`bool`)：可选参数，表示是否为自注意力层，若取值为True，要求`embed_dim`、`kdim`、`vdim`取值相等。默认值为False。
-- **encoder_decoder_attention** (`bool`)：可选参数，输入为编码器输出和解码器自注意力输出，其中编码器self-attention用作key和value，解码器self-attention用作查询。默认值为False。
-- **q_noise** (`float`)：可选参数，量化噪声量，默认值为0.0。
-- **qn_block_size** (`int`)：可选参数，用于后续iPQ量化的块大小，默认值为8。
+- **kdim** (`int`)：可选参数，key的特征总数。默认值为`None`。
+- **vdim** (`int`)：可选参数，value的特征总数。默认值为`None`。
+- **dropout** (`float`)：可选参数，Dropout概率，取值范围为[0,1]，默认值为`0.0`。
+- **bias** (`bool`)：可选参数，如果指定此参数，则向输入/输出投影层添加偏置。默认值为`True`。
+- **add_bias_kv** (`bool`)：可选参数，如果指定此参数，则在dim=0处向键值序列添加偏置。默认值为`False`。
+- **add_zero_attn** (`bool`)：可选参数，如果指定此参数，则在dim=1处向键值序列新加一批零。默认值为`False`。
+- **self_attention** (`bool`)：可选参数，表示是否为自注意力层，若取值为True，要求`embed_dim`、`kdim`、`vdim`取值相等。默认值为`False`。
+- **encoder_decoder_attention** (`bool`)：可选参数，标记编码器与解码器之间的交叉注意力，默认为`False`。在该场景下，调用者传入解码器自注意力层的输出作为`query`，传入编码器输出作为`key` 和`value`。
+- **q_noise** (`float`)：可选参数，量化噪声量，默认值为`0.0`。
+- **qn_block_size** (`int`)：可选参数，用于后续iPQ量化的块大小，默认值为`8`。
 
 **前向计算的参数**
 

@@ -57,7 +57,7 @@ attention_window = 65535
 num_heads = 32
 head_dim = 128
 
-# BNSD顺序依次为批次、注意力头、序列长度和每个头的特征维度。
+# BNSD顺序为批次、注意力头、序列长度和每个头的特征维度。
 query = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
 key = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
 value = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
@@ -114,6 +114,7 @@ with torch.no_grad():
     print(f"output: {output}")
     print(f"softmax_lse: {softmax_lse}")
 
+    # 预期输出True，表示图更新后的计算结果与直接调用结果一致，说明任务组更新生效。
     print(f"equal: {torch.equal(output, res[0])}")
 
 

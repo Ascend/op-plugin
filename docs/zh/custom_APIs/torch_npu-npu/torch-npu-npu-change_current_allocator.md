@@ -34,7 +34,7 @@ torch_npu.npu.change_current_allocator(allocator) -> None
 
 ## 参数说明
 
-**allocator** (`torch_npu.npu.memory._NPUAllocator`)：要设置为使用的内存分配器。
+- **allocator**（`torch_npu.npu.memory._NPUAllocator`）：必选参数，要设置为使用的内存分配器，取值为内存分配器实例，例如`torch_npu.npu.memory.NPUPluggableAllocator`对象。
 
 ## 约束说明
 
@@ -42,7 +42,7 @@ torch_npu.npu.change_current_allocator(allocator) -> None
 
 ## 调用示例
 
-完整调用示例可参考[LINK](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py)。
+完整调用示例可参考[test_pluggable_allocator_extensions.py](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py)。
 
 **Python代码示例**：
 

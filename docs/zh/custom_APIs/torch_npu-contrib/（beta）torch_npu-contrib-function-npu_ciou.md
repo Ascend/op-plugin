@@ -30,9 +30,9 @@ torch_npu.contrib.function.npu_ciou(boxes1, boxes2, trans=True, is_cross=False, 
 
 ## 参数说明
 
-- **boxes1**（`Tensor`）：格式为xywh、shape为(4, n)的预测边界框。
-- **boxes2**（`Tensor`）：相应的真实边界框，shape为(4, n)。
-- **trans**（`bool`）：是否有偏移，默认值为True。
+- **boxes1**（`Tensor`）：格式为xywh、形状为(4, n)的预测边界框。
+- **boxes2**（`Tensor`）：相应的真实边界框，形状为(4, n)。
+- **trans**（`bool`）：是否有偏移，默认值为`True`。
 - **is_cross**（`bool`）：控制两组框的比较方式。默认值为`False`，按对应位置逐对计算。
 - **mode**（`int`）：选择CIoU的计算方式。`0`（默认值）基于交并比（IoU），`1`基于前景交叠比（IoF）。
 
@@ -46,7 +46,7 @@ torch_npu.contrib.function.npu_ciou(boxes1, boxes2, trans=True, is_cross=False, 
 
 ## 调用示例
 
-示例为32对预测框和真值框计算CIoU分数，再用分数之和验证反向传播。
+示例为32对预测边界框和真实边界框计算CIoU分数，再用分数之和验证反向传播。
 
 ```python
 import torch

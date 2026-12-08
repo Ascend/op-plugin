@@ -63,7 +63,9 @@ param = torch.nn.Parameter(torch.tensor([1.0, 2.0], device="npu"))
 param.grad = torch.tensor([0.01, -0.02], device="npu")
 before = param.detach().clone()
 
+# 构建NpuFusedRMSprop优化器并执行一次参数更新，eps为防止除零的数值稳定项、lr为学习率、weight_decay为权重衰减。
 optimizer = NpuFusedRMSprop([param], eps=0.001, lr=0.01, weight_decay=1e-5)
+# 执行一次优化器更新，更新后param的数值与更新前before不再相等。
 optimizer.step()
 assert not torch.equal(before, param.detach())
 ```

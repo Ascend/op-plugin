@@ -1,7 +1,7 @@
 # torch_npu.npu.ExternalEvent().reset()
 
 > [!NOTICE]  
-> 该接口已废弃，torch_npu.npu.ExternalEvent().wait()会自动复位Event，不推荐调用本接口手动复位Event。
+> 该接口已废弃。复用旧版ExternalEvent时，请按该接口的约束复位事件。在支持原生外部事件的平台上，新代码可改用<code>torch.npu.Event(external=True)</code>，无需调用reset()。
 
 ## 产品支持情况
 
@@ -29,7 +29,7 @@
 
 ## 功能说明
 
-复位一个Event，Event复用场景，用于复位因record任务完成置位的标志位。
+在Event复用场景下，复位因record任务完成而置位的标志位。
 
 ## 函数原型
 

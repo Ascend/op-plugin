@@ -38,7 +38,7 @@ torch_npu.contrib.function.npu_batched_multiclass_nms(multi_bboxes, multi_scores
 
 `Tuple`
 
-表示候选框和标签(bboxes, labels)，shape为(bs, k, 5)和(bs, k)的张量。标签以0为基础。
+表示候选框和标签（bboxes, labels），shape为(bs, k, 5)和(bs, k)的张量。标签以0为基础。
 
 ## 约束说明
 
@@ -58,7 +58,7 @@ print(det_bboxes.shape)
 print(det_labels.shape)
 ```
 
-示例输出如下。
+示例输出如下：
 
 ```text
 torch.Size([4, 3, 5])

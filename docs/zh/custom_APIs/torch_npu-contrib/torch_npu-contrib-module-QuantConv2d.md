@@ -30,14 +30,14 @@ torch_npu.contrib.module.QuantConv2d(in_channels, out_channels, kernel_size, out
 
 **计算参数**
 
-- **in_channels**（`int`）：必选参数，Conv2d输入的channel值。
-- **out_channels**（`int`）：必选参数，Conv2d输出的channel值。
+- **in_channels**（`int`）：必选参数，Conv2d输入的通道值。
+- **out_channels**（`int`）：必选参数，Conv2d输出的通道值。
 - **kernel_size**（`int`/`tuple`）：必选参数，卷积核大小，支持单个数字输入或者2维tuple输入。当前仅支持kernel_size范围为[1, 255]。
 - **output_dtype**（`torch.dtype`）：必选参数，输出数据类型，当前仅支持`torch.float16`。
 - **stride**（`int`/`tuple`）：可选参数，默认值为1，Conv2d的stride，支持单个数字输入或者2维tuple输入。当前仅支持stride范围为[1, 63]。
 - **padding**（`int`/`tuple`）：可选参数，默认值为0，Conv2d的padding，支持单个数字输入或者2维tuple输入。当前仅支持padding范围为[0, 255]。
 - **dilation**（`int`/`tuple`）：可选参数，默认值为1，Conv2d的dilation，支持单个数字输入或者2维tuple输入。当前仅支持dilation范围为[1, 255]。
-- **groups**（`int`）：可选参数，默认值为1，Conv2d的group。当前仅支持取1。
+- **groups**（`int`）：可选参数，默认值为1，Conv2d的groups。当前仅支持取1。
 - **bias**（`bool`）：可选参数，默认值为True，代表是否需要bias计算参数。如果设置成False，则bias不会加入QuantConv2d计算。
 - **offset**（`bool`）：可选参数，默认值为False，**预留参数，暂未使用**。
 - **offset_x**（`int`）：可选参数，默认值为0，补的pad中填入的实际值。
@@ -84,7 +84,7 @@ torch_npu.contrib.module.QuantConv2d(in_channels, out_channels, kernel_size, out
 
 图模式调用：
 
-示例使用TorchAir后端编译静态图，输入是一个64×64的单通道int8特征图。将3×3权重、量化系数和偏置绑定到模块后执行推理。
+示例使用TorchAir后端编译静态图，输入是一个64×64的单通道int8特征图。将3×3权重（`weight`）、量化系数（`scale`）和偏置（`bias`）绑定到模块后执行推理。
 
 ```python
 import torch

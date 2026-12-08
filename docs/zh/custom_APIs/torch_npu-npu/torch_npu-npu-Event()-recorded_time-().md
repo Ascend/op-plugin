@@ -26,15 +26,17 @@ torch_npu.npu.Event().recorded_time() -> int
 
 该成员函数只能在NPU Event对象上调用。
 
+- **enable_timing**（bool，默认值False）：创建Event对象时传入的参数，取值为True时启用事件计时，调用recorded_time()可返回微秒级时间戳；取值为False时调用recorded_time()抛出RuntimeError。
+
 ## 返回值说明
 
-- **int**：事件被记录时的时间戳，单位为微秒。
+- **int**：Event被记录时的时间戳，单位为微秒。
 
 - 若Event尚未被记录，调用时抛出`RuntimeError`。
 
 ## 约束说明
 
-Event对象在创建的时候，需要传入参数enable_timing=True。
+Event对象在创建的时候，需要传入参数`enable_timing=True`。
 
 ## 调用示例
 

@@ -31,12 +31,12 @@
 ## 函数原型
 
 ```python
-torch_npu.npu.ExternalEvent().record(stream) -> None
+torch_npu.npu.ExternalEvent().record(stream=None) -> None
 ```
 
 ## 参数说明
 
- **stream** (`torch_npu.npu.Stream`)：必选参数，指定用于下发Event事件记录任务的流。
+ **stream**(`torch_npu.npu.Stream`)：可选参数，指定记录事件的流。省略或传入`None`时使用当前NPU流。
 
 ## 返回值说明
 

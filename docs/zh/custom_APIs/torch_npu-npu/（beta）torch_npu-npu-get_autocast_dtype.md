@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-在AMP场景获取设备支持的数据类型，该`dtype`由torch_npu.npu.set_autocast_dtype设置，若未设置则使用默认数据类型`torch.float16`。
+返回当前NPU自动混合精度（AMP）使用的目标数据类型，默认为`torch.float16`。可通过`torch_npu.npu.set_autocast_dtype`修改。
 
 ## 函数原型
 

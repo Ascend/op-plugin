@@ -69,4 +69,4 @@ weight = torch_npu.npu_format_cast(torch.eye(hidden_size, **options), 29)
 bias = torch.zeros(hidden_size, **options)
 ```
 
-调用时，Q/K/V分别传入对应的权重和偏置。上述示例可以将`weight`和`bias`各传入三次。头维是64，因此缩放系数可传`0.125`。无需dropout时，最后一个位置参数传`1.0`。
+调用时，Q/K/V分别传入对应的权重和偏置。上述示例可以将`weight`和`bias`各传入三次。注意力头的维度是64，因此缩放系数可传`0.125`。无需dropout时，最后一个位置参数传`1.0`。

@@ -6,7 +6,7 @@
 - <term>Atlas A2系列产品</term>：支持
 <!-- end id1 -->
 <!-- npu="310p" id2 -->
-- <term>Atlas推理系列产品 </term>：支持
+- <term>Atlas推理系列产品</term>：支持
 <!-- end id2 -->
 
 ## 功能说明
@@ -24,7 +24,7 @@ PMCC特性的部署流程如下：
    * 配置kmsAgent。
    * 下发NPU证书。
    * 生成obf_sdk客户端证书。
-   * 生成混淆因子绑定的psk私钥。
+   * 生成混淆因子绑定的PSK私钥。
 3. 执行混淆因子注册脚本。
 
 PMCC特性的详细部署流程请参考对应的部署指导手册。

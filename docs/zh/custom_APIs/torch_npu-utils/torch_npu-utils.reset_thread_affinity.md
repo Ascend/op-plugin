@@ -50,7 +50,7 @@ torch_npu.utils.reset_thread_affinity()
 
 使用`CPU_AFFINITY_CONF=1 python affinity_example.py`运行保存后的示例脚本。
 
-以下示例先设置绑核区间并启动子线程，再将当前线程的绑核范围恢复为主线程区间。
+以下示例先设置绑核区间并启动子线程，再将当前线程的绑核区间恢复为主线程区间。
 
 ```python
 import torch_npu

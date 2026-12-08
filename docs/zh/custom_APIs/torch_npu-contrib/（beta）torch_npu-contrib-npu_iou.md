@@ -31,8 +31,8 @@ torch_npu.contrib.npu_iou(boxes1, boxes2, mode="ptiou", is_normalized=False, nor
 ## 参数说明
 
 - **boxes1**（`Tensor`）：shape为(n, 4)的预测检测框。
-- **boxes2**（`Tensor`）：shape为(m, 4)的预测检测框。
-- **mode**（`str`）：选择IoU的计算方式，取值为"iou"、"ptiou"。`"iou"`调用`torch_npu.npu_iou`，`"ptiou"`调用`torch_npu.npu_ptiou`。默认值为`"ptiou"`。
+- **boxes2**（`Tensor`）：shape为(m, 4)的候选检测框。
+- **mode**（`str`）：选择IoU的计算方式，取值为`"iou"`、`"ptiou"`。`"iou"`调用`torch_npu.npu_iou`，`"ptiou"`调用`torch_npu.npu_ptiou`。默认值为`"ptiou"`。
 - **is_normalized**（`bool`）：坐标值是否已经归一化。默认为False。
 - **normalized_scale**（`float`）：设置恢复坐标的标准化比例，坐标恢复方式为归一化坐标乘以该比例，取值需大于0，需与is_normalized配合使用，默认为100。
 

@@ -18,7 +18,7 @@
 | [（beta）struct c10_npu::NPUEvent](（beta）struct-c10_npu-NPUEvent.md) | NPUEvent是一个事件类，实现了NPU设备事件管理的相关功能，可用于监控设备的进度、精确测量计时以及同步NPU流。 |
 | [（beta）class at_npu::NPUGeneratorImpl](（beta）class-at_npu-NPUGeneratorImpl.md) | NPUGeneratorImpl是一个随机数生成器类，实现了NPU设备随机数的相关功能，可用于众多依赖随机数的方法。 |
 | [（beta）at_npu::detail::getDefaultNPUGenerator](（beta）at_npu-detail-getDefaultNPUGenerator.md) | 获取指定NPU设备的默认随机数生成器，返回const at::Generator&。 |
-| [（beta）at_npu::detail::createNPUGenerator](（beta）at_npu-detail-createNPUGenerator.md) | 用于创建NPU设备默认生成器，返回值类型为at::Generator，与at::Generator at::cuda::detail::createCUDAGenerator(c10::DeviceIndex _device_index_ = -1)相同。 |
+| [（beta）at_npu::detail::createNPUGenerator](（beta）at_npu-detail-createNPUGenerator.md) | 为指定NPU设备创建一个新的随机数生成器，返回at::Generator。device_index为-1时使用当前设备。|
 | [（beta）class c10_npu::NPUStream](（beta）class-c10_npu-NPUStream.md) | NPUStream是一个NPU流类，实现了NPU流管理的相关功能，属于NPU设备的线性执行序列。 |
 | [（beta）c10_npu::getNPUStreamFromPool](（beta）c10_npu-getNPUStreamFromPool.md) | 从NPU流池中获取一条新流，流是从池中预先分配的，并以循环的方式获取。 |
 | [（beta）c10_npu::getDefaultNPUStream](（beta）c10_npu-getDefaultNPUStream.md) | 获取默认NPU流，返回值类型NPUStream，其功能和使用方式与c10::cuda::CUDAStream c10::cuda::getDefaultCUDAStream(c10::DeviceIndex device_index = -1)相同。 |
@@ -35,7 +35,7 @@
 | [（beta）c10_npu::warning_state](（beta）c10_npu-warning_state.md) | 返回同步调试状态对象的引用，类型为c10_npu::WarningState&。 |
 | [（beta）c10_npu::warn_or_error_on_sync](（beta）c10_npu-warn_or_error_on_sync.md) | 当NPU同步时，该接口根据当前警告等级决定报错还是仅告警，并且无返回值，其行为与void c10::cuda::warn_or_error_on_sync()相同。 |
 | [（beta）at_npu::native::get_npu_format](（beta）at_npu-native-get_npu_format.md) | 获取NPU tensor的格式信息，返回值为int64_t类型。 |
-| [（beta）at_npu::native::get_npu_storage_sizes](（beta）at_npu-native-get_npu_storage_sizes.md) | 获取NPU Tensor存储的各维度大小，返回值类型vector<int64_t>，表示NPU Tensor底层存储每一维的大小。 |
+| [（beta）at_npu::native::get_npu_storage_sizes](（beta）at_npu-native-get_npu_storage_sizes.md) | 返回NPU Tensor底层存储各维度的大小，结果按维度顺序存放在整型向量中。 |
 | [（beta）at_npu::native::npu_format_cast](（beta）at_npu-native-npu_format_cast.md) | NPU Tensor格式转换，返回值类型Tensor，表示转换后的Tensor。 |
 | [（beta）at_npu::native::empty_with_format](（beta）at_npu-native-empty_with_format.md) | 获取指定格式的NPU空tensor，返回值类型Tensor，表示获取的空tensor。 |
 | [（beta）c10_npu::c10_npu_get_error_message](（beta）c10_npu-c10_npu_get_error_message.md) | 获取CANN运行时的报错信息。 |
@@ -50,7 +50,7 @@
 | [c10_npu::NPUStreamGuard::reset_stream](c10_npu-NPUStreamGuard-reset_stream.md) | 给Guard重新设置NPU流。 |
 | [c10_npu::stream_synchronize](c10_npu-stream_synchronize.md) | NPU设备流同步，与c10::cuda::stream_synchronize相同。 |
 | [c10d_npu::ProcessGroupHCCL](c10d_npu-ProcessGroupHCCL.md) | ProcessGroupHCCL继承自c10d::Backend，实现HCCL后端的相关接口，用于通信算子调用。 |
-| [c10d_npu::ProcessGroupHCCL::batch_isend_irecv](c10d_npu-ProcessGroupHCCL-batch_isend_irecv.md) | 发送或接收一批Tensor，异步处理P2P操作序列中的每一个操作，并返回对应的请求。 |
+| [c10d_npu::ProcessGroupHCCL::batch_isend_irecv](c10d_npu-ProcessGroupHCCL-batch_isend_irecv.md) | 批量提交异步发送和接收操作，并返回一个代表整批操作的Work对象。 |
 
 ## LibTorch Stable ABI接口
 

@@ -53,7 +53,7 @@ torch_npu/csrc/aten/NPUGeneratorImpl.h
 
 - **uint64_t at_npu::NPUGeneratorImpl::get_offset()**
 
-    NPUGeneratorImpl offset获取，返回值类型uint64_t，返回offset，与at::CUDAGeneratorImpl::get_offset()相同。
+    NPUGeneratorImpl偏移量获取，返回值类型uint64_t，返回offset，与at::CUDAGeneratorImpl::get_offset()相同。
 
 - **uint64_t at_npu::NPUGeneratorImpl::seed()**
 
@@ -95,11 +95,13 @@ torch_npu/csrc/aten/NPUGeneratorImpl.h
 
     NPUGeneratorImpl设备类型获取，返回值类型DeviceType，与c10::DeviceType at::CUDAGeneratorImpl::device_type()相同。
 
-PyTorch2.5.1及以上版本，移除以下成员函数，PyTorch2.5.1之前版本以下成员函数仍旧存在：
+PyTorch 2.5.1及以上版本，移除以下成员函数，PyTorch 2.5.1之前版本以下成员函数仍旧存在：
 
 - **void at_npu::NPUGeneratorImpl::capture_prologue(int64_t* offset_extragraph)**
 
-    为NPUGraph开始图捕获并设置图外偏移量。`offset_extragraph`指向保存图外偏移量的`int64_t`值。
+    为NPUGraph开始图捕获并设置图外偏移量。
+
+    `offset_extragraph`（`int64_t*`）：指向用于保存图外偏移量的整数。
 
 - **uint64_t at_npu::NPUGeneratorImpl::capture_epilogue()**
 

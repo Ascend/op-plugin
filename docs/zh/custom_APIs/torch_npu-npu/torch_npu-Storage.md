@@ -1,6 +1,6 @@
 # torch_npu Storage
 
-本文档介绍torch_npu Storage系列API，其功能和调用方式与torch.Storage相同，适用于需要在NPU上进行张量存储管理的开发者。
+本文档介绍torch_npu Storage系列API，功能和调用方式与torch.Storage相同，适用于需要在NPU上进行张量存储管理的开发者。
 
 **表1** torch_npu Storage API
 

@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-获取NPU Tensor存储的各维度大小，返回值类型vector\<int64_t>，表示NPU Tensor底层存储每一维的大小。
+返回NPU Tensor底层存储各维度的大小，结果按维度顺序存放在整型向量中。
 
 ## 定义文件
 
@@ -31,4 +31,4 @@ std::vector<int64_t> at_npu::native::get_npu_storage_sizes(const at::Tensor& sel
 
 ## 参数说明
 
-self(`Tensor`)必选参数，待获取存储各维度大小的Tensor，需为NPU侧Tensor，对dtype与shape无额外限制。
+self（`Tensor`）：必选参数，待获取内存各维度大小的Tensor，需为NPU侧Tensor，对dtype与shape无额外限制。

@@ -30,7 +30,7 @@ torch_npu.contrib.module.LabelSmoothingCrossEntropy(num_classes=1000, smooth_fac
 **计算参数**
 
 - **num_classes** (`int`)：用于计算非目标类别的平滑权重`smooth_factor / (num_classes - 1)`。取大于1的整数，并与`pred.size(1)`保持一致。默认值为1000。
-- **smooth_factor** (`float`)：如果正在使用LabelSmoothing，建议设置为0.1。此参数取值范围为[0, 1]。默认值为0。
+- **smooth_factor** (`float`)：如果正在使用Label Smoothing，建议设置为0.1。此参数取值范围为[0, 1]。默认值为0。
 
 **计算输入**
 

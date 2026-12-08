@@ -34,9 +34,9 @@ torch_npu.utils.save_async(obj, f, pickle_module=pickle, pickle_protocol=DEFAULT
 - **f** (`Union[str, BinaryIO, IO[bytes]]`)：必选参数，保存的目标文件路径或支持写入二进制数据的文件对象。传入`pathlib.Path`时，先用`str(f)`转为字符串。
 - **pickle_module** (`Any`)：可选参数，用于Pickle序列化的模块，默认值为pickle。
 - **pickle_protocol** (`int`)：可选参数，Pickle协议版本，默认值为DEFAULT\_PROTOCOL。
-- **_use_new_zipfile_serialization** (`bool`)：可选参数，默认值为True。异步保存要求使用ZIP序列化，传入False会抛出`RuntimeError`。
+- **_use_new_zipfile_serialization** (`bool`)：可选参数，是否使用新的ZIP文件序列化格式，默认值为True。异步保存要求使用ZIP序列化，传入False会抛出`RuntimeError`。
 - **_disable_byteorder_record** (`bool`)：可选参数，是否禁用字节顺序记录，默认值为False。
-- **model** (`torch.nn.Module`)：可选参数，模型对象，默认值为None；传入torch.nn.Module时，接口会在首次为当前设备创建异步保存流时注册反向hook。
+- **model** (`torch.nn.Module`)：可选参数，模型对象，默认值为None；传入`torch.nn.Module`时，接口会在首次为当前设备创建异步保存流时注册反向钩子。
 
 ## 调用示例
 

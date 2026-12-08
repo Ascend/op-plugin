@@ -41,7 +41,7 @@ torch_npu.npu.set_task_queue_enable(mode)
 
 ## 参数说明
 
-**mode**（`int`）：TaskQueue优化等级，取值为0、1、2，传入其他值时抛出RuntimeError。
+**mode**（`int`）：必选参数，TaskQueue优化等级，取值为0、1、2，默认沿用`TASK_QUEUE_ENABLE`环境变量的值（默认值为1），传入其他值时抛出RuntimeError。
 
 ## 调用示例
 

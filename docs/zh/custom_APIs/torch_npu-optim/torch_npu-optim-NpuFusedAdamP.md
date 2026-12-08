@@ -28,13 +28,13 @@ class torch_npu.optim.NpuFusedAdamP(params, lr=1e-3, betas=(0.9, 0.999), eps=1e-
 ## 参数说明
 
 - **params** (`iterable`)：必选参数，模型参数或模型参数组。
-- **lr** (`float`)：可选参数，学习率，默认值为1e-3。
-- **betas** (`Tuple[float, float]`)：可选参数，用于计算梯度及其平方的运行平均值的系数，`betas`为包含两个值的tuple类型，默认值为(0.9, 0.999)。
-- **eps** (`float`)：可选参数，作为分母防止除零错误，提高数值稳定性，默认值为1e-8。
-- **weight_decay** (`float`)：可选参数，权重衰减，默认值为0。
-- **delta** (`float`)：可选参数，余弦相似度阈值，默认值为0.1。
-- **wd_ratio** (`float`)：权重衰减动态调整速率，默认值为0.1。
-- **nesterov** (`bool`)：使用Nesterov动量，默认值为False。
+- **lr** (`float`)：可选参数，学习率，默认值为`1e-3`。
+- **betas** (`Tuple[float, float]`)：可选参数，用于计算梯度及其平方的运行平均值的系数，`betas`为包含两个值的tuple类型，默认值为`(0.9, 0.999)`。
+- **eps** (`float`)：可选参数，作为分母防止除零错误，提高数值稳定性，默认值为`1e-8`。
+- **weight_decay** (`float`)：可选参数，权重衰减，默认值为`0`。
+- **delta** (`float`)：可选参数，余弦相似度阈值，默认值为`0.1`。
+- **wd_ratio** (`float`)：可选参数，默认值为`0.1`。对执行投影的参数，实际使用的权重衰减系数为 `weight_decay * wd_ratio`。
+- **nesterov** (`bool`)：可选参数，使用Nesterov动量，默认值为`False`。
 
 ## 返回值说明
 

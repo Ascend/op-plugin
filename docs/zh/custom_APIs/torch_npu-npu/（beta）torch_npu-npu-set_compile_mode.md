@@ -43,5 +43,6 @@ torch_npu.npu.set_compile_mode(jit_compile = bool)
 ```python
 import torch_npu
 
+# 关闭JIT编译：jit_compile=False表示不启用JIT编译
 torch_npu.npu.set_compile_mode(jit_compile=False)
 ```

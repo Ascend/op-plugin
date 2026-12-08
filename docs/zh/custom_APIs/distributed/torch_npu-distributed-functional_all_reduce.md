@@ -38,7 +38,7 @@ torch_npu.distributed.functional_all_reduce(
     - `"max"`：取对应元素的最大值。
     - `"premul_sum"`：本rank输入先乘以`premul_factor`，再对各rank的预乘结果求和。
     - 传入ReduceOp对象时，抛出`TypeError`。
-- **group**：必选参数，指定已创建的HCCL通信组。支持ProcessGroup、通信组名称、一维DeviceMesh，以及通过`(DeviceMesh, int)`指定Mesh维度的形式。使用默认进程组时，显式传入`torch.distributed.group.WORLD`。传入`None`时抛出`ValueError`。
+- **group** (`ProcessGroup`、`str`、`DeviceMesh` 或 `tuple[DeviceMesh, int]`)：必选参数，指定已创建的HCCL通信组。可传入进程组、组名、一维设备网格或由设备网格及其维度组成的二元组。使用默认进程组时传入`torch.distributed.group.WORLD`。传入`None`时抛出`ValueError`。
 - **tag** (`str`)：可选参数，默认值为`""`。在兼容的rank列表调用形式中，与rank列表共同用于查找通信组，该调用形式已在配套PyTorch中弃用。传入ProcessGroup、通信组名称或DeviceMesh时，使用其关联的既有通信组。
 - **premul_factor** (`int`、`float`)：可选关键字参数，默认值为`None`，表示`"premul_sum"`的预乘因子。
     - `"premul_sum"`必须提供该参数，缺失时抛出`RuntimeError`。
@@ -49,7 +49,7 @@ torch_npu.distributed.functional_all_reduce(
 
 `Tensor`
 
-返回规约结果，其shape、dtype和device与`self`一致，输出存储独立分配。
+返回规约结果，其shape、dtype和device与`self`一致，输出内存独立分配。
 
 > [!NOTE]
 >
@@ -79,9 +79,9 @@ torch_npu.distributed.functional_all_reduce(
 
 **输入使用责任**
 
-普通规约使用满足通信要求的输入作为发送数据。必要的格式、连续性和dtype转换可能分配临时存储，`"premul_sum"`会单独分配预乘结果。
+普通规约使用满足通信要求的输入作为发送数据。必要的格式、连续性和dtype转换可能分配临时内存，`"premul_sum"`会单独分配预乘结果。
 
-调用者须保证输入及其别名在通信完成前保持有效、稳定。需要隔离原始数据或提前修改原始输入时，在调用处传入`self.clone()`。启用NPU OpHook时，回调可能接触调用者存储，回调应保持只读，或由调用者预先复制输入。
+调用者须保证输入及其别名在通信完成前保持有效、稳定。需要隔离原始数据或提前修改原始输入时，在调用处传入`self.clone()`。启用NPU OpHook时，回调可能接触调用者内存，回调应保持只读，或由调用者预先复制输入。
 
 ## 调用示例
 

@@ -30,7 +30,7 @@ torch_npu.npu.utils.npu_check_overflow(grad) -> bool
 
 ## 参数说明
 
-**grad**（`Tensor`或`float`）：在INF_NAN模式下判断输入中是否有`inf`或`nan`；饱和模式下，忽略输入，检查硬件溢出标志位。
+**grad**（`Tensor`或`float`）：必选参数，待检测的输入，支持任意形状的`Tensor`或`float`标量。INF_NAN模式下判断输入中是否有`inf`或`nan`；饱和模式下忽略该输入，检查硬件溢出标志位。
 
 ## 返回值说明
 

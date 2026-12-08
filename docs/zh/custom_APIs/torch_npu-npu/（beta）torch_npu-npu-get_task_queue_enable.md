@@ -25,7 +25,7 @@
 
 该接口返回当前生效的TaskQueue优化等级。进程启用阻塞下发时返回`0`。其余情况下，优先使用`torch_npu.npu.set_task_queue_enable`设置的等级，未调用时读取`TASK_QUEUE_ENABLE`环境变量。
 
-`ASCEND_LAUNCH_BLOCKING=1`为同步执行模式（故障定位用），与TaskQueue的异步流水线机制互斥。该模式开启时，无论TaskQueue模式设置为何值，本接口恒返回0。
+`ASCEND_LAUNCH_BLOCKING=1`为同步执行模式（故障定位用），与TaskQueue的异步流水线机制互斥。该模式开启时，无论TaskQueue优化等级设置为何值，本接口恒返回0。
 
 ## 函数原型
 

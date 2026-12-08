@@ -22,7 +22,7 @@
 核心机制：
 
 1. Capture预处理：定义算子捕获时的输入数据预处理逻辑。
-2. Update动态更新：在Graph Replay（回放）阶段，无需重新Capture图结构，即可动态修改算子输入参数（如序列长度、Batch Size等）。具体流程如下：
+2. Update动态更新：在Graph Replay（回放）阶段，无需重新Capture图结构，即可动态修改算子输入参数（如序列长度、Batch size等）。具体流程如下：
     1. 用户在Replay前调用`g.update(cpu_update_input=[...])`传入新参数。
     2. 框架遍历Graph中的算子，查找注册的`NpuGraphOpHandler`。
     3. 框架调用Handler的`update_args`方法，传入`dispatch_record` 和`update_input`。
@@ -85,7 +85,7 @@ def register_npu_graph_handler(op_names: str | list[str]): ...
 
 ### register_npu_graph_handler装饰器
 
-**op_names**（`str` 或 `list[str]`）：算子名称，对应 `func.__name__`。建议同时注册 `op_name` 和 `op_name.default`。
+**op_names**（`str` 或 `list[str]`）：算子名称，对应 `func.__name__`。建议同时注册算子名和该算子名对应的.default变体（如 `["my_custom_op", "my_custom_op.default"]`）。
 
 ## 返回值说明
 
@@ -93,7 +93,7 @@ def register_npu_graph_handler(op_names: str | list[str]): ...
 
 #### 1. prepare_capture
 
-返回处理后的 `func, args, kwargs`。用于输出预分配或算子变体替换。默认透传。源码中常用于切换`.default`到`.out`并预分配workspace。
+返回处理后的 `func, args, kwargs`，用于输出预分配或算子变体替换；若子类未重写该方法，则默认透传；源码中常用它把`.default`切换到`.out`并预分配workspace。
 
 #### 2. postprocess_result
 

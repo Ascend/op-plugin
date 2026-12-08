@@ -53,6 +53,7 @@ torch_npu.npu.are_compatible_impl_enabled()
 ```python
 >>> import torch
 >>> import torch_npu
+# 开启兼容实现（use_compatible_impl）后查询开关状态，预期返回True
 >>> torch_npu.npu.use_compatible_impl(True)
 >>> torch_npu.npu.are_compatible_impl_enabled()
 True

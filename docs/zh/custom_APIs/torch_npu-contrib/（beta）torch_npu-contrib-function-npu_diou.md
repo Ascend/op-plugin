@@ -38,15 +38,15 @@ torch_npu.contrib.function.npu_diou(boxes1, boxes2, trans=True, is_cross=False, 
 
 ## 返回值说明
 
-返回DIoU得分张量。设第一组有N个框、第二组有M个框。`is_cross=False`时输出形状为 (1, N)，每两个位置对应的框一一计算。`is_cross=True`时输出形状为 (M, N)。
+返回DIoU得分张量。设第一组有n个框、第二组有m个框。`is_cross=False`时输出形状为(1, n)，每两个位置对应的框一一计算。`is_cross=True`时输出形状为(m, n)。
 
 ## 约束说明
 
-到目前为止，DIoU反向只支持当前版本中的trans==True、is_cross==False、mode==0。如果需要反向传播，确保参数正确。
+到目前为止，DIoU反向只支持当前版本中的trans == True、is_cross == False、mode == 0。如果需要反向传播，确保参数正确。
 
 ## 调用示例
 
-示例为32对预测框和真值框计算DIoU分数，再用分数之和验证反向传播。
+示例为32对预测框和真实框计算DIoU得分，再用得分之和验证反向传播。
 
 ```python
 import torch

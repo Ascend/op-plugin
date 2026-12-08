@@ -34,11 +34,11 @@ at::Tensor at_npu::native::npu_format_cast(const at::Tensor& self, int64_t acl_f
 
 ## 参数说明
 
-self：Tensor类型，待转换格式的Tensor。
+**self**(`Tensor`)：必选参数，待转换格式的Tensor。
 
 **acl_format** (`int64_t`)：必选参数，取值为ACL格式枚举。例如，ND为`ACL_FORMAT_ND`（`2`），FRACTAL_NZ为`ACL_FORMAT_FRACTAL_NZ`（`29`）。可用的格式组合取决于芯片和输入Tensor。
 
-如需指定目标布局的数据类型，可参见 [Python npu_format_cast](../torch_npu/（beta）torch_npu-npu_format_cast.md) 的`customize_dtype`参数。
+如需指定目标布局的数据类型，可参见 [Python npu_format_cast](../torch_npu/（beta）torch_npu-npu_format_cast.md)的`customize_dtype`参数。
 
 ## 约束说明
 

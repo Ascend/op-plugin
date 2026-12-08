@@ -40,7 +40,7 @@ class torch_npu.optim.NpuFusedOptimizerBase(params, default)
 
 ## 调用示例
 
-以融合SGD为例，构造函数验证学习率和动量等参数后，将默认值交给基类管理。加载状态时，__setstate__ 为旧参数组补齐nesterov选项。
+以融合SGD为例，构造函数验证学习率和动量等参数后，将默认值交给基类管理。加载状态时，`__setstate__` 为旧参数组补齐`nesterov`选项。
 
 ```python
 import math

@@ -30,13 +30,13 @@ torch_npu.utils.get_part_combined_tensor(combined_tensor, index, size) -> Option
 
 ## 参数说明
 
-- **combined_tensor** (`Tensor`)：经过`torch_npu.utils.npu_combine_tensors`融合后的融合Tensor。
+- **combined_tensor** (`Tensor`)：必选参数，经过`torch_npu.utils.npu_combine_tensors`融合后的融合Tensor，须为`npu_combine_tensors`融合后的连续内存Tensor。
 - **index** (`int`)：必选参数，从融合Tensor的第几个元素开始截取，起始元素为`0`。
 - **size** (`int`)：必选参数，要截取的元素数量，须为非负整数。
 
 ## 返回值说明
 
-`Tensor`或`None`。返回的局部Tensor与融合Tensor共享存储。`combined_tensor`为`None`或`size`为`0`时返回`None`。
+`Tensor`或`None`。返回的局部Tensor与融合Tensor共享内存。`combined_tensor`为`None`或`size`为`0`时返回`None`。
 
 ## 约束说明
 

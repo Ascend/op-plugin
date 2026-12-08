@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-通过张量融合实现的高性能BertAdam优化器。BertAdam的功能和原理可参考[https://github.com/NVIDIA/DeepLearningExamples/blob/master/PyTorch/LanguageModeling/BERT/optimization.py\#L64](https://github.com/NVIDIA/DeepLearningExamples/blob/master/PyTorch/LanguageModeling/BERT/optimization.py#L64)。
+通过张量融合实现的高性能BertAdam优化器。BertAdam的功能和原理可参考[BertAdam 官方实现（optimization.py）](https://github.com/NVIDIA/DeepLearningExamples/blob/master/PyTorch/LanguageModeling/BERT/optimization.py#L64)。
 
 ## 函数原型
 
@@ -28,7 +28,7 @@ class torch_npu.optim.NpuFusedBertAdam(params, lr=required, warmup=-1, t_total=-
 ## 参数说明
 
 - **params** (`iterable`)：必选参数，模型参数或模型参数组。
-- **lr** (`float`)：可选参数，指定各参数组的默认学习率。省略此参数时，每个参数组都必须指定`lr`。传入负值时抛出`ValueError`。
+- **lr** (`float`)：可选参数，指定各参数组的默认学习率。省略此参数时，每个参数组都必须指定`lr`。传入负值时抛出“ValueError”。
 - **warmup** (`float`)：可选参数，`t_total`的warmup比例，默认值为-1，表示不进行warmup。`warmup`的值小于0且`warmup`不等于-1，或者`warmup`大于等于1，抛出“ValueError”异常信息。
 - **t_total** (`float`)：可选参数，学习率调整的总步数。默认值为-1，表示固定学习率。
 - **schedule** (`str`)：可选参数，学习率warmup策略，默认值为warmup_linear。`schedule`为字符串，其值必须为warmup_cosine、warmup_constant、warmup_linear、warmup_poly中的一个。

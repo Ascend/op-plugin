@@ -55,7 +55,7 @@ torch_npu.npu.mstx.mark(message: str, stream=None, domain: str='default') -> Non
 
 以下是关键步骤的代码示例，不可直接拷贝运行，仅供参考。
 
-示例开启MSTX采集，并通过`mstx_domain_include`收集`default`和`domain1`两个域的打点。也可改用`mstx_domain_exclude`排除指定域，例如`domain2`。两个过滤参数不可同时配置。
+示例开启MSTX采集，并通过`mstx_domain_include`收集`default`和`domain1`两个domain的打点。也可改用`mstx_domain_exclude`排除指定domain，例如`domain2`。两个过滤参数不可同时配置。
 
 ```python
 import torch

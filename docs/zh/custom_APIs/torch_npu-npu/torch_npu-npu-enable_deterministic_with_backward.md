@@ -31,7 +31,7 @@ torch_npu.npu.enable_deterministic_with_backward(tensor) -> Tensor
 
 ## 参数说明
 
-**tensor** (`Tensor`)：必选参数，见调用示例中传入的张量。该接口为透明传输接口，不做数据处理，支持的数据类型和数据格式为PyTorch在各芯片上可支持的数据类型和数据格式，无接口级别的约束。
+**tensor** (`Tensor`)：必选参数，待插入确定性标记的张量，需为训练网络中可传递且与整网`output`有关联的变量。该接口为透明传输接口，不做数据处理，支持的数据类型和数据格式为PyTorch在各芯片上可支持的数据类型和数据格式，无接口级别的约束。
 
 ## 返回值说明
 
@@ -56,7 +56,7 @@ import torch_npu
 
 
 
-# 在NPU模型的前向中插入确定性标记，并检查反向计算前后的全局开关状态。
+# 在NPU模型的前向传播中插入确定性标记。
 class DeterministicBackwardTest(unittest.TestCase):
     def test_enable_to_disable_deterministic_algorithms(self):
         target_dtype = torch.float16
@@ -71,6 +71,7 @@ class DeterministicBackwardTest(unittest.TestCase):
                 x = torch_npu.npu.enable_deterministic_with_backward(x)
                 add4 = x + y
                 add1 = sum(add4)
+                # 反向传播到此处后关闭确定性，恢复默认的全局开关状态。
                 add1 = torch_npu.npu.disable_deterministic_with_backward(add1)
                 add6 = add1 + add1
                 return add6

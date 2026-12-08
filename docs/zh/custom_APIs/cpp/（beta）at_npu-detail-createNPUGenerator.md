@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-用于创建NPU设备默认生成器，返回值类型为`at::Generator`，与at::Generator at::cuda::detail::createCUDAGenerator(c10::DeviceIndex _device_index_ = -1)相同。
+为指定NPU设备创建一个新的随机数生成器，返回`at::Generator`。`device_index`为`-1`时使用当前设备。
 
 ## 定义文件
 

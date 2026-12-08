@@ -1,6 +1,6 @@
 # Memory management API
 
-本文档介绍TorchNPU提供的内存管理相关接口，涵盖内存申请与释放、内存统计查询、显存缓存清理等能力，适用于使用torch_npu.npu接口进行显存管理的开发者。
+本文档介绍TorchNPU提供的内存管理相关接口，涵盖内存申请与释放、内存统计查询、内存缓存清理等能力，适用于使用torch_npu.npu接口进行内存管理的开发者。
 
 **表1** Memory management API
 

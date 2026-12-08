@@ -57,6 +57,7 @@ torch_npu.npu.mstx.annotate(message: str = '', stream=None, domain: str = 'defau
 - with语句调用
 
   ```python
+  # 在指定stream上标记名为my_code_range的代码段，采集其执行耗时。
   with torch_npu.npu.mstx.annotate('my_code_range', cur_stream):
       my_code()
   ```

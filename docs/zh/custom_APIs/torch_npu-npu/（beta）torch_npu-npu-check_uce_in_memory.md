@@ -41,7 +41,7 @@ torch_npu.npu.check_uce_in_memory(device_id:int)
 
 ## 约束说明
 
-要确保传入的device ID为有效值。
+要确保传入的device_id为有效值。
 
 ## 调用示例
 

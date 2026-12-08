@@ -49,7 +49,7 @@ torch_npu.contrib.module.ChannelShuffle(in_channels, groups=2, split_shuffle=Tru
 **计算输入**
 
 - **x1** (`Tensor`)：必选参数。输入张量。shape为$(N, C_{in}, *)$，其中N为批处理大小，$C_{in}$为单路输入的通道数，需与x2的shape保持一致。
-- **x2** (`Tensor`)：输入张量。shape为$(N, C_{in}, *)$。
+- **x2** (`Tensor`)：必选参数。输入张量。shape为$(N, C_{in}, *)$，需与x1的shape保持一致。
 
 ## 返回值说明
 

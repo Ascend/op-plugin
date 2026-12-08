@@ -68,7 +68,7 @@
 </tr>
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu-npu/torch_npu-npu-ExternalEvent().reset().md">torch_npu.npu.ExternalEvent().reset()</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃，torch_npu.npu.ExternalEvent().wait()会自动复位Event，不推荐调用本接口手动复位Event。</p>
+<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃。复用旧版ExternalEvent时，请按该接口的约束复位事件。在支持原生外部事件的平台上，新代码可改用<code>torch.npu.Event(external=True)</code>，无需调用reset()。</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/（beta）torch_npu-npu_alloc_float_status.md">torch_npu.npu_alloc_float_status</a></p>
@@ -158,7 +158,7 @@
 </tr>
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/（beta）torch_npu-npu_pad.md">torch_npu.npu_pad</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，建议使用torch.nn.functional.pad。</p>
+<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，建议使用<code>torch.nn.functional.pad</code>。</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/（beta）torch_npu-npu_ps_roi_pooling.md">torch_npu.npu_ps_roi_pooling</a></p>
@@ -198,7 +198,7 @@
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/（beta）torch_npu-npu_slice.md">torch_npu.npu_slice
 </a></p>
 </td>
-<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，建议使用torch.slice。</p>
+<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，可改用Tensor切片。例如，沿第0维从start开始取length个元素，可写为<code>x[start:start + length]</code>。</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/（beta）torch_npu-npu_softmax_cross_entropy_with_logits.md">torch_npu.npu_softmax_cross_entropy_with_logits
@@ -210,7 +210,7 @@
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/（beta）torch_npu-npu_transpose.md">torch_npu.npu_transpose
 </a></p>
 </td>
-<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，建议使用torch.permute。</p>
+<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，建议使用<code>torch.permute</code>。</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/（beta）torch_npu-npu_yolo_boxes_encode.md">torch_npu.npu_yolo_boxes_encode
@@ -222,7 +222,7 @@
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/（beta）torch_npu-npu_fused_attention_score.md">torch_npu.npu_fused_attention_score
 </a></p>
 </td>
-<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，建议使用torch_npu.npu_fusion_attention。</p>
+<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，建议使用<code>torch_npu.npu_fusion_attention</code>。</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111717"><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/（beta）torch_npu-npu_multi_head_attention.md">torch_npu.npu_multi_head_attention
@@ -258,7 +258,7 @@
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p id="p11977252111718"><a name="p11977252111718"></a><a name="p11977252111718"></a><a href="./torch_npu-contrib/（beta）torch_npu-contrib-npu_fused_attention.md">torch_npu.contrib.npu_fused_attention
 </a></p>
 </td>
-<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131720"></a><a name="p169771352131720"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，建议组合使用torch_npu.npu_linear和torch_npu.npu_fusion_attention。</p>
+<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131720"></a><a name="p169771352131720"></a>该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，建议组合使用<code>torch_npu.npu_linear</code>和<code>torch_npu.npu_fusion_attention</code>。</p>
 </td>
 </tr>
 </tbody>

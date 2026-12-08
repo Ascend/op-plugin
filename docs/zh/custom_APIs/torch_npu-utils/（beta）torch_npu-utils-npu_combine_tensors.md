@@ -30,15 +30,13 @@ torch_npu.utils.npu_combine_tensors(list_of_tensor, require_copy_value=True) -> 
 
 ## 参数说明
 
-- **list_of_tensor** (`List[Tensor]`)：需要进行融合的Tensor列表。
-- **require_copy_value** (`bool`)：默认值为True，是否将原Tensor的值拷贝到新融合Tensor的对应偏移地址。
+- **list_of_tensor** (`List[Tensor]`)：必选参数，需要进行融合的Tensor列表。
+- **require_copy_value** (`bool`)：可选参数，默认值为True，是否将原Tensor的值拷贝到新融合Tensor的对应偏移地址。
 
 ## 返回值说明
+`Tensor | None`
 
-输入列表为空，或输入张量的总存储大小为0时，返回`None`。
-`Tensor`
-
-代表融合后的新Tensor。
+输入列表为空或所有输入Tensor的总存储大小为0时，返回`None`。其他情况下返回融合后的新Tensor。
 
 ## 约束说明
 

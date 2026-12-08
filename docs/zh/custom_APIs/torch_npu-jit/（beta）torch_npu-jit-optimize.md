@@ -34,7 +34,7 @@ torch_npu.jit.optimize(jit_mod)
 
 ## 调用示例
 
-示例先用两个形状为 `(1, 3)`的输入将模型追踪为`ScriptModule`，随后在该模块上应用TorchNPU的JIT优化。
+示例先用两个形状为 `(1, 3)`的输入将模型追踪为ScriptModule，随后在该模块上应用TorchNPU的JIT优化。
 
 ```python
 import torch

@@ -40,7 +40,7 @@ torch_npu.contrib.module.NpuCachedDropout(p, module_name=None)
 
 ## 调用示例
 
-示例将一个丢弃概率为0.5的模块接入`Sequential`，并在前向前注册掩码钩子。第一次前向用于准备与输入形状匹配的掩码，第二次前向使用缓存掩码。
+示例将一个丢弃概率为0.5的模块接入`Sequential`，并在前向计算前注册掩码钩子。第一次前向用于准备与输入形状匹配的掩码，第二次前向使用缓存掩码。
 
 ```python
 import torch

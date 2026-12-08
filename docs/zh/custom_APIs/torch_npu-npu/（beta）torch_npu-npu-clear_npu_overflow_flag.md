@@ -24,7 +24,7 @@ torch_npu.npu.clear_npu_overflow_flag()
 
 ## 约束说明
 
-仅在饱和模式下生效。INF_NAN模式下接口仅发出warning后直接返回，不执行清零，建议使用 [torch_npu.npu.utils.npu_check_overflow](./（beta）torch_npu-npu-utils-npu_check_overflow.md)。
+仅在饱和模式下生效。INF_NAN模式下接口仅发出warning后直接返回，不执行清零，建议使用[torch_npu.npu.utils.npu_check_overflow](./（beta）torch_npu-npu-utils-npu_check_overflow.md)。
 
 ## 调用示例
 

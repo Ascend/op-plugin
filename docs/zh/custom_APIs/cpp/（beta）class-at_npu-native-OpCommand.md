@@ -79,7 +79,7 @@ torch_npu/csrc/framework/OpCommand.h
 
     OpCommand输入Tensor，不要求连续，返回值类型为OpCommand。
 
-    input：Tensor类型，输入tensor。
+    input：Tensor类型，输入Tensor。
 
     descName：string类型，名称描述。
 
@@ -143,7 +143,7 @@ torch_npu/csrc/framework/OpCommand.h
 
     OpCommand输入Tensor List，返回值类型为OpCommand。
 
-    inputs：TensorList类型引用，输入的tensor list。
+    inputs：TensorList类型引用，输入的Tensor List。
 
 - **at_npu::native::OpCommand& at_npu::native::OpCommand::InputScalarToNPUTensor(const c10::Scalar& input, const at::ScalarType type)**
 

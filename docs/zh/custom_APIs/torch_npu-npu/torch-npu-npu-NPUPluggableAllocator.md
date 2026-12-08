@@ -34,9 +34,9 @@ torch_npu.npu.memory.NPUPluggableAllocator(path_to_so_file, alloc_fn_name, free_
 
 ## 参数说明
 
-- **path_to_so_file**（`str`，必填）：so文件路径。
-- **alloc_fn_name**（`str`）：内存申请函数名（与C/C++文件中函数名一致）。
-- **free_fn_name**（`str`）：内存释放函数名（与C/C++文件中函数名一致）。
+- **path_to_so_file**（`str`）：必须参数，so文件路径。
+- **alloc_fn_name**（`str`）：必须参数，内存申请函数名（与C/C++文件中函数名一致）。
+- **free_fn_name**（`str`）：必须参数，内存释放函数名（与C/C++文件中函数名一致）。
 
 ## 约束说明
 
@@ -46,7 +46,7 @@ torch_npu.npu.memory.NPUPluggableAllocator(path_to_so_file, alloc_fn_name, free_
 
 ## 调用示例
 
-完整调用示例可参考[LINK](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py)。
+完整调用示例可参考[pluggable_allocator_extensions.py测试用例](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py)。
 
 **Python代码示例**：
 

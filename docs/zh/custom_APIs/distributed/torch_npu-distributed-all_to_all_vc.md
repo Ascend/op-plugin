@@ -27,7 +27,7 @@ torch_npu.distributed.all_to_all_vc(output, input, send_count_matrix, group=None
 - **output** (`Tensor`)：必选参数，输出Tensor，用于接收数据，元素个数须等于本rank接收列的元素之和（`send_count_matrix`中以当前rank为列索引的整列元素之和）。
 - **input** (`Tensor`)：必选参数，输入Tensor，用于发送数据，元素个数须等于本rank发送行（`send_count_matrix`中本rank对应行）之和；发送数据按目标rank在`input`内连续排布。
 - **send_count_matrix** (`List[List[int]]`)：必选参数，全局`[world_size][world_size]`方阵，`send_count_matrix[i][j]`表示rank i向rank j发送的元素个数，所有rank须传入同一份完整矩阵。
-    - 行数不等于组内进程数时报错：`ValueError: send_count_matrix must have {world_size} rows (group size), got {实际行数}`。
+    - 行数不等于组内进程数时报错：`ValueError: send_count_matrix must have {world_size} rows (group size), got <actual_rows>`。
     - 不是方阵（某行长度不等于组内进程数）时报错：`ValueError: send_count_matrix must be a square [{world_size}][{world_size}] matrix`。
     - 存在负数元素时报错：`RuntimeError: sendCountMatrix[i][j]=<value> is negative; counts must be non-negative`。
     - 本rank发送行之和与`input`元素个数不一致时报错：`RuntimeError: input numel (...) must equal send row sum (...)`。

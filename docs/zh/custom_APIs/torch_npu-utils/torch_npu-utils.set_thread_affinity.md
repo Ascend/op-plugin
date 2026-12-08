@@ -60,7 +60,7 @@ import threading
 def run_thread():
     print("This is a child thread.")
 
-torch_npu.utils.set_thread_affinity([12, 19])
+torch_npu.utils.set_thread_affinity([12, 19]) # 将当前线程绑核区间设为12~19号核（首尾均为闭区间），随后创建的子线程继承该区间。
 child_thread = threading.Thread(target=run_thread)
 child_thread.start()
 torch_npu.utils.reset_thread_affinity()

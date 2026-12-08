@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-获取当前NPU设备ID，返回值类型为DeviceIndex，与c10::DeviceIndex c10::cuda::current_device()相同。
+获取当前NPU设备ID，返回值类型为`DeviceIndex`，与`c10::DeviceIndex c10::cuda::current_device()`相同。
 
 ## 定义文件
 

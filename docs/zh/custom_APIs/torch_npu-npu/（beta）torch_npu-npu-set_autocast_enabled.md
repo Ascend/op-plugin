@@ -37,5 +37,6 @@ torch_npu.npu.set_autocast_enabled(bool)
 ```python
 import torch
 import torch_npu
+# 开启设备上的AMP（自动混合精度），入参True开启、False关闭
 torch_npu.npu.set_autocast_enabled(True)
 ```

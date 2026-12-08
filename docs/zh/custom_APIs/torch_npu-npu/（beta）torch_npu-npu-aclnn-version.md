@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-查询aclnn算子版本信息。aclnn算子详情可参考《CANN 算子库》中的“<a href="https://gitcode.com/cann/docs/blob/9.2.0/docs/zh/ops-lib/introduction.md">简介</a>”章节。
+预留的aclnn算子版本查询接口，当前返回`None`。aclnn算子详情可参考《CANN 算子库》中的“<a href="https://gitcode.com/cann/docs/blob/9.2.0/docs/zh/ops-lib/introduction.md">简介</a>”章节。
 
 ## 函数原型
 
@@ -30,13 +30,13 @@ torch_npu.npu.aclnn.version()
 
 ## 约束说明
 
-当前aclnn暂不支持查询版本，默认返回None。待aclnn支持后可以返回正确版本信息。
+当前aclnn暂不支持查询版本，默认返回`None`。待aclnn支持后可以返回正确版本信息。
 
 ## 调用示例
 
 ```python
 import torch
 import torch_npu
-# 当前版本没有提供ACLNN版本号，此处的返回值为None。
+# 当前版本没有提供aclnn版本号，此处的返回值为None。
 res = torch_npu.npu.aclnn.version()
 ```

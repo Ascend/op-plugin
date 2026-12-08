@@ -53,5 +53,6 @@ import torch
 import torch_npu
 # 获取MSTX打点接口的实例，供profiler记录范围或标记。
 mstx_object = torch_npu.npu.mstx()
+# 标记瞬时事件，事件名为"preprocess_start"，可在Profiler时间线上查看该时间点。
 mstx_object.mark("preprocess_start")
 ```

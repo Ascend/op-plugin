@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-用于在NPU上实现随机深度。在训练前通过`NpuDropPath.enable_droppath_ensemble(model)`注册随机张量生成钩子。模块预热时先记录输入形状，随机张量队列就绪后按样本丢弃主路径输出。
+本模块用于在NPU上实现随机深度，使用时需在训练前通过`NpuDropPath.enable_droppath_ensemble(model)`注册随机张量生成钩子。模块预热时先记录输入形状，随机张量队列就绪后按样本丢弃主路径输出。
 
 ## 函数原型
 
@@ -57,4 +57,4 @@ output = input1 + fast_drop_path(input2)
 output.sum().backward()
 ```
 
-输出保持 `(68, 5)`形状，`backward()`会计算两条分支的梯度。
+输出保持`(68, 5)`形状，`backward()`会计算两条分支的梯度。

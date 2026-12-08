@@ -31,7 +31,7 @@ c10::Device c10_npu::NPUStreamGuard::original_device() const
 
 `c10::Device`
 
-表示最近一次`reset_stream()`设置的设备，或在未调用时表示构造时的设备。
+返回构造Guard前当前线程使用的NPU设备。调用`reset_stream()`后，`original_device()`仍返回原设备。
 
 ## 约束说明
 
