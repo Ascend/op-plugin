@@ -300,6 +300,7 @@ at::Tensor _scaled_grouped_mm_v2(const at::Tensor& mat_a, const at::Tensor& mat_
 
     const bool use_a_2d = (ndim_a == 2);
     const bool use_b_2d = (ndim_b == 2);
+    const bool is_k_split_fp8 = use_a_2d && use_b_2d && is_fp8_a && is_fp8_b;
     if (!use_a_2d || !use_b_2d) {
         TORCH_CHECK(
             mat_a.size(-1) == mat_b.size(-2),
@@ -338,7 +339,8 @@ at::Tensor _scaled_grouped_mm_v2(const at::Tensor& mat_a, const at::Tensor& mat_
     // 3. mat_a -> x (TensorList)
     std::vector<at::Tensor> x_vec;
     if (use_a_2d) {
-        x_vec.push_back(mat_a);
+        // K_SPLIT (2D × 2D): aclnn requires x logical (M, K) with strides (1, M)
+        x_vec.push_back(use_b_2d ? mat_a.t().contiguous().t() : mat_a);
     } else {
         x_vec.push_back(mat_a.reshape({-1, mat_a.size(-1)}));
     }
@@ -348,9 +350,14 @@ at::Tensor _scaled_grouped_mm_v2(const at::Tensor& mat_a, const at::Tensor& mat_
     // 4. mat_b -> weight (TensorList)
     std::vector<at::Tensor> weight_vec;
     if (use_b_2d) {
-        // mat_b 2D [K, N]: NPU singleWeight 需要 3D [G, K, N]
-        auto b_expanded = mat_b.unsqueeze(0).expand({1, -1, -1}).contiguous();
-        weight_vec.push_back(b_expanded);
+        if (use_a_2d) {
+            // K_SPLIT (2D × 2D): aclnn requires a 2D row-major (K, N) weight
+            weight_vec.push_back(mat_b.contiguous());
+        } else {
+            // mat_b 2D [K, N]: NPU singleWeight 需要 3D [G, K, N]
+            auto b_expanded = mat_b.unsqueeze(0).expand({1, -1, -1}).contiguous();
+            weight_vec.push_back(b_expanded);
+        }
     } else {
         // mat_b 3D [G, K, N]:
         weight_vec.push_back(mat_b);
@@ -360,13 +367,23 @@ at::Tensor _scaled_grouped_mm_v2(const at::Tensor& mat_a, const at::Tensor& mat_
 
     // 5. scale_a -> per_token_scale (TensorList)
     std::vector<at::Tensor> per_token_scale_vec;
-    per_token_scale_vec.push_back(scale_a[0]);
+    if (is_k_split_fp8) {
+        // K_SPLIT + FP8 KC: aclnn expects perTokenScale (g, M)
+        int64_t g = offs->size(0);
+        per_token_scale_vec.push_back(scale_a[0].reshape({g, mat_a.size(0)}));
+    } else {
+        per_token_scale_vec.push_back(scale_a[0]);
+    }
 
     c10::optional<at::TensorList> per_token_scale = c10::optional<at::TensorList>(at::TensorList(per_token_scale_vec));
 
     // 6. scale_b -> scale (TensorList)
     std::vector<at::Tensor> scale_vec;
-    if (scale_b[0].dim() == 2 || scale_b[0].dim() == 4) {
+    if (is_k_split_fp8) {
+        // K_SPLIT + FP8 KC: aclnn expects per-group perchannel scale (g, N)
+        int64_t g = offs->size(0);
+        scale_vec.push_back(scale_b[0].reshape({g, mat_b.size(1)}));
+    } else if (scale_b[0].dim() == 2 || scale_b[0].dim() == 4) {
         scale_vec.push_back(scale_b[0]);
     } else {
         scale_vec.push_back(scale_b[0].unsqueeze(0).expand({1, -1, -1, -1}).contiguous());
@@ -411,10 +428,15 @@ at::Tensor _scaled_grouped_mm_v2(const at::Tensor& mat_a, const at::Tensor& mat_
         }
     }
 
-    TORCH_CHECK(group_type != K_SPLIT,
-        "K_SPLIT (group_type=2) is not supported yet. "
-        "This occurs when mat_b is 2D or mat_b has only 1 weight shared by multiple groups. "
+    // Only 2D × 2D has a valid K_SPLIT layout here. 3D inputs would need a
+    // different x layout and are not implemented yet.
+    TORCH_CHECK(group_type.value() != K_SPLIT || (use_a_2d && use_b_2d),
+        "K_SPLIT (group_type=2) only supports 2D mat_a × 2D mat_b currently. "
         "Current mat_a size: ", mat_a.sizes(), ", mat_b size: ", mat_b.sizes());
+    if (group_type.value() == K_SPLIT) {
+        TORCH_CHECK(!is_mx_a && !is_mx_b,
+            "K_SPLIT (group_type=2) with MXFP8 scales is not supported yet.");
+    }
 
     c10::optional<int64_t> group_list_type = 0;
     c10::optional<int64_t> act_type = 0;
