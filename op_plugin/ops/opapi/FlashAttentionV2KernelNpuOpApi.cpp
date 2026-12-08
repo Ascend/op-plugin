@@ -236,9 +236,9 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor, at::Tensor, at::Tenso
     at::Tensor format_sink = format_trans(sink_const);
     at::Tensor format_p_scale = format_trans(p_scale_const);
     at::Tensor format_ds_scale = format_trans(ds_scale_const);
-    at::Tensor dq = OpPreparation::apply_tensor_without_format(format_query);
-    at::Tensor dk = OpPreparation::apply_tensor_without_format(format_key);
-    at::Tensor dv = OpPreparation::apply_tensor_without_format(format_value);
+    at::Tensor dq;
+    at::Tensor dk;
+    at::Tensor dv;
     at::Tensor dsink;
     at::Tensor dpse;
     at::Tensor dq_rope;
@@ -736,7 +736,6 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor, int64_t, int64_t, int
     int64_t T = 0;
     int64_t D2 = 0; // D2 for value head-dim
     c10::SmallVector<int64_t> atten_score_shape;
-    at::Tensor tmp_output = npu_preparation::apply_tensor_without_format(query);
 
     if (input_layout_str == "BSH") {
         B = query.size(0);
@@ -748,10 +747,6 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor, int64_t, int64_t, int
         auto divisor = (D == 0) ? 0 : keySize / D;
         D2 = (D == 0 || keySize == 0 || divisor == 0) ? D : value.size(THIRD_ELEMENT) / divisor;
         atten_score_shape = {B, S0, head_num * D2};
-        if (key.size(THIRD_ELEMENT) != 0) {
-            tmp_output = OpPreparation::apply_tensor_without_format({query.size(0), query.size(1), query.size(2) * value.size(2) / key.size(2)},
-                query.options().dtype(query.dtype()));
-        }
     } else if (input_layout_str == "SBH") {
         B = query.size(1);
         S0 = query.size(0);
@@ -762,10 +757,6 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor, int64_t, int64_t, int
         auto divisor = (D == 0) ? 0 : keySize / D;
         D2 = (D == 0 || keySize == 0 || divisor == 0) ? D : value.size(THIRD_ELEMENT) / divisor;
         atten_score_shape = {S0, B, head_num * D2};
-        if (key.size(THIRD_ELEMENT) != 0) {
-            tmp_output = OpPreparation::apply_tensor_without_format({query.size(0), query.size(1), query.size(2) * value.size(2) / key.size(2)},
-                query.options().dtype(query.dtype()));
-        }
     } else if (input_layout_str == "BNSD") {
         B = query.size(0);
         N_local = query.size(1);
@@ -774,8 +765,6 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor, int64_t, int64_t, int
         D = query.size(FORTH_ELEMENT);
         D2 = value.size(FORTH_ELEMENT);
         atten_score_shape = {B, N_local, S0, D2};
-        tmp_output = OpPreparation::apply_tensor_without_format({query.size(0), query.size(1), query.size(2), value.size(3)},
-            query.options().dtype(query.dtype()));
     } else if (input_layout_str == "BSND") {
         B = query.size(0);
         N_local = query.size(THIRD_ELEMENT);
@@ -784,16 +773,12 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor, int64_t, int64_t, int
         D = query.size(FORTH_ELEMENT);
         D2 = value.size(FORTH_ELEMENT);
         atten_score_shape = {B, S0, N_local, D2};
-        tmp_output = OpPreparation::apply_tensor_without_format({query.size(0), query.size(1), query.size(2), value.size(3)},
-            query.options().dtype(query.dtype()));
     } else if (input_layout_str == "TND") {
         T = query.size(0);
         N_local = query.size(1);
         D = query.size(THIRD_ELEMENT);
         D2 = value.size(THIRD_ELEMENT);
         atten_score_shape = {T, N_local, D2};
-        tmp_output = OpPreparation::apply_tensor_without_format({query.size(0), query.size(1), value.size(2)},
-            query.options().dtype(query.dtype()));
     }
 
     at::Tensor format_query = format_trans(query);
@@ -815,7 +800,15 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor, int64_t, int64_t, int
     if (is_fp8) {
         TORCH_CHECK(d_scale_q_opt.has_value() || d_scale_k_opt.has_value() || d_scale_v_opt.has_value() || p_scale_opt.has_value(),
                     "No fp8-related d_scale_q_opt, d_scale_k_opt, d_scale_v_opt or p_scale_opt inputs.", OPS_ERROR(ErrCode::PARAM));
-        attention_score = OpPreparation::apply_tensor_without_format(tmp_output.sizes(), query.options().dtype(at::kBFloat16));
+        if (input_layout_str == "BSH" || input_layout_str == "SBH") {
+            const auto key_hidden = key.size(THIRD_ELEMENT);
+            if (key_hidden == 0) {
+                atten_score_shape.assign(query.sizes().begin(), query.sizes().end());
+            } else {
+                atten_score_shape[THIRD_ELEMENT] = H * value.size(THIRD_ELEMENT) / key_hidden;
+            }
+        }
+        attention_score = OpPreparation::apply_tensor_without_format(atten_score_shape, query.options().dtype(at::kBFloat16));
         softmax_out = at::empty({0}, query.options().dtype(at::kBFloat16));
     } else {
         attention_score = npu_preparation::apply_tensor_without_format(atten_score_shape, query.options());
