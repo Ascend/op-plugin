@@ -15,7 +15,8 @@
 ## 功能说明
 
 - 设置指定Stream的Device资源限制。
-- 本接口应在调用`torch.npu.set_device`接口之后且在算子执行之前调用，如果对同一stream进行多次设置，将以最后一次设置为准。
+- 本接口应在调用`torch.npu.set_device`接口之后且在算子执行之前调用，如果对同一stream进行多次设置，将以最后一次设置的有效值为准。
+- `cube_num`和`vector_num`取值为-1时，表示不修改该Stream上对应资源已有的限制，之前设置的核数限制会继续生效；如需恢复默认配置，请调用`torch.npu.reset_stream_limit`接口。
 - 该接口设置完后，可以跨线程传递stream使用。
 
 ## 函数原型
@@ -27,8 +28,8 @@ torch.npu.set_stream_limit(stream, cube_num=-1, vector_num=-1) -> None
 ## 参数说明
 
 - **stream** (`torch_npu.npu.Stream`)：必选参数，设置控核的流。
-- **cube_num** (`int`)：可选参数，设置的cube的核数，默认为-1不设置控核。
-- **vector_num** (`int`)：可选参数，设置的vector的核数，默认为-1不设置控核。
+- **cube_num** (`int`)：可选参数，设置的Cube核数，默认为-1。-1表示不修改该Stream当前的Cube核数限制：若之前调用本接口设置过，则沿用之前设置的值；若之前未设置过，则沿用当前进程的Device资源限制（调用`torch.npu.set_device_limit`接口设置）或硬件默认资源限制。
+- **vector_num** (`int`)：可选参数，设置的Vector核数，默认为-1，含义与`cube_num`相同。
 
 ## 返回值说明
 
