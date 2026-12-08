@@ -87,11 +87,11 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - <term>Atlas A3系列产品</term>：数据类型支持`torch.int8`、`torch.int32`（通过`torch.int32`承载`torch_npu.int4`的输入，可参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)的调用示例）。数据格式支持$ND$、$FRACTAL\_NZ$。
     <!-- end id12 -->
     <!-- npu="950" id13 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.int32`（通过`torch.int32`承载`torch_npu.int4`的输入，可参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)调用示例）、`torch.float32`（通过`torch.float32`承载`torch_npu.float4_e2m1fn_x2`的输入，可参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)调用示例）、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。其中`torch.float8_e4m3fn`、`torch_npu.hifloat8`数据类型只支持perchannel场景。注意$FRACTAL\_NZ$格式下支持`torch.int8`、`torch.int32`和`torch.float32`。数据类型为`torch_npu.int4`、`torch_npu.float4_e2m1fn_x2`时尾轴大小要8对齐。
+    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`、`torch_npu.int4`、`torch.int32`（通过`torch.int32`承载`torch_npu.int4`的输入，可参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)调用示例）、`torch_npu.float4_e2m1fn_x2`、`torch.float32`（通过`torch.float32`承载`torch_npu.float4_e2m1fn_x2`的输入，可参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)调用示例）。
       - 对于不同的伪量化算法模式，`weight`的数据格式为$FRACTAL\_NZ$仅在如下场景下支持：
-        - perchannel模式：`weight`的数据类型为`torch_npu.int4`/`torch.int32`，`weight`非转置，`x`非转置。`weight`的数据类型为`torch.int8`，`x`非转置。
-        - pergroup模式：`weight`的数据类型为`torch_npu.int4`/`torch.int32`/`torch_npu.float4_e2m1fn_x2`/`torch.float32`/`torch.int8`，`weight`非转置，`x`非转置。
-        - MX模式：`weight`的数据类型为`torch_npu.float4_e2m1fn_x2`/`torch.float32`，`weight`非转置，`x`非转置。
+        - perchannel模式：`weight`的数据类型为`torch.int8`，`x`非转置；`weight`的数据类型为`torch_npu.int4`、`torch.int32`，`weight`非转置，`x`非转置。
+        - pergroup模式：`weight`的数据类型为`torch.int8`、`torch_npu.int4`、`torch.int32`、`torch_npu.float4_e2m1fn_x2`、`torch.float32`，`weight`非转置，`x`非转置。
+        - MX模式：`weight`的数据类型为`torch_npu.float4_e2m1fn_x2`、`torch.float32`，`weight`非转置，`x`非转置。
     <!-- end id13 -->
 
 - **antiquant\_scale** (`Tensor`)：必选参数。反量化的缩放因子，用于weight矩阵反量化，对应反量化公式中的$antiquantScale$，数据格式支持$ND$。支持带transpose的非连续的Tensor。`antiquant_scale`支持的shape与量化方式相关：
@@ -118,7 +118,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
         - 若输入为`torch.int64`，`x`数据类型必须为`torch.float16`且不带transpose输入，同时`weight`数据类型必须为`torch.int8`、数据格式为$ND$、带transpose输入，可参考[调用示例](#zh-cn_topic_0000001771071862_section14459801435)。此时只支持perchannel场景，M范围为\[1, 96\]，且K和N要求64对齐。
     <!-- end id15 -->
     <!-- npu="950" id16 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.bfloat16`，其数据类型需与`x`保持一致。在MX场景，要求`antiquant_scale`类型为`torch.uint8`，用以承载`torch.float8_e8m0fnu`数据，此时`x`类型为`torch.float16`或`torch.bfloat16`。
+    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.bfloat16`，其数据类型需与`x`保持一致。MX模式要求`antiquant_scale`类型为`torch.uint8`，用以承载`torch.float8_e8m0fnu`数据。
     <!-- end id16 -->
 
 - **antiquant\_offset** (`Tensor`)：可选参数。反量化的偏移量，用于weight矩阵反量化。对应反量化公式中的$antiquantOffset$，默认值为None，数据格式支持$ND$，支持带transpose的非连续的Tensor，支持输入维度为两维\(1, N\)或一维\(N, \)、\(1, \)。
@@ -170,7 +170,12 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - <term>Atlas A3系列产品</term>：数据类型支持`torch.float16`、`torch.float32`。当`x`数据类型为`torch.bfloat16`，`bias`需为`torch.float32`；当`x`数据类型为`torch.float16`，`bias`需为`torch.float16`。
     <!-- end id23 -->
     <!-- npu="950" id24 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.float32`、`torch.bfloat16`。当`x`的数据类型为`torch.bfloat16`时，`bias`可为`torch.float32`、`torch.bfloat16`；当`x`数据类型为`torch.float16`时，`bias`需为`torch.float16`。当`x`的数据类型为`torch.bfloat16`时，同时`weight`的数据类型为`torch.float8_e4m3fn`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`时，`bias`需为`torch.bfloat16`。当`x`的数据类型为`torch.bfloat16`时，同时`weight`的数据类型为`torch.int8`，数据格式为$FRACTAL\_NZ$格式时，`bias`需为`torch.float32`。
+    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.float32`、`torch.bfloat16`。
+        - 当`x`数据类型为`torch.float16`时，`bias`需为`torch.float16`。
+        - 当`x`数据类型为`torch.bfloat16`时需满足以下约束：
+            - 当`weight`数据类型为`torch.int8`、`torch.int4`、`torch.int32`时，`bias`可为`torch.float32`、`torch.bfloat16`；
+            - 当`weight`数据类型为`torch.int8`，数据格式为$FRACTAL\_NZ$格式时，`bias`需为`torch.float32`；
+            - 其余情况`bias`需为`torch.bfloat16`。
     <!-- end id24 -->
 
 - **antiquant\_group\_size** (`int`)：可选参数。用于控制pergroup场景下group大小，其他量化场景不生效，默认值为0。
@@ -235,10 +240,13 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
 
 <!-- npu="950" id34 -->
 - <term>Ascend 950PR&950DT系列产品</term>：
-  - 当`x`是`torch.float16`、`torch.bfloat16`，同时`weight`是`torch.float32`、`torch_npu.float4_e2m1fn_x2`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`时，不支持`antiquant_offset`参数。
-  - 当`x`是`torch.float16`、`torch.bfloat16`，同时`weight`是`torch.float32`时，此时为MX场景，要求`antiquant_scale`类型为`torch.uint8`，`antiquant_offset`必须为None，`antiquant_group_size`为32。可参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)调用示例。
-  - 当`weight`数据类型为`torch_npu.hifloat8`，使用8bit数据类型进行承载，`weight_dtype`传入`torch_npu.hifloat8`。
-  - 当`x`是`torch.float16`、`torch.bfloat16`，同时`weight`是`torch.int8`，数据格式为$FRACTAL\_NZ$格式时，仅支持图模式。K、N的范围是\[2, 65535\]。pergroup场景需满足`x`为转置输入，`weight`为非转置输入，`antiquant_group_size`为64或128，K为`antiquant_group_size`对齐，N为64对齐。
+  - **数据预处理方案说明**：通过`torch_npu.npu_format_cast`和`torch_npu.npu_convert_weight_to_int4pack`对伪量化输入进行预处理的方案（包括以`torch.int32`、`torch.float32`承载`torch_npu.int4`、`torch.float4_e2m1fn_x2`的输入数据类型）将在后续版本废弃。为确保预处理结果符合算子输入要求，自TorchNPU 26.3.0版本起，请在本接口调用前统一使用[torch\_npu.npu\_weight\_quant\_preprocess](torch_npu-npu_weight_quant_preprocess.md)预处理输入。该接口会为输入确定芯片亲和的数据类型和排布格式，用户无需自行选择；其输出`out_weight`、`out_weight_scale`、`out_weight_offset`、`out_bias`可以直接作为本接口的`weight`、`antiquant_scale`、`antiquant_offset`、`bias`输入。
+  - 当`weight`是`torch.int8`，数据格式为$FRACTAL\_NZ$格式时，仅支持图模式。K、N的范围是\[2, 65535\]。pergroup场景需满足`x`为转置输入，`weight`为非转置输入，`antiquant_group_size`为64或128，K为`antiquant_group_size`对齐，N为64对齐。
+  - 当`weight`是`torch_npu.hifloat8`时，使用8bits数据类型进行承载，`weight_dtype`传入`torch_npu.hifloat8`。
+  - 当`weight`是`torch.float8_e4m3fn`、`torch_npu.hifloat8`时仅支持perchannel量化模式。
+  - 当`weight`是`torch.float8_e4m3fn`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch.float32`时，不支持`antiquant_offset`参数。
+  - 当`weight`是`torch_npu.float4_e2m1fn_x2`、`torch.float32`且为MX模式时，要求`antiquant_scale`类型为`torch.uint8`，`antiquant_offset`必须为None，`antiquant_group_size`为32。
+  - 当`weight`是`torch_npu.int4`、`torch_npu.float4_e2m1fn_x2`时尾轴大小要8对齐。
 <!-- end id34 -->
 
 ## 调用示例<a name="zh-cn_topic_0000001771071862_section14459801435"></a>
@@ -301,40 +309,58 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     <!-- end id37 -->
 
     <!-- npu="950" id41 -->
-    - weight transpose+antiquant\_scale+`torch_npu.hifloat8`场景，仅支持<term>Ascend 950PR&950DT系列产品</term>。
+    - weight `torch_npu.hifloat8`场景，仅支持<term>Ascend 950PR&950DT系列产品</term>。
 
         ```python
         import torch
         import torch_npu
-        # 输入int8+ND
-        cpu_x = torch.randn((96, 320),dtype=torch.float16)
+
+        m, k, n = 96, 320, 256
+        x = torch.randn((m, k), dtype=torch.float16).npu()
         # hifloat8数据类型用int8表示
-        cpu_weight = torch.randint(low=-8, high=8, size=(256, 320),dtype=torch.int8)
-        cpu_antiquantscale = torch.randn((256,1),dtype=torch.float16)
-        npu_out = torch_npu.npu_weight_quant_batchmatmul(cpu_x.npu(), cpu_weight.npu().transpose(-1, -2), cpu_antiquantscale.npu().transpose(-1, -2), weight_dtype = torch_npu.hifloat8)
+        weight = torch.randint(32, 64, (n, k), dtype=torch.uint8).npu().transpose(-2, -1)
+        antiquant_scale = torch.randn((n, 1), dtype=x.dtype).npu().transpose(-2, -1)
+        out_weight, out_scale, _, _ = torch_npu.npu_weight_quant_preprocess(weight, antiquant_scale, x_dtype=x.dtype,
+                                                                            weight_dtype=torch_npu.hifloat8,
+                                                                            weight_scale_dtype=antiquant_scale.dtype)
+        npu_out = torch_npu.npu_weight_quant_batchmatmul(x, out_weight, out_scale, weight_dtype=torch_npu.hifloat8)
         ```
     <!-- end id41 -->
     <!-- npu="950" id42 -->
-    - weight为FRACTAL\_NZ格式且类型为`torch_npu.float4_e2m1fn_x2`场景，仅支持<term>Ascend 950PR&950DT系列产品</term>。
+    - weight `torch_npu.float4_e2m1fn_x2` + MX场景，仅支持<term>Ascend 950PR&950DT系列产品</term>。
 
         ```python
         import torch
         import torch_npu
-        import numpy as np
-        from ml_dtypes import float4_e2m1fn
-        import math
-        m = 1
-        k = 64
-        n = 64
-        antiquant_group_size = 32
-        x = torch.randn((m, k),device='npu',dtype=torch.float16)
-        cpu_weight = np.random.random(k * n).reshape((k, n)).astype(float4_e2m1fn)
-        cpu_weight = torch.from_numpy(cpu_weight.astype(np.float32))
-        npu_weight = cpu_weight.npu()
-        npu_weight = torch_npu.npu_format_cast(npu_weight, 29, customize_dtype=torch.float16)
-        weight_packed = torch_npu.npu_convert_weight_to_int4pack(npu_weight)
-        antiquantscale = torch.randn((math.ceil(k/antiquant_group_size), n),device='npu',dtype=torch.float16)
-        npu_out = torch_npu.npu_weight_quant_batchmatmul(x.npu(), weight_packed, antiquantscale,antiquant_group_size = antiquant_group_size)
+
+        weight_trans = False  # True 表示 weight 转置输入
+
+        m, k, n = 1, 256, 128
+        g = k // 32  # k_group_size=32，scale 的 K 维组数
+
+        # weight: float4_e2m1，每个 uint8 打包2个fp4数据
+        # weight_scale: float8_e8m0，使用 uint8 承载，shape {K/32, N}
+        if weight_trans:
+            # 转置输入：weight 沿K维打包，view shape {K/2, N}，stride [1, K/2]
+            # 转置输入时 weight_scale 需与 weight 布局一致（同为转置视图）
+            weight = torch.randint(0, 255, (n, k // 2), dtype=torch.uint8).npu().transpose(0, 1)
+            weight_scale = torch.randint(124, 130, (n, g), dtype=torch.uint8).view(torch.float8_e8m0fnu).npu().transpose(0, 1)
+        else:
+            # 非转置输入：weight 沿N维打包，shape {K, N/2}
+            weight = torch.randint(0, 255, (k, n // 2), dtype=torch.uint8).npu()
+            weight_scale = torch.randint(124, 130, (g, n), dtype=torch.uint8).view(torch.float8_e8m0fnu).npu()
+
+        out_weight, out_weight_scale, _, _ = torch_npu.npu_weight_quant_preprocess(
+            weight,
+            weight_scale,
+            x_dtype=torch.float16,
+            weight_dtype=torch_npu.float4_e2m1fn_x2,
+            weight_scale_dtype=torch.float8_e8m0fnu,
+            k_group_size=32
+        )
+        x = torch.randn((m, k), dtype=torch.float16).npu()
+        npu_out = torch_npu.npu_weight_quant_batchmatmul(x, out_weight, out_weight_scale,
+                                                        weight_dtype=torch_npu.float4_e2m1fn_x2, antiquant_group_size=32)
         ```
     <!-- end id42 -->
 
@@ -371,32 +397,34 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
         ```
 
     <!-- npu="950" id43 -->
-    - weight输入为ND格式+`torch_npu.hifloat8`场景，仅支持<term>Ascend 950PR&950DT系列产品</term>。
+    - weight `torch_npu.hifloat8`场景，仅支持<term>Ascend 950PR&950DT系列产品</term>。
 
         ```python
-        # 图模式
         import torch
         import torch_npu
-        import  torchair as tng
+        import torchair as tng
         from torchair.configs.compiler_config import CompilerConfig
 
         config = CompilerConfig()
         config.debug.graph_dump.type = "pbtxt"
         npu_backend = tng.get_npu_backend(compiler_config=config)
-        cpu_x = torch.randn((96, 320),dtype=torch.bfloat16)
-        cpu_weight = torch.randint(low=-8, high=8, size=(320, 256),dtype=torch.int8)
-        cpu_antiquantscale = torch.randn((1, 256),dtype=torch.bfloat16)
+
+        m, k, n = 96, 320, 256
+        x = torch.randn((m, k), dtype=torch.bfloat16).npu()
+        weight = torch.randint(32, 64, (k, n), dtype=torch.uint8).npu()
+        antiquant_scale = torch.randn((1, n), dtype=x.dtype).npu()
+        out_weight, out_scale, _, _ = torch_npu.npu_weight_quant_preprocess(weight, antiquant_scale, x_dtype=x.dtype,
+                                                                            weight_dtype=torch_npu.hifloat8,
+                                                                            weight_scale_dtype=antiquant_scale.dtype)
+
 
         class MyModel(torch.nn.Module):
-            def __init__(self):
-                super().__init__()
-            def forward(self, x, weight, antiquant_scale, antiquant_offset, quant_scale,quant_offset, bias, antiquant_group_size):
-                return torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_offset, quant_scale, quant_offset, bias, antiquant_group_size, weight_dtype=torch_npu.hifloat8)
+            def forward(self, x, weight, antiquant_scale):
+                return torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, weight_dtype=torch_npu.hifloat8)
 
-        cpu_model = MyModel()
-        model = cpu_model.npu()
-        model = torch.compile(cpu_model, backend=npu_backend, dynamic=True)
-        npu_out = model(cpu_x.npu(), cpu_weight.npu(), cpu_antiquantscale.npu(), None, None, None, None, 0)
+
+        model = torch.compile(MyModel().npu(), backend=npu_backend, dynamic=True)
+        npu_out = model(x, out_weight, out_scale)
         ```
     <!-- end id43 -->
     <!-- npu="310p" id50 -->
