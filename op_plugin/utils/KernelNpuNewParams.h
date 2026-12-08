@@ -15,6 +15,7 @@
 
 #include <ATen/ATen.h>
 #include <string_view>
+#include <utility>
 
 #include "torch_npu/csrc/core/npu/NPUException.h"
 #include "op_plugin/utils/AdvancedIndex.h"
@@ -30,6 +31,19 @@ OP_PLUGIN_HIDDEN bool npu_add_rms_norm_quant_param_check(
     c10::optional<at::Tensor> zero_points2,
     int64_t axis,
     bool div_mode);
+
+enum class ClampBoundSide {
+  LOWER = 0,
+  UPPER = 1
+};
+
+// Integral bounds follow Scalar conversion before PyTorch 2.15 and directional saturation thereafter.
+OP_PLUGIN_HIDDEN c10::optional<at::Scalar> prepare_clamp_bound(
+    const c10::optional<at::Scalar>& bound, at::ScalarType result_dtype, ClampBoundSide side);
+
+OP_PLUGIN_HIDDEN std::pair<at::Scalar, at::Scalar> prepare_hardtanh_bounds(
+    const at::Scalar& min, const at::Scalar& max, at::ScalarType result_dtype,
+    c10::optional<at::ScalarType> out_dtype = c10::nullopt);
 
 } // namespace op_infer
 

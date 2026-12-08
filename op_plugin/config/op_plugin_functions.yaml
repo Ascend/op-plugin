@@ -1653,10 +1653,13 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
+      new_params:
+        clamp_min_bound: 'prepare_clamp_bound(min, clamp_scalar_out_dtype(self, min, max), ClampBoundSide::LOWER)'
+        clamp_max_bound: 'prepare_clamp_bound(max, clamp_scalar_out_dtype(self, min, max), ClampBoundSide::UPPER)'
       out:
         size: self
         dtype: is_gte_cann_version_820rc1()?clamp_scalar_out_dtype(self, min, max):c10::typeMetaToScalarType(self.dtype())
-      exec: aclnnClamp
+      exec: aclnnClamp, self, clamp_min_bound, clamp_max_bound, out
 
   - func: clamp.Tensor(Tensor self, Tensor? min=None, Tensor? max=None) -> Tensor
     acl_op: all_version
@@ -1681,10 +1684,14 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
+      new_params:
+        clamp_result_dtype: 'check_clamp_out_dtype(self, clamp_scalar_out_dtype(self, min, max), out)'
+        clamp_min_bound: 'prepare_clamp_bound(min, clamp_result_dtype, ClampBoundSide::LOWER)'
+        clamp_max_bound: 'prepare_clamp_bound(max, clamp_result_dtype, ClampBoundSide::UPPER)'
       out:
         size: self
         name: self
-      exec: aclnnClamp
+      exec: aclnnClamp, self, clamp_min_bound, clamp_max_bound, out
 
   - func: clamp_(Tensor(a!) self, Scalar? min=None, Scalar? max=None) -> Tensor(a!)
     acl_op: all_version
@@ -1702,10 +1709,12 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
+      new_params:
+        clamp_max_bound: 'prepare_clamp_bound(max, at::native::result_type(self, max), ClampBoundSide::UPPER)'
       out:
         size: self
         dtype: is_gte_cann_version_820rc1()?at::native::result_type(self, max):c10::typeMetaToScalarType(self.dtype())
-      exec: aclnnClampMax
+      exec: aclnnClampMax, self, clamp_max_bound, out
 
   - func: clamp_max.Tensor(Tensor self, Tensor max) -> Tensor
     acl_op: all_version
@@ -1730,16 +1739,22 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
+      new_params:
+        clamp_result_dtype: 'check_clamp_out_dtype(self, at::native::result_type(self, max), out)'
+        clamp_max_bound: 'prepare_clamp_bound(max, clamp_result_dtype, ClampBoundSide::UPPER)'
       out:
         size: self
         name: self
-      exec: aclnnClampMax
+      exec: aclnnClampMax, self, clamp_max_bound, out
 
   - func: clamp_max_(Tensor(a!) self, Scalar max) -> Tensor(a!)
     acl_op: all_version
     op_api: all_version
     gen_opapi:
-      exec: aclnnInplaceClampMax
+      new_params:
+        clamp_result_dtype: 'check_clamp_out_dtype(self, at::native::result_type(self, max), self)'
+        clamp_max_bound: 'prepare_clamp_bound(max, clamp_result_dtype, ClampBoundSide::UPPER)'
+      exec: aclnnInplaceClampMax, self, clamp_max_bound
 
   - func: clamp_max_.Tensor(Tensor(a!) self, Tensor max) -> Tensor(a!)
     acl_op: all_version
@@ -1751,10 +1766,12 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
+      new_params:
+        clamp_min_bound: 'prepare_clamp_bound(min, at::native::result_type(self, min), ClampBoundSide::LOWER)'
       out:
         size: self
         dtype: is_gte_cann_version_820rc1()?at::native::result_type(self, min):c10::typeMetaToScalarType(self.dtype())
-      exec: aclnnClampMin
+      exec: aclnnClampMin, self, clamp_min_bound, out
 
   - func: clamp_min.Tensor(Tensor self, Tensor min) -> Tensor
     acl_op: all_version
@@ -1778,10 +1795,13 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
+      new_params:
+        clamp_result_dtype: 'check_clamp_out_dtype(self, at::native::result_type(self, min), out)'
+        clamp_min_bound: 'prepare_clamp_bound(min, clamp_result_dtype, ClampBoundSide::LOWER)'
       out:
         size: self
         name: self
-      exec: aclnnClampMin
+      exec: aclnnClampMin, self, clamp_min_bound, out
 
   - func: clamp_min_(Tensor(a!) self, Scalar min) -> Tensor(a!)
     acl_op: all_version
@@ -2685,22 +2705,37 @@ official:
     acl_op: all_version
     op_api: all_version
     gen_opapi:
-      structured_inherit: hardtanh.out
+      new_params:
+        hardtanh_bounds: 'prepare_hardtanh_bounds(min_val, max_val, self.scalar_type())'
+        hardtanh_min_bound: 'hardtanh_bounds.first'
+        hardtanh_max_bound: 'hardtanh_bounds.second'
+      out:
+        size: self
+        dtype: self
+      exec: aclnnHardtanh, self, hardtanh_min_bound, hardtanh_max_bound, out
 
   - func: hardtanh.out(Tensor self, Scalar min_val=-1, Scalar max_val=1, *, Tensor(a!) out) -> Tensor(a!)
     acl_op: all_version
     op_api: all_version
     gen_opapi:
+      new_params:
+        hardtanh_bounds: 'prepare_hardtanh_bounds(min_val, max_val, self.scalar_type(), out.scalar_type())'
+        hardtanh_min_bound: 'hardtanh_bounds.first'
+        hardtanh_max_bound: 'hardtanh_bounds.second'
       out:
         size: self
         dtype: self
-      exec: aclnnHardtanh
+      exec: aclnnHardtanh, self, hardtanh_min_bound, hardtanh_max_bound, out
 
   - func: hardtanh_(Tensor(a!) self, Scalar min_val=-1, Scalar max_val=1) -> Tensor(a!)
     acl_op: all_version
     op_api: all_version
     gen_opapi:
-      exec: aclnnInplaceHardtanh
+      new_params:
+        hardtanh_bounds: 'prepare_hardtanh_bounds(min_val, max_val, self.scalar_type())'
+        hardtanh_min_bound: 'hardtanh_bounds.first'
+        hardtanh_max_bound: 'hardtanh_bounds.second'
+      exec: aclnnInplaceHardtanh, self, hardtanh_min_bound, hardtanh_max_bound
 
   - func: hardtanh_backward(Tensor grad_output, Tensor self, Scalar min_val, Scalar max_val) -> Tensor
     acl_op: all_version

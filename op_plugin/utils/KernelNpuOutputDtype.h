@@ -38,6 +38,9 @@ OP_PLUGIN_HIDDEN at::ScalarType clamp_scalar_out_dtype(
     const at::Tensor& self,
     const c10::optional<at::Scalar>& min,
     const c10::optional<at::Scalar>& max);
+// Applies the in-place aliasing check and requires a user-provided out to carry the promoted dtype.
+OP_PLUGIN_HIDDEN at::ScalarType check_clamp_out_dtype(
+    const at::Tensor& self, at::ScalarType result_dtype, const at::Tensor& out);
 OP_PLUGIN_HIDDEN at::ScalarType abs_out_dtype(const at::Tensor& self);
 
 } // namespace op_infer
