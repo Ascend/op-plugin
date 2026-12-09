@@ -60,7 +60,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
 
 ## 参数说明
 
-- **x** (`Tensor`)：必选参数。即矩阵乘中的左矩阵。对应公式中的$x$。数据格式支持$ND$，支持带transpose的非连续的Tensor，支持输入维度为两维\(M, K\)。
+- **x** (`Tensor`)：必选参数。即矩阵乘中的左矩阵。对应公式中的$x$。数据格式支持$ND$，支持带transpose的非连续的Tensor，支持输入维度为两维\(M, K\)及以上维度，维度数大于2时后两维为\(M, K\)，前缀维为batch维。
     <!-- npu="310p" id40 -->
     - <term>Atlas推理系列产品</term>：数据类型支持`torch.float16`。
     <!-- end id40 -->
@@ -75,7 +75,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.bfloat16`。
     <!-- end id10 -->
 
-- **weight** (`Tensor`)：必选参数。即矩阵乘中的右矩阵。对应公式中的$weight$。支持带transpose的非连续的Tensor，支持输入维度为两维\(K, N\)，维度需与`x`保持一致。数据格式支持$ND$、$FRACTAL\_NZ$。当数据格式为$ND$时，perchannel场景下为提高性能推荐使用transpose后的`weight`输入。
+- **weight** (`Tensor`)：必选参数。即矩阵乘中的右矩阵。对应公式中的$weight$。支持带transpose的非连续的Tensor，支持输入维度为两维\(K, N\)及以上维度，维度数大于2时后两维为\(K, N\)，前缀维为batch维。数据格式支持$ND$、$FRACTAL\_NZ$。当数据格式为$ND$时，perchannel场景下为提高性能推荐使用transpose后的`weight`输入。
     <!-- npu="310p" id44 -->
     - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`。数据格式支持$ND$、$FRACTAL\_NZ$，其中$FRACTAL\_NZ$格式只在“图模式”有效，需依赖接口torch\_npu.npu\_format\_cast完成$ND$到$FRACTAL\_NZ$的转换，可参考[调用示例](#zh-cn_topic_0000001771071862_section14459801435)。
     <!-- end id44 -->
@@ -221,6 +221,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
   - <term>Ascend 950PR&950DT系列产品</term>：K、N的范围为\[1, 2^31-1\]；在`x`为非转置时，M的范围为\[1, 2^31-1\]，在`x`为转置时，M的范围为\[1, 2^31-1\]。
   <!-- end id31 -->
 
+- `x`和`weight`维度数均大于2时，二者维度数需相同，且batch维需逐一相等；一方为两维、另一方维度数大于2时，输出batch维与维度数大于2的一方保持一致，输出shape为\(batch..., M, N\)。
 - 不支持空Tensor输入。
 - 如果`antiquant_offset`存在，`antiquant_scale`和`antiquant_offset`的输入shape要保持一致。
 - `quant_scale`和`quant_offset`的输入shape要保持一致，且`quant_offset`不能独立于`quant_scale`存在。
