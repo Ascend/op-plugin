@@ -244,208 +244,145 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
 
 ## 参数说明
 
-参数表中数据类型和维度为各产品支持的并集描述，各产品的差异化约束见参数表下方说明。
+以下数据类型和维度为各产品支持的并集描述，各产品的差异化约束见对应参数下方。
 
-| 参数名 | 参数类型 | 可选/必选 | 描述 | 数据类型 | 维度(shape) |
-| --- | --- | --- | --- | --- | --- |
-| x1 | Tensor | 必选 | 输入张量，表示矩阵乘法中的左矩阵。数据格式支持ND。 | torch.int8、torch.int32、torch.float8_e4m3fn、torch.float8_e5m2、torch_npu.hifloat8、torch_npu.float4_e2m1fn_x2 | 2~6 |
-| x2 | Tensor | 必选 | 输入张量，表示矩阵乘法中的右矩阵。数据格式支持ND，FRACTAL_NZ相关约束参见[约束说明](#约束说明)。 | torch.int8、torch.int32、torch.float8_e4m3fn、torch.float8_e5m2、torch_npu.hifloat8、torch_npu.float4_e2m1fn_x2、torch.float32 | 2~6 |
-| scale | Tensor | 必选 | 量化缩放因子，对应计算公式中的x2Scale。如需将浮点`scale`编码后传入，需要提前调用`torch_npu.npu_trans_quant_param`来获取（eager模式下该接口返回`torch.int64`；TorchAir图模式下对应GE节点的输出为`torch.uint64`）；表3的打包INT4组合还接受调用方已持有合法编码的`torch.uint64`数据类型的`scale`。数据格式支持ND；MX全量化等场景下还支持FRACTAL\_NZ格式（ScaleNZ），适用条件参见[约束说明](#约束说明)中ScaleNZ相关约束；多维场景的shape和dtype约束参见[约束说明](#约束说明)。 | torch.float32、torch.int64、torch.uint64、torch.bfloat16、torch.float16、torch.float8_e8m0fnu | 1~7（MX全量化场景为`x2`的batch轴数+3，其余场景见差异化约束） |
-| offset | Tensor | 可选 | 用于调整量化后的数值偏移量，对应计算公式中的x2Offset或yOffset，默认值为None，是否必选及取值随量化模式而定：A4W4非对称K-G量化场景为必选，数据类型仅支持`torch.float16`，shape为2维且与`scale`相同（该2维`offset`仅支持eager模式，图模式的Meta校验仅接受1维`torch.float32`）；A8W8场景下，输出数据类型为`torch.int8`的组合可选，数据类型支持`torch.float32`，shape为1维$(t,)$，$t=1$或$n$，其中$n$与`x2`的$n$一致；`x1`为`torch.int8`、`x2`为`torch.int32`的K-G量化场景使用`torch.float32`的1维张量，shape为$(n,)$，对应公式中的yOffset，见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)；其余场景（包括G-B量化、MX全量化和T-CG伪量化）须传入None。数据格式支持ND。 | torch.float16、torch.float32 | 1或2 |
-| pertoken_scale | Tensor | 可选 | 用于缩放原数值以匹配量化后的范围值，对应计算公式中的x1Scale，默认值为None。数据格式支持ND，多维场景的shape和dtype约束参见[约束说明](#约束说明)。 | torch.float32、torch.float8_e8m0fnu | 1~7（MX全量化场景为`x1`的batch轴数+3，其余场景见差异化约束） |
-| bias | Tensor | 可选 | 偏置项，对应计算公式中的bias，默认值为None。数据格式支持ND，$n$与`x2`的$n$一致，$batch$值需要等于`x1`和`x2` broadcast后推导出的$batch$值。当输出是4、5、6维时，`bias`的shape必须为1维$(n,)$；当输出是3维时，`bias`的shape可以为1维$(n,)$或3维$(batch, 1, n)$；当输出是2维时，`bias`的shape支持1维$(n,)$或2维$(1, n)$（2维仅部分产品的部分量化场景支持，见下方差异化约束；图模式下A8W8场景不支持2维，`bias`仅支持1维或3维）。 | torch.int32、torch.bfloat16、torch.float16、torch.float32 | 1~3 |
-| output_dtype | torch.dtype或int | 可选 | 表示输出Tensor的数据类型。默认值为`None`，代表输出Tensor数据类型为`torch.int8`。 | torch.int8、torch.float16、torch.bfloat16、torch.int32、torch.float32 | - |
-| x1_dtype | int | 可选 | 表示`x1`实际数据类型，传入值时表示忽略x1本身的dtype，将x1中的数据视为x1_dtype传入的类型进行计算，不传入时则直接取x1的dtype进行计算。默认值为None；使用`torch.uint8`/`torch.int8`承载FP4编码时须显式传入`torch_npu.float4_e2m1fn_x2`，PyTorch 2.8及以上版本单算子（eager）模式下传入原生`torch.float4_e2m1fn_x2`张量时可保留默认值None，图模式下须显式传入`torch_npu.float4_e2m1fn_x2`。 | torch_npu.float4_e2m1fn_x2、torch_npu.hifloat8 | - |
-| x2_dtype | int | 可选 | 表示`x2`实际数据类型，传入值时表示忽略x2本身的dtype，将x2中的数据视为x2_dtype传入的类型进行计算，不传入时则直接取x2的dtype进行计算。默认值为None；使用`torch.uint8`/`torch.int8`承载FP4编码时须显式传入`torch_npu.float4_e2m1fn_x2`，PyTorch 2.8及以上版本单算子（eager）模式下传入原生`torch.float4_e2m1fn_x2`张量时可保留默认值None，图模式下须显式传入`torch_npu.float4_e2m1fn_x2`。 | torch_npu.float4_e2m1fn_x2、torch_npu.hifloat8 | - |
-| pertoken_scale_dtype | int | 可选 | 表示`pertoken_scale`实际数据类型，传入值时表示忽略pertoken_scale本身的dtype，将pertoken_scale中的数据视为pertoken_scale_dtype传入的类型进行计算，不传入时则直接取pertoken_scale的dtype进行计算。默认值为None；传入时须为`torch_npu.float8_e8m0fnu`（`pertoken_scale`张量本身的dtype可为`torch.float8_e8m0fnu`，或以`torch.uint8`/`torch.int8`承载E8M0编码）；图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`，即使两路scale的shape可推导K轴分组，只要有一路省略也会在类型校验阶段报错。 | torch_npu.float8_e8m0fnu | - |
-| scale_dtype | int | 可选 | 表示`scale`实际数据类型，传入值时表示忽略scale本身的dtype，将scale中的数据视为scale_dtype传入的类型进行计算，不传入时则直接取scale的dtype进行计算。默认值为None；传入时须为`torch_npu.float8_e8m0fnu`（`scale`张量本身的dtype可为`torch.float8_e8m0fnu`，或以`torch.uint8`/`torch.int8`承载E8M0编码）；图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`，即使两路scale的shape可推导K轴分组，只要有一路省略也会在类型校验阶段报错。 | torch_npu.float8_e8m0fnu | - |
-| group_sizes | List[int] | 可选 | 表示分组量化粒度，用于输入$m$（`x1`倒数第二维）、$n$（`x2`最后一维）、$k$（`x1`最后一维/`x2`倒数第二维）方向上的量化分组大小，格式为 [group_m, group_n, group_k]，列表必须包含3个元素，且每个元素的取值范围为[0, 65535]（0表示由接口根据输入shape自动推导），各量化模式的合法取值参见[约束说明](#约束说明)（如MX量化为[1,1,32]、G-B量化为[1,128,128]、B-B量化为[128,128,128]等）。默认值为None。 | - | - |
-| y_scale | Tensor | 可选 | 表示对输出结果做反量化，对应计算公式中的yScale，默认值为None。T-CG伪量化场景必须提供，shape为2维$(1, n)$，其中$n$与`x2`的$n$一致；MX伪量化场景须传入None。数据类型支持`torch.int64`、`torch.uint64`（如需传入需借助`torch_npu.npu_trans_quant_param`获取；图模式下仅支持`torch.int64`）。 | torch.int64、torch.uint64 | 2 |
+- **x1**（`Tensor`）：必选参数，输入张量，表示矩阵乘法中的左矩阵。数据格式支持ND。数据类型支持`torch.int8`、`torch.int32`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`。维度（shape）：2~6。
 
-- **x1**各产品差异化约束：
+  <!-- npu="310p" id8 -->
+  - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`。
+  <!-- end id8 -->
+  <!-- npu="910b,A3" id9 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`和`torch.int32`。其中`torch.int32`表示`torch_npu.int4`类型矩阵乘计算，每个`torch.int32`数据存放8个`torch_npu.int4`数据。
+  <!-- end id9 -->
+  <!-- npu="950" id11 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch.int32`。
+    - 其中`torch.int32`表示`torch_npu.int4`类型矩阵乘计算，每个`torch.int32`数据存放8个`torch_npu.int4`数据。
+    - 对于`torch_npu.hifloat8`，以及以`torch.uint8`/`torch.int8`承载的`torch_npu.float4_e2m1fn_x2`，需配置可选参数`x1_dtype`为对应类型，此时x1本身dtype不再生效，但仍需保证x1 dtype为8bit数据类型，以保证shape正确；PyTorch 2.8及以上版本单算子（eager）模式下可直接传入原生`torch.float4_e2m1fn_x2`张量，此时`x1_dtype`可保留默认值None，图模式下须显式传入`torch_npu.float4_e2m1fn_x2`。
+    - 当数据类型为`torch_npu.float4_e2m1fn_x2`时，用两个float4的数拼成一个8bit类型的数。
+  <!-- end id11 -->
 
-    <!-- npu="310p" id8 -->
-    - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`。
-    <!-- end id8 -->
-    <!-- npu="910b" id9 -->
-    - <term>Atlas A2系列产品</term>：数据类型支持`torch.int8`和`torch.int32`。其中`torch.int32`表示`torch_npu.int4`类型矩阵乘计算，每个`torch.int32`数据存放8个`torch_npu.int4`数据。
-    <!-- end id9 -->
-    <!-- npu="A3" id10 -->
-    - <term>Atlas A3系列产品</term>：数据类型支持`torch.int8`和`torch.int32`。其中`torch.int32`表示`torch_npu.int4`类型矩阵乘计算，每个`torch.int32`数据存放8个`torch_npu.int4`数据。
-    <!-- end id10 -->
-    <!-- npu="950" id11 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch.int32`。
-      - 其中`torch.int32`表示`torch_npu.int4`类型矩阵乘计算，每个`torch.int32`数据存放8个`torch_npu.int4`数据。
-      - 对于`torch_npu.hifloat8`，以及以`torch.uint8`/`torch.int8`承载的`torch_npu.float4_e2m1fn_x2`，需配置可选参数`x1_dtype`为对应类型，此时x1本身dtype不再生效，但仍需保证x1 dtype为8bit数据类型，以保证shape正确；PyTorch 2.8及以上版本单算子（eager）模式下可直接传入原生`torch.float4_e2m1fn_x2`张量，此时`x1_dtype`可保留默认值None，图模式下须显式传入`torch_npu.float4_e2m1fn_x2`。
+- **x2**（`Tensor`）：必选参数，输入张量，表示矩阵乘法中的右矩阵。数据格式支持ND，FRACTAL_NZ相关约束参见[约束说明](#约束说明)。数据类型支持`torch.int8`、`torch.int32`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch.float32`。维度（shape）：2~6。
+
+  <!-- npu="310p" id12 -->
+  - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`。
+  <!-- end id12 -->
+  <!-- npu="910b,A3" id13 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`和`torch.int32`，其中`torch.int32`承载打包的`torch_npu.int4`数据。通常与`x1`的数据类型一致。K-G量化也支持`x1`为`torch.int8`、`x2`为`torch.int32`，具体组合见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
+  <!-- end id13 -->
+  <!-- npu="950" id15 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch.float32`、`torch.int32`。
+      - 对于`torch_npu.hifloat8`，以及以`torch.uint8`/`torch.int8`承载的`torch_npu.float4_e2m1fn_x2`，需配置可选参数`x2_dtype`为对应类型，此时x2本身dtype不再生效，但仍需保证x2 dtype为8bit数据类型，以保证shape正确；PyTorch 2.8及以上版本单算子（eager）模式下可直接传入原生`torch.float4_e2m1fn_x2`张量，此时`x2_dtype`可保留默认值None，图模式下须显式传入`torch_npu.float4_e2m1fn_x2`。
       - 当数据类型为`torch_npu.float4_e2m1fn_x2`时，用两个float4的数拼成一个8bit类型的数。
-    <!-- end id11 -->
+      - 当数据类型为`torch.float32`时，通过`torch.float32`承载`torch_npu.float4_e2m1fn_x2`的输入，具体参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)调用示例。
+      - FRACTAL\_NZ数据格式支持场景：
+        - 全量化场景：数据类型为`torch.int8`（仅T-C量化、T-T量化、K-C量化或K-T量化）、`torch_npu.hifloat8`\(T-C量化、T-T量化、K-C量化、K-T量化、G-B量化或B-B量化\)、`torch.float8_e4m3fn`（MX全量化、T-C量化、T-T量化、K-C量化、K-T量化、G-B量化或B-B量化）、`torch_npu.float4_e2m1fn_x2`\(MX全量化\)。
+        - 伪量化场景：MX伪量化、数据类型为`torch.float32`的T-CG伪量化。
+  <!-- end id15 -->
 
-- **x2**各产品差异化约束：
+- **scale**（`Tensor`）：必选参数，量化缩放因子，对应计算公式中的x2Scale。如需将浮点`scale`编码后传入，需要提前调用`torch_npu.npu_trans_quant_param`来获取（eager模式下该接口返回`torch.int64`；TorchAir图模式下对应GE节点的输出为`torch.uint64`）；表3的打包INT4组合还接受调用方已持有合法编码的`torch.uint64`数据类型的`scale`。数据格式支持ND；MX全量化等场景下还支持FRACTAL\_NZ格式（ScaleNZ），适用条件参见[约束说明](#约束说明)中ScaleNZ相关约束；多维场景的shape和dtype约束参见[约束说明](#约束说明)。数据类型支持`torch.float32`、`torch.int64`、`torch.uint64`、`torch.bfloat16`、`torch.float16`、`torch.float8_e8m0fnu`。维度（shape）：1~7（MX全量化场景为`x2`的batch轴数+3，其余场景见差异化约束）。
 
-    <!-- npu="310p" id12 -->
-    - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`。
-    <!-- end id12 -->
-    <!-- npu="910b" id13 -->
-    - <term>Atlas A2系列产品</term>：数据类型支持`torch.int8`和`torch.int32`，其中`torch.int32`承载打包的`torch_npu.int4`数据。通常与`x1`的数据类型一致。K-G量化也支持`x1`为`torch.int8`、`x2`为`torch.int32`，具体组合见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
-    <!-- end id13 -->
-    <!-- npu="A3" id14 -->
-    - <term>Atlas A3系列产品</term>：数据类型支持`torch.int8`和`torch.int32`，其中`torch.int32`承载打包的`torch_npu.int4`数据。通常与`x1`的数据类型一致。K-G量化也支持`x1`为`torch.int8`、`x2`为`torch.int32`，具体组合见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
-    <!-- end id14 -->
-    <!-- npu="950" id15 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch.float32`、`torch.int32`。
-        - 对于`torch_npu.hifloat8`，以及以`torch.uint8`/`torch.int8`承载的`torch_npu.float4_e2m1fn_x2`，需配置可选参数`x2_dtype`为对应类型，此时x2本身dtype不再生效，但仍需保证x2 dtype为8bit数据类型，以保证shape正确；PyTorch 2.8及以上版本单算子（eager）模式下可直接传入原生`torch.float4_e2m1fn_x2`张量，此时`x2_dtype`可保留默认值None，图模式下须显式传入`torch_npu.float4_e2m1fn_x2`。
-        - 当数据类型为`torch_npu.float4_e2m1fn_x2`时，用两个float4的数拼成一个8bit类型的数。
-        - 当数据类型为`torch.float32`时，通过`torch.float32`承载`torch_npu.float4_e2m1fn_x2`的输入，具体参考[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)调用示例。
-        - FRACTAL\_NZ数据格式支持场景：
-          - 全量化场景：数据类型为`torch.int8`（仅T-C量化、T-T量化、K-C量化或K-T量化）、`torch_npu.hifloat8`\(T-C量化、T-T量化、K-C量化、K-T量化、G-B量化或B-B量化\)、`torch.float8_e4m3fn`（MX全量化、T-C量化、T-T量化、K-C量化、K-T量化、G-B量化或B-B量化）、`torch_npu.float4_e2m1fn_x2`\(MX全量化\)。
-          - 伪量化场景：MX伪量化、数据类型为`torch.float32`的T-CG伪量化。
-    <!-- end id15 -->
+  <!-- npu="310p" id16 -->
+  - <term>Atlas推理系列产品</term>：数据类型支持`torch.float32`、`torch.int64`。shape需要是1维$(t, )$，其中$t=1$或$n$，$n$表示`x2`的最后一维。
+  <!-- end id16 -->
+  <!-- npu="910b,A3" id17 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：常规场景支持`torch.float32`、`torch.int64`、`torch.bfloat16`，shape为1维$(t, )$，其中$t=1$或$n$，$n$表示`x2`的最后一维。G-B和K-G量化场景的dtype和shape见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
+  <!-- end id17 -->
+  <!-- npu="950" id19 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`、`torch.int64`、`torch.uint64`、`torch.float16`、`torch.bfloat16`、`torch.float8_e8m0fnu`（eager模式下，原生`torch.float8_e8m0fnu` Tensor可保留`scale_dtype`默认值None；使用`torch.uint8`/`torch.int8`承载E8M0编码时，需配置可选参数`scale_dtype`为`torch_npu.float8_e8m0fnu`，此时scale本身dtype不再生效，但仍需保证scale dtype为8bit数据类型，以保证shape正确；图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`）。shape支持1维或多维，1维场景要求shape为\(t, \)，t=1或n，其中n与x2的n一致；多维场景的shape和dtype约束及ScaleNZ的shape、转置及调用模式要求参见[约束说明](#约束说明)。
+    - FRACTAL\_NZ（ScaleNZ）数据格式支持场景：
+      - MX全量化场景：`x2`为FRACTAL\_NZ格式（WeightNZ），且`x1`、`x2`的数据类型均为`torch.float8_e4m3fn`或均为`torch_npu.float4_e2m1fn_x2`。
+      - MX伪量化场景：`x1`为`torch.float8_e4m3fn`、`x2_dtype`为`torch_npu.float4_e2m1fn_x2`且`x2`为FRACTAL\_NZ格式。
+  <!-- end id19 -->
 
-- **scale**各产品差异化约束：
-
-    <!-- npu="310p" id16 -->
-    - <term>Atlas推理系列产品</term>：数据类型支持`torch.float32`、`torch.int64`。shape需要是1维$(t, )$，其中$t=1$或$n$，$n$表示`x2`的最后一维。
-    <!-- end id16 -->
-    <!-- npu="910b" id17 -->
-    - <term>Atlas A2系列产品</term>：常规场景支持`torch.float32`、`torch.int64`、`torch.bfloat16`，shape为1维$(t, )$，其中$t=1$或$n$，$n$表示`x2`的最后一维。G-B和K-G量化场景的dtype和shape见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
-    <!-- end id17 -->
-    <!-- npu="A3" id18 -->
-    - <term>Atlas A3系列产品</term>：常规场景支持`torch.float32`、`torch.int64`、`torch.bfloat16`，shape为1维$(t, )$，其中$t=1$或$n$，$n$表示`x2`的最后一维。G-B和K-G量化场景的dtype和shape见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
-    <!-- end id18 -->
-    <!-- npu="950" id19 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`、`torch.int64`、`torch.uint64`、`torch.float16`、`torch.bfloat16`、`torch.float8_e8m0fnu`（eager模式下，原生`torch.float8_e8m0fnu` Tensor可保留`scale_dtype`默认值None；使用`torch.uint8`/`torch.int8`承载E8M0编码时，需配置可选参数`scale_dtype`为`torch_npu.float8_e8m0fnu`，此时scale本身dtype不再生效，但仍需保证scale dtype为8bit数据类型，以保证shape正确；图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`）。shape支持1维或多维，1维场景要求shape为\(t, \)，t=1或n，其中n与x2的n一致；多维场景的shape和dtype约束及ScaleNZ的shape、转置及调用模式要求参见[约束说明](#约束说明)。
-      - FRACTAL\_NZ（ScaleNZ）数据格式支持场景：
-        - MX全量化场景：`x2`为FRACTAL\_NZ格式（WeightNZ），且`x1`、`x2`的数据类型均为`torch.float8_e4m3fn`或均为`torch_npu.float4_e2m1fn_x2`。
-        - MX伪量化场景：`x1`为`torch.float8_e4m3fn`、`x2_dtype`为`torch_npu.float4_e2m1fn_x2`且`x2`为FRACTAL\_NZ格式。
-    <!-- end id19 -->
-
-- **pertoken_scale**各产品差异化约束：
+- **offset**（`Tensor`）：可选参数，用于调整量化后的数值偏移量，对应计算公式中的x2Offset或yOffset，默认值为None，是否必选及取值随量化模式而定：A4W4非对称K-G量化场景为必选，数据类型仅支持`torch.float16`，shape为2维且与`scale`相同（该2维`offset`仅支持eager模式，图模式的Meta校验仅接受1维`torch.float32`）；A8W8场景下，输出数据类型为`torch.int8`的组合可选，数据类型支持`torch.float32`，shape为1维$(t,)$，$t=1$或$n$，其中$n$与`x2`的$n$一致；`x1`为`torch.int8`、`x2`为`torch.int32`的K-G量化场景使用`torch.float32`的1维张量，shape为$(n,)$，对应公式中的yOffset，见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)；其余场景（包括G-B量化、MX全量化和T-CG伪量化）须传入None。数据格式支持ND。数据类型支持`torch.float16`、`torch.float32`。维度（shape）：1或2。
+- **pertoken_scale**（`Tensor`）：可选参数，用于缩放原数值以匹配量化后的范围值，对应计算公式中的x1Scale，默认值为None。数据格式支持ND，多维场景的shape和dtype约束参见[约束说明](#约束说明)。数据类型支持`torch.float32`、`torch.float8_e8m0fnu`。维度（shape）：1~7（MX全量化场景为`x1`的batch轴数+3，其余场景见差异化约束）。
 
   <!-- npu="310p" id20 -->
   - <term>Atlas推理系列产品</term>当前不支持`pertoken_scale`。
   <!-- end id20 -->
-  <!-- npu="910b" id21 -->
-  - <term>Atlas A2系列产品</term>：数据类型支持`torch.float32`。常规场景的shape为1维\(m,\)，其中m与`x1`的m一致。G-B和K-G量化场景的shape见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
+  <!-- npu="910b,A3" id21 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.float32`。常规场景的shape为1维\(m,\)，其中m与`x1`的m一致。G-B和K-G量化场景的shape见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
   <!-- end id21 -->
-  <!-- npu="A3" id22 -->
-  - <term>Atlas A3系列产品</term>：数据类型支持`torch.float32`。常规场景的shape为1维\(m,\)，其中m与`x1`的m一致。G-B和K-G量化场景的shape见[A2/A3分组量化参数组合](#a2-a3分组量化参数组合)。
-  <!-- end id22 -->
   <!-- npu="950" id23 -->
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`、`torch.float8_e8m0fnu`（eager模式下，原生`torch.float8_e8m0fnu` Tensor可保留`pertoken_scale_dtype`默认值None；使用`torch.uint8`/`torch.int8`承载E8M0编码时，需配置可选参数`pertoken_scale_dtype`为`torch_npu.float8_e8m0fnu`，此时`pertoken_scale`本身的dtype不再生效，但仍需保证`pertoken_scale`本身的dtype为8bit数据类型，以保证shape正确；图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`）。shape支持1维或多维，1维场景要求shape为\(m,\)或\(1,\)；多维场景的shape和dtype约束参见[约束说明](#约束说明)。
   <!-- end id23 -->
 
-- **bias**各产品差异化约束：
+- **bias**（`Tensor`）：可选参数，偏置项，对应计算公式中的bias，默认值为None。数据格式支持ND，$n$与`x2`的$n$一致，$batch$值需要等于`x1`和`x2` broadcast后推导出的$batch$值。当输出是4、5、6维时，`bias`的shape必须为1维$(n,)$；当输出是3维时，`bias`的shape可以为1维$(n,)$或3维$(batch, 1, n)$；当输出是2维时，`bias`的shape支持1维$(n,)$或2维$(1, n)$（2维仅部分产品的部分量化场景支持，见下方差异化约束；图模式下A8W8场景不支持2维，`bias`仅支持1维或3维）。数据类型支持`torch.int32`、`torch.bfloat16`、`torch.float16`、`torch.float32`。维度（shape）：1~3。
 
-    <!-- npu="310p,A3,910b" id82 -->
-    - <term>Atlas推理系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当输出为2维时，`bias`仅支持1维$(n,)$，不支持2维$(1, n)$。
-    <!-- end id82 -->
-    <!-- npu="310p" id24 -->
-    - <term>Atlas推理系列产品</term>：数据类型支持`torch.int32`。
-    <!-- end id24 -->
-    <!-- npu="910b" id71 -->
-    - <term>Atlas A2系列产品</term>：数据类型支持`torch.int32`、`torch.bfloat16`、`torch.float16`、`torch.float32`。
-    <!-- end id71 -->
-    <!-- npu="A3" id72 -->
-    - <term>Atlas A3系列产品</term>：数据类型支持`torch.int32`、`torch.bfloat16`、`torch.float16`、`torch.float32`。
-    <!-- end id72 -->
-    <!-- npu="950" id73 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int32`、`torch.bfloat16`、`torch.float16`、`torch.float32`。shape支持1维\(n,\)、2维\(1, n\)或3维（batch, 1, n）。需注意的是，当输出是2维，bias的shape可为1维或2维。
-    <!-- end id73 -->
-- **output_dtype**各产品差异化约束：
+  <!-- npu="310p,A3,910b" id82 -->
+  - <term>Atlas推理系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当输出为2维时，`bias`仅支持1维$(n,)$，不支持2维$(1, n)$。
+  <!-- end id82 -->
+  <!-- npu="310p" id24 -->
+  - <term>Atlas推理系列产品</term>：数据类型支持`torch.int32`。
+  <!-- end id24 -->
+  <!-- npu="910b,A3" id71 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int32`、`torch.bfloat16`、`torch.float16`、`torch.float32`。
+  <!-- end id71 -->
+  <!-- npu="950" id73 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int32`、`torch.bfloat16`、`torch.float16`、`torch.float32`。shape支持1维\(n,\)、2维\(1, n\)或3维（batch, 1, n）。需注意的是，当输出是2维，bias的shape可为1维或2维。
+  <!-- end id73 -->
 
-    <!-- npu="310p" id25 -->
-    - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`、`torch.float16`。
-    <!-- end id25 -->
-    <!-- npu="910b" id26 -->
-    - <term>Atlas A2系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.bfloat16`、`torch.int32`。
-    <!-- end id26 -->
-    <!-- npu="A3" id27 -->
-    - <term>Atlas A3系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.bfloat16`、`torch.int32`。
-    <!-- end id27 -->
-    <!-- npu="950" id28 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.bfloat16`、`torch.float32`、`torch.int32`。
-    <!-- end id28 -->
+- **output_dtype**（`torch.dtype或int`）：可选参数，表示输出Tensor的数据类型。默认值为`None`，代表输出Tensor数据类型为`torch.int8`。数据类型支持`torch.int8`、`torch.float16`、`torch.bfloat16`、`torch.int32`、`torch.float32`。
 
-- **x1_dtype**各产品差异化约束：
+  <!-- npu="310p" id25 -->
+  - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`、`torch.float16`。
+  <!-- end id25 -->
+  <!-- npu="910b,A3" id26 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.bfloat16`、`torch.int32`。
+  <!-- end id26 -->
+  <!-- npu="950" id28 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.bfloat16`、`torch.float32`、`torch.int32`。
+  <!-- end id28 -->
 
-  <!-- npu="310p" id29 -->
-  - <term>Atlas推理系列产品</term>：预留参数，当前不支持设置。
+- **x1_dtype**（`int`）：可选参数，表示`x1`实际数据类型，传入值时表示忽略x1本身的dtype，将x1中的数据视为x1_dtype传入的类型进行计算，不传入时则直接取x1的dtype进行计算。默认值为None；使用`torch.uint8`/`torch.int8`承载FP4编码时须显式传入`torch_npu.float4_e2m1fn_x2`，PyTorch 2.8及以上版本单算子（eager）模式下传入原生`torch.float4_e2m1fn_x2`张量时可保留默认值None，图模式下须显式传入`torch_npu.float4_e2m1fn_x2`。数据类型支持`torch_npu.float4_e2m1fn_x2`、`torch_npu.hifloat8`。
+
+  <!-- npu="310p,910b,A3" id29 -->
+  - <term>Atlas推理系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
   <!-- end id29 -->
-  <!-- npu="910b" id30 -->
-  - <term>Atlas A2系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id30 -->
-  <!-- npu="A3" id31 -->
-  - <term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id31 -->
   <!-- npu="950" id32 -->
   - <term>Ascend 950PR&950DT系列产品</term>：支持`torch_npu.float4_e2m1fn_x2`、`torch_npu.hifloat8`类型。
   <!-- end id32 -->
 
-- **x2_dtype**各产品差异化约束：
+- **x2_dtype**（`int`）：可选参数，表示`x2`实际数据类型，传入值时表示忽略x2本身的dtype，将x2中的数据视为x2_dtype传入的类型进行计算，不传入时则直接取x2的dtype进行计算。默认值为None；使用`torch.uint8`/`torch.int8`承载FP4编码时须显式传入`torch_npu.float4_e2m1fn_x2`，PyTorch 2.8及以上版本单算子（eager）模式下传入原生`torch.float4_e2m1fn_x2`张量时可保留默认值None，图模式下须显式传入`torch_npu.float4_e2m1fn_x2`。数据类型支持`torch_npu.float4_e2m1fn_x2`、`torch_npu.hifloat8`。
 
-  <!-- npu="310p" id33 -->
-  - <term>Atlas推理系列产品</term>：预留参数，当前不支持设置。
+  <!-- npu="310p,910b,A3" id33 -->
+  - <term>Atlas推理系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
   <!-- end id33 -->
-  <!-- npu="910b" id34 -->
-  - <term>Atlas A2系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id34 -->
-  <!-- npu="A3" id35 -->
-  - <term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id35 -->
   <!-- npu="950" id36 -->
   - <term>Ascend 950PR&950DT系列产品</term>：支持`torch_npu.float4_e2m1fn_x2`、`torch_npu.hifloat8`类型。
   <!-- end id36 -->
 
-- **pertoken_scale_dtype**各产品差异化约束：
+- **pertoken_scale_dtype**（`int`）：可选参数，表示`pertoken_scale`实际数据类型，传入值时表示忽略pertoken_scale本身的dtype，将pertoken_scale中的数据视为pertoken_scale_dtype传入的类型进行计算，不传入时则直接取pertoken_scale的dtype进行计算。默认值为None；传入时须为`torch_npu.float8_e8m0fnu`（`pertoken_scale`张量本身的dtype可为`torch.float8_e8m0fnu`，或以`torch.uint8`/`torch.int8`承载E8M0编码）；图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`，即使两路scale的shape可推导K轴分组，只要有一路省略也会在类型校验阶段报错。数据类型支持`torch_npu.float8_e8m0fnu`。
 
-  <!-- npu="310p" id37 -->
-  - <term>Atlas推理系列产品</term>：预留参数，当前不支持设置。
+  <!-- npu="310p,910b,A3" id37 -->
+  - <term>Atlas推理系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
   <!-- end id37 -->
-  <!-- npu="910b" id38 -->
-  - <term>Atlas A2系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id38 -->
-  <!-- npu="A3" id39 -->
-  - <term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id39 -->
   <!-- npu="950" id40 -->
   - <term>Ascend 950PR&950DT系列产品</term>：支持传入`torch_npu.float8_e8m0fnu`类型。
   <!-- end id40 -->
 
-- **scale_dtype**各产品差异化约束：
+- **scale_dtype**（`int`）：可选参数，表示`scale`实际数据类型，传入值时表示忽略scale本身的dtype，将scale中的数据视为scale_dtype传入的类型进行计算，不传入时则直接取scale的dtype进行计算。默认值为None；传入时须为`torch_npu.float8_e8m0fnu`（`scale`张量本身的dtype可为`torch.float8_e8m0fnu`，或以`torch.uint8`/`torch.int8`承载E8M0编码）；图模式下MX量化场景须同时显式传入`pertoken_scale_dtype`与`scale_dtype`为`torch_npu.float8_e8m0fnu`，即使两路scale的shape可推导K轴分组，只要有一路省略也会在类型校验阶段报错。数据类型支持`torch_npu.float8_e8m0fnu`。
 
-  <!-- npu="310p" id41 -->
-  - <term>Atlas推理系列产品</term>：预留参数，当前不支持设置。
+  <!-- npu="310p,910b,A3" id41 -->
+  - <term>Atlas推理系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
   <!-- end id41 -->
-  <!-- npu="910b" id42 -->
-  - <term>Atlas A2系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id42 -->
-  <!-- npu="A3" id43 -->
-  - <term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id43 -->
   <!-- npu="950" id44 -->
   - <term>Ascend 950PR&950DT系列产品</term>：支持传入`torch_npu.float8_e8m0fnu`类型。
   <!-- end id44 -->
 
-- **y_scale**各产品差异化约束：
+- **group_sizes**（`List[int]`）：可选参数，表示分组量化粒度，用于输入$m$（`x1`倒数第二维）、$n$（`x2`最后一维）、$k$（`x1`最后一维/`x2`倒数第二维）方向上的量化分组大小，格式为 [group_m, group_n, group_k]，列表必须包含3个元素，且每个元素的取值范围为[0, 65535]（0表示由接口根据输入shape自动推导），各量化模式的合法取值参见[约束说明](#约束说明)（如MX量化为[1,1,32]、G-B量化为[1,128,128]、B-B量化为[128,128,128]等）。默认值为None。
+- **y_scale**（`Tensor`）：可选参数，表示对输出结果做反量化，对应计算公式中的yScale，默认值为None。T-CG伪量化场景必须提供，shape为2维$(1, n)$，其中$n$与`x2`的$n$一致；MX伪量化场景须传入None。数据类型支持`torch.int64`、`torch.uint64`（如需传入需借助`torch_npu.npu_trans_quant_param`获取；图模式下仅支持`torch.int64`）。维度（shape）：2。
 
-  <!-- npu="310p" id45 -->
-  - <term>Atlas推理系列产品</term>：预留参数，当前不支持设置。
+  <!-- npu="310p,910b,A3" id45 -->
+  - <term>Atlas推理系列产品</term>、<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
   <!-- end id45 -->
-  <!-- npu="910b" id46 -->
-  - <term>Atlas A2系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id46 -->
-  <!-- npu="A3" id47 -->
-  - <term>Atlas A3系列产品</term>：预留参数，当前不支持设置。
-  <!-- end id47 -->
   <!-- npu="950" id48 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：该参数仅当`x1`为`torch.float8_e4m3fn`、`x2`为`torch_npu.float4_e2m1fn_x2`时才支持。shape是2维\(1, n\)，其中n与`x2`的n一致。数据类型支持`torch.int64`，如需传入`torch.int64`类型数据，需借助`torch_npu.npu_trans_quant_param`来获取`torch.int64`数据类型的scale。参数约束参见[约束说明](#约束说明)。
+  - <term>Ascend 950PR&950DT系列产品</term>：仅T-CG伪量化场景支持该参数，适用的FP4和`torch.float32`打包权重组合见[表10](#table10)。shape为2维\(1, n\)，其中n与`x2`的n一致。单算子（eager）模式支持`torch.int64`和`torch.uint64`，图模式仅支持`torch.int64`。
   <!-- end id48 -->
 
 ## 返回值说明
 
-| 参数名 | 参数类型 | 可选/必选 | 描述 | 数据类型 | 维度(shape) |
-| --- | --- | --- | --- | --- | --- |
-| out | Tensor | 必选 | 代表量化matmul的计算结果。支持`x1`与`x2`的batch维度broadcast，输出batch与broadcast之后的batch一致，m与`x1`的m一致，n与`x2`的n一致，形如\(batch, m, n\)，batch可不存在。 | 由`output_dtype`决定：`torch.int8`、`torch.float16`、`torch.bfloat16`、`torch.int32`、`torch.float32` | 2~6 |
+**out**（`Tensor`）：代表量化matmul的计算结果。支持`x1`与`x2`的batch维度broadcast，输出batch与broadcast之后的batch一致，m与`x1`的m一致，n与`x2`的n一致，形如\(batch, m, n\)，batch可不存在。数据类型由`output_dtype`决定：`torch.int8`、`torch.float16`、`torch.bfloat16`、`torch.int32`、`torch.float32`。维度（shape）：2~6。
 
 - 如果`output_dtype`为`torch.float16`，输出的数据类型为`torch.float16`。
 - 如果`output_dtype`为`torch.int8`或者None，输出的数据类型为`torch.int8`。
@@ -466,6 +403,8 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
   - 当`x2`的数据格式需要为FRACTAL\_NZ时，一般通过`torch_npu.npu_format_cast`将ND格式转为FRACTAL\_NZ格式。
   - 当输出`out`的数据类型为`torch.int8`或`torch.float16`且无`pertoken_scale`时，图模式不支持`scale`直接传入`torch.float32`。
   - 当`x1`、`x2`为`torch.int8`，输出数据类型为`torch.int32`且`bias`为`torch.int32`或不传入时，各scale实际不参与计算，计算公式为out = x1@x2 + bias；不传入`bias`时计算公式为out = x1@x2。
+
+### 各产品和场景约束
 
 <!-- npu="950" id51 -->
 - <term>Ascend 950PR&950DT系列产品</term>约束：
@@ -505,6 +444,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     | --- | --- | --- | --- | --- | --- | --- |
     | `torch.int8` | `torch.int8` | `torch.int64`/`torch.float32` | None | `torch.int32`/None | None | `torch.float16` |
     | `torch.int8` | `torch.int8` | `torch.int64`/`torch.float32` | `torch.float32`/None | `torch.int32`/None | None | `torch.int8` |
+
 <!-- end id53 -->
 <!-- npu="A3,910b" id54 -->
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>场景下参数的数据类型约束：
@@ -636,11 +576,11 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
 
     | x1_dtype | x2_dtype | scale数据类型 | pertoken_scale数据类型 | y_scale数据类型 | x1 shape | x2 shape | scale shape | pertoken_scale shape | y_scale shape | group_sizes值 |
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-    | `torch.float8_e4m3fn` | `torch_npu.float4_e2m1fn_x2` | `torch.bfloat16`/`torch.float16` | None | `torch.int64` | (m, k) | (n, k/2) | (n, k/32) | None | (1, n) | [1,1,32] |
-    | `torch.float8_e4m3fn` | `torch.float32` | `torch.bfloat16`/`torch.float16` | None | `torch.int64` | (m, k) | (k, n/8) | (k/32, n) | None | (1, n) | [1,1,32] |
+    | `torch.float8_e4m3fn` | `torch_npu.float4_e2m1fn_x2` | `torch.bfloat16`/`torch.float16` | None | `torch.int64`/`torch.uint64`（后者仅eager模式） | (m, k) | (n, k/2) | (n, k/32) | None | (1, n) | [1,1,32] |
+    | `torch.float8_e4m3fn` | `torch.float32` | `torch.bfloat16`/`torch.float16` | None | `torch.int64`/`torch.uint64`（后者仅eager模式） | (m, k) | (k, n/8) | (k/32, n) | None | (1, n) | [1,1,32] |
 
     > **T-CG伪量化场景说明**：
-    > - T-CG伪量化模式下，`y_scale`的数据类型支持`torch.int64`，数据格式支持ND，shape支持2维，表示为\(1, n\)。
+    > - T-CG伪量化模式下，`y_scale`的数据类型支持`torch.int64`，单算子（eager）模式还支持`torch.uint64`；图模式仅支持`torch.int64`。数据格式支持ND，shape支持2维，表示为\(1, n\)。
     > - T-CG伪量化场景下，当`x1`的数据类型为`torch.float8_e4m3fn`，`x2_dtype`为`torch_npu.float4_e2m1fn_x2`时，`x2`要求为ND格式，仅支持`x1`不转置、`x2`转置。`x1`、`x2`的k值必须是32的倍数且不等于32，并且大小不能超过2<sup>31</sup>-1；`x2`的n值大小不能超过2<sup>31</sup>-1。
     > - T-CG伪量化场景下，当`x1`的数据类型为`torch.float8_e4m3fn`，`x2_dtype`为`torch.float32`时，`x2`要求为FRACTAL\_NZ格式，仅支持`x1`不转置、`x2`不转置。`x1`、`x2`的k值必须是32的倍数且不等于32，并且大小不能超过2<sup>31</sup>-1；`x2`的n值必须是8的倍数且大小不能超过2<sup>31</sup>-1。
     > - T-CG伪量化场景下，不支持`bias`。
@@ -652,7 +592,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
   - 当`x1`、`x2`的数据类型均为`torch.int32`时，每个`torch.int32`类型的数据存放8个`torch_npu.int4`数据。输入的`torch.int32` shape需要将数据原本为`torch_npu.int4`类型时shape的最后一维缩小8倍。`torch_npu.int4`数据的shape最后一维应为8的倍数。例如，进行\(m, k\)乘\(k, n\)的`torch_npu.int4`类型矩阵乘计算时，需要输入`torch.int32`类型、shape为\(m, k//8\)、\(k, n//8\)的数据，其中k与n都应是8的倍数。`x1`只能接受shape为\(m, k//8\)且数据排布连续的数据，`x2`可以接受shape为\(k, n//8\)且数据排布连续的数据，或shape为\(k//8, n\)且由数据连续排布的\(n, k//8\)转置而来的数据。
   - 如果在PyTorch图模式中使用本接口，且环境变量`ENABLE_ACLNN=false`，则在调用接口前需要对shape为\(n, k//8\)的`x2`数据进行转置，转置过程应写在图中。
 
-    > [!NOTE]  
+    > [!NOTE]
     > 数据排布连续是指数组中所有相邻的数，包括换行时内存地址连续。使用`Tensor.is_contiguous`返回值为`True`，则表明Tensor数据排布连续。
 <!-- end id74 -->
 
