@@ -80,7 +80,7 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 
 `Tensor`
 
-表示最终的计算结果，公式中的output，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，维度为2D，shape为\(BS\*rankSize, H2/rankSize\)，数据格式支持$ND$，不支持非连续的Tensor。传入`y_dtype`时输出使用指定的数据类型，传入`None`时输出为`torch.float32`。，表示高精度。
+表示最终的计算结果，公式中的output，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，维度为2D，shape为\(BS\*rankSize, H2/rankSize\)，数据格式支持$ND$，不支持非连续的Tensor。传入`y_dtype`时输出使用指定的数据类型，传入`None`时输出为`torch.float32`，表示高精度。
 
 ## 约束说明
 

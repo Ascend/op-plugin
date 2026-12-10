@@ -21,7 +21,7 @@
 
 - 计算公式：
 
-  公式中的x1Scale、x2Scale、yScale分别对应参数`pertoken_scale`、`scale`、`y_scale`；x2Offset和yOffset均由参数`offset`提供，具体含义由量化场景决定。量化模式的具体介绍参见《CANN算子库》中的[量化介绍](https://gitcode.com/cann/ops-math/blob/9.2.0/docs/zh/context/quant_mode_introduction.md)。
+  公式中的x1Scale、x2Scale、yScale分别对应参数`pertoken_scale`、`scale`、`y_scale`；x2Offset和yOffset均由参数`offset`提供，具体含义由量化场景决定。量化模式的具体介绍参见《CANN算子库》中的[量化介绍](https://gitcode.com/cann/ops-math/blob/9.3.0/docs/zh/context/quant_mode_introduction.md)。
 
   <!-- npu="A3,910b" id5 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
@@ -469,7 +469,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     | G-B | `torch.int8`，\(n, k\)连续张量转置为\(k, n\) | `torch.float32`，\(\lceil n/128\rceil, \lceil k/128\rceil\)连续张量转置为\(\lceil k/128\rceil, \lceil n/128\rceil\) | `torch.float32`，\(m, \lceil k/128\rceil\) | `None` | `torch.float32`，\(n,\) | `torch.bfloat16` | `[1, 128, 128]` |
     | K-G | `torch.int32`，\(k, \lceil n/8\rceil\) | `torch.int64`或`torch.uint64`，\(\lceil k/256\rceil, n\) | `torch.float32`，\(m, 1\) | `torch.float32`，\(n,\) | `None` | `torch.float16`或`torch.bfloat16` | `[0, 0, 256]` |
 
-    其他形状要求参见[aclnnQuantMatmulV5](https://gitcode.com/cann/ops-nn/blob/9.2.0/matmul/quant_batch_matmul_v4/docs/aclnnQuantMatmulV5.md)中<term>Atlas A2系列产品</term>和<term>Atlas A3系列产品</term>的分组量化约束。
+    其他形状要求参见[aclnnQuantMatmulV5](https://gitcode.com/cann/ops-nn/blob/9.3.0/matmul/quant_batch_matmul_v4/docs/aclnnQuantMatmulV5.md)中<term>Atlas A2系列产品</term>和<term>Atlas A3系列产品</term>的分组量化约束。
 <!-- end id54 -->
 <!-- npu="950" id55 -->
 - <term>Ascend 950PR&950DT系列产品</term>各量化场景下参数的数据类型约束：

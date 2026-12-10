@@ -29,7 +29,7 @@ torch_npu.profiler.dynamic_profile.start(config_path: str = None)
 
 **config_path** (`str`)：可选参数，指定本次采集使用的配置文件。传入时请填写包含文件名的路径，例如`start("/home/xx/start_config_path/profiler_config.json")`。未传入时，使用`init()`所配置目录下的`profiler_config.json`。请使用可读取的配置文件，避免使用软链接。
 
-profiler_config.json文件详细介绍请参见“<a href="https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md">Ascend PyTorch调优工具</a>”。
+profiler_config.json文件详细介绍请参见“<a href="https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md">Ascend PyTorch调优工具</a>”。
 
 ## 返回值说明
 

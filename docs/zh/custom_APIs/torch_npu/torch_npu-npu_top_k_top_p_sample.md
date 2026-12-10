@@ -271,7 +271,7 @@
     \text{logitsSelectIdx}[b] = \text{LogitsIdx}[b][\text{sampleIdx}[b]]
     $$
 
-  * 该采样过程以aclnnMultinomial为基准，可参见[aclnnMultinomial](https://gitcode.com/cann/ops-math/blob/master/random/stateless_sample_multinomial/docs/aclnnMultinomial.md)。
+  * 该采样过程以aclnnMultinomial为基准，可参见[aclnnMultinomial](https://gitcode.com/cann/ops-math/blob/9.3.0/random/stateless_sample_multinomial/docs/aclnnMultinomial.md)。
 
   * `post_sample="multiNomial"`时，采样种子和偏移由NPU随机数生成器提供。未传入`generator`时，使用默认NPU随机数生成器。
 

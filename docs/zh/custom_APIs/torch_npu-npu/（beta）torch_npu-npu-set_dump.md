@@ -30,7 +30,7 @@ torch_npu.npu.set_dump(cfg_file)
 
 ## 参数说明
 
-**cfg_file**（`str`）：必填参数，指定Dump配置文件的路径，需包含文件名。配置项请参考《CANN Runtime运行时API》的[set_dump](https://gitcode.com/cann/runtime/blob/9.2.0/python/docs/zh/api_ref/runtime/dump/function-set_dump.md)。
+**cfg_file**（`str`）：必填参数，指定Dump配置文件的路径，需包含文件名。配置项请参考《CANN Runtime运行时API》的[set_dump](https://gitcode.com/cann/runtime/blob/9.3.0/python/docs/zh/api_ref/runtime/dump/function-set_dump.md)。
 
 ## 调用示例
 
