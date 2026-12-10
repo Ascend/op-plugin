@@ -656,9 +656,7 @@ int8_t get_cube_math_type_with_passthrough()
 
 static bool is_fp32_nd(const at::Tensor& self, const at::Tensor& mat2) {
   auto is_valid = [](const at::Tensor& tensor) {
-    const torch_npu::NPUStorageDesc& tensor_desc = torch_npu::NPUBridge::GetNpuStorageImpl(tensor)->npu_desc_;
-    return tensor.scalar_type() == at::ScalarType::Float &&
-        tensor_desc.npu_format_ == ACL_FORMAT_ND;
+    return tensor.scalar_type() == at::ScalarType::Float && !is_nz_format(tensor);
   };
   return is_valid(self) && is_valid(mat2);
 }
