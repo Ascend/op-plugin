@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-先将`updates`进行量化，然后将`updates`中的值按指定的轴`axis`和索引`indices`更新`self`中的值，并将结果保存到输出tensor，`self`本身的数据不变。
+先将`updates`进行量化，然后将`updates`中的值按指定的轴`axis`和索引`indices`更新`self`中的值，并将结果保存到输出Tensor，`self`本身的数据不变。
 
 ## 函数原型
 
@@ -91,7 +91,7 @@ torch_npu.npu_quant_scatter(self, indices, updates, quant_scales, quant_zero_poi
     - <term>Atlas推理系列产品</term>、<term>Atlas A2系列产品</term>：暂不支持该参数，默认按`"rint"`处理。
     <!-- end id18 -->
     <!-- npu="950" id19 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：当`dst_type`为`torch.int8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`时，支持`"rint"`；当`dst_type`为`torch_npu.hifloat8`时，支持`"round"`（四舍五入）和`"hybrid"`（随机舍入）。 HIF8场景需显式设置`round_mode`。
+    - <term>Ascend 950PR&950DT系列产品</term>：当`dst_type`为`torch.int8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`时，支持`"rint"`；当`dst_type`为`torch_npu.hifloat8`时，支持`"round"`（四舍五入）和`"hybrid"`（随机舍入）。HIF8场景需显式设置`round_mode`。
     <!-- end id19 -->
 
 ## 返回值说明

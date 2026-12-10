@@ -8,12 +8,12 @@
 
 ## 功能说明
 
-- API功能：在Swish门控线性单元（SwiGLU）激活函数后接DynamicMxQuant（动态MX量化）操作，对输入`x`完成swiglu激活后量化输出。接口支持MoE分组场景与多种swiglu计算模式。
+- API功能：在Swish门控线性单元（SwiGLU）激活函数后接DynamicMxQuant（动态MX量化）操作，对输入`x`完成SwiGLU激活后量化输出。接口支持MoE分组场景与多种SwiGLU计算模式。
 - 计算公式：
 
-  设输入为$x$，首先对输入做swiglu激活，得到的结果为$swigluOut$：
+  设输入为$x$，首先对输入做SwiGLU激活，得到的结果为$swigluOut$：
 
-  - 当`swiglu_mode=0`（传统swiglu）时，以`activate_left=True`为例，将$x$沿`activate_dim`轴等分为前半部分$A$与后半部分$B$：
+  - 当`swiglu_mode=0`（传统SwiGLU）时，以`activate_left=True`为例，将$x$沿`activate_dim`轴等分为前半部分$A$与后半部分$B$：
 
     $$
     swigluOut = Swish(A) \cdot B
@@ -88,7 +88,7 @@
     | `torch.float8_e4m3fn`|  8   |
     | `torch.float8_e5m2`  |  15  |
 
-  - 当`scale_alg=1`时（仅涉及两种float8类型），按块计算缩放因子，找到该块中数值的最大绝对值：
+  - 当`scale_alg=1`时（仅涉及两种float8类型），按块计算量化尺度，找到该块中数值的最大绝对值：
 
     $$
     Amax(D^b) = max(\{|d_i|\}_{i=1}^{k})
@@ -117,10 +117,10 @@ torch_npu.npu_swiglu_mx_quant(x, *, group_index=None, activate_dim=-1, activate_
 - **group_index**(`Tensor`)：可选参数，MoE分组所需的`group_index`。要求为1维张量，shape为$[groupNum]$（$groupNum$取值范围$[1,256]$），数据类型支持`torch.int64`，数据格式为$ND$。默认值为`None`，表示不进行分组。
 - **activate_dim**(`int`)：可选参数，Swish计算时选择的切分轴。取值范围为$[-1,-2,x.dim()-2,x.dim()-1]$。默认值为`-1`。
 - **activate_left**(`bool`)：可选参数，是否对切分后的左半部分做Swish激活。取`True`时对左半部分做激活；取`False`时对右半部分做激活；当`swiglu_mode=1`时默认对偶数块做激活。默认值为`False`。
-- **swiglu_mode**(`int`)：可选参数，swiglu计算模式。取值范围为$[0,3]$：`0`表示传统swiglu；`1`表示变种swiglu（GPT-OSS变体），使用奇偶分块，并支持`clamp_limit`、`glu_alpha`、`glu_bias`；`2`计算方式同`1`但采用前后切分（同`0`）；`3`表示变种swiglu，切分方式同`2`，区别在于先激活（sigmoid系数固定为1）再截断，不支持`glu_alpha`、`glu_bias`。默认值为`0`。当`activate_dim`为非尾轴时，`swiglu_mode`不能为`1`。
-- **clamp_limit**(`float`)：可选参数，变种swiglu输入门限，用于对输入裁剪。需大于0且有限。默认值为`7.0`。
+- **swiglu_mode**(`int`)：可选参数，SwiGLU计算模式。取值范围为$[0,3]$：`0`表示传统swiglu；`1`表示变种swiglu（GPT-OSS变体），使用奇偶分块，并支持`clamp_limit`、`glu_alpha`、`glu_bias`；`2`计算方式同`1`但采用前后切分（同`0`）；`3`表示变种swiglu，切分方式同`2`，区别在于先激活（sigmoid系数固定为1）再截断，不支持`glu_alpha`、`glu_bias`。默认值为`0`。当`activate_dim`为非尾轴时，`swiglu_mode`不能为`1`。
+- **clamp_limit**(`float`)：可选参数，变种SwiGLU输入门限，用于对输入裁剪。需大于0且有限。默认值为`7.0`。
 - **glu_alpha**(`float`)：可选参数，GLU激活函数系数。默认值为`1.702`。
-- **glu_bias**(`float`)：可选参数，swiglu计算中的偏差。默认值为`1.0`。
+- **glu_bias**(`float`)：可选参数，SwiGLU计算中的偏差。默认值为`1.0`。
 - **group_mode**(`int`)：可选参数，`group_index`对应的模式。取值范围为$[0,1]$：`0`表示count模式，`1`表示cumsum模式。默认值为`0`。
 - **axis**(`int`)：可选参数，DynamicMxQuant量化发生的轴。取值范围为$[-1,-2,x.dim()-2,x.dim()-1]$。默认值为`-1`。
 - **dst_type**(`torch.dtype`或`int`)：可选参数，输出`y`的数据类型。`296`表示`torch_npu.float4_e2m1fn_x2`，`297`表示`torch_npu.float4_e1m2fn_x2`，`292`表示`torch.float8_e4m3fn`，`291`表示`torch.float8_e5m2`。默认值为`296`。

@@ -61,7 +61,7 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.bfloat16`、`torch.float32`。
     <!-- end id12 -->
 
-- **quant_zero_points** (`Tensor`)：可选输入，量化偏移张量，数据格式支持$ND$，支持非连续的Tensor。
+- **quant_zero_points** (`Tensor`)：可选输入，量化偏移张量，默认值为`None`；数据格式支持$ND$，支持非连续的Tensor。
 
     <!-- npu="310p" id13 -->
     - <term>Atlas推理系列产品</term>：数据类型支持`torch.int32`。
@@ -75,7 +75,7 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
 
 - **axis** (`int`)：可选参数，`updates`上用来更新的轴，默认值为`-2`。
 - **quant_axis** (`int`)：可选参数，`updates`上用来量化的轴，默认值为`-1`。
-- **reduce** (`str`)：可选参数，表示数据操作方式；当前只支持`update`，即更新操作。
+- **reduce** (`str`)：可选参数，表示数据操作方式，默认值为`update`；当前只支持`update`，即更新操作。
 - **dst_type** (`int`)：可选参数，指定输出`self`的数据类型，默认值为`None`，表示`torch.int8`。
 
     <!-- npu="910b,310p" id16 -->

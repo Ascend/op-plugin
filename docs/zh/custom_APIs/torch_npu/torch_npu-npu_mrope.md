@@ -62,7 +62,7 @@
         $$
 
         $$
-        sin= torch.cat((sin0, sin1, sin2), dim=-1)
+        sin = torch.cat((sin0, sin1, sin2), dim=-1)
         $$
 
         $$
@@ -117,7 +117,7 @@
         sin[0, ..., 2:mropeSection[1] * 3:3] = sinTmp [2, ..., 2:mropeSection[1] * 3:3]
         $$
 
-        取`cos[0]`和`sin[0]`作为合并后的余弦和正弦张量。删除首维后得到每个token对应的旋转编码。
+        取`cos[0]`和`sin[0]`作为合并后的余弦和正弦张量，删除首维后得到每个token对应的旋转式位置嵌入。
 
         $$
         (cos, sin) = (cos[0], sin[0])
@@ -181,7 +181,7 @@
 
   **RoPE模式**：
   
-  positions的shape输入是[num_tokens]：
+  positions的shape输入是(num_tokens,)：
 
   $$
   cosSin[i] = cosSinCache[positions[i]]
@@ -258,11 +258,11 @@ torch_npu.npu_mrope(positions, query, key, cos_sin_cache, head_size, *, mrope_se
 ## 参数说明
 
 - **positions**（`Tensor`）：必选参数，位置索引，用于从cache中选取位置编码，对应公式中的$positions$。  
-  - RoPE模式：1维张量，shape`(num_tokens)`，数据类型为`torch.int32`、`torch.int64`，格式$ND$，支持非连续张量。
+  - RoPE模式：1维张量，shape`(num_tokens,)`，数据类型为`torch.int32`、`torch.int64`，格式$ND$，支持非连续张量。
   - MRoPE模式：2维张量，shape`(3, num_tokens)`或`(4, num_tokens)`，要求与`mrope_section`分段数一致。  
   - 通过`positions`从`cos_sin_cache`中选取位置编码时，每个取值作为cache行索引，均应小于第0维长度`max_seq_len`。
 - **query**（`Tensor`）：必选参数，待施加RoPE的Query，对应公式中的$query$。2维张量，shape`(num_tokens, num_q_heads * head_size)`，类型`torch.float16`、`torch.bfloat16`、`torch.float32`，格式$ND$，支持非连续张量。
-- **key**（`Tensor`）：必选参数，待施加RoPE的Key。2维张量，shape`(num_tokens, num_k_heads * head_size)`，类型与`query`一致，格式$ND$，支持非连续张量。
+- **key**（`Tensor`）：必选参数，待施加RoPE的Key。2维张量，shape`(num_tokens, num_kv_heads * head_size)`，类型与`query`一致，格式$ND$，支持非连续张量。
 - **cos_sin_cache**（`Tensor`）：必选参数，预计算的位置编码cache，对应公式中的$cosSinCache$。2维张量，shape`(max_seq_len, rotary_dim)`。最后一维经`chunk(2, dim=-1)`拆成cos、sin两半。`query`、`key`、`cos_sin_cache`的浮点类型须一致。
 - **head_size**（`int`）：必选参数，单头维度大小，即每个注意力头的特征维长度。
 - **mrope_section**（`List[int]`）：可选参数，MRoPE各段在half旋转维度上的长度配置，对应公式中的$mropeSection$。不传或`[0, 0, 0]`表示RoPE模式；传`[16, 24, 24]`、`[24, 20, 20]`、`[8, 12, 12]`、`[16, 16, 16, 16]`表示MRoPE模式，MRoPE时需与`positions`的行数一致。
@@ -272,7 +272,7 @@ torch_npu.npu_mrope(positions, query, key, cos_sin_cache, head_size, *, mrope_se
 ## 返回值说明
 
 - **query_out**（`Tensor`）：对`query`施加RoPE/MRoPE后的Query，对应公式中的$queryOut$，2维张量，shape`(num_tokens, num_q_heads * head_size)`，类型`torch.float16`、`torch.bfloat16`、`torch.float32`，格式$ND$，支持非连续张量，与输入`query`的shape与数据类型一致。
-- **key_out**（`Tensor`）：对`key`施加RoPE/MRoPE后的Key，2维张量，shape`(num_tokens, num_k_heads * head_size)`，类型与输入`key`一致，格式$ND$，支持非连续张量，与输入`key`的shape与数据类型一致。
+- **key_out**（`Tensor`）：对`key`施加RoPE/MRoPE后的Key，2维张量，shape`(num_tokens, num_kv_heads * head_size)`，类型与输入`key`一致，格式$ND$，支持非连续张量，与输入`key`的shape与数据类型一致。
 
 ## 约束说明
 

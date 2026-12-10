@@ -28,10 +28,10 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
 ## 参数说明
 
 - **weight**（`Tensor`）：**必选参数**，Matmul的权重矩阵，支持非连续`Tensor`。
-  - 逻辑数据类型支持`torch_npu.int4`（使用`torch.uint8`承载）、`torch_npu.float4_e2m1fn_x2`（使用`uint8`承载）、`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`（使用`torch.uint8`承载），数据格式支持$ND$。支持2维或3维输入，逻辑shape分别为$(K, N)$、$(G, K, N)$，其中$G$表示GroupedMatmul算子的G轴。1个`torch.uint8`元素打包2个4比特数据（仅4比特类型），要求打包维度的元素个数为偶数：沿K维打包时`weight`的物理K维长度为$K/2$，沿N维打包时物理N维长度为$N/2$；`torch.int8`/`torch.float8_e4m3fn`/`torch_npu.hifloat8`为1字节元素，无打包约束。
+  - 逻辑数据类型支持`torch_npu.int4`（使用`torch.uint8`承载）、`torch_npu.float4_e2m1fn_x2`（使用`uint8`承载）、`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`（使用`torch.uint8`承载），数据格式支持$ND$，支持2维或3维输入，逻辑shape分别为$(K, N)$、$(G, K, N)$，其中$G$表示GroupedMatmul算子的G轴。1个`torch.uint8`元素打包2个4比特数据（仅4比特类型），要求打包维度的元素个数为偶数：沿K维打包时`weight`的物理K维长度为$K/2$，沿N维打包时物理N维长度为$N/2$；`torch.int8`/`torch.float8_e4m3fn`/`torch_npu.hifloat8`为1字节元素，无打包约束。
 - **weight\_scale**（`Tensor`）：**必选参数**，权重的反量化scale参数，支持非连续`Tensor`。
   - 逻辑数据类型支持`torch.float8_e8m0fnu`（使用`torch.uint8`承载）、`torch.float16`、`torch.bfloat16`，数据格式支持$ND$、$NCL$。
-    - MX量化场景：A8W4数据流支持3维或4维输入，shape分别为$(ceil\_div(K, 64), N, 2)$、$(G, ceil\_div(K, 64), N, 2)$，其中$G$表示GroupedMatmul算子的G轴；A16F4数据流支持2维输入，shape为$(ceil\_div(K, 32), N)$。
+    - MX量化场景：A8W4数据流支持3维或4维输入，shape分别为$(ceil\_div(K, 64), N, 2)$、$(G, ceil\_div(K, 64), N, 2)$，其中$G$表示GroupedMatmul算子的G轴；MM_MX_A16F4数据流支持2维输入，shape为$(ceil\_div(K, 32), N)$。
     - pertensor量化场景：shape为$(1)$、$(1, 1)$。
     - perchannel量化场景：shape为$(N)$、$(1, N)$。
     - pergroup量化场景：shape为$(G, N)$，其中$G$表示group数量。
@@ -43,8 +43,8 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
   - 支持`torch.float8_e8m0fnu`、`torch.float16`、`torch.bfloat16`。
 - **weight\_offset**（`Tensor`）：**可选参数**，权重的反量化offset参数，默认值为`None`。
   - MM_A16S4和MM_A16INT8数据流支持透传，其shape和数据类型需与`weight_scale`保持一致。其他数据流传入`None`。
-- **bias**（`Tensor`）：**可选参数**，Matmul的偏置矩阵，必须为连续的`Tensor`。
-  - 数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据格式支持$ND$。支持1维或2维输入，shape为$(N)$、$(1, N)$或$(G, N)$。
+- **bias**（`Tensor`）：**可选参数**，Matmul的偏置矩阵，必须为连续的`Tensor`，默认值为`None`。
+  - 数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据格式支持$ND$，支持1维或2维输入，shape为$(N)$、$(1, N)$或$(G, N)$。
 - **x\_scale\_dtype**（`int`）：**可选参数**，激活的量化scale参数的数据类型，默认值为`None`。
   - A8W4数据流仅支持`torch.float8_e8m0fnu`；A16S4/A16F4/A16INT8/A16FP8HIF8/A8F4数据流请传入`None`。
 - **k\_group\_size**（`int`）：**可选参数**，权重在pergroup量化时K维度的group大小，默认值为`0`。

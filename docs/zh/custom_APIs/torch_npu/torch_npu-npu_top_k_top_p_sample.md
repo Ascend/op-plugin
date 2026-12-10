@@ -14,7 +14,7 @@
 - API功能：
   根据输入词频`logits`、`top_k`/`top_p`/`min_ps`采样参数、随机采样权重分布`q`，进行topK-topP-minP-Sample采样计算，输出每个batch的最大词频`logits_select_idx`，以及topK-topP采样后的词频分布`logits_top_kp_select`。
 
-  算子包含4个可单独开启，但上下游处理关系保持不变的采样算法（从原始输入到最终输出）：topK采样、topP采样、minP显著性采样、不采样 / 指数采样 / 多项式随机采样。目前支持以下12种计算场景。如下表所示：
+  算子包含4个可单独开启，但上下游处理关系保持不变的采样算法（从原始输入到最终输出）：topK采样、topP采样、minP显著性采样、不采样 / 指数采样 / 多项式随机采样。目前支持以下12种计算场景，如下表所示：
 
   | 计算场景 | topK采样 | topP采样 | minP采样 | 后继处理 |备注|
   | :-------:| :------:|:-------:|:-------:|:-------:|:-------:|
@@ -46,7 +46,7 @@
 
   | 参数类型 | ≤ | 有效域 | 无效域 |
   | :-------:| :------:|:-------:|:-------:|
-  |top_k[b]|跳过topK采样|1≤top_k≤min(voc_size,ks_max),执行topK采样|top_k>min(voc_size,ks_max),跳过topK采样|
+  |top_k[b]|跳过topK采样|1≤top_k≤min(voc_size,ks_max)，执行topK采样|top_k>min(voc_size,ks_max)，跳过topK采样|
 
   * 对当前batch分割为若干子段，滚动计算top_k_value[b]：
 
@@ -77,7 +77,7 @@
     sorted\_value[b][v]=
     \begin{cases}
     -inf & \text{top\_k\_mask[b][v]=true} \\
-    sorted\_value[b][v] & \text{top\_k\_mask[b][v]=false} &
+    sorted\_value[b][v] & \text{top\_k\_mask[b][v]=false}
     \end{cases}
     $$
 
@@ -106,7 +106,7 @@
 
   | 参数类型 | ≤ | 有效域 | 无效域 |
   | :-------:| :------:|:-------:|:-------:|
-  |`top_p[b]`|保留1个最大词频token|0<top_p<1,执行topP采样|top_p≥1,跳过topP采样|
+  |`top_p[b]`|保留1个最大词频token|0<top_p<1，执行topP采样|top_p≥1，跳过topP采样|
 
   * 如果执行常规topP采样，且前序topK环节已有排序输出结果，则根据topK采样输出计算累积词频，并根据top_p截断采样：
 
@@ -118,7 +118,7 @@
     \end{cases}
     $$
 
-  * 如果执行常规topP采样，但前序topK环节被跳过，则计算top-p的mask：
+  * 如果执行常规topP采样，但前序topK环节被跳过，则计算topP的mask：
 
     $$
     topPMask[b] =
@@ -159,7 +159,7 @@
     logitsSortMasked[b,:] = sortedValue[b]
     $$
 
-  min_p采样
+  minP采样
 
   * 如果min_ps[b]∈(0, 1)，则执行min_p采样：
 
@@ -234,7 +234,7 @@
     $$
     \text{probs}[b] = \text{logitsSortMasked}[b, :]
     $$
-    接下来有三种模式：None、qSample、multiNomial，通过入参约束属性attr.optional.Str.post_sample加以控制。
+    接下来有三种模式：None、qSample、multiNomial，通过入参约束属性Attr.optional.Str.post_sample加以控制。
 
   * None
 
@@ -290,18 +290,18 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
     - top_p[batch] ≤0时，对当前batch仅保留概率最大的1个token。
     - top_p[batch]处于合法值范围(0,1)时，对当前batch执行标准topP采样。
     - p>=1时跳过相应batch的topP步骤，提取整个batch信息并生成ones掩码作为输出。
-- **min_ps**（`Tensor`）：可选参数，minP采样阈值。为每个batch提供一个值，形状为`[batch]`，数据类型与`logits`一致。默认值为`None`，跳过minP过滤。
+- **min_ps**（`Tensor`）：可选参数，每个batch对应一个minP阈值，形状为`[batch]`。阈值小于等于0时跳过过滤，大于0且小于1时执行minP过滤，大于等于1时只保留概率最高的一个token。数据类型与`logits`一致，数据格式支持$ND$，支持非连续Tensor。默认值为`None`，表示跳过minP过滤。
 
-- **q**（`Tensor`）：可选参数，仅在`post_sample="qSample"`时提供指数分布采样矩阵。形状与`logits`相同，数据类型为`torch.float32`，数据格式为 $ND$，支持非连续张量。默认值为`None`，此时`qSample`模式直接选取过滤后概率最高的token。
+- **q**（`Tensor`）：可选参数，仅在`post_sample="qSample"`时提供指数分布采样矩阵。形状与`logits`相同，数据类型为`torch.float32`，数据格式为 $ND$，支持非连续Tensor。默认值为`None`，此时`qSample`模式直接选取过滤后概率最高的token。
 
 - **eps**（`float`）：可选参数，在softmax和权重采样中防止除零，默认值为1e-8。
 - **is_need_logits**（`bool`）：可选参数，控制`logits_top_kp_select`的输出条件，默认值为False。
-- **top_k_guess**（`int`）：可选参数，仅在当前batch的top_k为无效值时开启，适用于跳过topK的top_k_guess-TopP加速采样。有效值范围top_k_guess>0，默认为32，用于TopP加速采样中基于top_k_guess的直接索引过滤。如果传入非正数，视为跳过top_k_guess环节，直接使用基于cumsum的标准topP实现，对当前batch做topP全排序采样，保持基准性能。
+- **top_k_guess**（`int`）：可选参数，仅在当前batch的top_k为无效值时开启，适用于跳过topK的top_k_guess-topP加速采样。有效值范围top_k_guess>0，默认为32，用于TopP加速采样中基于top_k_guess的直接索引过滤。如果传入非正数，视为跳过top_k_guess环节，直接使用基于cumsum的标准topP实现，对当前batch做topP全排序采样，保持基准性能。
 - **ks_max**（`int`）：可选参数，约束topK采样中允许的top_k[batch]合法值上限，影响跳过topK采样的条件，允许传入任意非零正整数。有效值范围[1,1024]之间的整数，传入超过1024的值会自动设为1024。
 - **input_is_logits**（`bool`）：可选参数，该参数控制输入logits在topP及后续步骤之前，是否进行归一化处理，并决定可选输出logits_top_kp_select中的无效logits默认值类型。logits表示“未经归一化的原始值”，而相对地已经过归一化的则定义为“probs”。该参数的取值影响如下：
     - 若该参数取值为True，输入的logits中的数值不能确保在[0,1]区间内。由于logits未进行归一化，在进行top_p采样等后续步骤之前，先对输入进行softmax处理。logits_top_kp_select中的无效logits默认值defLogit=-inf。
     - 若该参数取值为False，输入logits中的所有元素都确保在[0,1]区间内。输入logits已经归一化，为避免梯度平滑化，top_p采样等后续步骤直接使用前级处理的结果。logits_top_kp_select中的无效logits默认值defLogit=0。
-- **post_sample**（`str`）：可选参数，指定TopK、TopP和MinP过滤后的处理方式。
+- **post_sample**（`str`）：可选参数，指定topK、topP和minP过滤后的处理方式。
   - `"qSample"`（默认值）：使用`q`进行指数采样；传入`q=None`时直接选取概率最高的token。
   - `"multiNomial"`：按过滤后的概率执行多项式采样。示例使用`q=None`，并通过`generator`控制随机序列。
 - **generator**（`torch.Generator`）：可选参数，默认值为`None`。供`"multiNomial"`模式使用，可设置种子以复现采样结果。
@@ -309,7 +309,7 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
 ## 返回值说明
 
 - **logits_select_idx**（`Tensor`）：表示经过topK-topP-sample计算流程后，每个batch中词频最大元素max(probs_opt[batch, :])在输入`logits`中的位置索引。数据类型支持`torch.int64`，数据格式支持$ND$。
-- **logits_top_kp_select**（`Tensor`）：表示经过topK-topP-minP采样获得mask，对原输入`logits`中高频token的过滤结果。仅在`is_need_logits=true`时输出计算和搬运，否则直接输出相应尺寸的空tensor。数据类型支持`torch.float32`，数据格式支持$ND$。
+- **logits_top_kp_select**（`Tensor`）：表示经过topK-topP-minP采样获得mask，对原输入`logits`中高频token的过滤结果。仅在`is_need_logits=True`时输出计算和搬运，否则直接输出相应尺寸的空Tensor。数据类型支持`torch.float32`，数据格式支持$ND$。
 
 ## 约束说明
 

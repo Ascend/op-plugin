@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-将tensor`updates`中的值按指定的轴`axis`和索引`indices`更新tensor`data`中的值，并将结果保存到输出tensor，data本身的数据被改变。
+将`updates`中的值按指定的轴`axis`和索引`indices`更新`data`中的值，并将结果保存到输出Tensor，data本身的数据被改变。
 
 ## 函数原型
 
@@ -27,7 +27,7 @@ torch_npu.scatter_update_(data, indices, updates, axis) -> Tensor
 
 ## 参数说明
 
-- **data** (`Tensor`)：必选参数。代表更新前的原数据，`data`只支持2-8维，且`data`与`updates`除axis轴和0轴外的其余轴的shape均相同；支持非连续的tensor；数据格式支持$ND$；不支持空tensor。
+- **data** (`Tensor`)：必选参数。代表更新前的原数据，`data`只支持2-8维，且`data`与`updates`除axis轴和0轴外的其余轴的shape均相同；支持非连续的Tensor；数据格式支持$ND$；不支持空Tensor。
 
     <!-- npu="910b" id5 -->
     - <term>Atlas A2系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int32`。
@@ -42,8 +42,8 @@ torch_npu.scatter_update_(data, indices, updates, axis) -> Tensor
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.uint8`、`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int32`。
     <!-- end id8 -->
 
-- **indices** (`Tensor`)：必选参数。代表索引，数据类型支持`torch.int32`、`torch.int64`；支持零维标量、一维和二维索引张量；支持非连续的tensor；数据格式支持$ND$；不支持空tensor。仅支持非负索引。indices中的索引数据不支持越界。
-- **updates** (`Tensor`)：必选参数。代表更新的数据，`updates`的维度大小需要与`data`一致；支持非连续的tensor；数据格式支持$ND$；不支持空tensor。
+- **indices** (`Tensor`)：必选参数。代表索引，数据类型支持`torch.int32`、`torch.int64`；支持0维标量、一维和二维索引Tensor；支持非连续的Tensor；数据格式支持$ND$；不支持空Tensor。仅支持非负索引。indices中的索引数据不支持越界。
+- **updates** (`Tensor`)：必选参数。代表更新的数据，除axis轴和0轴外，`updates`各轴长度均与`data`相同；支持非连续的Tensor；数据格式支持$ND$；不支持空Tensor。
 
     <!-- npu="910b" id9 -->
     - <term>Atlas A2系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int32`。
@@ -64,7 +64,7 @@ torch_npu.scatter_update_(data, indices, updates, axis) -> Tensor
 
 `Tensor`
 
-计算输出，复用输入地址；只支持2-8维，且维度大小需要与`data`一致；支持非连续的tensor；数据格式支持$ND$；不支持空tensor。
+计算输出，复用输入地址；只支持2-8维，且维度大小需要与`data`一致；支持非连续的Tensor；数据格式支持$ND$；不支持空Tensor。
 
 <!-- npu="910b" id13 -->
 - <term>Atlas A2系列产品</term>：数据类型支持`torch.int8`、`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int32`。

@@ -68,13 +68,13 @@
 
 - 等价计算逻辑：
     
-     当`mode`为`half`或`interleave`时，可用上述`fused_rotary_position_embedding`复现此接口的旋转计算。
+     当`rotary_mode`为`half`或`interleave`时，可用下述`fused_rotary_position_embedding`复现此接口的旋转计算。
      
      ```python
      import torch
      from einops import rearrange
      
-     # mode = 0：按最后一维前后两半旋转。
+     # rotary_mode = 'half'：按最后一维前后两半旋转（interleaved=False）。
      def rotate_half(x):
          x1, x2 = torch.chunk(x, 2, dim=-1)
          return torch.cat((-x2, x1), dim=-1)
@@ -128,16 +128,16 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
 ## 约束说明
 
 <!-- npu="A3,910b" id11 -->
-- **`jit_compile=False`场景**（适用<term>Atlas A2训练系列产品</term>，<term>Atlas A3训练系列产品</term>）：
+- **`jit_compile=False`场景**（适用<term>Atlas A2训练系列产品</term>、<term>Atlas A3训练系列产品</term>）：
     - half模式：
 
         `input`：layout支持：$BNSD、BSND、SBND、TND；D < 896$，且为2的倍数；$B, N < 1000$；当需要计算$cos/sin$的反向梯度时，$B*N <= 1024$。
 
         `r1、r2`：数据范围：[-1, 1]；对应`input` layout的支持情况：
 
-        - x为$BNSD$： $11SD、B1SD、BNSD$；
-        - x为$BSND$： $1S1D、BS1D、BSND$；
-        - x为$SBND$： $S11D、SB1D、SBND$；
+        - x为$BNSD$： $11SD、B1SD、BNSD$。
+        - x为$BSND$： $1S1D、BS1D、BSND$。
+        - x为$SBND$： $S11D、SB1D、SBND$。
         - x为$TND$： $T1D、TND$。
 
             > [!NOTICE]  
@@ -149,13 +149,13 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
 
         `r1、r2`：数据范围：[-1, 1]；对应`input` layout的支持情况：
 
-        - x为$BNSD: 11SD$；
-        - x为$BSND: 1S1D$；
-        - x为$SBND: S11D$；
+        - x为$BNSD: 11SD$。
+        - x为$BSND: 1S1D$。
+        - x为$SBND: S11D$。
         - x为$TND: T1D$。
 <!-- end id11 -->
 <!-- npu="910b,910,310p" id12 -->
-- **`jit_compile=True`场景**（适用<term>Atlas训练系列产品</term>，<term>Atlas A2训练系列产品</term>，<term>Atlas推理系列产品</term>）：
+- **`jit_compile=True`场景**（适用<term>Atlas训练系列产品</term>、<term>Atlas A2训练系列产品</term>、<term>Atlas推理系列产品</term>）：
 
      仅支持`rotary_mode`为half模式，且`r1/r2` layout一般为$11SD、1S1D、S11D$。
 
@@ -167,14 +167,14 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
 - <term>Ascend 950PR&950DT系列产品</term>：用$B, S, N, D$表示四维输入`input`的shape，各参数的详细约束如下：
     - 输入张量`input`、`r1`、`r2`及输出张量的D维度大小必须相同，且小于等于1024。half、interleave和interleave-half模式下，D必须能被2整除；quarter模式下，D必须能被4整除。
     - 输入张量`r1`和`r2`的shape必须完全相同，且必须满足下列条件之一：
-        - shape为$1, 1, 1, D$；
-        - shape为$B, S, N, D$；
-        - shape为$B, 1, N, D$或$B, S, 1, D$；
+        - shape为$1, 1, 1, D$。
+        - shape为$B, S, N, D$。
+        - shape为$B, 1, N, D$或$B, S, 1, D$。
         - shape为$1, 1, N, D$、$1, S, 1, D$或$B, 1, 1, D$。
     - 当`input`为空Tensor时，输出也为空Tensor，且不受上述shape约束限制。
 <!-- end id13 -->
 <!-- npu="A3,910b" id14 -->
-- rotate推荐使用场景（适用<term>Atlas A2训练系列产品</term>，<term>Atlas A3训练系列产品</term>）：
+- rotate推荐使用场景（适用<term>Atlas A2训练系列产品</term>、<term>Atlas A3训练系列产品</term>）：
   - interleave模式
   - half模式仅在以下场景时推荐使用：输入矩阵x需要在最后一个维度切分多份时，可以通过构造旋转编码矩阵实现一次调用获得性能收益，以x的layout为BSND需要切分为3份为例：
      x切分为3份，$x = [x1|x2|x3]_{(dim=4)} ∈ R^{B×S×N×D}, x1 ∈ R^{B×S×N×D1},x2 ∈ R^{B×S×N×D2},x3 ∈ R^{B×S×N×D3}, 其中D = D1 + D2 + D3$，

@@ -24,13 +24,13 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
 
 ## 参数说明
 
-- **x**（`Tensor`）：必选输入，输入tensor。数据类型支持`torch.bfloat16`和`torch.float16`，数据格式支持ND，支持非连续的Tensor。
-- **rotation**（`Tensor`）：必选输入，旋转矩阵tensor。支持二维输入。<term>Ascend 950PR&950DT系列产品</term>也支持三维分块旋转矩阵，形状见约束说明。数据类型支持`torch.bfloat16`和`torch.float16`，数据格式支持ND，支持非连续的tensor。
+- **x**（`Tensor`）：必选输入，输入Tensor。数据类型支持`torch.bfloat16`和`torch.float16`，数据格式支持ND，支持非连续的Tensor。
+- **rotation**（`Tensor`）：必选输入，旋转矩阵Tensor。支持二维输入。<term>Ascend 950PR&950DT系列产品</term>也支持三维分块旋转矩阵，形状见约束说明。数据类型支持`torch.bfloat16`和`torch.float16`，数据格式支持ND，支持非连续的Tensor。
 - **alpha**（`Tensor`）：可选输入，旋转角度缩放因子，数据类型为1维`Tensor`，默认值为None。
-- **dst_dtype**（`torch.dtype`或`int`）：可选输入，指定量化输出的类型，传None时当做`torch.int8`处理。支持的量化输出类型包括：`torch.int8`、`torch.quint4x2`、`torch_npu.float4_e2m1fn_x2`、`torch.float8_e5m2`、`torch.float8_e4m3fn`。 在<term>Ascend 950PR&950DT系列产品</term> 上，请按下方约束说明显式选择该产品支持的类型。
+- **dst_dtype**（`torch.dtype`或`int`）：可选输入，指定量化输出的类型，传None时当做`torch.int8`处理。支持的量化输出类型包括：`torch.int8`、`torch.quint4x2`、`torch_npu.float4_e2m1fn_x2`、`torch.float8_e5m2`、`torch.float8_e4m3fn`。在<term>Ascend 950PR&950DT系列产品</term> 上，请按下方约束说明显式选择该产品支持的类型。
 - **axis**（`int`）：可选输入，指定量化输出的轴，默认值为-1。
 - **round_mode**（`str`）：可选输入，指定取整模式，支持"rint"、"round"、"floor"，默认值为"rint"。
-- **scale_alg**（`int`）：可选输入，指定scale算法，默认值为0。 各取值对应的尺度算法与配套参数见下方约束说明。
+- **scale_alg**（`int`）：可选输入，指定尺度算法，默认值为0。各取值对应的尺度算法与配套参数见下方约束说明。
 - **dst_type_max**（`float`）：可选输入，指定量化输出的最大值，默认值为0.0。 在<term>Ascend 950PR&950DT系列产品</term> 上使用`scale_alg=2`时，按下方约束说明为此参数显式提供量化上界。
 - **transpose_y**（`bool`）：可选输入，指定输出是否转置，默认值为False，当前版本仅支持False。
 
@@ -73,7 +73,7 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
     - `alpha`在Atlas A2系列产品和Atlas A3系列产品上仅支持传入None，无实际功能。
     <!-- end id11 -->
     <!-- npu="950" id12 -->
-    - `alpha`在Ascend 950PR&950DT系列产品平台上取值范围为(0.0, 1.0)，传入None或不在有效取值范围内时不做处理。
+    - `alpha`在Ascend 950PR&950DT系列产品上取值范围为(0.0, 1.0)，传入None或不在有效取值范围内时不做处理。
     <!-- end id12 -->
     <!-- npu="A3,910b" id13 -->
     - `axis`在Atlas A2系列产品和Atlas A3系列产品上仅支持-1或1。

@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-- API功能：该接口用于实现矩阵乘计算中`weight`输入和输出的量化操作，支持pertensor、perchannel、pergroup多场景量化。
+- API功能：该接口用于实现矩阵乘计算中`weight`输入和输出的量化操作，支持pertensor、perchannel、pergroup、MX多场景量化。
 - 计算公式：
 
      $$
@@ -60,7 +60,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
 
 ## 参数说明
 
-- **x** (`Tensor`)：必选参数。即矩阵乘中的左矩阵。对应公式中的$x$。数据格式支持$ND$，支持带transpose的非连续的Tensor，支持输入维度为两维\(M, K\)及以上维度，维度数大于2时后两维为\(M, K\)，前缀维为batch维。
+- **x** (`Tensor`)：必选参数，即矩阵乘中的左矩阵。对应公式中的$x$。数据格式支持$ND$，支持带transpose的非连续的Tensor，支持输入维度为两维\(M, K\)及以上维度，维度数大于2时后两维为\(M, K\)，前缀维为batch维。
     <!-- npu="310p" id40 -->
     - <term>Atlas推理系列产品</term>：数据类型支持`torch.float16`。
     <!-- end id40 -->
@@ -75,7 +75,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.bfloat16`。
     <!-- end id10 -->
 
-- **weight** (`Tensor`)：必选参数。即矩阵乘中的右矩阵。对应公式中的$weight$。支持带transpose的非连续的Tensor，支持输入维度为两维\(K, N\)及以上维度，维度数大于2时后两维为\(K, N\)，前缀维为batch维。数据格式支持$ND$、$FRACTAL\_NZ$。当数据格式为$ND$时，perchannel场景下为提高性能推荐使用transpose后的`weight`输入。
+- **weight** (`Tensor`)：必选参数，即矩阵乘中的右矩阵。对应公式中的$weight$。支持带transpose的非连续的Tensor，支持输入维度为两维\(K, N\)及以上维度，维度数大于2时后两维为\(K, N\)，前缀维为batch维。数据格式支持$ND$、$FRACTAL\_NZ$。当数据格式为$ND$时，perchannel场景下为提高性能推荐使用transpose后的`weight`输入。
     <!-- npu="310p" id44 -->
     - <term>Atlas推理系列产品</term>：数据类型支持`torch.int8`。数据格式支持$ND$、$FRACTAL\_NZ$，其中$FRACTAL\_NZ$格式只在“图模式”有效，需依赖接口torch\_npu.npu\_format\_cast完成$ND$到$FRACTAL\_NZ$的转换，可参考[调用示例](#zh-cn_topic_0000001771071862_section14459801435)。
     <!-- end id44 -->
@@ -158,7 +158,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - <term>Ascend 950PR&950DT系列产品</term>：暂不支持此参数。
     <!-- end id21 -->
 
-- **bias** (`Tensor`)：可选参数。即矩阵乘中的偏置项，对应公式中的$bias$。默认值为None，数据格式支持$ND$，不支持非连续的Tensor，支持输入维度为两维\(1, N\)或一维\(N, \)。
+- **bias** (`Tensor`)：可选参数，即矩阵乘中的偏置项，对应公式中的$bias$。默认值为None，数据格式支持$ND$，不支持非连续的Tensor，支持输入维度为两维\(1, N\)或一维\(N, \)。
     <!-- npu="310p" id49 -->
     - <term>Atlas推理系列产品</term>：数据类型支持`torch.float16`。
     <!-- end id49 -->
@@ -182,7 +182,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
   - pergroup场景下要求传入值的范围为\[32, K-1\]且必须是32的倍数。
   - MX场景下要求`antiquant_group_size`取值为32。
 - **inner\_precise** (`int`)：可选参数。计算模式选择，默认为0。0表示高精度模式，1表示高性能模式，可能会影响精度。当`weight`以`torch.int32`类型且以$FRACTAL\_NZ$格式输入，M不大于16的pergroup场景下可以设置为1，提升性能。其他场景不建议使用高性能模式。
-- **weight\_dtype**（`torch.dtype`或`int`）：可选参数，默认值为`None`，表示torch\_npu对`weight`的扩展数据类型。
+- **weight\_dtype** (`torch.dtype`或`int`)：可选参数，默认值为`None`，表示TorchNPU对`weight`的扩展数据类型。
 
   <!-- npu="310p" id25 -->
   - <term>Atlas推理系列产品</term>：暂不支持此参数。
@@ -274,7 +274,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     <!-- end id35 -->
       
     <!-- npu="A3,910b" id36 -->
-    - weight transpose+antiquant\_scale场景（通过`npu_trans_quant_param`将浮点缩放系数转换为`torch.int64`），仅支持如下产品：
+    - weight transpose+antiquant\_scale场景（通过`npu_trans_quant_param`将浮点缩放因子转换为`torch.int64`），仅支持如下产品：
         - <term>Atlas A2系列产品</term>
         - <term>Atlas A3系列产品</term>
 

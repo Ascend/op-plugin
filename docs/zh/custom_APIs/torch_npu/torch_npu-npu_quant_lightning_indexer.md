@@ -39,13 +39,13 @@ query_dtype=None, key_dtype=None) -> Tensor
 >
 - **query**（`Tensor`）：必选参数，表示输入Index Query，对应公式中的$Q_{index}^{INT8}\in\R^{g\times d}$。不支持非连续，数据格式支持$ND$，数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。`layout_query`为BSND时shape为[B,S1,N1,D]，当`layout_query`为TND时shape为[T1,N1,D]，N1支持[1, 64]。
 
-- **key**（`Tensor`）：必选参数，表示输入Index Key，对应公式中的$K_{index}^{INT8}\in\R^{S_{k}\times d}$。在`layout_key`为PA_BSND时支持0轴非连续，数据格式支持$ND$，数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`，layout\_key为PA_BSND时shape为[block\_count, block\_size, N2, D]，其中block\_count为PagedAttention时block总数，block\_size为一个block的token数，block\_size取值为16的整数倍，最大支持到1024。`layout_key`为BSND时shape为[B, S2, N2, D]，`layout_key`为TND时shape为[T2, N2, D]，N2仅支持1。
+- **key**（`Tensor`）：必选参数，表示输入Index Key，对应公式中的$K_{index}^{INT8}\in\R^{S_{k}\times d}$。在`layout_key`为PA_BSND时支持0轴非连续，数据格式支持$ND$，数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`，`layout_key`为PA_BSND时shape为[`block_count`, `block_size`, N2, D]，其中`block_count`为PagedAttention时block总数，`block_size`为一个block的token数，`block_size`取值为16的整数倍，最大支持到1024。`layout_key`为BSND时shape为[B, S2, N2, D]，`layout_key`为TND时shape为[T2, N2, D]，N2仅支持1。
 
 - **weights**（`Tensor`）：必选参数，表示权重系数，对应公式中的$W$。不支持非连续，数据格式支持$ND$，数据类型支持`torch.float16`、`torch.bfloat16`，支持输入shape[B,S1,N1]、[T,N1]。
 
 - **query_dequant_scale**（`Tensor`）：必选参数，表示Index Query的反量化系数$Scale_Q$。不支持非连续，数据格式支持$ND$，数据类型支持`torch.float16`、`torch.float32`，支持输入shape[B,S1,N1]、[T,N1]。
 
-- **key_dequant_scale**（`Tensor`）：必选参数，表示Index Key的反量化系数，对应公式中的$Scale_K^T$。在`layout_key`为PA_BSND时支持0轴非连续，数据格式支持$ND$，数据类型支持`torch.float16`、`torch.float32`，`layout_key`为BSND时，shape为`[B, S2, N2]`。`layout_key`为TND时，shape为`[T2, N2]`。layout\_key为PA_BSND时shape为[block\_count, block\_size, N2]，其中block\_count为PagedAttention时block总数，block\_size为一个block的token数。
+- **key_dequant_scale**（`Tensor`）：必选参数，表示Index Key的反量化系数，对应公式中的$Scale_K^T$。在`layout_key`为PA_BSND时支持0轴非连续，数据格式支持$ND$，数据类型支持`torch.float16`、`torch.float32`，`layout_key`为BSND时，shape为`[B, S2, N2]`。`layout_key`为TND时，shape为`[T2, N2]`。`layout_key`为PA_BSND时shape为[`block_count`, `block_size`, N2]，其中`block_count`为PagedAttention时block总数，`block_size`为一个block的token数。
 
 - **query\_quant\_mode**（`int`）：必选参数，用于标识输入`query`的量化模式，当前仅支持Per-Token-Head量化模式，且仅支持传入0。
 
@@ -53,19 +53,19 @@ query_dtype=None, key_dtype=None) -> Tensor
 
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 
-- **actual\_seq\_lengths\_query**（`Tensor`）：可选参数，表示不同batch中`query`的有效token数，数据类型支持`torch.int32`。如果不指定seqlen可传入None，表示和`query`的shape的S长度相同。该入参中每个Batch的有效token数不超过`query`中的维度S大小且不小于0。支持长度为B的一维tensor。当`layout_query`为TND时，该入参必须传入，且以该入参元素的数量作为B值，该入参中每个元素的值表示当前batch与之前所有batch的token数总和，即前缀和，因此后一个元素的值必须大于等于前一个元素的值。不能出现负值。
+- **actual\_seq\_lengths\_query**（`Tensor`）：可选参数，表示不同Batch中`query`的有效token数，数据类型支持`torch.int32`。如果不指定seqlen可传入None，表示和`query`的shape的S长度相同。该入参中每个Batch的有效token数不超过`query`中的维度S大小且不小于0。支持长度为B的一维Tensor。当`layout_query`为TND时，该入参必须传入，且以该入参元素的数量作为B值，该入参中每个元素的值表示当前Batch与之前所有Batch的token数总和，即前缀和，因此后一个元素的值必须大于等于前一个元素的值。不能出现负值。
 
-- **actual\_seq\_lengths\_key**（`Tensor`）：可选参数，表示不同Batch中`key`的有效token数，数据类型支持`torch.int32`。如果不指定seqlen可传入None，表示和key的shape的S长度相同。该参数中每个Batch的有效token数不超过`key`中的维度S大小且不小于0。支持长度为B的一维tensor。当`layout_key`为TND或PA_BSND时，该入参必须传入，`layout_key`为TND，该参数中每个元素的值表示当前batch与之前所有batch的token数总和，即前缀和，因此后一个元素的值必须大于等于前一个元素的值。
+- **actual\_seq\_lengths\_key**（`Tensor`）：可选参数，表示不同Batch中`key`的有效token数，数据类型支持`torch.int32`。如果不指定seqlen可传入None，表示和key的shape的S长度相同。该参数中每个Batch的有效token数不超过`key`中的维度S大小且不小于0。支持长度为B的一维Tensor。当`layout_key`为TND或PA_BSND时，该入参必须传入，`layout_key`为TND，该参数中每个元素的值表示当前Batch与之前所有Batch的token数总和，即前缀和，因此后一个元素的值必须大于等于前一个元素的值。
 
-- **block\_table**（`Tensor`）：可选参数，表示PagedAttention中KV存储使用的block映射表，数据格式支持$ND$，数据类型支持`torch.int32`。PagedAttention场景下，block\_table必须为二维，第一维长度需要等于B，第二维长度不能小于maxBlockNumPerSeq(maxBlockNumPerSeq为每个batch中最大actual\_seq\_lengths\_key对应的block数量)，支持block_size取值为16的整数倍，最大支持到1024。
+- **block\_table**（`Tensor`）：可选参数，表示PagedAttention中KV存储使用的block映射表，数据格式支持$ND$，数据类型支持`torch.int32`。PagedAttention场景下，block\_table必须为二维，第一维长度需要等于B，第二维长度不能小于maxBlockNumPerSeq（maxBlockNumPerSeq为每个Batch中最大actual\_seq\_lengths\_key对应的block数量），支持block_size取值为16的整数倍，最大支持到1024。
 
 - **layout\_query**（`str`）：可选参数，用于标识输入`query`的数据排布格式，当前支持BSND、TND，默认值"BSND"。
 
 - **layout\_key**（`str`）：可选参数，用于标识输入`key`的数据排布格式，当前支持PA_BSND、BSND、TND，默认值"BSND"。在非PagedAttention场景下，layout\_key应与layout\_query保持一致。
 
-- **sparse\_count**（`int`）：可选参数，代表topK阶段需要保留的token索引数量，支持[1, 2048]，数据类型支持`int32`。
+- **sparse\_count**（`int`）：可选参数，代表topK阶段需要保留的token索引数量，支持[1, 2048]，默认值为2048，数据类型支持`int32`。
 
-- **sparse\_mode**（`int`）：可选参数，表示sparse的模式，支持0/3，数据类型支持`int32`。sparse\_mode为0时，代表defaultMask模式。sparse\_mode为3时，代表rightDownCausal模式的mask，对应以右顶点为划分的下三角场景。
+- **sparse\_mode**（`int`）：可选参数，表示sparse的模式，支持0/3，默认值为3，数据类型支持`int32`。sparse\_mode为0时，代表defaultMask模式。sparse\_mode为3时，代表rightDownCausal模式的mask，对应以右顶点为划分的下三角场景。
 
 - **pre\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和前几个Token计算关联。数据类型支持`int64`，仅支持默认值2**63-1。
 
@@ -97,8 +97,8 @@ query_dtype=None, key_dtype=None) -> Tensor
 - Ascend 950PR&950DT系列产品：
     - query N1仅支持8、16、24、32、64。
     - query和key的数据类型支持`torch.float8_e4m3fn、torch_npu.hifloat8、torch.int8`。
-    - 当query和key的数据类型为`torch.float8_e4m3fn`时，支持weights、query_dequant_scale、key_dequant_scale的数据类型为`torch.bfloat16、torch.float、torch.float`或`torch.float16、torch.float16、torch.float16`。
-    - 当query和key的数据类型为`torch_npu.hifloat8`时，仅支持weights、query_dequant_scale、key_dequant_scale数据类型为`torch.bfloat16、torch.float、torch.float`。
+    - 当query和key的数据类型为`torch.float8_e4m3fn`时，支持weights、query_dequant_scale、key_dequant_scale的数据类型为`torch.bfloat16、torch.float32、torch.float32`或`torch.float16、torch.float16、torch.float16`。
+    - 当query和key的数据类型为`torch_npu.hifloat8`时，仅支持weights、query_dequant_scale、key_dequant_scale数据类型为`torch.bfloat16、torch.float32、torch.float32`。
     - 当query和key的数据类型为`torch.int8`时，仅支持weights、query_dequant_scale、key_dequant_scale数据类型为`torch.float16、torch.float16、torch.float16`。
 <!-- end id5 -->
 

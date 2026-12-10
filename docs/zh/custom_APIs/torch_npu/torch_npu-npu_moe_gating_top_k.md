@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- API功能：MoE计算中，对输入x做Sigmoid、Softmax或者SqrtSoftplus计算，对计算结果分组进行排序，最后根据分组排序的结果选取前k个专家。支持两种模式：
+- API功能：MoE计算中，对输入`x`做Sigmoid、Softmax或者SqrtSoftplus计算，对计算结果分组进行排序，最后根据分组排序的结果选取前k个专家。支持两种模式：
   - **TopK模式**：对normValue进行TopK排序选择专家。
   - **Hash模式**：根据`input_ids`从`tid2eid`映射表中获取预计算的专家索引，跳过排序步骤直接输出。
 - 计算公式：
@@ -28,7 +28,7 @@
     $$
     normOut =
     \begin{cases}
-        \text{SoftMax}(x), & norm\_type = 0 \\
+        \text{Softmax}(x), & norm\_type = 0 \\
         \text{Sigmoid}(x), & norm\_type = 1\ or\ 3 \\
         \sqrt{\text{Softplus}(x)}, & norm\_type = 2
     \end{cases}
@@ -105,7 +105,7 @@
 
     **Step 6: 可选输出**
 
-    若`out_flag`为`True`，第三个输出为normOut；否则为空。
+    第三个输出与`x`形状相同。仅当`out_flag=True`时包含有效的归一化结果；设为`False`时请忽略该输出。
 
   **Hash模式：**
 
@@ -118,7 +118,7 @@
     $$
     normOut =
     \begin{cases}
-        \text{SoftMax}(x), & norm\_type = 0 \\
+        \text{Softmax}(x), & norm\_type = 0 \\
         \text{Sigmoid}(x), & norm\_type = 1\ or\ 3 \\
         \sqrt{\text{Softplus}(x)}, & norm\_type = 2
     \end{cases}
@@ -132,7 +132,7 @@
     expertIdxOut = tid2eid[input\_ids, :]
     $$
 
-    其中`tid2eid`的shape为`[numKeys, k]`，`input_ids`的shape为`[batch]`（与`x`的第一维相等），`input_ids`中每个值对应`tid2eid`的一行k个专家索引。
+    其中`tid2eid`的shape为`[num_keys, k]`，`input_ids`的shape为`[batch]`（与`x`的第一维相等），`input_ids`中每个值对应`tid2eid`的一行k个专家索引。
 
     **Step 3: Gather与缩放**
 
@@ -304,7 +304,7 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
 
 - **yOut**（`Tensor`）：表示对`x`做norm操作和分组排序TopK后计算的结果。要求是一个2D的Tensor，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据类型与`x`需要保持一致，数据格式要求为ND，第一维的大小要求与`x`的第一维相同，最后一维的大小与`k`相同。不支持非连续Tensor。
 - **expertIdxOut**（`Tensor`）：表示对`x`做norm操作和分组排序topk后的索引，即专家的序号。shape要求与`yOut`一致，数据类型支持`torch.int32`，数据格式要求为ND。不支持非连续Tensor。
-- **normOut**（`Tensor`）：表示norm计算的输出结果。shape要求与`x`保持一致，数据类型为`torch.float32`，数据格式要求为ND。不支持非连续Tensor。
+- **normOut**（`Tensor`）：形状与`x`相同，数据类型为`torch.float32`，数据格式为ND。仅当 `out_flag=True`时包含有效的归一化结果，设为`False`时请忽略该返回值。
 
 ## 约束说明
 

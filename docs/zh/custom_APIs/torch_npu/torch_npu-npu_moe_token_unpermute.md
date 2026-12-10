@@ -76,7 +76,7 @@ torch_npu.npu_moe_token_unpermute(permuted_tokens, sorted_indices, probs=None, p
 
 - 该接口支持推理、训练场景下使用。
 - 该接口支持图模式和单算子模式。
-- 该接口为确定性计算。
+- 该接口支持确定性计算：在相同软硬件环境和配置下，使用相同输入重复执行，可得到逐位一致的结果。
 
 <!-- npu="A3,910b" id4 -->
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：topK_num要求小于等于512。

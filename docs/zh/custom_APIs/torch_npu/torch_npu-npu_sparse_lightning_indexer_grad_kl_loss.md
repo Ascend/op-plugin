@@ -25,7 +25,7 @@
 
         - $W_{t,:}$是第$t$个token对应的$weights$。
         - $\tilde{q}_{t,:}$是$Q_{index}$矩阵第$t$个token对应的$G$个头合轴后的结果。
-        - $\tilde{K}_{:t,:}$为$K_{index}$矩阵$t$行。
+        - $\tilde{K}_{:t,:}$表示$K_{index}$矩阵的前$t$行，保留所有列。
 
     2. 正向的Softmax对应公式：
 
@@ -35,7 +35,7 @@
 
         - $p_{t,:}$是第$t$个token对应的Softmax结果。
         - $q_{t,:}$是$Q$矩阵第$t$个token对应的$G$个query头合轴后的结果。
-        - $K$为$K$矩阵$t$行。
+        - $K_{:t,:}$表示$K$矩阵的前$t$行，保留所有列。
 
     3. npu_lightning_indexer会单独训练，对应的Loss function为：
         $$
@@ -90,7 +90,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 
 - **softmax_max**(`Tensor`)：必选参数，表示Attention softmax结果中的最大值。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`。shape支持$(B, N2, S1, G)$、$(N2, T1, G)$。 G为每个KV头对应的Query头数（N1/N2）。
 
-- **softmax_sum**(`Tensor`)：必选参数，表示Attention softmax结果的求和。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2, S1, G)$、$(N2, T1, G)$。 G为每个KV头对应的Query头数（N1/N2）。
+- **softmax_sum**(`Tensor`)：必选参数，表示Attention softmax结果的求和。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2, S1, G)$、$(N2, T1, G)$。G为每个KV头对应的Query头数（N1/N2）。
 
 - **scale_value**(`float`)：必选参数，表示缩放系数，数据类型支持`float`。
 
@@ -104,7 +104,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 
 - **layout**(`str`)：可选参数，用于标识输入`query`的数据排布格式。当前支持$BSND$、$TND$，默认值为"BSND"。
 
-- **sparse_mode**(`int`)：可选参数，表示sparse的模式，数据类型支持`int32`，默认值为`3`。 默认模式`3`使用右下角对齐的因果掩码（`rightDownCausal`）。
+- **sparse_mode**(`int`)：可选参数，表示sparse的模式，数据类型支持`int32`，默认值为`3`。默认模式`3`使用右下角对齐的因果掩码（`rightDownCausal`）。
 
 - **pre_tokens**(`int`)：可选参数，用于稀疏计算，表示Attention需要和前几个token计算关联。数据类型支持`int64`，默认值为2^63-1。
 

@@ -92,7 +92,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
     - `div_mode`为`True`时：
 
         <!-- npu="310p" id16 -->
-        - <term>Atlas推理系列产品</term>：类型支持`torch.qint8`、`torch.quint8`、`torch.int32`。
+        - <term>Atlas推理系列产品</term>：数据类型支持`torch.qint8`、`torch.quint8`、`torch.int32`。
         <!-- end id16 -->
         <!-- npu="A3,910b" id17 -->
         - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：类型支持`torch.qint8`、`torch.quint8`、`torch.int32`。

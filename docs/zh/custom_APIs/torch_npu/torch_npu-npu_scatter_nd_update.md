@@ -30,7 +30,7 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
 
 ## 参数说明
 
-- **input** (`Tensor`)：必选输入，源数据张量，数据格式支持$ND$，支持非连续的Tensor，数据类型需要与`updates`一致，维数只能是1~8维。
+- **input** (`Tensor`)：必选输入，源数据张量，数据格式支持$ND$，支持非连续的Tensor，数据类型需要与`updates`一致，维度只能是1~8维。
 
   <!-- npu="310p" id6 -->
   - <term>Atlas推理系列产品</term>：数据类型支持`torch.float32`、`torch.float16`、`torch.bool`。
@@ -175,6 +175,6 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
             [0.2491, 0.0362, 0.5776, 0.6094, 0.1281],
             [0.2092, 0.7417, 0.8862, 0.1210, 0.8130],
             [0.2910, 0.2468, 0.5488, 0.9761, 0.9785]],
-            device='npu:0',dtype=torch.float16)
+            device = 'npu:0', dtype=torch.float16)
     ```
     

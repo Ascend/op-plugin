@@ -224,7 +224,7 @@ torch_npu.npu_moe_distribute_dispatch(x, expert_ids, group_ep, ep_world_size, ep
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：数据类型支持`torch.bfloat16`、`torch.float16`、`torch.int8`。
     <!-- end id33 -->
 
-- **dynamic\_scales**（`Tensor`）：表示计算得到的动态量化参数。当`quant_mode`非0时才有该输出，要求为1维张量，shape为\(A, \)。数据类型支持`torch.float`，数据格式为$ND$，支持非连续的Tensor。
+- **dynamic\_scales**（`Tensor`）：表示计算得到的动态量化参数。当`quant_mode`非0时才有该输出，要求为1维张量，shape为\(A, \)。数据类型支持`torch.float32`，数据格式为$ND$，支持非连续的Tensor。
 - **expand\_idx**（`Tensor`）：表示给同一专家发送的token个数，要求是1维张量，shape为\(BS \* K, \)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_combine](torch_npu-npu_moe_distribute_combine.md)的`expand_idx`输入。
 - **expert\_token\_nums**（`Tensor`）：表示本卡每个专家实际收到的token数量，要求为1维张量，shape为\(local\_expert\_num, \)。数据类型支持`torch.int64`，数据格式为$ND$，支持非连续的Tensor。
 - **ep\_recv\_counts**（`Tensor`）：表示EP通信域各卡收到的token数（token数以前缀和的形式表示），要求为1维张量。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_combine](torch_npu-npu_moe_distribute_combine.md)的`ep_send_counts`输入。
@@ -248,7 +248,7 @@ torch_npu.npu_moe_distribute_dispatch(x, expert_ids, group_ep, ep_world_size, ep
 - **expand\_scales**（`Tensor`）：表示`expert_scales`与`x`一起进行alltoallv之后的输出。
 
     <!-- npu="910b" id38 -->
-    - <term>Atlas A2系列产品</term>：要求是1维张量，shape为\(A, \)，数据类型支持`torch.float`，数据格式为$ND$，支持非连续的Tensor。
+    - <term>Atlas A2系列产品</term>：要求是1维张量，shape为\(A, \)，数据类型支持`torch.float32`，数据格式为$ND$，支持非连续的Tensor。
     <!-- end id38 -->
     <!-- npu="950,A3" id39 -->
     - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：暂不支持该输出，返回None。
@@ -383,7 +383,7 @@ torch_npu.npu_moe_distribute_dispatch(x, expert_ids, group_ep, ep_world_size, ep
     dev_num = 16
     world_size = server_num * dev_num
     rank_per_dev = int(world_size / server_num)  # 每个host有几个die
-    sharedExpertRankNum = 2                      # 共享专家数
+    sharedExpertRankNum = 2                      # 共享专家卡数量
     moeExpertNum = 14                            # moe专家数
     bs = 8
     h = 7168

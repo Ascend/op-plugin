@@ -58,7 +58,7 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 - **x1\_offset**（`Tensor`）：**可选参数**，表示左矩阵的量化偏置。预留参数，当前版本传默认值即可。
 - **x2\_offset**（`Tensor`）：**可选参数**，表示右矩阵的量化偏置。预留参数，当前版本传默认值即可。
 - **x1\_quant\_mode**（`int`）：**可选参数**，表示左矩阵的量化方式。当前版本支持配置为3和6，分别表示pertoken量化和MX量化。
-- **x2\_quant\_mode**（`int`）：**可选参数**，表示右矩阵的量化方式。当前版本支持配置为2和6，表示perchannel量化和MX量化。
+- **x2\_quant\_mode**（`int`）：**可选参数**，表示右矩阵的量化方式。当前版本支持配置为2和6，分别表示perchannel量化和MX量化。
 - **common\_quant\_mode**（`int`）：**可选参数**，表示低比特通信的量化方式。预留参数，当前版本传默认值即可。
 - **group\_sizes**（`List[int]`）：**可选参数**，用于Matmul计算三个方向上的量化分组大小。MX量化场景下需要配置，K-C量化场景下使用默认值即可，配置也不生效。
     - 非None时，仅支持三维列表，形如\[group\_m, group\_n, group\_k\]，分别表示在m、n、k维度上的量化分组情况。以group\_m为例，表示在m维度上group\_m个数对应一个量化参数。
@@ -80,7 +80,7 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 
 `Tensor`
 
-表示最终的计算结果，公式中的output，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，维度为2D，shape为\(BS\*rankSize, H2/rankSize\)，数据格式支持$ND$，不支持非连续的Tensor。传入`y_dtype`时输出使用指定的数据类型，传入`None`时输出为`torch.float32`。，表示高精度。
+表示最终的计算结果，公式中的output，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，维度为2D，shape为\(BS\*rankSize, H2/rankSize\)，数据格式支持$ND$，不支持非连续的Tensor。传入`y_dtype`时输出使用指定的数据类型，传入`None`时输出为`torch.float32`，表示高精度。
 
 ## 约束说明
 

@@ -25,8 +25,8 @@ torch.npu.set_device_limit(device, cube_num=-1, vector_num=-1) -> None
 ## 参数说明
 
 - **device** (`int`)：必选参数，设置的整数设备编号，范围为`0`到`torch.npu.device_count() - 1`。
-- **cube_num** (`int`)：可选参数，设置的cube的核数，默认为-1不设置分核。
-- **vector_num** (`int`)：可选参数，设置的vector的核数，默认为-1不设置分核。
+- **cube_num** (`int`)：可选参数，设置的Cube的核数，默认为-1不设置分核。
+- **vector_num** (`int`)：可选参数，设置的Vector的核数，默认为-1不设置分核。
 
 ## 返回值说明
 
@@ -42,7 +42,7 @@ torch.npu.set_device_limit(device, cube_num=-1, vector_num=-1) -> None
 ## 调用示例
 
  ```python
- # 将 0 号设备可使用的Cube核数和Vector核数分别设置为 12 和 20。
+ # 将0号设备可使用的Cube核数和Vector核数分别设置为12和24。
  import torch
  import torch_npu
 

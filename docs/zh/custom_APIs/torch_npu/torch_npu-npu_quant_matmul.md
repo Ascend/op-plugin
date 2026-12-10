@@ -157,8 +157,8 @@
         $$
 
       - 参数满足如下任一条件：
-        - x1、x2为`torch.int8`，无x1Scale，x2Scale为`torch.int64`/`torch.uint64`，可选参数bias为`torch.int32`；
-        - x1、x2为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`，无x1Scale，x2Scale为`torch.int64`/`torch.uint64`，可选参数bias为`torch.float32`；
+        - x1、x2为`torch.int8`，无x1Scale，x2Scale为`torch.int64`/`torch.uint64`，可选参数bias为`torch.int32`。
+        - x1、x2为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`，无x1Scale，x2Scale为`torch.int64`/`torch.uint64`，可选参数bias为`torch.float32`。
         - x1、x2为`torch_npu.int4`，无x1Scale，x2Scale为`torch.int64`/`torch.uint64`，可选参数bias为`torch.int32`。
 
         $$
@@ -192,10 +192,10 @@
         $$
 
       - 参数满足如下任一条件：
-        - x1、x2为`torch.int8`，x1Scale为`torch.float32`，x2Scale为`torch.bfloat16`/`torch.float32`，可选参数bias为`torch.bfloat16`/`torch.float32`；
-        - x1、x2为`torch.int8`，x1Scale为`torch.float32`，x2Scale为`torch.float32`，可选参数bias为`torch.float16`/`torch.float32`；
+        - x1、x2为`torch.int8`，x1Scale为`torch.float32`，x2Scale为`torch.bfloat16`/`torch.float32`，可选参数bias为`torch.bfloat16`/`torch.float32`。
+        - x1、x2为`torch.int8`，x1Scale为`torch.float32`，x2Scale为`torch.float32`，可选参数bias为`torch.float16`/`torch.float32`。
         - x1、x2为`torch_npu.int4`，x1Scale为`torch.float32`，x2Scale为`torch.bfloat16`/`torch.float32`，可选参数bias为`torch.bfloat16`/`torch.float32`；
-        - x1、x2为`torch_npu.int4`，x1Scale为`torch.float32`，x2Scale为`torch.float32`，可选参数bias为`torch.float16`/`torch.float32`；
+        - x1、x2为`torch_npu.int4`，x1Scale为`torch.float32`，x2Scale为`torch.float32`，可选参数bias为`torch.float16`/`torch.float32`。
         - x1、x2为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`，x1Scale、x2Scale为`torch.float32`，可选参数bias为`torch.float32`。
 
         $$
@@ -223,7 +223,7 @@
 
     <details>
 
-    <summary><strong>T-CG量化模式</strong></summary>
+    <summary><strong>T-CG伪量化</strong></summary>
 
       $$
       out = (x1 \mathbin{@} (x2 * \text{x2Scale})) * \text{yScale}
@@ -474,7 +474,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
 <!-- npu="950" id55 -->
 - <term>Ascend 950PR&950DT系列产品</term>各量化场景下参数的数据类型约束：
 
-    `x1`、`x2`、`scale`、`pertoken_scale`与`group_sizes`参数在不同量化场景下的dtype、shape和取值等方面相互影响。以`x1`不转置、`x2`也不转置为例，关系如下。
+    `x1`、`x2`、`scale`、`pertoken_scale`与`group_sizes`参数在不同量化场景下的dtype、shape和取值等方面相互影响。以`x1`不转置、`x2`也不转置为例，关系如下：
 
     **表3** T-C量化和T-T量化数据类型组合<a id="table3"></a>
 
@@ -749,7 +749,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     ```
   <!-- end id60 -->
   <!-- npu="950" id61 -->
-  - MX全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` weightNZ类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
+  - MX全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` WeightNZ类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
 
     ```python
     import math
@@ -826,7 +826,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     ```
   <!-- end id78 -->
   <!-- npu="950" id62 -->
-  - MX全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` weightND类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
+  - MX全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` WeightND类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
 
     ```python
     import math
@@ -957,7 +957,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
 - 图模式调用（FRACTAL\_NZ）
 
   <!-- npu="950" id65 -->
-  - MX全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` weightNZ类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
+  - MX全量化：`torch_npu.float4_e2m1fn_x2`+`torch_npu.float4_e2m1fn_x2` WeightNZ类型，示例代码如下，仅支持<term>Ascend 950PR&950DT系列产品</term>
 
     ```python
     import torch

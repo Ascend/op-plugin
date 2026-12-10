@@ -82,7 +82,7 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
 
 - **padding_mask**：预留参数，暂未使用，默认值为`None`。
 - **atten_mask** (`Tensor`)：可选参数，对应公式中$atten\_mask$，代表下三角全为0、上三角全为负无穷的倒三角mask矩阵，数据类型支持`torch.bool`、`torch.int8`和`torch.uint8`。数据格式支持$ND$，不支持非连续的`Tensor`。如果不使用该功能可传入`None`。通常建议shape输入$(Q\_S, KV\_S)$、$(B, Q\_S, KV\_S)$、$(1, Q\_S, KV\_S)$、$(B, 1, Q\_S, KV\_S)$、$(1, 1, Q\_S, KV\_S)$，其中$Q\_S$为`query`的shape中的$S$，$KV\_S$为`key`和`value`的shape中的$S$，对于`atten_mask`的$KV\_S$为非32字节对齐的场景，建议padding到32字节对齐来提高性能，多余部分填充成1。综合约束请见[约束说明](#section12345537164214)。
-- **actual_seq_lengths** (`List[int]`)：可选参数，代表不同Batch中`query`的有效Sequence Length，数据类型支持`torch.int64`。不传`actual_seq_lengths`或传入`None`时，使用`query`的序列长度。限制：该入参中每个Batch的有效Sequence Length应该不大于`query`中对应Batch的Sequence Length。`seqlen`的传入长度为1时，每个Batch使用相同`seqlen`；传入长度大于等于Batch数时取`seqlen`的前Batch个数。其它长度不支持。
+- **actual_seq_lengths** (`List[int]`)：可选参数，代表不同Batch中`query`的有效Sequence Length，数据类型支持`torch.int64`。不传`actual_seq_lengths`或传入`None`时，使用`query`的序列长度。限制：该入参中每个Batch的有效Sequence Length应该不大于`query`中对应Batch的Sequence Length。`seqlen`的传入长度为1时，每个Batch使用相同`seqlen`；传入长度大于等于Batch数时取`seqlen`的前Batch个数。其他长度不支持。
     <!-- npu="310p" id24 -->
     - <term>Atlas推理系列产品</term>：暂不支持该参数。
     <!-- end id24 -->
@@ -100,10 +100,10 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     <!-- end id25 -->
 - **quant_scale1** (`Tensor`)：可选参数，数据类型支持`torch.float32`。数据格式支持$ND$，表示BMM2前面的量化因子，支持pertensor。如不使用该功能时可传入`None`。
     <!-- npu="310p" id26 -->
-    - <term>Atlas推理系列产品</term>暂不支持该参数。
+    - <term>Atlas推理系列产品</term>：暂不支持该参数。
     <!-- end id26 -->
 - **deq_scale2** (`Tensor`)：可选参数，数据类型支持`torch.uint64`、`torch.float32`。数据格式支持$ND$，表示BMM2后面的反量化因子，支持pertensor。如不使用该功能时可传入`None`。
-    - <term>Atlas推理系列产品</term>暂不支持该参数。
+    - <term>Atlas推理系列产品</term>：暂不支持该参数。
 - **quant_scale2** (`Tensor`)：可选参数，数据格式支持$ND$，表示输出的量化因子，支持pertensor、perchannel。如不使用该功能时可传入`None`。
     <!-- npu="310p" id27 -->
     - <term>Atlas推理系列产品</term>：暂不支持该参数。
@@ -128,7 +128,7 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     - <term>Atlas A3系列产品</term>：数据类型支持`torch.float32`、`torch.bfloat16`。
     <!-- end id16 -->
 
-- **num_heads** (`int`)：可选参数，代表`query`的head个数，以 Python `int` 传入。默认值为`1`，取值范围为1~256（N轴需小于等于256）。
+- **num_heads** (`int`)：可选参数，代表`query`的head个数，以Python `int` 传入。默认值为`1`，取值范围为1~256（N轴需小于等于256）。
 - **scale_value** (`float`)：可选参数，对应公式中$scale$，值通常是$d$开根号的倒数，代表缩放系数，作为计算流中Muls的scalar值，数据类型支持`float`。数据类型与`query`的数据类型需满足数据类型推导规则。默认值为`1.0`。
 - **pre_tokens** (`int`)：可选参数，用于稀疏计算，表示Attention（注意力机制）需要和前几个Token计算关联，数据类型支持`int64`。默认值为2147483647。
     <!-- npu="310p" id29 -->
@@ -136,14 +136,14 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     <!-- end id29 -->
 - **next_tokens** (`int`)：可选参数，用于稀疏计算，表示Attention需要和后几个Token计算关联。数据类型支持`int64`。默认值为`0`。
     <!-- npu="310p" id30 -->
-    - <term>Atlas推理系列产品</term>仅支持0和2147483647。
+    - <term>Atlas推理系列产品</term>：仅支持0和2147483647。
     <!-- end id30 -->
-- **input_layout** (`str`)：可选参数，用于标识输入`query`、`key`、`value`的数据排布格式，当前支持$BSH$、$BSND$、$BNSD$、$BNSD\_BSND$（输入为$BNSD$时，输出格式为$BSND$）。默认值为`"BSH"`。 <term>Atlas A2系列产品</term>和<term>Atlas A3系列产品</term>还支持`TND`，此时需传入`actual_seq_lengths`和`actual_seq_lengths_kv`指定序列长度。
-- **num_key_value_heads**（`int`）：可选参数，代表`key`、`value`中head个数，用于支持GQA（Grouped-Query Attention，分组查询注意力）场景，GQA是介于MHA（Multi-Head Attention，多头注意力）和MQA（Multi-Query Attention，多查询注意力）之间的折中方案：多个query head共享同一组key/value head，从而在保持模型效果接近MHA的同时，显著降低KV Cache显存占用和访存开销，以Python `int`传入。默认值为`0`，表示`key`/`value`和`query`的head个数相等。限制：需要满足`num_key_value_heads`整除`num_heads`，`num_heads`与`num_key_value_heads`的比值不能大于64，且在$BSND$、$BNSD$、$BNSD\_BSND$场景下，需要与shape中的`key`/`value`的$N$轴shape值相同，否则报错。
+- **input_layout** (`str`)：可选参数，用于标识输入`query`、`key`、`value`的数据排布格式，当前支持$BSH$、$BSND$、$BNSD$、$BNSD\_BSND$（输入为$BNSD$时，输出格式为$BSND$）。默认值为`"BSH"`。<term>Atlas A2系列产品</term>和<term>Atlas A3系列产品</term>还支持`TND`，此时需传入`actual_seq_lengths`和`actual_seq_lengths_kv`指定序列长度。
+- **num_key_value_heads**(`int`)：可选参数，代表`key`、`value`中head个数，用于支持GQA（Grouped-Query Attention，分组查询注意力）场景，GQA是介于MHA（Multi-Head Attention，多头注意力）和MQA（Multi-Query Attention，多查询注意力）之间的折中方案：多个query head共享同一组key/value head，从而在保持模型效果接近MHA的同时，显著降低KV Cache显存占用和访存开销，以Python `int`传入。默认值为`0`，表示`key`/`value`和`query`的head个数相等。限制：需要满足`num_key_value_heads`整除`num_heads`，`num_heads`与`num_key_value_heads`的比值不能大于64，且在$BSND$、$BNSD$、$BNSD\_BSND$场景下，需要与shape中的`key`/`value`的$N$轴shape值相同，否则报错。
     <!-- npu="310p" id32 -->
-    - <term>Atlas推理系列产品</term>仅支持默认值`0`。
+    - <term>Atlas推理系列产品</term>：仅支持默认值`0`。
     <!-- end id32 -->
-- **actual_seq_lengths_kv** (`List[int]`)：可选参数，代表不同Batch中`key`/`value`的有效seqlenKV。数据类型支持`torch.int64`。限制：该入参中每个batch的有效seqlenKV应该不大于`key`/`value`中对应batch的seqlenKV。seqlenKV的传入长度为1时，每个Batch使用相同seqlenKV；传入长度大于等于Batch数时取seqlenKV的前Batch个数，其它长度不支持。
+- **actual_seq_lengths_kv** (`List[int]`)：可选参数，代表不同Batch中`key`/`value`的有效seqlenKV。数据类型支持`torch.int64`。限制：该入参中每个Batch的有效seqlenKV应该不大于`key`/`value`中对应batch的seqlenKV。seqlenKV的传入长度为1时，每个Batch使用相同seqlenKV；传入长度大于等于Batch数时取seqlenKV的前Batch个数，其他长度不支持。
     <!-- npu="310p" id31 -->
     - <term>Atlas推理系列产品</term>：暂不支持该参数。
     <!-- end id31 -->
@@ -196,14 +196,14 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     <tr id="zh-cn_topic_0000001798619409_row1782312260569"><td class="cellrowborder" valign="top" width="30.570000000000004%" headers="mcps1.1.3.1.1 "><p id="zh-cn_topic_0000001798619409_p128231426175620"><a name="zh-cn_topic_0000001798619409_p128231426175620"></a><a name="zh-cn_topic_0000001798619409_p128231426175620"></a><span id="zh-cn_topic_0000001798619409_ph12807852115620"><a name="zh-cn_topic_0000001798619409_ph12807852115620"></a><a name="zh-cn_topic_0000001798619409_ph12807852115620"></a><a name="zh-cn_topic_0000001798619409_zh-cn_topic_0000001312391781_term11962195213215_7"></a><a name="zh-cn_topic_0000001798619409_zh-cn_topic_0000001312391781_term11962195213215_7"></a><term>Atlas A2系列产品</term></span></p>
     <p id="zh-cn_topic_0000001798619409_p16629103195810"><a name="zh-cn_topic_0000001798619409_p16629103195810"></a><a name="zh-cn_topic_0000001798619409_p16629103195810"></a><span id="zh-cn_topic_0000001798619409_ph1464135665612"><a name="zh-cn_topic_0000001798619409_ph1464135665612"></a><a name="zh-cn_topic_0000001798619409_ph1464135665612"></a><a name="zh-cn_topic_0000001798619409_zh-cn_topic_0000001312391781_term1253731311225_7"></a><a name="zh-cn_topic_0000001798619409_zh-cn_topic_0000001312391781_term1253731311225_7"></a><term>Atlas A3系列产品</term></span></p>
     </td>
-    <td class="cellrowborder" valign="top" width="69.43%" headers="mcps1.1.3.1.2 "><a name="zh-cn_topic_0000001798619409_ul103175710575"></a><a name="zh-cn_topic_0000001798619409_ul103175710575"></a><ul id="zh-cn_topic_0000001798619409_ul103175710575"><li>支持B轴小于等于65536(64k)，D轴32Byte不对齐时仅支持到128。</li><li>支持N轴小于等于256。</li><li>支持S轴小于等于20971520（20M）。长序列场景下，如果计算量过大可能会导致PFA算子执行超时（AI Core error类型报错，errorStr为timeout or trap error），此场景下建议做S切分处理，注：这里计算量会受B、S、N、D等的影响，值越大计算量越大。典型的会超时的长序列（即B、S、N、D的乘积较大）场景包括但不限于：<a name="zh-cn_topic_0000001798619409_ul103175718575"></a><a name="zh-cn_topic_0000001798619409_ul103175718575"></a><ul id="zh-cn_topic_0000001798619409_ul103175718575"><li>B=1，Q<sub>N</sub>=20，Q<sub>S</sub>=1048576，D = 256，KV<sub>N</sub>=1，KV<sub>S</sub>=1048576。</li><li>B=1，Q<sub>N</sub>=2，Q<sub>S</sub>=10485760，D = 256，KV<sub>N</sub>=2，KV<sub>S</sub>=10485760。</li><li>B=20，Q<sub>N</sub>=1，Q<sub>S</sub>=1048576，D = 256，KV<sub>N</sub>=1，KV<sub>S</sub>=1048576。</li><li>B=1，Q<sub>N</sub>=10，Q<sub>S</sub>=1048576，D = 512，KV<sub>N</sub>=1，KV<sub>S</sub>=1048576。</li></ul>
+    <td class="cellrowborder" valign="top" width="69.43%" headers="mcps1.1.3.1.2 "><a name="zh-cn_topic_0000001798619409_ul103175710575"></a><a name="zh-cn_topic_0000001798619409_ul103175710575"></a><ul id="zh-cn_topic_0000001798619409_ul103175710575"><li>支持B轴小于等于65536(64k)，D轴32字节不对齐时仅支持到128。</li><li>支持N轴小于等于256。</li><li>支持S轴小于等于20971520（20M）。长序列场景下，如果计算量过大可能会导致PFA算子执行超时（AI Core error类型报错，errorStr为timeout or trap error），此场景下建议做S切分处理，注：这里计算量会受B、S、N、D等的影响，值越大计算量越大。典型的会超时的长序列（即B、S、N、D的乘积较大）场景包括但不限于：<a name="zh-cn_topic_0000001798619409_ul103175718575"></a><a name="zh-cn_topic_0000001798619409_ul103175718575"></a><ul id="zh-cn_topic_0000001798619409_ul103175718575"><li>B=1，Q<sub>N</sub>=20，Q<sub>S</sub>=1048576，D = 256，KV<sub>N</sub>=1，KV<sub>S</sub>=1048576。</li><li>B=1，Q<sub>N</sub>=2，Q<sub>S</sub>=10485760，D = 256，KV<sub>N</sub>=2，KV<sub>S</sub>=10485760。</li><li>B=20，Q<sub>N</sub>=1，Q<sub>S</sub>=1048576，D = 256，KV<sub>N</sub>=1，KV<sub>S</sub>=1048576。</li><li>B=1，Q<sub>N</sub>=10，Q<sub>S</sub>=1048576，D = 512，KV<sub>N</sub>=1，KV<sub>S</sub>=1048576。</li></ul>
     </li><li>支持D轴小于等于512。<code>input_layout</code>为BSH或者BSND时，要求N*D小于65535。</li></ul>
     </td>
     </tr>
     </tbody>
     </table>
 
-- 参数`sparse_mode`当前仅支持值为`0、1、2、3、4`的场景，取其它值时会报错。
+- 参数`sparse_mode`当前仅支持值为`0、1、2、3、4`的场景，取其他值时会报错。
     - `sparse_mode`为0时，`atten_mask`如果为空指针，则忽略入参`pre_tokens`、`next_tokens`（内部赋值为`INT_MAX`）。
     - `sparse_mode`为2、3、4时，`atten_mask`的shape需要为$(S, S)$或$(1, S, S)$或$(1, 1, S, S)$，其中$S$的值需要固定为2048，且需要用户保证传入的`atten_mask`为下三角，不传入`atten_mask`或者传入的shape不正确报错。
     - `sparse_mode`为1、2、3的场景忽略入参`pre_tokens`、`next_tokens`并按照相关规则赋值。
@@ -212,7 +212,7 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     - 输入为`torch.int8`，输出为`torch.int8`的场景：入参`deq_scale1`、`quant_scale1`、`deq_scale2`、`quant_scale2`需要同时存在，`quant_offset2`可选，不传时默认为`0`。
     - 输入为`torch.int8`，输出为`torch.float16`的场景：入参`deq_scale1`、`quant_scale1`、`deq_scale2`需要同时存在，若存在入参`quant_offset2`或`quant_scale2`（即不为`None`），则报错并返回。
     - 输入为`torch.float16`或`torch.bfloat16`，输出为`torch.int8`的场景：入参`quant_scale2`需存在，`quant_offset2`可选，不传时默认为`0`，若存在入参`deq_scale1`或`quant_scale1`或`deq_scale2`（即不为`None`），则报错并返回。
-    - 入参 `quant_offset2`和`quant_scale2`支持pertensor/perchannel两种格式和`torch.float32`/`torch.bfloat16`两种数据类型。若传入`quant_offset2`，需保证其类型和shape信息与`quant_scale2`一致。当输入为`torch.bfloat16`时，同时支持`torch.float32`和`torch.bfloat16`，否则仅支持`torch.float32`。perchannel格式，当输出layout为$BSH$时，要求`quant_scale2`所有维度的乘积等于$H$；其他layout要求乘积等于$N*D$。当输出layout为$BSH$，`quant_scale2` shape传入$(1, 1, H)$或$(H,)$；输出为$BNSD$时，建议传入$(1, N, 1, D)$或$(N, D)$；输出为$BSND$时，建议传入$(1, 1, N, D)$或$(N, D)$。pertensor格式，建议$D$轴对齐到32Byte。
+    - 入参 `quant_offset2`和`quant_scale2`支持pertensor/perchannel两种格式和`torch.float32`/`torch.bfloat16`两种数据类型。若传入`quant_offset2`，需保证其类型和shape信息与`quant_scale2`一致。当输入为`torch.bfloat16`时，同时支持`torch.float32`和`torch.bfloat16`，否则仅支持`torch.float32`。perchannel格式，当输出layout为$BSH$时，要求`quant_scale2`所有维度的乘积等于$H$；其他layout要求乘积等于$N*D$。当输出layout为$BSH$，`quant_scale2` shape传入$(1, 1, H)$或$(H,)$；输出为$BNSD$时，建议传入$(1, N, 1, D)$或$(N, D)$；输出为$BSND$时，建议传入$(1, 1, N, D)$或$(N, D)$。pertensor格式，建议$D$轴对齐到32字节。
     - perchannel格式，入参`quant_scale2`和`quant_offset2`暂不支持左padding、Ring Attention（一种面向超长序列的分布式注意力计算方案，将KV序列切分到多张卡上，通过卡间环形传递KV分块来完成注意力计算）或者$D$非32字节对齐的场景。
     - 输出为`torch.int8`时，暂不支持sparse为`band`且`pre_tokens`/`next_tokens`为负数。
 
@@ -225,7 +225,7 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     - `sparse_mode=0`，`atten_mask`如果非空指针，每个Batch `actual_seq_lengths-actual_seq_lengths_kv-pre_tokens>0`或`next_tokens<0`时，满足拦截条件。
     - `sparse_mode=1`或`2`，不会出现满足拦截条件的情况。
     - `sparse_mode=3`，每个batch `actual_seq_lengths_kv-actual_seq_lengths<0`，满足拦截条件。
-    - `sparse_mode=4`，`pre_tokens<0`或每个batch `next_tokens+actual_seq_lengths_kv-actual_seq_lengths<0`时，满足拦截条件。
+    - `sparse_mode=4`，`pre_tokens<0`或每个Batch `next_tokens+actual_seq_lengths_kv-actual_seq_lengths<0`时，满足拦截条件。
 
 - kv伪量化参数分离当前暂不支持。
 - 暂不支持维度不对齐场景。

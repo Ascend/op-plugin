@@ -105,20 +105,22 @@ torch_npu.npu_rms_norm_dynamic_mx_quant(x, gamma, *, beta=None, epsilon=1e-06, s
 
 ## 返回值说明
 
-- **y**（`Tensor`）：表示RMSNorm归一化后与`beta`相加，再进行DynamicMxQuant量化后的输出结果，支持空Tensor，shape和数据格式与输入`x`保持一致，数据类型由`dst_type`指定，当`dst_type`为296(`torch.float4_e2m1fn_x2`)、297(`torch_npu.float4_e1m2fn_x2`)时，y的数据类型实际为`torch.uint8`。
+- **y**（`Tensor`）：对输入`x`做RMSNorm，传入`beta`时再加上`beta`，然后进行动态MX量化。输出支持空Tensor。
+  - `dst_type`为291或292（FP8）时，`y`的形状与`x`相同，数据类型分别为`torch.float8_e5m2`、`torch.float8_e4m3fn`。
+  - `dst_type`为296或297（FP4）时，`y`的数据类型为`torch.uint8`，每个字节存放两个FP4值。`y`的最后一维长度为`x.shape[-1] // 2`，其余维度与`x`相同。
 - **mxscale_out**（`Tensor`）：表示每个分组对应的量化尺度，逻辑数据类型为`torch.float8_e8m0fnu`，数据格式要求为$ND$，实际数据类型为`torch.uint8`，shape支持2-8维。shape在尾轴上为`x`对应值除以32向上取整，并对其进行偶数pad，pad填充值为0，具体计算过程见约束说明。
-- **rstd_out**（`Tensor`）：表示RMSNorm归一化后的标准差的倒数，用于归一化操作，对应公式中的$RMS(x)$的倒数。shape与`x`的前几维保持一致，前几维表示不需要norm的维度，数据格式要求为$ND$。`rstd_out`shape与`x`shape、`gamma`shape关系举例：若`x`shape=(2,3,4,8)，`gamma`shape=(8,)，rstd_out.shape=(2,3,4,1)。
+- **rstd_out**（`Tensor`）：用于归一化的均方根倒数，按输入`x`的归一化维度计算，值为$1/\sqrt{\operatorname{mean}(x^2)+\epsilon}$。单算子模式下，`x.requires_grad=True`时返回`torch.float32`张量，归一化维度保留为1，例如`x.shape=(2,3,4,8)`、`gamma.shape=(8,)`时输出形状为`(2,3,4,1)`；`x.requires_grad=False`时返回形状为`(0,)`的空张量。
 
 ## 约束说明
 
 - 该接口支持训练、推理场景下使用。
 - 该接口支持单算子模式和图模式调用。
-- 输出`y`的类型为`torch_npu.float4_e2m1fn_x2`和`torch_npu.float4_e1m2fn_x2`，即dst_type为296和297时，`x`的最后一维必须是偶数。
+- 当`dst_type`为296或297时，`x`的最后一维长度必须为偶数。返回的`y`为`torch.uint8`张量，每个元素存放两个FP4值，因此最后一维长度是`x`的一半，其余维度相同。
 - 量化轴和norm轴都是输入x的最后1维。
 - 输出`mxscale_out`和输入`x`的shape约束关系：
-  - rank(mxscale_out)  = rank(x) + 1
+  - rank(mxscale_out) = rank(x) + 1
   - mxscale_out.shape[-2] = ceil(ceil(x.shape[-1] / 32) / 2)
-  - mxscale_out.shape[-1]  = 2
+  - mxscale_out.shape[-1] = 2
   - 其他维度与输入x一致
   - 例如，输入x.shape = (100, 8, 64)，mxscale_out.shape = (100, 8, 1, 2)
 

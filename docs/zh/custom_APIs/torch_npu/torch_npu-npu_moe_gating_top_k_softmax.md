@@ -39,8 +39,8 @@ torch_npu.npu_moe_gating_top_k_softmax(x, finished=None, k=1) -> (Tensor, Tensor
 
 ## 返回值说明
 
-- **y** (`Tensor`)：对应公式中的$yOut$，对x做softmax后取的topk值，数据维度支持2维/3维，数据类型与`x`需要保持一致，其非-1轴要求与`x`的对应轴大小一致，其-1轴要求其大小同`k`值。数据格式要求为$ND$。
-- **expert_idx** (`Tensor`)：对应公式中的$expertIdxOut$，对`x`做softmax后取topk值的索引，即专家的序号。shape要求与`y`一致，数据类型支持`torch.int32`，数据格式要求为$ND$。
+- **y** (`Tensor`)：对应公式中的$yOut$，对`x`做Softmax后取的topk值，数据维度支持2维/3维，数据类型与`x`需要保持一致，其非-1轴要求与`x`的对应轴大小一致，其-1轴要求其大小同`k`值。数据格式要求为$ND$。
+- **expert_idx** (`Tensor`)：对应公式中的$expertIdxOut$，对`x`做Softmax后取topk值的索引，即专家的序号。shape要求与`y`一致，数据类型支持`torch.int32`，数据格式要求为$ND$。
 - **row_idx** (`Tensor`)：对应公式中的$rowIdxOut$，表示展开后的路由索引。令$R$为`x`除末维外的维度之积，展平后第$i$行的第$j$个专家对应索引$i + jR$，shape要求与`y`一致，数据类型支持`torch.int32`，数据格式要求为$ND$。
 
 ## 约束说明

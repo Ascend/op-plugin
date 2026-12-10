@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- API功能：融合MatMul（矩阵乘）与ReduceScatter（归约散射）集合通信计算，对入参x1（self）、x2进行矩阵乘（可选加bias、反量化）计算后，按卡数对M轴切分并进行ReduceScatter通信，常用于MoE等分布式场景（MC2）。<br>
+- API功能：融合MatMul（矩阵乘）与ReduceScatter（规约散射）集合通信计算，对入参x1（self）、x2进行矩阵乘（可选加bias、反量化）计算后，按卡数对M轴切分并进行ReduceScatter通信，常用于MoE等分布式场景（MC2）。<br>
   该接口是`torch_npu.npu_mm_reduce_scatter_base`接口的功能扩展，在支持x1和x2输入类型为`torch.float16`/`torch.bfloat16`的基础上：
     <!-- npu="950" id4 -->
     - <term>Ascend 950DT系列产品</term>新增了对低精度数据类型`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`的支持（支持pertensor、perblock、mx量化方式，其中mx量化支持MXFP8和MXFP4场景）。
@@ -140,7 +140,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
   <!-- end id16 -->
 
 - **quant\_scale**（`Tensor`）：可选参数，输出矩阵量化scale。当前仅支持传入None。默认值为None。
-- **block\_size**（`int`）：可选参数，用于表示mm输出矩阵在M轴方向和N轴方向上可以用于对应方向上的多少个数的量化。由blockSizeM、blockSizeN、blockSizeK三个值拼接而成，每个值占16位，计算公式为blockSize = blockSizeK | blockSizeN << 16 | blockSizeM << 32，mm输出矩阵不涉及K轴，blockSizeK固定为0，当前版本只支持blockSizeM=blockSizeN=0。默认值为0。
+- **block\_size**（`int`）：可选参数，用于表示mm输出矩阵在M轴方向和N轴方向上可以用于对应方向上的多少个数的量化。由blockSizeM、blockSizeN、blockSizeK三个值拼接而成，每个值占16位，计算公式为blockSize = blockSizeK | blockSizeN << 16 | blockSizeM << 32，mm输出矩阵不涉及K轴，blockSizeK固定为0，当前版本只支持blockSizeM = blockSizeN = 0。默认值为0。
 - **comm\_turn**（`int`）：可选参数，通信数据切分数，即总数据量/单次通信量。当前版本仅支持输入0。默认值为0。
 - **group\_sizes**（`List[int]`）：可选参数，用于表示反量化中x1_scale/x2_scale输入的一个数在其所在的对应维度方向上可以用于该方向x1/x2输入的多少个数的反量化。长度为3，依次为[groupSizeM, groupSizeN, groupSizeK]，每个值取值范围[0, 65535]，内部拼接公式为groupSize = groupSizeK | groupSizeN << 16 | groupSizeM << 32。传None或全0表示使用默认值。默认值为None。
 
@@ -163,13 +163,13 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：当前版本仅支持输入"aiv"，默认值为"aiv"。
   <!-- end id19 -->
   <!-- npu="950" id20 -->
-  - <term>Ascend 950DT系列产品</term>：支持输入 "ai\_cpu"、"ccu" 或None。默认值为None，选择AI CPU通信。
+  - <term>Ascend 950DT系列产品</term>：支持输入"ai\_cpu"、"ccu"或None。默认值为None，选择AI CPU通信。
   <!-- end id20 -->
 
 ## 返回值说明
 
 - **output**（`Tensor`）：ReduceScatter通信与MatMul计算的结果，即计算公式中的$output$。shape为(m / world\_size, n)，其中world\_size为卡数。当x1类型为`torch.float16`、`torch.bfloat16`时，输出类型与x1保持一致；当x1类型为`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`时，输出数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`。数据格式支持ND。仅当输出类型为`torch.float16`、`torch.bfloat16`时支持空Tensor。
-- **amax**（`Tensor`）：MM计算的最大值结果，即公式中的$amaxOut$。`amax_output`为True时返回shape为[1]的`torch.float32`Tensor；`amax_output`为False时返回空Tensor。
+- **amax**（`Tensor`）：MatMul计算的最大值结果，即公式中的$amaxOut$。`amax_output`为True时返回shape为[1]的`torch.float32`Tensor；`amax_output`为False时返回空Tensor。
 
 ## 约束说明
 
@@ -185,9 +185,9 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 <!-- npu="950" id21 -->
 - <term>Ascend 950DT系列产品</term>约束：
   - 通信约束：950DT系列支持输入`None`、`"ai_cpu"`或`"ccu"`，默认值`None`使用AI CPU，CCU仅支持单机UB域内互联，AI CPU可支持跨机UB域内互联。
-  - 当x1、x2的数据类型为`torch.float16`/`torch.bfloat16`时，x1/x2支持空tensor场景，m和n可以为空，k不可为空；当x1、x2的数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`时，不支持空tensor。
+  - 当x1、x2的数据类型为`torch.float16`/`torch.bfloat16`时，x1/x2支持空Tensor场景，m和n可以为空，k不可为空；当x1、x2的数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`时，不支持空tensor。
   - 当x1、x2的数据类型为`torch.float16`/`torch.bfloat16`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`时，x1和x2的数据类型需要保持一致；当x1、x2的数据类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`时，x1和x2的数据类型可以为其中任意一种。
-  - 输入x2支持转置和不转置场景，但输入约束里要求其shape为(k, n)，这是为了满足mm算子入参要求，即左矩阵x1的shape应该是(输出行维度，规约轴)，右矩阵x2的shape应该是(规约轴，输出列维度)，其中输出行维度为m，规约轴为k，输出列维度为n。支持转置场景，是指x2可以通过(n, k)的shape构造连续Tensor，在调用本接口前执行x2.t()操作，以此得到视图上为(k, n)的x2，满足mm算子入参要求，此时x2非连续，x2也仅支持该场景下的非连续Tensor。不转置场景时，x2的shape为(k, n)，此时x2连续，可以直接作为入参输入。
+  - 输入x2支持转置和不转置场景，但输入约束里要求其shape为(k, n)，这是为了满足mm算子入参要求，即左矩阵x1的shape应该是（输出行维度，规约轴），右矩阵x2的shape应该是（规约轴，输出列维度），其中输出行维度为m，规约轴为k，输出列维度为n。支持转置场景，是指x2可以通过(n, k)的shape构造连续Tensor，在调用本接口前执行x2.t()操作，以此得到视图上为(k, n)的x2，满足mm算子入参要求，此时x2非连续，x2也仅支持该场景下的非连续Tensor。不转置场景时，x2的shape为(k, n)，此时x2连续，可以直接作为入参输入。
   - 输入x2\_scale在mx量化场景时为3维，其shape跟随x2转置/不转置，x2转置时x2\_scale的shape为(n, ceildiv(k, 64), 2)，x2不转置时x2\_scale的shape为(ceildiv(k, 64), n, 2)。
   - mx量化场景下，x1和x2输入为`torch_npu.float4_e2m1fn_x2`（MXFP4量化）时，k必须是偶数，当x2不转置时，n也必须是偶数。
   - 支持2、4、8、16、32、64卡。
@@ -196,20 +196,20 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 <!-- npu="A3,910b" id22 -->
 - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>约束：
   - 仅支持comm\_mode为"aiv"，且通信缓冲区大于等于200MB。
-  - 不支持空tensor。
+  - 不支持空Tensor。
   - x1和x2的数据类型需要保持一致。
   - 支持2、4、8卡。
 <!-- end id22 -->
 - `world_size`取值必须在[2, 4, 8, 16, 32, 64]范围内。
-- 输入self和x2的K轴必须相等，且self的M轴必须能被world\_size整除。
+- 输入self和x2的K轴必须相等，且self的M轴必须能被`world_size`整除。
 - `group_sizes`可为`None`。传入列表时，长度为3，各元素取值范围为`[0, 65535]`。
-- mx量化场景（MXFP4）下，`x1_dtype`、`x2_dtype`、`x1_scale_dtype`、`x2_scale_dtype`为必传参数，且x1\_dtype与x2\_dtype必须为`torch_npu.float4_e2m1fn_x2`，x1\_scale\_dtype与x2\_scale\_dtype必须为`torch_npu.float8_e8m0fnu`。
+- mx量化场景（MXFP4）下，`x1_dtype`、`x2_dtype`、`x1_scale_dtype`、`x2_scale_dtype`为必传参数，且`x1_dtype`与`x2_dtype`必须为`torch_npu.float4_e2m1fn_x2`，`x1_scale_dtype`与`x2_scale_dtype`必须为`torch_npu.float8_e8m0fnu`。
 
 ## 调用示例
 
 - 单算子调用
 
-  下方非量化与MX量化示例均设`amax_output=False`，第二个返回值为空张量。
+  下方非量化与MX量化示例均设`amax_output=False`，第二个返回值为空Tensor。
   - 非量化输入场景：
   
     ```python
@@ -362,7 +362,7 @@ if __name__ == "__main__":
     mp.spawn(run_quant_mm_reduce_scatter, args=(worksize, master_ip, master_port, x1_shape, x2_shape, dtype), nprocs=worksize)
 ```
 
-输出如下所示
+输出如下所示：
 
 ```text
 torch.Size([64, 64]) torch.float16

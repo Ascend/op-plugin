@@ -52,7 +52,7 @@ torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, epsilon=1e-06, dst_d
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`。
   <!-- end id8 -->
 
-- **gamma** (`Tensor`)：必选参数，表示标准化过程中的缩放张量，对应公式中的$g$，shape支持1-2维，若shape为1维，则需与`x`最后一维维度一致；若shape为2维，则第一维必须为1，第二维需与`x`最后一维维度一致。数据类型需与`x`保持一致，数据格式支持$ND$，支持非连续Tensor，不支持空Tensor。
+- **gamma** (`Tensor`)：必选参数，表示标准化过程中的缩放张量，对应公式中的$g$，shape支持1-2维，若shape为1维，则需与`x`最后一维维度一致；若shape为2维，则第一维必须为1，第二维需与`x`最后一维维度一致。数据类型需与`x`保持一致，数据格式支持$ND$，支持非连续的Tensor，不支持空Tensor。
 
   <!-- npu="310p,310b" id9 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>：数据类型支持`torch.float16`。
@@ -88,23 +88,23 @@ torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, epsilon=1e-06, dst_d
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`。
   <!-- end id17 -->
 
-- **offset** (`Tensor`)：必选参数，表示量化过程中的偏移张量，对应公式中的$offset$。shape需与 `scale` 保持一致，数据格式支持$ND$，支持非连续Tensor，不支持空Tensor。
+- **offset** (`Tensor`)：必选参数，表示量化过程中的偏移张量，对应公式中的$offset$。shape需与`scale`保持一致，数据格式支持$ND$，支持非连续Tensor，不支持空Tensor。
 
   <!-- npu="A3,910b,310p,310b" id18 -->
-  - <term>Atlas推理系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：数据类型支持 `torch.int8`。
+  - <term>Atlas推理系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：数据类型支持`torch.int8`。
   <!-- end id18 -->
   <!-- npu="950" id19 -->
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.int32`、`torch.float16`、`torch.bfloat16`、`torch.float32`。
   <!-- end id19 -->
 
 - **epsilon** (`float`)：可选参数，对应公式中的$eps$，用于防止除零错误，默认值为1e-6。建议传入较小的正数。
-- **dst_dtype** (`torch.dtype`或`int`): 可选参数，指定量化输出的类型，默认值为`torch.int8`。传None时当做`torch.int8`处理。
+- **dst_dtype** (`torch.dtype`或`int`)：可选参数，指定量化输出的类型，默认值为`torch.int8`。传None时当做`torch.int8`处理。
 
   <!-- npu="A3,910b,310p,310b" id20 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas 200I/500 A2推理产品</term>、<term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：支持取值 `torch.int8`、`torch.quint4x2`。
   <!-- end id20 -->
   <!-- npu="950" id21 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：支持取值 `torch.int8`、`torch.quint4x2`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`。
+  - <term>Ascend 950PR&950DT系列产品</term>：支持取值`torch.int8`、`torch.quint4x2`、`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch_npu.hifloat8`。
   <!-- end id21 -->
 
 ## 返回值说明
@@ -116,7 +116,7 @@ torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, epsilon=1e-06, dst_d
 ## 约束说明
 
 <!-- npu="310p" id22 -->
-- <term>Atlas推理系列产品</term>：x、y的尾轴长度，以及gamma的尾轴长度必须大于等于32字节。
+- <term>Atlas推理系列产品</term>：x、y的最后一维长度，以及gamma的最后一维长度必须大于等于32字节。
 <!-- end id22 -->
 <!-- npu="910b" id23 -->
 - <term>Atlas A2系列产品</term>：当`dst_dtype`取`torch.quint4x2`时，`x`、`gamma`以及`beta`的最后一维必须为偶数，并且`x`最后一维必须能够被8整除。

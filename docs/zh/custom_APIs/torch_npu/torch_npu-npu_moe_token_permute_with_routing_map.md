@@ -53,33 +53,33 @@
   当drop_and_pad为`True`时：
 
   $$
-  capacity = num\_out\_tokens // expert\_num
+  capacity = num\_out\_tokens // experts\_num
   $$
 
   $$
-  outToken = capacity * expert\_num
+  outToken = capacity * experts\_num
   $$
 
   $$
-  sortedIndicesOut = argsort(routingMap.T, dim=-1)[:, :capacity]
+  sortedIndicesOut = argsort(routingMap.T, dim=-1, descending=True, stable=True)[:, :capacity]
   $$
 
   $$
-  permutedTokensOut = tokens.index\_select(0, sortedIndicesOut)
+  permutedTokensOut = tokens.index\_select(0, sortedIndicesOut.reshape(-1))
   $$
 
   如果probs不是None：
 
   $$
-  probs\_T\_1D = probsOptional.T.view(-1)
+  probs\_T\_1D = probsOptional.T.reshape(-1)
   $$
 
   $$
-  indices\_dim0 = arange(expert\_num).view(expert\_num, 1)
+  indices\_dim0 = arange(experts\_num).view(experts\_num, 1)
   $$
 
   $$
-  indices\_dim1 = sortedIndicesOut.view(expert\_num, capacity)
+  indices\_dim1 = sortedIndicesOut.view(experts\_num, capacity)
   $$
 
   $$
@@ -122,7 +122,7 @@ torch_npu.npu_moe_token_permute_with_routing_map(tokens, routing_map, *, probs=N
 ## 返回值说明
 
 - **permuted_tokens**（`Tensor`）：根据routing_map进行扩展、排序并筛选过的tokens。要求是一个2D的Tensor，shape为(outToken, hidden_size)。数据类型同tokens，数据格式支持$ND$。
-- **permuted_probs**（`Tensor`）：根据routing_map进行排序并筛选过的probs。shape为(outToken)，数据类型同probs。当probs为`None`时，该输出为空。
+- **permuted_probs**（`Tensor`）：根据routing_map进行排序并筛选过的probs。要求是一个1D的Tensor，shape为(outToken)，数据类型同probs。当probs为`None`时，该输出为空。
 - **sorted_indices**（`Tensor`）：permuted_tokens和tokens的映射关系。要求是一个1D的Tensor，shape为(outToken)，数据类型支持`torch.int32`，数据格式支持$ND$。非drop_and_pad模式下，sorted_indices[i]表示tokens的第i // topK行在permuted_tokens中的位置，即permuted_tokens[sorted_indices[i]] = tokens[i // topK]。
 
 ## 约束说明

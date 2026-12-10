@@ -64,7 +64,7 @@ torch_npu.npu_scaled_masked_softmax(x, mask, scale=1.0, fixed_triu_mask=False) -
 >>> mask = torch.zeros_like(x).bool()
 >>> scale = 1.0
 >>> fixed_triu_mask = False
->>> output = torch_npu.npu_scaled_masked_softmax(x, mask, scale, fixed_triu_mask)
+>>> output = torch_npu.npu_scaled_masked_softmax(x, mask, scale, fixed_triu_mask) # 调用接口计算Softmax结果，输出shape、数据类型与输入x一致
 >>> print(output.shape)
 torch.Size([4, 4, 2048, 2048])
 ```

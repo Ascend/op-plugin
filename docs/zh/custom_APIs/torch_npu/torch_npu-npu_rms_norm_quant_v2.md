@@ -8,7 +8,7 @@
 
 ## 功能说明
 
-- API功能：RMSNorm算子是大模型常用的标准化操作，相比LayerNorm算子，其去掉了减去均值的部分。RmsNormQuantV2算子将RMSNorm算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。同时在RmsNormQuant算子的基础上新增了Rstd的输出。
+- API功能：RMSNorm算子是大模型常用的标准化操作，相比LayerNorm算子，其去掉了减去均值的部分。RmsNormQuantV2算子将RMSNorm算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。同时在RmsNormQuant算子的基础上新增了rstd的输出。
 - 计算公式：
   - RMSNorm计算过程：
 
@@ -43,7 +43,7 @@ torch_npu.npu_rms_norm_quant_v2(x, gamma, scale, *, offset=None, beta=None, epsi
 
 - **scale** (`Tensor`)：必选参数，表示量化过程中得到`y`的scale张量，对应公式中的$scale$。数据格式支持$ND$，shape为1，维度为1。数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，支持非连续的Tensor，不支持空Tensor。该参数的值不能为0。
 
-- **offset** (`Tensor`)：可选参数，表示量化过程中的偏移张量，对应公式中的$offset$，数据格式支持$ND$，shape需与`scale`保持一致，数据类型支持`torch.int8`、`torch.int32`、`torch.float16`、`torch.bfloat16`、`torch.float32`，支持非连续Tensor，不支持空Tensor。
+- **offset** (`Tensor`)：可选参数，表示量化过程中的偏移张量，对应公式中的$offset$，数据格式支持$ND$，shape需与`scale`保持一致，数据类型支持`torch.int8`、`torch.int32`、`torch.float16`、`torch.bfloat16`、`torch.float32`，支持非连续的Tensor，不支持空Tensor。
 
 - **beta** (`Tensor`)：可选参数，表示标准化过程中的偏移张量，对应公式中的$beta$，shape、数据类型和数据格式需要与`gamma`保持一致，支持非连续Tensor，不支持空Tensor。
 

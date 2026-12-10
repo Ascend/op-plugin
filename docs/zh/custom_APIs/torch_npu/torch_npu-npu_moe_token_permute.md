@@ -19,7 +19,7 @@
 - 计算公式：当`padded_mode`为`False`时（当前仅支持`False`），公式如下，其中`topK`指一个token选择的专家个数，`indices`维度为2时`topK`等于`indices`最后一维大小，`indices`维度为1时`topK`等于1：
 
   $$
-  sortedIndicesFirst=argSort(flatten(Indices))
+  sortedIndicesFirst=argSort(flatten(indices))
   $$
 
   $$
@@ -162,7 +162,7 @@ torch_npu.npu_moe_token_permute(tokens, indices, num_out_tokens=None, padded_mod
     # 使用TorchAir的backend去调用compile接口编译模型
     model = torch.compile(model, backend=npu_backend)
 
-    # 生成随机数据, 并发送到npu
+    # 构造输入数据并发送到npu
     tokens = torch.tensor([[1, 1], [2, 2], [3, 3], [4, 4]], dtype=torch.float16).npu()
     indices = torch.tensor([[0, 1], [1, 0], [0, 2], [2, 0]], dtype=torch.int32).npu()
 

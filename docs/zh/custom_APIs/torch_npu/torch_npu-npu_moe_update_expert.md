@@ -83,7 +83,7 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
     - `BS`：表示batch sequence size，即本卡最终输出的token数量，取值范围为0<BS≤512。
     - `K`：表示选取topK个专家，取值范围为0<K≤16，同时满足0 < K ≤ log\_expert\_num。
     - `log_expert_num`：表示逻辑专家数量，即`eplb_table`的行数，每个逻辑专家对应映射表中的一行，取值范围\(0, 1024\)。
-    - `moe_expert_num`：表示物理专家数，取值范围\(0, 1024\]。
+    - `moe_expert_num`：表示物理专家总数，取值范围\(0, 1024\]。
     - `F`：表示输入映射表`eplb_table`的列数，取值范围为\[2, `world_size` + 1\]，第一列为各行号对应逻辑专家部署的实例个数（值>0），后F-1列为该逻辑专家部署的物理卡号。
     - 每个专家部署实例个数（即`eplb_table`第一列的count），最小为1，最大为`world_size`。
     - 所有专家部署的副本个数之和（即`eplb_table`第一列count之和）需小于等于1024，且整除`world_size`。
@@ -105,7 +105,7 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
 
 - 单算子模式调用
 
-  示例中的Dispatch使用`quant_mode=2`进行动态量化。`is_dispatch_scales=True`时传入可选的`scales`。`input_dtype`设置为`torch.bfloat16`，用于准备输入张量和将反量化结果转回该类型。 `rank_per_dev`为每台服务器的rank数，`shared_expert_rank_num`为分配给共享专家的rank数；`BS`和`h`分别表示token数和特征维度。
+  示例中的Dispatch使用`quant_mode=2`进行动态量化。`is_dispatch_scales=True`时传入可选的`scales`。`input_dtype`设置为`torch.bfloat16`，用于准备输入张量和将反量化结果转回该类型。`rank_per_dev`为每台服务器的rank数，`shared_expert_rank_num`为分配给共享专家的rank数；`BS`和`h`分别表示token数和特征维度。
 
     ```python
     # 单算子模式调用
@@ -300,7 +300,7 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
 
     ```python
     # 图模式调用
-    # 修改graph_type支持静态图、动态图
+    # dynamic=False按静态形状编译，dynamic=True尝试生成支持动态形状的图。
     import os
     import torch
     import random

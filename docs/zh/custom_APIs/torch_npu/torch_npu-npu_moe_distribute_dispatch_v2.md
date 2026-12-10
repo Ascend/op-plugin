@@ -271,7 +271,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - **ep\_world\_size**（`int`）：**必选参数**，EP通信域size。
 
     <!-- npu="910b" id5 -->
-    - <term>Atlas A2系列产品</term>：取值范围如下所示。
+    - <term>Atlas A2系列产品</term>：取值范围如下所示：
         - `comm_alg`设置为"fullmesh"时，`ep_world_size`取值范围为2、3、4、5、6、7、8、16、32、64、128、256。
         - `comm_alg`设置为"hierarchy"时，`ep_world_size`取值范围为16、32、64。
     <!-- end id5 -->
@@ -301,7 +301,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     <!-- end id9 -->
     <!-- npu="950" id10 -->
     - <term>Ascend 950DT系列产品</term>：数据类型支持`torch.float32`、`torch.float8_e8m0fnu`。
-        - 当`quant_mode`取值为0时，可传None或有效数据，传入有效数据时要求2维Tensor，且第一维为bs，第二维要求小于等于H。
+        - 当`quant_mode`取值为0时，可传None或有效数据，传入有效数据时要求2维Tensor，且第一维为BS，第二维要求小于等于H。
         - 当`quant_mode`取值为1时，必须传入有效数据，其shape为\(1, \)、\(H, \)、\(shared\_expert\_num+moe\_expert\_num, H\)、\(moe\_expert\_num, H\)。
         - 当`quant_mode`取值为2或3时，可传入None或者有效数据，传入有效数据时，其shape为\(shared\_expert\_num+moe\_expert\_num, H\)、\(moe\_expert\_num, H\)。
         - 当`quant_mode`取值为4、5时，传默认值即可。
@@ -332,7 +332,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 
 - **elastic\_info**（`Tensor`）：**可选参数**，预留参数，当前版本不支持，传默认值None即可。
 - **performance\_info**（`Tensor`）：**可选参数**，表示本卡等待各卡数据的通信时间，单位为us（微秒）。单次算子调用各卡通信耗时会累加到该Tensor上，算子内部不进行自动清零，因此每次启用此Tensor开始记录耗时前需对Tensor清零。当传入None时表示不开启记录通信耗时功能；当传入有效数据时，要求是一个1维张量，shape为\(ep\_world\_size, \)，数据类型支持`torch.int64`，数据格式为$ND$，支持非连续的Tensor。
-- **group\_tp**（`str`）：**可选参数**，TP通信域名称，数据并行的通信域。若有TP域通信需要传参，若无TP域通信，使用默认值""即可。
+- **group\_tp**（`str`）：**可选参数**，TP通信域名称，张量并行的通信域。若有TP域通信需要传参，若无TP域通信，使用默认值""即可。
 
     <!-- npu="910b" id16 -->
     - <term>Atlas A2系列产品</term>：eager模式使用默认值即可，图模式传入与`group_ep`相同。
@@ -401,11 +401,11 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：0表示非量化（默认），2表示动态量化。当`quant_mode`为2，`dynamic_scales`不为None；当`quant_mode`为0，`dynamic_scales`为None。当`x`的数据类型为`torch.int32`时仅支持取值0，此时`dynamic_scales`不为None。
     <!-- end id31 -->
     <!-- npu="950" id32 -->
-    - <term>Ascend 950DT系列产品</term>：0表示非量化（默认），1表示静态量化，2表示动态pertoken量化，3表示pergroup量化，4表示mxfp量化，5表示mxfp量化clip实现。当`quant_mode`为2、3、4、5，`dynamic_scales`不为None；当`quant_mode`为0或1，`dynamic_scales`为None。
+    - <term>Ascend 950DT系列产品</term>：0表示非量化（默认），1表示静态量化，2表示pertoken动态量化，3表示pergroup动态量化，4表示mxfp量化，5表示mxfp8量化clip实现。当`quant_mode`为2、3、4、5，`dynamic_scales`不为None；当`quant_mode`为0或1，`dynamic_scales`为None。
     <!-- end id32 -->
 
 - **global\_bs**（`int`）：**可选参数**，表示EP域全局的batch size。当每个rank的BS不同时，支持传入max\_bs\*ep\_world\_size，其中`max_bs`表示单rank BS最大值；当每个rank的BS相同时，支持取值0或BS\*ep\_world\_size。
-- **expert\_token\_nums\_type**（`int`）：**可选参数**，表示输出`expert_token_nums`的值类型，取值范围\[0, 1\]，0表示每个专家收到token数量的前缀和，1表示每个专家收到的token数量（默认）。
+- **expert\_token\_nums\_type**（`int`）：**可选参数**，表示输出`expert_token_nums`的值类型，取值范围\[0, 1\]，0表示每个专家收到的token数量的前缀和，1表示每个专家收到的token数量（默认）。
 - **comm\_alg**（`str`）：**可选参数**，表示通信亲和内存布局算法，默认值为""。
 
     <!-- npu="910b" id33 -->
@@ -419,9 +419,9 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - ""：默认值，不开启fullmesh\_v2模板。
         - "fullmesh\_v1"：不开启fullmesh\_v2模板。
         - "fullmesh\_v2"：开启fullmesh\_v2模板，其中`comm_alg`仅在`tp_world_size`取值为1时生效，且不支持在各卡BS不一致、输入`x_active_mask`和特殊专家场景下开启。
-        - "fullmesh\_v2模板": 模板中的K与BS上限和产品相关
+        - "fullmesh\_v2模板": 模板中的K与BS上限和产品相关：
             <!-- npu="A3" id76 -->
-            - <term>Atlas A3系列产品</term>: 支持0<K≤12、0<BS≤256
+            - <term>Atlas A3系列产品</term>: 支持0<K≤12、0<BS≤256。
             <!-- end id76 -->
             <!-- npu="950" id77 -->
             - <term>Ascend 950DT系列产品</term>: 支持0<K≤32、0<BS≤512。
@@ -620,7 +620,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         | quant_mode | 量化模式 | expand_x参数 | scales参数 | dynamic_scales |
         | --- | --- | --- | --- | --- |
         | 0 | 非量化 | `torch.float16`/`torch.bfloat16`/`torch_npu.hifloat8`/`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | 如果expand_x类型为`torch.float16`/`torch.bfloat16`，则输入None；<br>如果expand_x类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`，输入要求2维Tensor且第一维大小为bs，第二维大小小于H，数据类型为`torch.float8_e8m0fnu`；<br>如果expand_x类型为`torch_npu.hifloat8`且和输入x一致，则输入要求2维Tensor且第一维大小为bs，数据类型为`torch.float32`；否则输入None。 | 如果expand_x类型为`torch.float16`/`torch.bfloat16`，则不输出有效值；<br>如果expand_x类型为`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`，则输出2维Tensor且第一维大小为A，第二维大小、数据类型和输入scales保持一致；<br>如果expand_x类型为`torch_npu.hifloat8`且和输入x一致，则输出2维Tensor且第一维大小为A，第二维大小、数据类型和输入scales保持一致，否则不输出有效值。 |
-        | 1 | 静态量化 | `torch.int8` | 非空，数据类型为`torch.float32`。<br>输入scales代表量化系数则shape为(1, )；<br>输入scales代表每个专家共享的平滑权重则shape为(H, )；<br>输入scales代表融了专家共享的平滑权重的量化系数时，其shape在有共享专家卡情况下为`(shared_expert_num + moe_expert_num, H)`，无共享专家卡情况下为`(moe_expert_num, H)`。 | 不输出有效值。 |
+        | 1 | 静态量化 | `torch.int8` | 非空，数据类型为`torch.float32`。<br>输入scales代表量化系数则shape为(1, )；<br>输入scales代表每个专家共享的平滑权重则shape为(H, )；<br>输入scales代表融合了专家共享的平滑权重的量化系数时，其shape在有共享专家卡情况下为`(shared_expert_num + moe_expert_num, H)`，无共享专家卡情况下为`(moe_expert_num, H)`。 | 不输出有效值。 |
         | 1 | 静态量化 | `torch_npu.hifloat8` | 非空，shape为(1, )，数据类型为`torch.float32`。 | 不输出有效值。 |
         | 2 | pertoken动态量化 | `torch.int8`/`torch.float8_e4m3fn`/`torch.float8_e5m2` | 支持None或者非空。非空时，有共享专家卡情况下shape为`(shared_expert_num + moe_expert_num, H)`，无共享专家卡情况下为`(moe_expert_num, H)`，数据类型为`torch.float32`。 | 输出有效值。shape为(A, )。数据类型为`torch.float32`。 |
         | 3 | pergroup动态量化 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | 支持None或者非空。非空时，有共享专家卡情况下shape为`(shared_expert_num + moe_expert_num, H)`，无共享专家卡情况下为`(moe_expert_num, H)`，数据类型为`torch.float32`。 | 输出有效值。shape为(A, Ceil(H, 128))。数据类型为`torch.float32`。 |
@@ -640,8 +640,8 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - `comm_alg`配置为"hierarchy"：设置大小要求=moe\_expert\_num\*BS\*\(H\*sizeof\(dtype\_x\)+4\*\(\(K+7\)/8\*8\)\*sizeof\(`torch.uint32`\)\)+4MB+100MB，不要求moe\_expert\_num/\(ep\_world\_size - shared\_expert\_rank\_num\) <= 24。
     <!-- end id67 -->
     <!-- npu="A3" id68 -->
-    - <term>Atlas A3系列产品</term>：该场景不仅支持通过环境变量HCCL\_BUFFSIZE配置，还支持通过hccl\_buffer\_size配置（参考[《PyTorch训练模型迁移调优》](https://hiascend.com/document/redirect/canncommercial-ptmigr)中“性能调优\>性能调优方法\>通信优化\>优化方法\>hccl\_buffer\_size”章节）。
-        - ep通信域内，`comm_alg`配置为"fullmesh\_v1"或""：设置大小要求\>=2\*\(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512\(Align32\(2\*H\)+**44**\)+\(K+shared\_expert\_num\)\*max\_bs\*Align512\(2\*H\)\)。
+    - <term>Atlas A3系列产品</term>：该场景不仅支持通过环境变量HCCL\_BUFFSIZE配置，还支持通过hccl\_buffer\_size配置（参考《[PyTorch训练模型迁移调优](https://hiascend.com/document/redirect/canncommercial-ptmigr)》中“性能调优\>性能调优方法\>通信优化\>优化方法\>hccl\_buffer\_size”章节）。
+        - EP通信域内，`comm_alg`配置为"fullmesh\_v1"或""：设置大小要求\>=2\*\(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512\(Align32\(2\*H\)+**44**\)+\(K+shared\_expert\_num\)\*max\_bs\*Align512\(2\*H\)\)。
         - ep通信域内，`comm_alg`配置为"fullmesh\_v2"：设置大小要求\>=2\*\(local\_expert\_num\*max\_bs\*ep\_world\_size\*480Align512\(Align32\(2\*H\)+**44**\)+\(K+shared\_expert\_num\)\*max\_bs\*Align512\(2\*H\)\)。
         - tp通信域内：设置大小要求\>=(A \* Align512(Align32(H \* 2) + 44) + A \* Align512(H \* 2)) \* 2。
         - 其中480Align512(x) = ((x+480-1)/480)\*512，Align512(x) = ((x+512-1)/512)\*512，Align32(x) = ((x+32-1)/32)\*32。

@@ -43,7 +43,7 @@ torch_npu.npu_transpose_batchmatmul(input, weight, *, bias=None, scale=None, per
 - **input**(`Tensor`)：必选参数，表示矩阵乘的第一个矩阵。数据格式支持$ND$。shape维度支持3维(B, M, K)或者(M, B, K)。数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`。支持非连续的Tensor。
 
   <!-- npu="A3,910b" id4 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：-1轴（末轴）<=65535，B取值范围为[1, 65536)。
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：-1轴（末轴）在[1, 65535]范围内，B取值范围为[1, 65536)。
   <!-- end id4 -->
   <!-- npu="950" id5 -->
   - <term>Ascend 950PR&950DT系列产品</term>：shape维度支持3维(B, M, K)或者(M, B, K)。
