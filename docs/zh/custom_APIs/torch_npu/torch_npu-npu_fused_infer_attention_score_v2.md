@@ -197,8 +197,24 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 - **num_query_heads**（`int`）：可选参数，代表`query`的head个数，以 Python `int` 传入，在BNSD场景下，需要与shape中的`query`的N轴shape值相同，否则执行异常。综合约束请见[GQA伪量化+KV NZ格式约束](#zh-cn_topic_0000001832267082_section_gqa_nz_constraint)。
 - **num_key_value_heads**（`int`）：可选参数，代表`key`、`value`中head的个数，用于支持GQA（Grouped-Query Attention，分组查询注意力）场景，以 Python `int` 传入。默认值为0，表示`key`/`value`/`query`的head个数相等，需要满足`num_key_value_heads`整除`num_query_heads`，`num_query_heads`与`num_key_value_heads`的比值不能大于64。在BSND、BNSD、BNSD\_BSND（仅支持Q\_S大于1）场景下，还需要与shape中的`key`/`value`的N轴shape值相同，否则执行异常。综合约束请见[GQA伪量化+KV NZ格式约束](#zh-cn_topic_0000001832267082_section_gqa_nz_constraint)。
 - **softmax_scale**（`float`）：可选参数，公式中d开根号的倒数，代表缩放系数，作为计算流中Muls的scalar值，数据类型支持`float32`。数据类型与`query`数据类型需满足数据类型推导规则。默认值为1.0，即不做缩放。**建议传入`1/√D`（D为Head Dim）**，例如当D=128时传入`1/math.sqrt(128.0)`，以获得正确的注意力计算结果。
-- **pre_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和前几个Token计算关联。数据类型支持`int64`。默认值为2147483647，Q\_S为1时该参数无效。
-- **next_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和后几个Token计算关联。数据类型支持`int64`。默认值为2147483647，Q\_S为1时该参数无效。
+- **pre_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和前几个Token计算关联。数据类型支持`int64`。默认值为2147483647。
+
+  <!-- npu="A3,910b" id85 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当`input_layout`为BSH、BSND、BNSD，且Q\_S=1、`query`与`value`的D相等、未传入`query_rope`/`key_rope`时，本参数无效。
+  <!-- end id85 -->
+  <!-- npu="950" id86 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：不特意指定时建议保持默认值2147483647；在非伪量化或Q\_S大于1的场景下，需满足`pre_tokens`+`next_tokens`≥0。
+  <!-- end id86 -->
+
+- **next_tokens**（`int`）：可选参数，表示稀疏注意力窗口向右覆盖的Token数，数据类型支持`int64`，默认值为2147483647。在支持band模式（`sparse_mode=4`）的场景下，如需只关注当前及之前的Token，将`next_tokens`设为0，并用`pre_tokens`指定左侧窗口范围。
+
+  <!-- npu="A3,910b" id87 -->
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当`input_layout`为BSH、BSND、BNSD，且Q\_S=1、`query`与`value`的D相等、未传入`query_rope`/`key_rope`时，本参数无效。
+  <!-- end id87 -->
+  <!-- npu="950" id88 -->
+  - <term>Ascend 950PR&950DT系列产品</term>：不特意指定时建议保持默认值2147483647；在非伪量化或Q\_S大于1的场景下，需满足`pre_tokens`+`next_tokens`≥0。
+  <!-- end id88 -->
+
 - **input_layout**（`str`）：可选参数，用于标识输入`query`、`key`、`value`的数据排布格式，默认值为"BSH"。
 
     > [!NOTE]
@@ -227,11 +243,12 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     | TND\_NTD | (T, Q\_N, D) | (T, KV\_N, D) | (T, KV\_N, D) | (Q\_N, T, D) | 输入TND，输出NTD |
     | NTD\_TND | (Q\_N, T, D) | (KV\_N, T, D) | (KV\_N, T, D) | (T, Q\_N, D) | 输入NTD，输出TND |
 
-- **sparse_mode**（`int`）：可选参数，表示sparse的模式，默认值为0。数据类型支持`int64`。Q\_S为1且不带rope输入时该参数无效。`input_layout`为TND、TND\_NTD、NTD\_TND时，综合约束请见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)；GQA伪量化场景下综合约束请见[GQA伪量化+KV NZ格式约束](#zh-cn_topic_0000001832267082_section_gqa_nz_constraint)。取值5、6、7、8（分别代表prefix、global、dilated、block\_local）暂未实现，请勿使用。
+- **sparse_mode**（`int`）：可选参数，表示sparse的模式，默认值为0。数据类型支持`int64`。`input_layout`为TND、TND\_NTD、NTD\_TND时，综合约束请见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)；GQA伪量化场景下综合约束请见[GQA伪量化+KV NZ格式约束](#zh-cn_topic_0000001832267082_section_gqa_nz_constraint)。取值5、6、7、8（分别代表prefix、global、dilated、block\_local）暂未实现，请勿使用。
 
     <!-- npu="A3,910b" id25 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
         - 当前仅支持取值0、1、2、3、4、9。
+        - 当`input_layout`为BSH、BSND、BNSD，且Q\_S=1、`query`与`value`的D相等、未传入`query_rope`/`key_rope`时，本参数无效。
     <!-- end id25 -->
     <!-- npu="950" id26 -->
     - <term>Ascend 950PR&950DT系列产品</term>：

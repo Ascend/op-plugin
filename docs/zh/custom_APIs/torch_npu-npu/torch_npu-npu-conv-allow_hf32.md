@@ -20,7 +20,11 @@
 
 ## 功能说明
 
-conv类算子开启支持hf32类型能力。
+conv类算子开启支持HF32类型能力。
+
+> [!NOTICE]
+>
+> 开启后，支持HF32的卷积算子可在处理FP32输入时使用HF32计算，可能提升性能，也可能增大数值误差。FP16和BF16输入不受此开关影响。默认值为`True`，对精度敏感时建议设为`False`。
 
 `torch_npu.npu.conv.allow_hf32`功能和调用方式与`torch.backends.cudnn.allow_tf32`类似，`torch.backends.cudnn.allow_tf32`的功能具体请参考[https://pytorch.org/docs/stable/backends.html\#torch.backends.cudnn.allow_tf32](https://pytorch.org/docs/stable/backends.html#torch.backends.cudnn.allow_tf32)。
 
