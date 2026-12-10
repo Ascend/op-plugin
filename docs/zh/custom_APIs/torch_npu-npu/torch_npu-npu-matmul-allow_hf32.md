@@ -20,7 +20,11 @@
 
 ## 功能说明
 
-matmul类算子开启对hf32类型的支持。
+matmul类算子开启对HF32类型的支持。
+
+> [!NOTICE]
+>
+> 开启后，支持HF32的矩阵乘算子可在处理FP32输入时使用HF32计算，可能提升性能，也可能增大数值误差。FP16和BF16输入不受此开关影响。默认值为`False`，对精度敏感时建议设为`False`。
 
 `torch_npu.npu.matmul.allow_hf32`功能和调用方式与`torch.backends.cuda.matmul.allow_tf32`类似，`torch.backends.cuda.matmul.allow_tf32`的功能具体请参考[PyTorch的allow_tf32功能说明](https://pytorch.org/docs/stable/backends.html#torch.backends.cuda.matmul.allow_tf32)。
 
@@ -32,7 +36,7 @@ torch_npu.npu.matmul.allow_hf32 = bool
 
 ## 参数说明
 
-`allow_hf32`参数类型为bool，取值范围为True或False（True表示开启matmul类算子对hf32类型的支持，False表示不开启），默认值为False。
+`allow_hf32`参数类型为bool，取值范围为True或False（True表示开启matmul类算子对HF32类型的支持，False表示不开启），默认值为False。
 
 ## 返回值说明
 
