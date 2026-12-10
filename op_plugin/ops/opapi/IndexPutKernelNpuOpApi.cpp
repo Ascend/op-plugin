@@ -133,19 +133,6 @@ at::Tensor& _index_put_impl_(
 
     bool needCast = op_plugin::AdvanceIndex::checkIndexTensorTypes(indices);
     auto indices_after = op_plugin::AdvanceIndex::npu_expand_tensors(self, indices, needCast, true);
-    // Trailing None entries are redundant full slices (equivalent to omitting those dims). Drop
-    // them so aclnnIndexPutImpl never receives a trailing [0]-shaped placeholder, which it
-    // mishandles (wrong result / SIGSEGV). This mirrors the PyTorch frontend
-    // (aten/src/ATen/TensorIndexing.h: dispatch_index_put_). An all-None list is left untouched.
-    int64_t last_defined = -1;
-    for (int64_t i = 0; i < static_cast<int64_t>(indices_after.size()); ++i) {
-        if (indices_after[i].defined()) {
-            last_defined = i;
-        }
-    }
-    if (last_defined >= 0) {
-        indices_after.resize(static_cast<size_t>(last_defined) + 1);
-    }
     std::vector<at::Tensor> all_defined_indices;
     at::SmallVector<int64_t, op_infer::N> zeroSize = {0};
     at::Tensor emptyTensor = npu_preparation::apply_tensor_without_format(self, zeroSize);

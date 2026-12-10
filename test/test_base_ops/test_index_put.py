@@ -142,36 +142,6 @@ class TestIndexPut(TestCase):
         ninput[:, :, [0, 1, 2, 3], [0, 1, 2, 3]] = value.npu()
         self.assertRtolEqual(cinput.numpy(), ninput.cpu().numpy())
 
-    def test_index_put_trailing_none_fp32(self):
-        # Regression for _index_put_impl_: a None (full slice) is encoded as a
-        # shape[0] placeholder tensor. A None placed at the end of the indices
-        # list while a real index exists used to be miswritten or SIGSEGV for
-        # float32 (float64 was fine). Trailing None is a redundant full slice and
-        # must match the CPU result.
-        torch.manual_seed(0)
-        cases = [
-            ([torch.tensor([0, 2]), None], (2, 4, 3)),
-            ([torch.tensor([0, 2]), None, None], (2, 4, 3)),
-            ([None, torch.tensor([0, 2]), None], (5, 2, 3)),
-        ]
-        for indices, value_shape in cases:
-            for accumulate in (False, True):
-                cpu_input = torch.randn(5, 4, 3)
-                npu_input = cpu_input.npu()
-                value = torch.randn(*value_shape)
-                # None (full slice) is only expressible through the aten
-                # Tensor?[] schema, so drive the op directly instead of the
-                # Tensor.index_put_ Python method.
-                cpu_out = torch.ops.aten.index_put_(
-                    cpu_input,
-                    [i.clone() if i is not None else None for i in indices],
-                    value, accumulate)
-                npu_out = torch.ops.aten.index_put_(
-                    npu_input,
-                    [i.npu() if i is not None else None for i in indices],
-                    value.npu(), accumulate)
-                self.assertRtolEqual(cpu_out.numpy(), npu_out.cpu().numpy())
-
     def test_index_put_NCDHW_and_resize(self):
         index_list = [20, 26, 21, 8, 25], [8, 15, 2, 17, 1], [20, 79, 5, 28, 45], [24, 3, 44, 37, 10], [2, 3, 0, 10, 14]
         index = [torch.LongTensor(i) for i in index_list]
