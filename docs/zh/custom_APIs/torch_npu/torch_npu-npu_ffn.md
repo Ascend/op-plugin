@@ -32,7 +32,7 @@
         $$
 
 > [!NOTE]  
-> 激活层为geglu/SwiGLU/reglu时，性能优化需要满足门槛要求，即整网中FFN结构所对应的小算子里，Vector耗时30us且占比10%以上的用例，方可尝试FFN融合算子；或在不知道小算子性能的情况下，尝试开启FFN，若性能劣化则不开启FFN。
+> 激活层为`geglu/swiglu/reglu`时，性能优化需要满足门槛要求，即整网中FFN结构所对应的小算子里，Vector耗时30us且占比10%以上的用例，方可尝试FFN融合算子；或在不知道小算子性能的情况下，尝试开启FFN，若性能劣化则不开启FFN。
 
 ## 函数原型
 
@@ -59,7 +59,7 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
 - **bias1** (`Tensor`)：可选参数，权重数据修正值，对应公式中的$b_1$，数据类型支持`torch.float16`、`torch.float32`、`torch.int32`，数据格式支持$ND$，输入在有/无专家时分别为$[E, N1]$/$[N1]$。
 - **bias2** (`Tensor`)：可选参数，权重数据修正值，对应公式中的$b_2$，数据类型支持`torch.float16`、`torch.float32`、`torch.int32`，数据格式支持$ND$，输入在有/无专家时分别为$[E, N2]$/$[N2]$。
 
-- **scale** (`Tensor`)：可选参数，量化参数，量化缩放系数，数据类型支持`torch.float32`，数据格式支持$ND$。pertensor下输入在有/无专家时均为一维向量，输入元素个数在有/无专家时分别为$[E]$/$[1]$；perchannel下输入在有/无专家时为二维向量/一维向量，输入元素个数在有/无专家时分别为$[E, N1]$/$[N1]$。
+- **scale** (`Tensor`)：可选参数，量化参数，量化缩放系数，数据类型支持`torch.float32`，数据格式支持$ND$，pertensor下输入在有/无专家时均为一维向量，输入元素个数在有/无专家时分别为$[E]$/$[1]$；perchannel下输入在有/无专家时为二维向量/一维向量，输入元素个数在有/无专家时分别为$[E, N1]$/$[N1]$。
 - **offset** (`Tensor`)：可选参数，量化参数，量化偏移量，数据类型支持`torch.float32`，数据格式支持$ND$，一维向量，输入元素个数在有/无专家时分别为$[E]$/$[1]$。
 - **deq_scale1** (`Tensor`)：可选参数，量化参数，第一组matmul的反量化缩放系数，数据类型支持`torch.uint64`、`torch.int64`、`torch.float32`、`torch.bfloat16`，数据格式支持$ND$，输入在有/无专家时分别为$[E, N1]$/$[N1]$。
 - **deq_scale2** (`Tensor`)：可选参数，量化参数，第二组matmul的反量化缩放系数，数据类型支持`torch.uint64`、`torch.int64`、`torch.float32`、`torch.bfloat16`，数据格式支持$ND$，输入在有/无专家时分别为$[E, N2]$/$[N2]$。

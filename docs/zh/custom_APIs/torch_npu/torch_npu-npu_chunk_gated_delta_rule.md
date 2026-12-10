@@ -28,7 +28,7 @@
 
   其中，$S_{t-1},S_t \in R^{D_v \times D_k}$，$q_t, k_t \in R^{D_k}$，$v_t \in R^{D_v}$，$\alpha_t \in R$，$\beta_t \in R$，$o \in R^{D_v}$。
   
-  Chunked Gated Delta Rule (CGDR)是GDR的chunk版实现([参考论文](https://arxiv.org/abs/2412.06464))，它通过将输入序列切块，实现了一定的并行效果，在长上下文场景其计算效率相对Recurrent Gated Delta Rule更高，适用于prefill阶段。输入一个长度为L的序列，CGDR算子可以计算出每一步的输出 $o_t, t \in \{1, .., L\}$ 以及最终的状态矩阵 $S_L$。
+  Chunked Gated Delta Rule (CGDR)是GDR的chunk版实现（[参考论文](https://arxiv.org/abs/2412.06464)），它通过将输入序列切块，实现了一定的并行效果，在长上下文场景其计算效率相对Recurrent Gated Delta Rule更高，适用于prefill阶段。输入一个长度为L的序列，CGDR算子可以计算出每一步的输出 $o_t, t \in \{1, .., L\}$ 以及最终的状态矩阵 $S_L$。
 
 ## 函数原型
 
@@ -55,7 +55,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 
 - **actual_seq_lengths** (`Tensor`)：可选参数，表示各batch的输入序列长度。数据类型支持`torch.int32`，数据格式支持ND，shape为（$B$,）。
 
-- **scale** (`float`)：可选参数，表示query的缩放因子，对应公式中的 $scale$。数据类型支持`float32`。默认值None表示为1.0。实际场景一般设为 $1/\sqrt{D_k}$。
+- **scale** (`float`)：可选参数，表示query的缩放因子，对应公式中的 $scale$。类型支持`torch.float32`。默认值None表示为1.0。实际场景一般设为 $1/\sqrt{D_k}$。
 
 - **g** (`Tensor`)：可选参数，衰减系数，对应公式中的$α=e^g$。默认为None，表示全0。数据类型支持`torch.float32`，数据格式支持ND，shape为（$T$, $N_v$），不支持空Tensor。
 
@@ -72,14 +72,14 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 - initial_state、final_state `torch.float32`数据类型仅在Ascend 950PR&950DT系列产品支持。
 <!-- end id4 -->
 - 维度约束：
-  - $0 \lt N_v \le 64, 0 \lt N_k \le 64$, 且 $N_v \bmod N_k = 0$
+  - $0 \lt N_v \le 64, 0 \lt N_k \le 64$，且 $N_v \bmod N_k = 0$
   - $0 \lt D_v \le 128$, $0 \lt D_k \le 128$
   - $B \gt 0$, $T \gt 0$
 - 由于算法特性，用户需保证以下数值约束，否则计算结果可能出现溢出：
   - $-1 \le query[i][j][k] \le 1$，且query需要归一化处理
   - $-1 \le key[i][j][k] \le 1$，且key需要归一化处理
   - $-1 \le g[i][j] \le 0$
-  - $0 < beta[i][j] < 1$
+  - $0 < \beta[i][j] < 1$
 
 ## 调用示例
 

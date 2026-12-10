@@ -115,7 +115,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
   <!-- end id11 -->
 
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **query_rope**（`Tensor`）：可选参数，表示MLA（Multi-head Latent Attention）结构中`query`的rope信息，数据类型支持`torch.float16`、`torch.bfloat16`，不支持非连续的Tensor，数据格式支持$ND$。
+- **query_rope**（`Tensor`）：可选参数，表示MLA（Multi-head Latent Attention）结构中`query`的RoPE信息，数据类型支持`torch.float16`、`torch.bfloat16`，不支持非连续的Tensor，数据格式支持$ND$。
 - **key_rope**（`Tensor`）：可选参数，表示MLA（Multi-head Latent Attention）结构中`key`的rope信息，数据类型支持`torch.float16`、`torch.bfloat16`，不支持非连续的Tensor，数据格式支持$ND$。
 - **pse_shift**（`Tensor`）：可选参数，表示attention结构内部的位置编码参数，数据类型支持`torch.float16`、`torch.bfloat16`，数据类型与`query`数据类型需满足类型推导规则。不支持非连续的Tensor，数据格式支持$ND$。如不使用该功能可传入None。
 
@@ -221,7 +221,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     > 注意排布格式带下划线时，下划线左边表示输入`query`的layout，下划线右边表示输出output的格式，算子内部会进行layout转换。
 
     <!-- npu="A3,910b" id23 -->
-    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：支持BSH、BSND、BNSD、BNSD\_BSND（输入为BNSD时，输出格式为BSND，仅支持Q\_S大于1）、BSH\_NBSD、BSND\_NBSD、BNSD\_NBSD（输出格式为NBSD时，仅支持Q\_S大于1且小于等于16）、TND、TND\_NTD、NTD\_TND（TND相关场景综合约束请见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)）。其中BNSD\_BSND含义指当输入为BNSD，输出格式为BSND，仅支持Q\_S大于1。 另有`BSH_BNSD`、`BSND_BNSD`和`NTD`等布局可用于特定MLA场景，适用条件见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)。
+    - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：支持BSH、BSND、BNSD、BNSD\_BSND（输入为BNSD时，输出格式为BSND，仅支持Q\_S大于1）、BSH\_NBSD、BSND\_NBSD、BNSD\_NBSD（输出格式为NBSD时，仅支持Q\_S大于1且小于等于16）、TND、TND\_NTD、NTD\_TND（TND相关场景综合约束请见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)）。其中BNSD\_BSND含义指当输入为BNSD，输出格式为BSND，仅支持Q\_S大于1。另有`BSH_BNSD`、`BSND_BNSD`和`NTD`等布局可用于特定MLA场景，适用条件见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)。
     <!-- end id23 -->
     <!-- npu="950" id24 -->
     - <term>Ascend 950PR&950DT系列产品</term>：支持BSH、BSND、BNSD、BNSD\_BSND（输入为BNSD时，输出格式为BSND，仅支持Q\_S大于1）、BSH\_NBSD、BSND\_NBSD、BNSD\_NBSD（输出格式为NBSD时，仅支持Q\_S大于1且小于等于16）、TND、NTD、TND\_NTD、NTD\_TND（TND相关场景综合约束请见[MLA场景约束](#zh-cn_topic_0000001832267082_section_mla_constraint)）。
@@ -405,7 +405,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
             <!-- npu="A3,910b" id42 -->
             - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
-                - sparse：支持0/3/4/9。
+                - `sparse`：支持0/3/4/9。
                 - `query_rope`配置时要求`query`的N为1/2/4/8/16/32/64/128，`query_rope`的shape中D为64，其余维度与`query`一致。
                 - `key_rope`配置时要求`key`的N为1、D为512，`key_rope`的shape中D为64，其余维度与`key`一致。
                 - 支持`key`、`value`、`key_rope`的数据格式为$ND$或$NZ$。当数据格式为$NZ$时，若数据类型为`torch.float16`或`torch.bfloat16`，输入参数`key`和`value`的格式为\[blockNum, KV\_N, D/16, blockSize, 16\]；若输入数据类型为`torch.int8`，输入参数`key`和`value`的格式为\[blockNum, KV\_N, D/32, blockSize, 32\]。
@@ -543,7 +543,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：`query`、`key`、`value`输入类型包含`torch.int8`时，D轴需要32对齐；`query`、`key`、`value`或attentionOut类型包含`torch_npu.int4`时，D轴需要64对齐；输入类型全为`torch.float16`、`torch.bfloat16`时，D轴需16对齐。
             <!-- end id54 -->
             <!-- npu="950" id55 -->
-            - <term>Ascend 950PR&950DT系列产品</term>：非量化场景：`query`，`key`，`value`的类型全部为`torch.float16`、`torch.bfloat16`，D轴1-512全部支持。伪量化场景：`query`类型为`torch.float16`、`torch.bfloat16`，`key`、`value`类型为`torch.int8`/`torch_npu.hifloat8`/`torch.float8_e4m3fn`/`torch.float4_e2m1fn_x2`/`torch_npu.int4`（`torch.int32`），其中当`key`、`value`类型为`torch_npu.int4`（`torch.int32`）D轴仅支持64对齐（`torch.int32`仅支持D 8对齐）。全量化场景：perblock全量化D轴支持1-128，MxFP8全量化D轴仅支持64或128。
+            - <term>Ascend 950PR&950DT系列产品</term>：非量化场景：`query`、`key`、`value`的类型全部为`torch.float16`、`torch.bfloat16`，D轴1-512全部支持。伪量化场景：`query`类型为`torch.float16`、`torch.bfloat16`，`key`、`value`类型为`torch.int8`/`torch_npu.hifloat8`/`torch.float8_e4m3fn`/`torch.float4_e2m1fn_x2`/`torch_npu.int4`（`torch.int32`），其中当`key`、`value`类型为`torch_npu.int4`（`torch.int32`）D轴仅支持64对齐（`torch.int32`仅支持D 8对齐）。全量化场景：perblock全量化D轴支持1-128，MxFP8全量化D轴仅支持64或128。
             <!-- end id55 -->
 
     - `actual_seq_qlen`：
@@ -562,11 +562,11 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
         <!-- npu="A3,910b" id56 -->
         - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：
-            - 当前仅支持值为0、1、2、3、4、9的场景，取其它值时会报错。
+            - 当前仅支持值为0、1、2、3、4、9的场景，取其他值时会报错。
         <!-- end id56 -->
         <!-- npu="950" id57 -->
         - <term>Ascend 950PR&950DT系列产品</term>：
-            - 当前仅支持值为0、1、2、3、4的场景，取其它值时会报错。
+            - 当前仅支持值为0、1、2、3、4的场景，取其他值时会报错。
         <!-- end id57 -->
         - `sparse_mode`=0时，`atten_mask`如果为None，则忽略入参`pre_tokens`、`next_tokens`（内部赋值为INT\_MAX）。
         - `sparse_mode`=2、3、4时，`atten_mask`的shape需要为\(S, S\)或\(1, S, S\)或\(1, 1, S, S\)，其中S的值需要固定为2048，且需要用户保证传入的`atten_mask`为下三角，不传入`atten_mask`或者传入的shape不正确报错。
@@ -578,10 +578,10 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         <!-- end id58 -->
 
     - PagedAttention场景：
-        - page attention的开启必要条件是`block_table`存在且有效，同时`key`、`value`是按照`block_table`中的索引在一片连续内存中排布，支持`key`、`value`数据类型为`torch.float16`、`torch.bfloat16`。在该场景下`key`、`value`的`input_layout`参数无效。`block_table`中填充的是blockid，当前不会对blockid的合法性进行校验，需用户自行保证。
+        - PagedAttention的开启必要条件是`block_table`存在且有效，同时`key`、`value`是按照`block_table`中的索引在一片连续内存中排布，支持`key`、`value`数据类型为`torch.float16`、`torch.bfloat16`。在该场景下`key`、`value`的`input_layout`参数无效。`block_table`中填充的是blockid，当前不会对blockid的合法性进行校验，需用户自行保证。
         - `block_size`是用户自定义的参数，该参数的取值会影响PagedAttention的性能，在开启PagedAttention场景下，`block_size`最小为128，最大为512，且要求是128的倍数。通常情况下，page attention可以提高吞吐量，但会带来性能上的下降。
 
-        - PagedAttention场景下，当输入kv cache排布格式为（blocknum, blocksize, H），且KV\_N\*D超过65535时，受硬件指令约束，会被拦截报错。可通过开启GQA（减小KV\_N）或调整kv cache排布格式为（blocknum, KV\_N, blocksize, D）解决。当`query`的`input_layout`为BNSD、TND时，kv cache排布支持（blocknum, blocksize, H）和（blocknum, KV\_N, blocksize, D）两种格式，当`query`的`input_layout`为BSH、BSND时，kv cache排布只支持（blocknum, blocksize, H）一种格式。blocknum不能小于根据`actual_seq_kvlen`和`block_size`计算的每个batch的block数量之和。且`key`和`value`的shape需保证一致。
+        - PagedAttention场景下，当输入kv cache排布格式为（blocknum, blocksize, H），且KV\_N\*D超过65535时，受硬件指令约束，会被拦截报错。可通过开启GQA（减小KV\_N）或调整kv cache排布格式为（blocknum, KV\_N, blocksize, D）解决。当`query`的`input_layout`为BNSD、TND时，kv cache排布支持（blocknum, blocksize, H）和（blocknum, KV\_N, blocksize, D）两种格式，当`query`的`input_layout`为BSH、BSND时，kv cache排布只支持（blocknum, blocksize, H）一种格式。blocknum不能小于根据`actual_seq_kvlen`和`block_size`计算的每个batch的block数量之和，且`key`和`value`的shape需保证一致。
 
         <!-- npu="A3,910b" id59 -->
         - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：PagedAttention不支持伪量化场景。
@@ -667,13 +667,13 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             | pertoken叠加perhead模式 | 两个参数的shape均为(B, N, S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
             | pertoken叠加使用page attention模式 | 两个参数的shape均为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`、`torch.float8_e4m3fn`时支持。 |
             | pertoken叠加per head并使用page attention模式 | 两个参数的shape均为(blocknum, N, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
-            | `key`支持perchannel叠加`value`支持pertoken模式 | 对`key`支持perchannel，两个参数的shape可支持(N, 1, D)、(N, D)、(H)，(1, N, 1, D)、(1, N, D)、(1, H)且数据类型和`query`数据类型相同。 对`value`，两个参数的形状均为 (B, S)，数据类型均为`torch.float32`。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
+            | `key`支持perchannel叠加`value`支持pertoken模式 | 对`key`支持perchannel，两个参数的shape可支持(N, 1, D)、(N, D)、(H)，(1, N, 1, D)、(1, N, D)、(1, H)且数据类型和`query`数据类型相同。对`value`，两个参数的形状均为 (B, S)，数据类型均为`torch.float32`。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
             | pertokengroup模式 | `dequant_scale`的shape为(1, B, N, S, D/32)，数据类型固定为`torch.float8_e8m0fnu`，不支持带`dequant_offset`。 | 当`key`、`value`数据类型为`torch.float4_e2m1fn_x2`时支持。 |
 
     <!-- npu="950" id67 -->
     - MXFP8全量化：
 
-        - <term>Ascend 950PR&950DT系列产品</term> ：
+        - <term>Ascend 950PR&950DT系列产品</term>：
             - `query`、`key`和`value`的数据类型支持`torch.float8_e4m3fn`。
             - `query_quant_mode`、`key_quant_mode`和`value_quant_mode`分别为6、6、8。
             - `dequant_scale_query`、`dequant_scale_key`和`dequant_scale_value`的数据类型固定为`torch.float8_e8m0fnu`。
@@ -762,7 +762,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         <!-- end id78 -->
         <!-- npu="950" id79 -->
         - <term>Ascend 950PR&950DT系列产品</term>：
-            - page attention场景下，当`query`的`input_layout`为BNSD、TND时，kv cache排布支持（blocknum, blocksize, H）、（blocknum, KV_N, blocksize, D）和（blocknum, KV_N, D/16, blocksize, 16）三种格式，当`query`的`input_layout`为BSH、BSND时，kv cache排布只支持（blocknum, blocksize, H）和（blocknum, KV_N, D/16, blocksize, 16）两种格式。blocknum不能小于根据`actual_seq_kvlen`和`block_size`计算的每个batch的block数量之和。且`key`和`value`的shape需保证一致。
+            - page attention场景下，当`query`的`input_layout`为BNSD、TND时，kv cache排布支持（blocknum, blocksize, H）、（blocknum, KV_N, blocksize, D）和（blocknum, KV_N, D/16, blocksize, 16）三种格式，当`query`的`input_layout`为BSH、BSND时，kv cache排布只支持（blocknum, blocksize, H）和（blocknum, KV_N, D/16, blocksize, 16）两种格式。blocknum不能小于根据`actual_seq_kvlen`和`block_size`计算的每个batch的block数量之和，且`key`和`value`的shape需保证一致。
             - page attention伪量化场景下，当kv cache为五维时，kv cache排布为（blocknum, KV\_N, D/16, blocksize, 16）；同时，当`key`、`value` dtype为`torch.int32`时，kv cache排布为（blocknum, KV\_N, D/2, blocksize, 2）。
         <!-- end id79 -->
         - page attention场景下，kv cache排布为（blocknum, KV\_N, blocksize, D）时性能通常优于kv cache排布为（blocknum, blocksize, H）时的性能，建议优先选择（blocknum, KV\_N, blocksize, D）格式。
@@ -786,7 +786,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             > - <term>Ascend 950PR&950DT系列产品</term>: 支持下方所有量化模式。
             > <!-- end id84 -->
 
-            | 量化模式 | 该场景下scale和offset条件 | 该场景下`key`和value条件 |
+            | 量化模式 | 该场景下scale和offset条件 | 该场景下`key`和`value`条件 |
             | --- | --- | --- |
             | perchannel模式 | 两个参数shape支持(1, KV_N, 1, D)，(1, KV_N, D)，(1, H)，数据类型和`query`数据类型相同。 | <li><term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。</li><li><term>Ascend 950PR&950DT系列产品</term>：当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）、`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`时支持。其中，当为`torch_npu.hifloat8`、`torch.float8_e4m3fn`时，不支持带`dequant_offset`。</li> |
             | pertensor模式 | 两个参数的shape为(1,)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch.int8`时支持。 |
@@ -1026,7 +1026,7 @@ out, _ = torch_npu.npu_fused_infer_attention_score_v2(
 print(out)
 ```
 
-### 示例5：`torch.int8`后量化
+### 示例5：torch.int8后量化
 
 **场景说明**：输入为`torch.bfloat16`，输出为`torch.int8`。除参数名称外与`torch_npu.npu_fused_infer_attention_score`同名示例差别不大。
 

@@ -31,7 +31,7 @@ torch_npu.npu_ps_roi_pooling(x, rois, spatial_scale, group_size, output_dim) -> 
 ## 参数说明
 
 - **x** (`Tensor`)：必选参数，输入特征图，形状为`(N, C, H, W)`。`N`为批大小，`C = output_dim * group_size**2`，`H`和`W`分别为特征图的高和宽。
-- **rois** (`Tensor`)：shape为[batch, 5, rois_num]的张量，用于描述ROI。每个ROI由五个元素组成：“batch_id”、“x1”、“y1”、“x2”和“y2”，其中“batch_id”表示输入特征图的index，“x1”、“y1”、“x2”和“y2”必须大于或等于“0.0”。
+- **rois** (`Tensor`)：形状为[batch, 5, rois_num]的张量，用于描述ROI。每个ROI由五个元素组成：“batch_id”、“x1”、“y1”、“x2”和“y2”，其中“batch_id”表示输入特征图的索引，“x1”、“y1”、“x2”和“y2”必须大于或等于“0.0”。
 - **spatial_scale** (`float`)：将输入坐标映射到ROI坐标的缩放系数。数据类型支持`float32`。
 - **group_size** (`int`)：指定用于编码position-sensitive评分图的组数。该值必须在(0,128)范围内。数据类型支持`int32`。
 - **output_dim** (`int`)：指定输出通道数。必须大于0。数据类型支持`int32`。
@@ -55,6 +55,6 @@ print(output.shape)
 
 输出：
 
-```text
+```output
 torch.Size([2, 2, 2, 2])
 ```

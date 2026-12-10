@@ -43,7 +43,7 @@ torch_npu.npu_softmax_cross_entropy_with_logits(features, labels) -> Tensor
   - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：数据类型不支持`torch.bfloat16`。
   <!-- end id5 -->
 
-- **labels** (`Tensor`)：必选参数，输入标签，shape和数据类型与`features`保持一致。每一行给出对应样本的目标类别分布。数据格式支持$ND$，支持非连续的Tensor。输入最大支持2维。支持空Tensor。数据类型支持`torch.float`、`torch.float16`、`torch.bfloat16`。
+- **labels** (`Tensor`)：必选参数，输入标签，形状和数据类型与`features`保持一致。每一行给出对应样本的目标类别分布。数据格式支持$ND$，支持非连续的Tensor。输入最大支持2维。支持空Tensor。数据类型支持`torch.float`、`torch.float16`、`torch.bfloat16`。
 
   <!-- npu="910,310p" id6 -->
   - <term>Atlas训练系列产品</term>、<term>Atlas推理系列产品</term>：数据类型不支持`torch.bfloat16`。
@@ -72,6 +72,6 @@ print(loss.shape)
 
 输出：
 
-```text
+```output
 torch.Size([4])
 ```

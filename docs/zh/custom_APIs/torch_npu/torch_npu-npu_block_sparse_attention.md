@@ -34,17 +34,17 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
   - TND：shape为`[totalQTokens, headNum, headDim]`。
   - BNSD：shape为`[batch, headNum, maxQSeqLength, headDim]`。
 
-- **key** (`Tensor`)：必选参数，表示Attention中的key，对应公式中的$key$。数据格式为$ND$；数据类型与`query`一致。
+- **key** (`Tensor`)：必选参数，表示注意力中的key，对应公式中的$key$。数据格式为$ND$；数据类型与`query`一致。
   - TND：shape为`[totalKvTokens, numKeyValueHeads, headDim]`。
   - BNSD：shape为`[batch, numKeyValueHeads, maxKvSeqLength, headDim]`。
 
-- **value** (`Tensor`)：必选参数，表示Attention中的value，对应公式中的$value$。shape和数据类型与`key`一致。
+- **value** (`Tensor`)：必选参数，表示注意力中的value，对应公式中的$value$。shape和数据类型与`key`一致。
 
 - **block_sparse_mask** (`Tensor`)：必选参数，块稀疏掩码。shape为`[batch, headNum, ceilDiv(maxQSeqLength, blockShapeX), ceilDiv(maxKvSeqLength, blockShapeY)]`，表示按块划分后哪些块参与计算（当取值为1则对应的块参与注意力计算，当取值为0则表示不参与）。数据类型为`torch.int8`。
 
 - **block_shape** (`list[int]`)：必选参数，稀疏块shape。至少需要包含两个元素，如`[blockShapeX, blockShapeY]`，且均大于0。blockShapeX：Q方向块大小；blockShapeY：KV方向块大小。
   <!-- npu="A3,910b" id4 -->
-  - 在<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：**blockShapeY必须为128的倍数**。
+  - 在<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>上：**blockShapeY必须为128的倍数**。
   <!-- end id4 -->
   <!-- npu="950" id8 -->
   - <term>Ascend 950DT系列产品</term>：**blockShapeY必须为16的倍数**。

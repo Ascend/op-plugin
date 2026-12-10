@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- API功能：词汇表并行场景下融合矩阵乘与交叉熵前处理算子。功能等价于Megatron的MatMul与fused\_vocab\_parallel\_cross\_entropy的实现，支持vocabulary\_size维度切分融合MatMul与CELoss。本接口为通信前部分，需与npu\_fused\_cross\_entropy\_loss\_with\_max\_sum配合使用。
+- API功能：词表并行场景下融合矩阵乘与交叉熵前处理算子。功能等价于Megatron的MatMul与fused\_vocab\_parallel\_cross\_entropy的实现，支持vocabulary\_size维度切分融合MatMul与CELoss。本接口为通信前部分，需与npu\_fused\_cross\_entropy\_loss\_with\_max\_sum配合使用。
 
 - 计算公式：
 
@@ -102,7 +102,7 @@ torch_npu.npu_fused_linear_online_max_sum(input, weight, target, vocab_start_ind
 
 - `input`与`weight`数据类型必须一致。
 - `target`与`masked_target`数据类型必须一致。
-- `vocabParallelLogits`（`return_logits`为`True`时）与`input`数据类型必须一致。
+- `vocab_parallel_logits`（`return_logits`为`True`时）与`input`数据类型必须一致。
 - `vocab_start_index`不可小于0。
 - `vocab_end_index`不可小于`vocab_start_index`。
 

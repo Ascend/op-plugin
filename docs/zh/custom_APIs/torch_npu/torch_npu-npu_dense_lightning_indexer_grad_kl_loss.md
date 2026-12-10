@@ -39,7 +39,7 @@
         - $q_{t,:}$是$Q$矩阵第$t$个token对应的$G$个query头合轴后的结果。
         - $K_{:t,:}$为$t$行$K$矩阵。
 
-    3. Lightning Indexer会单独训练，对应的loss function为：
+    3. Lightning Indexer会单独训练，对应的Loss function为：
         $$
         Loss{=}\sum_tD_{KL}(p_{t,:}||Softmax(I_{t,:}))
         $$
@@ -55,7 +55,7 @@
         dI\mathop{{}}\nolimits_{{t,:}}=Softmax \left( I\mathop{{}}\nolimits_{{t,:}} \left) -p\mathop{{}}\nolimits_{{t,:}}\right. \right.
         $$
 
-        利用链式法则可以进行`weights`，`query`和`key`矩阵的梯度计算：
+        利用链式法则可以进行`weights`、`query`和`key`矩阵的梯度计算：
         $$
         dW\mathop{{}}\nolimits_{{t,:}}=dI\mathop{{}}\nolimits_{{t,:}}\text{@} \left( ReLU \left( S\mathop{{}}\nolimits_{{t,:}} \left) \left) \mathop{{}}\nolimits^{\top}\right. \right. \right. \right.
         $$
@@ -92,7 +92,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 
 - **softmax_sum**(`Tensor`)：必选参数，表示Attention softmax结果的求和。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2, S1, G)$、$(N2, T1, G)$。$G$等于$N1/N2$。
 
-- **softmax_max_index**(`Tensor`)：必选参数，表示Index attention softmax结果中的最大值。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2index, S1)$、$(N2index, T1)$。
+- **softmax_max_index**(`Tensor`)：必选参数，表示Lightning Indexer softmax结果中的最大值。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2index, S1)$、$(N2index, T1)$。
 
 - **softmax_sum_index**(`Tensor`)：必选参数，表示Index attention softmax结果的求和。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2index, S1)$、$(N2index, T1)$。
 

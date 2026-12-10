@@ -25,7 +25,7 @@ torch_npu.npu_batch_nms(self, scores, score_threshold, iou_threshold, max_size_p
 ## 参数说明
 
 - **self** \(`Tensor`)：必选参数，输入框的Tensor，包含batch大小，数据类型为`torch.float16`，输入示例：\[batch\_size, num\_anchors, q, 4\]，其中q=1或q=num\_classes。
-- **scores** \(`Tensor`)：必选参数，输入分数tensor，数据类型为`torch.float16`，输入示例：\[batch\_size, num\_anchors, num\_classes\]。
+- **scores** \(`Tensor`)：必选参数，输入分数Tensor，数据类型为`torch.float16`，输入示例：\[batch\_size, num\_anchors, num\_classes\]。
 - **score\_threshold** \(`float`)：必选参数，指定评分过滤器的阈值，用于筛选框，去除得分较低的框，数据类型为`float32`。
 - **iou\_threshold** \(`float`)：必选参数，交并比阈值。候选框与已保留框的IoU超过该阈值时被抑制，数据类型为`float32`。
 - **max\_size\_per\_class** \(`int`)：必选参数，指定每个类别的最大可选的框数。
@@ -35,10 +35,10 @@ torch_npu.npu_batch_nms(self, scores, score_threshold, iou_threshold, max_size_p
 
 ## 返回值说明
 
-- **nmsed_boxes** (`Tensor`)：shape为\(batch, max\_total\_size, 4\)的3D张量，指定每批次输出的nms框，数据类型`torch.float16`。
+- **nmsed_boxes** (`Tensor`)：shape为\(batch, max\_total\_size, 4\)的3D张量，指定每批次输出的NMS框，数据类型`torch.float16`。
 - **nmsed_scores** (`Tensor`)：shape为\(batch, max\_total\_size\)的2D张量，指定每批次输出的nms分数，数据类型`torch.float16`，batch和参数`nmsed_boxes`的batch保持一致。
 - **nmsed_classes** (`Tensor`)：shape为\(batch, max\_total\_size\)的2D张量，指定每批次输出的nms类别，数据类型`torch.float16`。
-- **nmsed_num**(`Tensor`)：shape为\(batch\)的1D张量，指定nmsed\_boxes的有效数量，数据类型为`torch.int32`。
+- **nmsed_num**(`Tensor`)：shape为\(batch\)的1D张量，指定nmsed\_boxes的有效数量，数据类型`torch.int32`。
 
 ## 调用示例
 

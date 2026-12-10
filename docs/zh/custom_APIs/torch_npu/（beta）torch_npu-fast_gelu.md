@@ -27,7 +27,7 @@ torch_npu.fast_gelu(self) -> Tensor
 
 ## 参数说明
 
-**self** (`Tensor`)：待进行FastGelu计算的输入张量，数据类型支持`torch.float16`和`torch.float32`。输出形状与输入一致。
+**self**（`Tensor`）：必选参数，待进行FastGELU计算的输入张量，最多支持8维。各产品支持的数据类型见[torch_npu.npu_fast_gelu](torch_npu-npu_fast_gelu.md)的参数说明。输出形状和数据类型与输入一致。
 
 ## 调用示例
 

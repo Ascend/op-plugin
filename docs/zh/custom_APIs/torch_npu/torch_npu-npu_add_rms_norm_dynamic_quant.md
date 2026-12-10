@@ -88,7 +88,7 @@ torch_npu.npu_add_rms_norm_dynamic_quant(x1, x2, gamma, *, smooth_scale1=None, s
 - **smooth_scale2**(`Tensor`)：可选参数，第二路量化的smooth缩放因子，对应公式中的$smoothScale2Optional$。数据类型与`x1`保持一致。shape为一维，元素数量与`x1`最后一维大小一致。默认值为`None`，为`None`时量化分支不进行smooth操作。
 - **beta**(`Tensor`)：可选参数，RMSNorm的偏置项，对应公式中的$beta$。数据类型与`x1`保持一致。shape为一维，元素数量与`x1`最后一维大小一致。默认值为`None`，为`None`时不添加偏置。
 - **epsilon**(`float`)：可选参数，表示添加到分母中的值，以确保数值稳定，对应公式中的$epsilon$。默认值为`1e-6`。
-- **output_mask**(`bool[2]`)：可选参数，长度为2的布尔数组，用于控制是否计算两路量化输出，对应公式中的$outputMask$。output_mask[0]控制第一路量化输出（y1, scale1），output_mask[1]控制第二路量化输出（y2, scale2）。 默认值为`None`，此时输出第一路；同时传入两个smooth_scale时，还输出第二路。
+- **output_mask**(`bool[2]`)：可选参数，长度为2的布尔数组，用于控制是否计算两路量化输出，对应公式中的$outputMask$。`output_mask[0]`控制第一路量化输出（`y1`、`scale1`），`output_mask[1]`控制第二路量化输出（`y2`、`scale2`）。默认值为`None`，此时输出第一路；同时传入`smooth_scale1`和`smooth_scale2`时，还输出第二路。
 - **y_dtype**(`torch.dtype`或`int`)：可选参数，y1和y2的量化输出数据类型。支持None或`torch.int8`、`torch.quint4x2`或`torch_npu.int4`、`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`，`torch.quint4x2`或`torch_npu.int4`场景下`x1`最后一维必须能被8整除。默认值为`None`，对应输出`torch.int8`。
 
   <!-- npu="A3,910b" id4 -->
@@ -100,7 +100,7 @@ torch_npu.npu_add_rms_norm_dynamic_quant(x1, x2, gamma, *, smooth_scale1=None, s
 
 ## 返回值说明
 
-- **y1**(`Tensor`)：第一路动态量化后的输出Tensor，对应公式中的$y1Out$。当`output_mask`为None或output_mask[0]为True时有效输出，数据类型支持`torch.int8`、`torch_npu.int4`、`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`。数据类型由参数`y_dtype`指定，如果参数`y_dtype`表示`torch_npu.int4`，那么输出的dtype是`torch.int32`，shape的最后一维是输入`x1`最后一维的1/8，其他维度和输入`x1`一致；如果参数`y_dtype`表示`torch_npu.hifloat8`，那么输出的dtype是`torch.uint8`，shape与输入`x1`一致；如果参数`y_dtype`不为`torch_npu.int4`或`torch_npu.hifloat8`，那么输出dtype与参数`y_dtype`表示的数据类型一致，shape与输入`x1`一致。当output_mask[0]为False时则不输出，返回空Tensor。
+- **y1**(`Tensor`)：第一路动态量化后的输出Tensor，对应公式中的$y1Out$。当`output_mask`为`None`或`output_mask[0]`为True时有效输出，数据类型支持`torch.int8`、`torch_npu.int4`、`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`。数据类型由参数`y_dtype`指定，如果参数`y_dtype`表示`torch_npu.int4`，那么输出的dtype是`torch.int32`，shape的最后一维是输入`x1`最后一维的1/8，其他维度和输入`x1`一致；如果参数`y_dtype`表示`torch_npu.hifloat8`，那么输出的dtype是`torch.uint8`，shape与输入`x1`一致；如果参数`y_dtype`不为`torch_npu.int4`或`torch_npu.hifloat8`，那么输出dtype与参数`y_dtype`表示的数据类型一致，shape与输入`x1`一致。当output_mask[0]为False时则不输出，返回空Tensor。
 
   <!-- npu="A3,910b" id6 -->
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：数据类型支持`torch.int8`、`torch_npu.int4`。

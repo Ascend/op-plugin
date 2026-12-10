@@ -1,7 +1,7 @@
 # （beta）torch_npu.npu_nms_v4
 
 > [!NOTICE]  
-> 该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
+> 该接口已废弃，底层Kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
 
 ## 产品支持情况
 
@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-按分数降序选择标注框的子集。
+按分数降序选择候选框的子集。
 
 ## 函数原型
 
@@ -31,7 +31,7 @@ torch_npu.npu_nms_v4(boxes, scores, max_output_size, iou_threshold, scores_thres
 ## 参数说明
 
 - **boxes** (`Tensor`)：必选参数，shape为`[num_boxes, 4]`的二维浮点张量。每个框按`[y1, x1, y2, x2]`提供一对对角顶点坐标。
-- **scores** (`Tensor`)：必选参数，shape为[num_boxes]的1维浮点张量，表示每个框对应的一个分数。
+- **scores** (`Tensor`)：必选参数，shape为`[num_boxes]`的1维浮点张量，表示每个框对应的一个分数。
 - **max_output_size** (`Scalar`)：必选参数，表示non-max suppression下要选择的最大框数的标量。
 - **iou_threshold** (`Tensor`)：必选参数，0维浮点张量，框间IoU阈值。
 - **scores_threshold** (`Tensor`)：必选参数，0维浮点张量，候选框的最低分数阈值。取值应与输入scores使用的尺度一致。
@@ -62,7 +62,7 @@ print(npu_output)
 
 一次运行的输出：
 
-```text
+```output
 (tensor([57, 65, 25, 45, 43, 12, 52, 91, 23, 78, 53, 11, 24, 62, 22, 67,  9, 94,
         54, 92], device='npu:0', dtype=torch.int32), tensor(20, device='npu:0', dtype=torch.int32))
 ```

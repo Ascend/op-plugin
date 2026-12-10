@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-按分数降序选择旋转标注框的子集。
+按分数降序选择旋转框的子集。
 
 ## 函数原型
 
@@ -39,7 +39,7 @@ torch_npu.npu_nms_rotated(dets, scores, iou_threshold, scores_threshold=0, max_o
 
 ## 返回值说明
 
-- **selected_index**（`Tensor`）：shape为[M]的1D整数张量，表示从`dets`张量中选定的index，当max_output_size非负时，M不超过max_output_size。默认值 -1表示不限制输出框数。
+- **selected_index**（`Tensor`）：形状为`[M]`的一维整数张量，保存选中框在`dets`中的索引。M为选中的框数，当`max_output_size`非负时，M不超过`max_output_size`。
 - **selected_num**（`Tensor`）：1D整数张量，表示`selected_index`中有效元素的数量。
 
 ## 约束说明

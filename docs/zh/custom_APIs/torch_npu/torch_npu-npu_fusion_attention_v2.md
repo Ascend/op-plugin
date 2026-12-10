@@ -94,7 +94,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 - **keep\_prob**（`float`）：可选参数，代表Dropout中1的比例，取值范围为(0, 1\]，默认值为1.，表示全部保留。传入query\_rope/key\_rope时keep\_prob必须为1。
 - **pre\_tokens**（`int`）：可选参数，用于稀疏计算，表示sliding window的左边界，默认值为2147483647。
 - **next\_tokens**（`int`）：可选参数，用于稀疏计算，表示sliding window的右边界，默认值为2147483647。`next_tokens`和`pre_tokens`取值与`atten_mask`的关系请参见`sparse_mode`参数，参数取值与`atten_mask`分布不一致会导致精度问题。
-- **inner\_precise**（`int`）：可选参数，用于提升精度，默认值为0。当前0、1为保留配置值，2为开启无效行计算，其功能是避免在计算过程中存在整行mask进而导致精度有损失，但是该配置会导致性能下降。如果算子可判断出存在无效行场景，会自动开启无效行计算，例如`sparse_mode`为3、Sq > Skv场景。
+- **inner\_precise**（`int`）：可选参数，用于提升精度，默认值为0。当前0、1为保留配置值，2为开启无效行计算，其功能是避免在计算过程中存在整行mask进而导致精度损失，但是该配置会导致性能下降。如果算子可判断出存在无效行场景，会自动开启无效行计算，例如`sparse_mode`为3、Sq > Skv场景。
 - **prefix**（`List[int]`）：可选参数，代表prefix稀疏计算场景每个Batch的N值，默认值为None。数据类型支持`torch.int64`。当Sq > Skv时，prefix的N值取值范围\[0, Skv\]，当Sq <= Skv时，prefix的N值取值范围\[Skv-Sq, Skv\]。varlen场景不支持非压缩prefix（即不支持sparse\_mode=5）。
 - **actual\_seq\_qlen**（`List[int]`）：可选参数，varlen场景时需要传入此参数，表示`query`每个S的累加和长度，默认值为None。数据类型支持`torch.int64`，长度取值范围为1\~2k，每个元素取值小于等于1M。比如真正的S长度列表为：\[2, 2, 2, 2, 2\]，则`actual_seq_qlen`传：\[2, 4, 6, 8, 10\]。
 - **actual\_seq\_kvlen**（`List[int]`）：可选参数，varlen场景时需要传入此参数，表示`key`/`value`每个S的累加和长度，默认值为None。数据类型支持`torch.int64`，长度取值范围为1\~2k，每个元素取值小于等于1M。比如真正的S长度列表为：\[2, 2, 2, 2, 2\]，则`actual_seq_kvlen`传：\[2, 4, 6, 8, 10\]。
@@ -131,7 +131,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 
 - **q\_start\_idx**（`List[int]`）：可选参数，代表外切场景，当前分块的query的sequence在全局中的起始索引，默认值为None。数据类型支持`torch.int64`。
 - **kv\_start\_idx**（`List[int]`）：可选参数，代表外切场景，当前分块的key和value的sequence在全局中的起始索引，默认值为None。数据类型支持`torch.int64`。
-- **softmax\_layout**（`str`）：可选参数，用于控制TND场景下softmax的输出（softmax\_max和softmax\_sum）的数据排布方式，默认值为""。仅支持传入""和"TND"，且仅当`input_layout`为TND时才可传入"TND"。TND场景下softmax\_max和softmax\_sum的输出格式如下：
+- **softmax\_layout**（`str`）：可选参数，用于控制TND场景下softmax的输出（softmax\_max和softmax\_sum）的数据排布格式，默认值为""。仅支持传入""和"TND"，且仅当`input_layout`为TND时才可传入"TND"。TND场景下softmax\_max和softmax\_sum的输出格式如下：
 
   <!-- npu="950" id6 -->
   - <term>Ascend 950PR&950DT系列产品</term>：传入"TND"时，softmax的输出排布为TN8，否则为BNS8。
@@ -172,7 +172,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
   - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：仅支持`torch.bfloat16`。
   <!-- end id16 -->
 - 输入`pse`时数据类型必须与`query`、`key`、`value`的数据类型一致。
-- 输入`key`和`value`的shape必须一致（除Head-Dim外）。有一个例外场景，D不等长场景下，`key`的D跟`value`的D可以不同，但是`value`的D要求小于`key`的D，适用情况如下：
+- 输入`key`和`value`的shape必须一致（除Head-Dim外）。有一个例外场景，D不等长场景下，`key`的D与`value`的D可以不同，但是`value`的D要求小于`key`的D，适用情况如下：
 
   <!-- npu="950" id8 -->
   - <term>Ascend 950PR&950DT系列产品</term>：支持该例外场景。

@@ -39,7 +39,7 @@
 
     > [!NOTE]
     > 
-    > 多卡场景必须在适配代码中加`const c10::OptionalDeviceGuard device_guard(device_of(Tensor))`保障跨device访问，单卡场景可不加此代码。
+    > 多卡场景必须在适配代码中加`const c10::OptionalDeviceGuard device_guard(device_of(Tensor))`保障跨Device访问，单卡场景可不加此代码。
 
     ```cpp
     constexpr uint32_t BUFFER_NUM = 2;  //tensor num for each queue
@@ -184,7 +184,7 @@
         
 ## 调用示例
 
-完成了算子适配开发后，即可通过C++ extensions的方式调用自定义算子。
+完成了算子适配开发后，即可通过C++扩展的方式调用自定义算子。
 
 1. 完成自定义算子工程创建、算子开发及编译部署流程，具体可参考《[CANN Ascend C算子开发](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/zh/guide/getting_started/ascend_c_overview_and_learning_path.md)》。
 2. 下载示例代码。
@@ -205,14 +205,14 @@
 
     得到结果如下即为执行成功。
 
-    ```text
+    ```output
     Ran xx tests in xx s
     OK
     ```
 
 ## 参考信息
 
-### Add算子
+### add算子
 
 - 算子功能：
 

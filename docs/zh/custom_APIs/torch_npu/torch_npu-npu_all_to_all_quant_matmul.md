@@ -32,7 +32,7 @@
     output = (dynQuantX1@x2 + bias) * dynQuantX1Scale * x2Scale
     $$
 
-  - MX量化模式：
+  - mx量化模式：
 
     $$
     commOut = AlltoAll(x1.view(rankSize, BS/rankSize, H))
@@ -77,7 +77,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
 - **x1\_quant\_mode**（`int`）：**可选参数**，表示左矩阵的量化方式。当前版本支持配置为6和7，分别表示mx量化和pertoken动态量化。
 - **x2\_quant\_mode**（`int`）：**可选参数**，表示右矩阵的量化方式。当前版本支持配置为2和6，分别表示perchannel量化和mx量化。
 - **common\_quant\_mode**（`int`）：**可选参数**，表示低比特通信的量化方式。预留参数，当前版本传默认值即可。
-- **group\_sizes**（`List[int]`）：**可选参数**，用于Matmul计算三个方向上的量化分组大小。mx量化场景下需要配置，K-C量化场景下使用默认值即可，配置也不生效。
+- **group\_sizes**（`List[int]`）：**可选参数**，用于Matmul计算三个方向上的量化分组大小。mx量化场景下需要配置，K-C动态量化场景下使用默认值即可，配置也不生效。
   - 非None时，仅支持三维列表，形如\[group\_m, group\_n, group\_k\]，分别表示在m、n、k维度上的量化分组情况。以group\_m为例，表示在m维度上group\_m个数对应一个量化参数。
   - 当\[group\_m, group\_n, group\_k\]中有1个或多个为0时，接口会根据`x1`、`x2`、`x1_scale`、`x2_scale`输入shape重新设置该值。计算原理：假设group\_m=0，表示m方向量化分组值由接口推断，推断公式为group\_m=m/scale\_m（保证m能被scale\_m整除），m与`x1` shape中的m一致，scale\_m与pertoken\_scale shape中的m一致，n和k方向同理。
   - **mx量化场景下需要配置该值为\[1, 1, 32\]**，或者保证在能够推导的情况下，确保推导后的值为\[1, 1, 32\]。

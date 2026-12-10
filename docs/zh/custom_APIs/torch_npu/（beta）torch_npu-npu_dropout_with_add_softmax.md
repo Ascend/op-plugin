@@ -1,7 +1,7 @@
 # （beta）torch_npu.npu_dropout_with_add_softmax
 
 > [!NOTICE]  
-> 该接口已废弃，底层算子kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
+> 该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
 
 ## 产品支持情况
 
@@ -22,7 +22,7 @@
 
 实现axpy_v2、softmax_v2、drop_out_domask_v3功能，即：
 
-y=x1+ self \*alpha
+`y = x1 + alpha * self`
 
 Softmax(xi)= exp(xi)/∑jexp(xj)
 
@@ -37,10 +37,10 @@ torch_npu.npu_dropout_with_add_softmax(self, x1, alpha, prob, dim) -> (Tensor, T
 ## 参数说明
 
 - **self**（`Tensor`）：加权加法中乘以`alpha`的输入张量，形状为`(N, C, H, W)`。
-- **x1**（`Tensor`）：参与加权加法运算的输入张量，4维张量，shape为(N, C, H, W)。
+- **x1**（`Tensor`）：参与加权加法运算的输入张量，4维张量，形状为`(N, C, H, W)`。
 - **alpha**（`Float`）：缩放系数，支持正负浮点值。
-- **prob**（`Float`）：Dropout 丢弃概率，控制 Dropout 操作中元素被随机丢弃的概率，prob=0.0时无元素丢弃（等价于不执行 Dropout），prob越大丢弃元素越多。若prob ≥ 1.0会触发参数非法异常。
-- **dim**（`int`）：Softmax 计算的维度。当前仅支持dim=-1。
+- **prob**（`Float`）：Dropout丢弃概率，控制Dropout操作中元素被随机丢弃的概率，prob=0.0时无元素丢弃（等价于不执行Dropout），prob越大丢弃元素越多。若prob ≥ 1.0会触发参数非法异常。
+- **dim**（`int`）：Softmax计算的维度。当前仅支持dim=-1。
 
 ## 返回值说明
 
@@ -50,7 +50,7 @@ torch_npu.npu_dropout_with_add_softmax(self, x1, alpha, prob, dim) -> (Tensor, T
 
 ## 约束说明
 
-- `self`和`x1`的shape相同。
+- `self`和`x1`的形状相同。
 - H和W是[128, 256, 384, 512]其中之一。
 - (N \* C)%32结果为0。
 - `dim`为-1。
@@ -71,6 +71,6 @@ print(output.shape)
 
 输出：
 
-```text
+```output
 torch.Size([16, 16, 128, 128])
 ```

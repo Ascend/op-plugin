@@ -14,11 +14,11 @@
 
 ## 功能说明
 
-- **API功能**：对输入的张量进行动态量化，支持pertoken、pertensor、perchannel和MoE（Mixture of Experts，混合专家模型）场景。
+- **API功能**：对输入的张量进行动态量化，支持`pertoken`、`pertensor`、`perchannel`和MoE（Mixture of Experts，混合专家模型）场景。
 
-    如果是MoE（Mixture of Experts，混合专家模型）场景，会引入`group_index`，`smooth_scales`中包含多组smooth向量，按`group_index`中的数值作用到`input`的不同行上。具体地，假如`input`包含m个token，`smooth_scales`有n行，`smooth_scales[0]`会作用到`input[0:group_index[0]]`上，`smooth_scales[i]`会作用到`input[group_index[i-1]: group_index[i]]`上，`i=1, 2, ..., n-1`。
+    如果是MoE（Mixture of Experts，混合专家模型）场景，会引入`group_index`，`smooth_scales`中包含多组平滑向量，按`group_index`中的数值作用到`input`的不同行上。具体地，假如`input`包含m个token，`smooth_scales`有n行，`smooth_scales[0]`会作用到`input[0:group_index[0]]`上，`smooth_scales[i]`会作用到`input[group_index[i-1]: group_index[i]]`上，`i=1, 2, ..., n-1`。
 
-    通过`quant_mode`可指定量化模式，支持`pertoken`（默认）、`perchannel`、`pertensor`三种模式。其中`pertoken`表示按token粒度量化，`perchannel`表示按通道量化，`pertensor`表示对整个张量使用同一个scale量化。
+    通过`quant_mode`可指定量化模式，支持`pertoken`（默认）、`perchannel`、`pertensor`三种模式。其中`pertoken`表示按token粒度量化，`perchannel`表示按通道量化，`pertensor`表示对整个张量使用同一个缩放系数进行量化。
     
     <!-- npu="950" id11 -->
     `perchannel`和`pertensor`模式仅在<term>Ascend 950PR&950DT系列产品</term>上支持，详见参数说明。
@@ -33,7 +33,7 @@
 
     - 若`smooth_scales`存在，先将其扩展为与输入可广播的$S$。`pertensor`或`pertoken`模式下，按输入最后一维应用。`perchannel`模式下，沿末维扩展为`smooth_scales[..., None]`后逐行应用。MoE场景中，按`group_index`为token行选择对应的平滑向量。
     $$
-    \text{scale} = \frac{\text{rowMax}(\text{abs}(\mathbf{x} \odot S))}{DTYPE\_MAX}  \\
+    \text{scale} = \frac{\text{rowMax}(\text{abs}(\mathbf{x} \odot S))}{DTYPE\_MAX} \\
     y = \text{round}\left(\frac{\mathbf{x} \odot S}{\text{scale}}\right)
     $$
 
@@ -50,7 +50,7 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 ## 参数说明
 
 - **input** (`Tensor`)：必选参数，需要进行量化的源数据张量，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$，支持非连续的Tensor。输入`input`的维度必须大于1。进行`torch_npu.int4`量化（即`dst_type=torch.quint4x2`）时，要求`input`形状的最后一维是8的整数倍。
-- <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
+- **\***：其后的参数只能按关键字传入，各参数的默认值见下文。
 - **smooth_scales** (`Tensor`)：可选参数，用于对`input`进行缩放的张量，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$，支持非连续的Tensor。shape见约束说明。
 - **group_index** (`Tensor`)：可选参数，对`smooth_scales`进行分组的下标，仅在MoE场景下生效。数据类型支持`torch.int32`，数据格式支持$ND$，支持非连续的Tensor。`group_index`为1维Tensor，元素数量与`smooth_scales`的第一维一致；`group_index`不为`None`时，`smooth_scales`必须不为`None`。
 - **dst_type** (`torch.dtype`或`int`)：可选参数，指定量化输出的类型，传`None`时当作`torch.int8`处理。
@@ -186,7 +186,7 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 
     输出示例如下：
 
-    ```text
+    ```output
     tensor([[[-116,  127,   14, -105,   12,  -44],
             [   7, -127,  -49,  -27,   -4,   -7],
             [ -49,   18,  127,   39,   14,   13],

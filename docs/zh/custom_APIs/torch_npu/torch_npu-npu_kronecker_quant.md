@@ -76,7 +76,7 @@
         quantScale = 2^{sharedExp}
         $$
 
-    6. 每组（groupsize = 32）共享一个量化缩放因子quantScale，并用于计算out：
+    6. 每组（groupsize = 32）共享一个量化缩放系数quantScale，并用于计算out：
 
         $$
         out = x2 / quantScale
@@ -90,9 +90,9 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
 
 ## 参数说明
 
-- **x**(`Tensor`)：必选参数，需要做量化的源数据张量，对应公式中的`x`。数据类型支持`torch.float16`、`torch.bfloat16`，shape为(K, M, N)，数据格式支持$ND$。
-- **kronecker_p1**(`Tensor`)：必选参数，`x`的左乘矩阵，对应公式中的`kroneckerP1`。数据类型与`x`一致，shape为(M, M)，数据格式支持$ND$。
-- **kronecker_p2**(`Tensor`)：必选参数，`x`的右乘矩阵，对应公式中的`kroneckerP2`。数据类型与`x`一致，shape为(N, N)（`dst_dtype`为`torch_npu.float4_e2m1fn_x2`情况时，shape支持为(0,0)），数据格式支持$ND$。
+- **x**(`Tensor`)：**必选参数**，需要做量化的源数据张量，对应公式中的`x`。数据类型支持`torch.float16`、`torch.bfloat16`，shape为(K, M, N)，数据格式支持$ND$。
+- **kronecker_p1**(`Tensor`)：**必选参数**，`x`的左乘矩阵，对应公式中的`kroneckerP1`。数据类型与`x`一致，shape为(M, M)，数据格式支持$ND$。
+- **kronecker_p2**(`Tensor`)：**必选参数**，`x`的右乘矩阵，对应公式中的`kroneckerP2`。数据类型与`x`一致，shape为(N, N)（`dst_dtype`为`torch_npu.float4_e2m1fn_x2`情况时，shape支持为(0,0)），数据格式支持$ND$。
 - **clip_ratio**(`float`)：**可选参数**，量化的裁剪比例，对应公式中的`clipRatio`。数据类型支持`float`，取值范围为(0, 1.0]，默认值为None表示按1.0比例裁剪。
 - **dst_dtype**(`ScalarType`)：**可选参数**，量化的目标输出类型。如果是`torch_npu.float4_e2m1fn_x2`类型输出时该值为`torch_npu.float4_e2m1fn_x2`。默认值为`None`，使用`torch_npu.int4`量化，结果以`torch.int32`张量打包存储。
 - **dst_type_max**(`float`)：**可选参数**，表示量化数据目标的最大值。数据类型支持`float`，取值范围为0.0、6.0-12.0，取值为0.0代表不使用该参数；取值为6.0-12.0代表目标数据类型的最大值。仅支持在`torch_npu.float4_e2m1fn_x2`数据类型时设置该值。

@@ -14,9 +14,9 @@
 
 ## 功能说明
 
-- API功能：计算输入`input`的组归一化结果`y`、均值`mean`、标准差的倒数`rstd`，以及swish的输出。
+- API功能：计算输入`input`的组归一化结果`y`、均值`mean`、标准差的倒数`rstd`，以及Swish的输出。
 - 计算公式：
-  - GroupNorm: 公式中的$x$代表`input`，$E[x] = \bar{x}$ 代表$x$的均值，$Var[x] = \frac{1}{n} * \sum_{i=1}^{n} (x_i - E[x])^2$ 代表$x$的方差，$\gamma$代表`weight`，$\beta$代表`bias`，则公式如下：
+  - GroupNorm：公式中的$x$代表`input`，$E[x] = \bar{x}$ 代表$x$的均值，$Var[x] = \frac{1}{n} * \sum_{i=1}^{n} (x_i - E[x])^2$ 代表$x$的方差，$\gamma$代表`weight`，$\beta$代表`bias`，则公式如下：
   $$
   \begin{cases}
   y & = \frac{x - E[x]}{\sqrt{{Var[x]} + eps}} * \gamma + \beta \\ 
@@ -71,7 +71,7 @@ torch_npu.npu_group_norm_swish(input, num_groups, weight, bias, eps=1e-5, swish_
 
 - **y**(`Tensor`)：组归一化后经过Swish激活的最终输出，用于网络的前向传播。shape与`input`相同，数据类型支持`torch.float16`、`torch.float32`、`torch.bfloat16`。
 
-- **mean**(`Tensor`)：每个分组的均值，用于反向传播时的梯度计算（需要与`y`一起保存）。shape为\(N, num_groups\)，其中N为`input`第0维大小。数据类型与`input`相同。
+- **mean**(`Tensor`)：每个分组的均值，用于反向传播时的梯度计算（需要与`y`一起保存）。shape为$(N, num\_groups)$，其中N为`input`第0维大小。数据类型与`input`相同。
 
 - **rstd**(`Tensor`)：每个分组标准差的倒数，用于反向传播时的梯度计算（需要与`y`一起保存）。shape为\(N, num_groups\)，其中N为`input`第0维大小。数据类型与`input`相同。
 

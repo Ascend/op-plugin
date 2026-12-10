@@ -130,7 +130,7 @@ torch_npu.npu_anti_quant(x, scale, *, offset=None, dst_dtype=None, src_dtype=Non
 
     输出示例如下：
 
-    ```text
+    ```output
     tensor([ 6.,  8., 10., 12.], device='npu:0', dtype=torch.float16)
     ```
 

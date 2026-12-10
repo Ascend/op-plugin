@@ -44,7 +44,7 @@
       $$
 
       $$
-      cachedState[i, dim] = convStates[readCacheLine][i, dim], \quad 0 \leq i <   offset + K - 1
+      cachedState[i, dim] = convStates[readCacheLine][i, dim], \quad 0 \leq i < offset + K - 1
       $$
 
       Case 3：默认模式
@@ -174,7 +174,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
 - **run\_mode**（`int`）：可选参数，该参数在当前接口内无作用。默认值为0。
 - **residual\_connection**（`int`）：可选参数，用于判断输出结果是否要做残差连接。0：不做残差连接；1：输出为卷积结果与输入x之和（残差连接），默认值为0。
 - **max\_query\_len**（`int`）：可选参数，表示所有batch中最大的seq_len，默认值为-1。
-- **num\_computed\_tokens**（`Tensor`）：可选参数，当前batch已经处理的token总数，用于判断初始状态。数据类型支持`torch.int32`，数据格式要求为ND，不支持非连续的Tensor。conv_mode为“pangu”或者APC开启时，不可省略，默认值为None。
+- **num\_computed\_tokens**（`Tensor`）：可选参数，当前batch已经处理的token总数，用于判断初始状态。数据类型支持`torch.int32`，数据格式要求为ND，不支持非连续的Tensor。conv_mode为"pangu"或者APC开启时，不可省略，默认值为None。
 - **block\_idx\_first\_scheduled\_token**（`Tensor`）：可选参数，表示当前batch的第一个token对应的block索引。数据类型支持`torch.int32`，数据格式要求为ND，不支持非连续的Tensor。APC开启时，不可省略，默认值为None。
 - **block\_idx\_last\_scheduled\_token**（`Tensor`）：可选参数，表示当前batch的最后一个token对应的block索引。数据类型支持`torch.int32`，数据格式要求为ND，不支持非连续的Tensor。APC开启时，不可省略，默认值为None。
 - **initial\_state\_idx**（`Tensor`）：可选参数，表示初始索引块的索引。数据类型支持`torch.int32`，数据格式要求为ND，不支持非连续的Tensor。APC开启时，不可省略，默认值为None。
@@ -252,7 +252,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - weight必须是2维[K, dim]，其中K固定为3
     - conv_states必须是3维[..., K-1+m, dim]，第0维大小不固定且大于等于batch，同时大于等于cache_indices总维度大小
     - cache_indices为1维[batch, ]或2维[batch, maxNumBlocks]，其中1维表示未开启APC，2维表示开启APC
-    - cu_seq_len范围[batch, 1024\*1024]，dim范围[64, 16384]且是16的倍数，且两者乘积需满足[64\*batch, 4G]，batch范围[1, 256]
+    - cu_seq_len范围[batch, 1024\*1024]，dim范围[64, 16384]且是16的倍数，且两者乘积需满足[64\*batch, 4GB]，batch范围[1, 256]
     - maxNumBlocks >= ceil(max_query_len / block_size)
 
   - decode场景（变长序列）：
@@ -271,7 +271,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - activation: （无作用）
     - pad_slot_id: 默认值 -1
     - run_mode: （无作用）
-    - max_query_len:默认值 1
+    - max_query_len: 默认值 1
     - residual_connection: 不做残差: 0, 做残差：1
     - block_size: 典型值 128/256
     - conv_mode：Qwen3-Next模式: "default", Pangu V2: "pangu"
@@ -284,7 +284,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - weight必须是2维[K, dim]，其中K固定为3
     - conv_states必须是3维[..., K-1+m, dim]，第0维大小不固定且大于等于batch，同时大于等于cache_indices总维度大小
     - cache_indices为1维[batch, ]或2维[batch, maxNumBlocks]，其中1维表示未开启APC，2维表示开启APC
-    - cu_seq_len范围[batch, batch*8]，每个batch的token个数范围为[1, 8]。dim范围[64, 16384]且是16的倍数，batch范围[1, 256]
+    - cu_seq_len范围[batch, batch*8]，每个batch的token个数范围为[1, 8]，dim范围[64, 16384]且是16的倍数，batch范围[1, 256]
     - maxNumBlocks >= ceil(max_query_len / block_size)
 
   - decode场景（固定batch）：
@@ -311,7 +311,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
 
     输入shape限制：
     - x支持3维[batch, m+1, dim]
-    - weight必须是2维[K, dim]，其中K固定为3。
+    - weight必须是2维[K, dim]，其中K固定为3
     - conv_states必须是3维[..., K-1+m, dim]，第0维大小不固定且大于等于batch，同时大于等于cache_indices总维度大小
     - cache_indices为1维[batch, ]或2维[batch, maxNumBlocks]，其中1维表示未开启APC，2维表示开启APC
     - m范围[0, 7]，dim范围[64, 16384]且是16的倍数，batch范围[1, 256]

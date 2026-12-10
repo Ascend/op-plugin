@@ -15,12 +15,12 @@
 
 ## 功能说明
 
-- API功能：融合GroupedMatmul（分组矩阵乘）、dequant（反量化）、SwiGLU（SwiGLU激活）和quant（量化）四个计算环节，deepseek模型使用，对比小算子做性能优化，weight需以FRACTAL\_NZ格式传入。
+- API功能：融合GroupedMatmul（分组矩阵乘）、dequant（反量化）、SwiGLU（Swish门控线性单元激活函数）和quant（量化）四个计算环节，主要供DeepSeek模型使用，相比小算子组合可提升性能，weight需以FRACTAL\_NZ格式传入。
   
   多算子融合计算顺序（依次执行）：
-  1. GroupedMatmul：根据group\_list对token按组切分，各组计算$X_{i}\cdot W_{i}$；
-  2. dequant：矩阵乘结果与激活量化因子$x_scale$、权重量化因子$w_scale$逐元素相乘，完成反量化；
-  3. swiglu：反量化结果沿N轴对半切分为$C_{i,act}$与$gate_{i}$，计算$S_{i}=Swish(C_{i,act})\odot gate_{i}$，其中$Swish(x)=\frac{x}{1+e^{-x}}$；
+  1. GroupedMatmul：根据group\_list对token按组切分，各组计算$X_{i}\cdot W_{i}$。
+  2. dequant：矩阵乘结果与激活量化因子$x\_scale$、权重量化因子$w\_scale$逐元素相乘，完成反量化。
+  3. SwiGLU：反量化结果沿N轴对半切分为$C_{i,act}$与$gate_{i}$，计算$S_{i}=Swish(C_{i,act})\odot gate_{i}$，其中$Swish(x)=\frac{x}{1+e^{-x}}$。
   4. quant：$Q\_scale_{i} = \frac{max(|S_{i}|)}{127}$，$Q_{i} = \left\lfloor \frac{S_{i}}{Q\_scale_{i}} \right\rceil$，得到量化输出Q与量化因子Q\_scale。
 
 <!-- npu="950" id3 -->
@@ -29,13 +29,13 @@
 
 - 量化场景**A8W8**（A指激活矩阵，W指权重矩阵，8指`torch.int8`数据类型）：
   - 输入：
-    - $X∈\mathbb{Z_8}^{M \times K}$为激活矩阵（左矩阵），M是总token数，K是特征维度；
-    - $W∈\mathbb{Z_8}^{E \times K \times N}$为分组权重矩阵（右矩阵），E是专家个数，N是输出维度；
-    - $w\_scale∈\mathbb{R}^{E \times N}$为权重逐通道缩放因子；
-    - $x\_scale∈\mathbb{R}^{M}$为激活逐token缩放因子；
+    - $X∈\mathbb{Z_8}^{M \times K}$为激活矩阵（左矩阵），M是总token数，K是特征维度。
+    - $W∈\mathbb{Z_8}^{E \times K \times N}$为分组权重矩阵（右矩阵），E是专家个数，N是输出维度。
+    - $w\_scale∈\mathbb{R}^{E \times N}$为权重逐通道量化因子。
+    - $x\_scale∈\mathbb{R}^{M}$为激活逐token缩放因子。
     - $groupList∈\mathbb{N}^{E}$为cumsum的分组索引列表。
   - 输出：
-    - $Q∈\mathbb{Z_8}^{M \times N / 2}$为量化后的输出矩阵；
+    - $Q∈\mathbb{Z_8}^{M \times N / 2}$为量化后的输出矩阵。
     - $Q\_scale∈\mathbb{R}^{M}$为量化缩放因子。
   - 计算过程：
 
@@ -63,14 +63,14 @@
 
 - 量化场景**A8W4**（A指激活矩阵，W指权重矩阵，4指`torch_npu.int4`数据类型）：激活为`torch.int8`、权重为`torch_npu.int4`，通过将左矩阵拆分为高低4bit两部分分别与权重做矩阵乘，再结合离线生成的辅助矩阵bias还原结果，其余计算过程与A8W8一致。该场景下`weight_scale`支持2维（perchannel）或3维（pergroup）输入。
   - 输入：
-    - $X∈\mathbb{Z_8}^{M \times K}$：激活矩阵（左矩阵），M是总token数，K是特征维度；
-    - $W∈\mathbb{Z_4}^{E \times K \times N}$：分组权重矩阵（右矩阵），E是专家个数，K是特征维度，N是输出维度；
-    - $weightAssistMatrix∈\mathbb{R}^{E \times N}$：计算矩阵乘时的辅助矩阵（生成辅助矩阵的计算过程见下文）；
-    - $w\_scale∈\mathbb{R}^{E \times K\_group\_num \times N}$：分组权重矩阵（右矩阵）的逐通道缩放因子，E是专家个数，K\_group\_num是在K轴维度上的分组数，N是输出维度；
-    - $x\_scale∈\mathbb{R}^{M}$：激活矩阵（左矩阵）的逐token缩放因子，M是总token数；
+    - $X∈\mathbb{Z_8}^{M \times K}$：激活矩阵（左矩阵），M是总token数，K是特征维度。
+    - $W∈\mathbb{Z_4}^{E \times K \times N}$：分组权重矩阵（右矩阵），E是专家个数，K是特征维度，N是输出维度。
+    - $weightAssistMatrix∈\mathbb{R}^{E \times N}$：计算矩阵乘时的辅助矩阵（生成辅助矩阵的计算过程见下文）。
+    - $w\_scale∈\mathbb{R}^{E \times K\_group\_num \times N}$：分组权重矩阵（右矩阵）的逐通道缩放因子，E是专家个数，K\_group\_num是在K轴维度上的分组数，N是输出维度。
+    - $x\_scale∈\mathbb{R}^{M}$：激活矩阵（左矩阵）的逐token缩放因子，M是总token数。
     - $groupList∈\mathbb{N}^{E}$：cumsum的分组索引列表。
   - 输出：
-    - $Q∈\mathbb{Z_8}^{M \times N / 2}$：量化后的输出矩阵；
+    - $Q∈\mathbb{Z_8}^{M \times N / 2}$：量化后的输出矩阵。
     - $Q\_scale∈\mathbb{R}^{M}$：量化缩放因子。
   - 计算过程：
     1. 生成辅助矩阵（weightAssistMatrix）的计算过程：
@@ -114,7 +114,7 @@
         - pergroup量化：
 
           $$
-          C\_high_{i} = \\ Σ_{k=0}^{K-1}((X\_high\_4bits_{i}[:, k * num\_per\_group : (k+1) * num\_per\_group] \cdot W_{i}[k *   num\_per\_group : (k+1) * num\_per\_group, :]) \odot w\_scale_{i}[k, :] )
+          C\_high_{i} = \\ Σ_{k=0}^{K-1}((X\_high\_4bits_{i}[:, k * num\_per\_group : (k+1) * num\_per\_group] \cdot W_{i}[k * num\_per\_group : (k+1) * num\_per\_group, :]) \odot w\_scale_{i}[k, :] )
           $$
 
           $$
@@ -177,7 +177,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant(x, weight, group_list, weight_scale, x
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型仅支持`torch.int8`。
   <!-- end id10 -->
 
-- **group\_list**（`Tensor`）：必选参数，指示每个分组参与计算的Token个数，公式中的$groupList$。shape支持1维，长度需与weight的首轴维度（专家数E）相等，必须为非负单调非递减数列，数据类型支持`torch.int64`，数据格式支持ND，支持非连续Tensor。为cumsum形式的分组索引列表，最后一个值不大于M，最后一个值约束了输出数据的有效部分。
+- **group\_list**（`Tensor`）：必选参数，指示每个分组的累计Token索引，公式中的$groupList$。shape支持1维，长度需与weight的首轴维度（专家数E）相等，必须为非负单调非递减数列，数据类型支持`torch.int64`，数据格式支持ND，支持非连续Tensor。为cumsum形式的分组索引列表，最后一个值不大于M，最后一个值约束了输出数据的有效部分。
 - **weight\_scale**（`Tensor`）：必选参数，右矩阵的量化因子，公式中的$w\_scale$。数据格式支持ND，支持非连续Tensor。
 
   <!-- npu="A3,910b" id11 -->
@@ -278,7 +278,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant(x, weight, group_list, weight_scale, x
         x_scale = torch.randn(M, dtype=torch.float32).npu()
         group_list = generate_non_decreasing_sequence(E, M).npu()
         output, output_scale, output_offset = torch_npu.npu_grouped_matmul_swiglu_quant(x, weight_npu, group_list, weight_scale, x_scale,bias=None, offset=None)
-        # 有效数据group_list[-1]
+        # 有效数据截至group_list[-1]
         valid_output = output[:group_list[-1], :]
         valid_output_scale = output_scale[:group_list[-1]]
         return output, output_scale, output_offset

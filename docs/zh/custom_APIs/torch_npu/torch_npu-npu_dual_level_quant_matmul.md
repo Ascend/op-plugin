@@ -56,7 +56,7 @@ torch_npu.npu_dual_level_quant_matmul(x1, x2, x1_level0_scale, x2_level0_scale, 
 
 ## 调用示例
 
-单算子模式调用
+单算子模式调用：
 
 ```python
 # 用两级缩放张量对压缩的float4输入执行反量化矩阵乘，输出形状由M和N决定。

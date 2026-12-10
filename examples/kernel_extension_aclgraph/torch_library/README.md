@@ -1,8 +1,10 @@
 # 自定义算子直调并适配aclgraph
 
+本文档介绍通过C++的TORCH_LIBRARY_FRAGMENT和TORCH_LIBRARY_IMPL注册Ascend C自定义算子的方法，涵盖Add算子与原地三角函数算子的功能规格、注册代码实现及aclgraph三种使能方式的编译运行与精度验证，适用于需要直调自定义算子的昇腾NPU开发者。
+
 ## 概述
 
-本样例通过C++的`TORCH_LIBRARY_FRAGMENT`和`TORCH_LIBRARY_IMPL`注册Ascend C算子。示例演示如何在ACLGraph中通过torch.ops调用加法算子和原地三角函数算子。
+本样例通过C++的`TORCH_LIBRARY_FRAGMENT`和`TORCH_LIBRARY_IMPL`注册Ascend C算子。示例演示如何在aclgraph中通过torch.ops调用加法算子和原地三角函数算子。
 
 ## 支持的产品
 
@@ -121,8 +123,8 @@
 
 - 环境安装
   
-1. 请参考与您当前使用的版本配套的[《TorchNPU
-   软件安装指南》](https://www.hiascend.com/document/detail/zh/Pytorch/720/configandinstg/instg/insg_0001.html)，获取PyTorch和torch_npu详细的安装步骤。
+1. 请参考与您当前使用的版本配套的《[TorchNPU
+   软件安装指南](https://www.hiascend.com/document/detail/zh/Pytorch/720/configandinstg/instg/insg_0001.html)》，获取PyTorch和TorchNPU详细的安装步骤。
    
    本样例需torch2.6.0及以上版本，支持`backend="npugraph_ex"`需TorchNPU 7.3.0及以上版本。
 2. 根据实际环境安装CANN toolkit包，本样例需8.5.0及以上版本，安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》。
@@ -135,8 +137,8 @@
    ./Ascend-cann-${soc_name}-ops_${cann_version}_linux-${arch}.run  --install --quiet --install-path=${install_path}
    ```
    
-   - 下载对应系列的 CANN ops 包后，将 `${soc_name}` 替换为实际文件名中 `Ascend-cann-` 和 `-ops_` 之间的部分，例如 `910b`、`A3` 或 `950`。
-   - \$\{install\_path\}：表示指定安装路径，需要与toolkit包安装在相同路径，默认安装在`/usr/local/Ascend`目录。
+   - 下载对应系列的CANN ops包后，将 `${soc_name}` 替换为实际文件名中 `Ascend-cann-` 和 `-ops_` 之间的部分，例如 `910b`、`A3` 或 `950`。
+   - ${install_path}：表示指定安装路径，需要与toolkit包安装在相同路径，默认安装在`/usr/local/Ascend`目录。
 
 - 配置环境变量
   
@@ -159,7 +161,7 @@
 
 执行结果如下，说明精度对比成功。
 
-```bash
+```output
 Ran * test in **s.
 OK
 ```

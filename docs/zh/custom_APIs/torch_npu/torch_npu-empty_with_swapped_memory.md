@@ -38,7 +38,7 @@ torch_npu.empty_with_swapped_memory(size, *, dtype=None, device=None) -> Tensor
 
 - 该接口暂不支持图模式。
 
-- 该接口申请的特殊`Tensor`当前仅支持以下算子。
+- 该接口申请的特殊Tensor当前仅支持以下算子。
     - `Tensor.fill_`
     - `Tensor.zero_`
     - `Tensor.mul_`
@@ -65,7 +65,7 @@ print(out)
 
 输出示例如下：
 
-```text
+```output
 tensor([[3.1400, 3.1400],
         [3.1400, 3.1400]], device='npu:0')
 ```

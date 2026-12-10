@@ -8,13 +8,13 @@
 
 ## 功能说明
 
-- API功能：目的数据类型为float4、float8的动态MX量化。在给定的轴`axis`上，根据每`block_size`个数，计算出这组数对应的量化尺度`mxscale`，然后对这组数每一个除以`mxscale`，根据`round_mode`转换到对应的`dst_type`，得到量化结果`y`。通过`scale_alg`选择`mxscale`的计算算法。各算法支持的目标类型见下文。
+- API功能：目标数据类型为float4、float8的动态MX量化。在给定的轴`axis`上，根据每`block_size`个数，计算出这组数对应的量化尺度`mxscale`，然后对这组数每一个除以`mxscale`，根据`round_mode`转换到对应的`dst_type`，得到量化结果`y`。通过`scale_alg`选择`mxscale`的计算算法。各算法支持的目标类型见下文。
 
 - 计算公式：
 
   - 场景1，当`scale_alg`为0时：
 
-    - 将输入`input`在`axis`维度上按k = `block_size`个数分组，一组k个数 $\{\{V_i\}_{i=1}^{k}\}$ 动态量化为 $\{mxscale, \{P_i\}_{i=1}^{k}\}$, k = `block_size`
+    - 将输入`input`在`axis`维度上按k = `block_size`个数分组，一组k个数 $\{\{V_i\}_{i=1}^{k}\}$ 动态量化为 $\{mxscale, \{P_i\}_{i=1}^{k}\}$，k = `block_size`
     $$
     shared\_exp = floor(log_2(max_i(|V_i|))) - emax \\
     mxscale = 2^{shared\_exp}\\
@@ -60,7 +60,7 @@
   - 场景3，当`scale_alg`为2时，仅适用于`torch_npu.float4_e2m1fn_x2`类型：
 
     - 当`dst_type_max`为0.0、6.0或7.0时：
-      - 将输入`input`在`axis`维度上按k = `block_size`个数分组，一组k个数 $\{\{V_i\}_{i=1}^{k}\}$ 动态量化为 $\{mxscale, \{P_i\}_{i=1}^{k}\}$, k = `block_size`：
+      - 将输入`input`在`axis`维度上按k = `block_size`个数分组，一组k个数 $\{\{V_i\}_{i=1}^{k}\}$ 动态量化为 $\{mxscale, \{P_i\}_{i=1}^{k}\}$，k = `block_size`：
       $$
       shared\_exp = \begin{cases} ceil(log_2(max_i(|V_i|))) - emax, & \text{如果尾数位的高比特前一/两位为1，且尾数不全为0} \\ floor(log_2(max_i(|V_i|))) - emax, & \text{否则} \end{cases}
       $$
@@ -105,7 +105,7 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 
 - **input** (`Tensor`)：必选参数，待量化的输入张量，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，shape支持1-7维度，支持非连续的Tensor，数据格式支持$ND$。
 - **\***：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **axis** (`int`)：可选参数，量化发生的轴，取值范围为[-D, D-1]，D为x的维数，默认值为-1。
+- **axis** (`int`)：可选参数，量化发生的轴，取值范围为[-D, D-1]，D为`input`的维数，默认值为-1。
 - **round_mode** (`str`)：可选参数，数据转换的模式，默认值为`"rint"`。
   - 当`dst_type`为`torch_npu.float4_e2m1fn_x2`或`torch_npu.float4_e1m2fn_x2`时，支持取值`"rint"`、`"floor"`、`"round"`。
   - 当`dst_type`为`torch.float8_e4m3fn`或`torch.float8_e5m2`时，仅支持取值`"rint"`。
@@ -116,7 +116,7 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
   - 当`dst_type`为`torch_npu.float4_e2m1fn_x2`时支持取值为0、2和3。
   - 当`dst_type`为`torch.float8_e4m3fn`或`torch.float8_e5m2`时仅支持取值为0和1。
 - **dst_type_max** (`float`)：可选参数，指定目标数据类型的最大表示值。支持取值0.0和6.0-12.0，取值为0.0时使用目标精度能表示的最大值，取值为6.0-12.0时使用传入值，默认值为0.0。仅支持在`dst_type`为`torch_npu.float4_e2m1fn_x2`且`block_size`为32时设置该值；NVFP4模式下必须为0.0。
-- **max_low_bound** (`float`)：可选参数，每个block计算出的最大绝对值的下界钳位值，默认值为0.0表示不进行钳位。仅当`scale_alg`为1或3时生效，其他模式必须为0.0。NVFP4模式要求该值转换为FP32后为有限非负数。取值为非负数，当取值大于0时，每个block的最大绝对值将与`max_low_bound`取较大值后用于scale计算。
+- **max_low_bound** (`float`)：可选参数，每个块计算出的最大绝对值的下界钳位值，默认值为0.0表示不进行钳位。仅当`scale_alg`为1或3时生效，其他模式必须为0.0。NVFP4模式要求该值转换为FP32后为有限非负数。取值为非负数，当取值大于0时，每个block的最大绝对值将与`max_low_bound`取较大值后用于scale计算。
 
 ## 返回值说明
 

@@ -47,14 +47,14 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     - 该入参中每个Batch的有效token数不超过`query`中的维度S大小且不小于0。支持长度为B的一维Tensor。当`layout_query`为TND时，该入参必须传入，且以该入参元素的数量作为B值，该入参中每个元素的值表示当前Batch与之前所有Batch的token数总和，即前缀和，因此后一个元素的值必须大于等于前一个元素的值。
 
 - **actual\_seq\_lengths\_key**（`Tensor`）：可选参数，表示不同Batch中`key`的有效token数，数据类型支持`torch.int32`。如果不指定actual\_seq\_lengths\_key可传入None，表示和key的shape的S长度相同。
-    - 该参数中每个Batch的有效token数不超过`key`中的维度S大小且不小于0。支持长度为B的一维Tensor。当`layout_key`为TND或PA_BSND时，该入参必须传入，`layout_key`为TND，该参数中每个元素的值表示当前Batch与之前所有Batch的token数总和，即前缀和，因此后一个元素的值必须大于等于前一个元素的值。
+    - 该参数中每个Batch的有效token数不超过`key`中的维度S大小且不小于0。支持长度为B的一维Tensor。当`layout_key`为TND或PA_BSND时，该入参必须传入，当`layout_key`为TND时，该参数中每个元素的值表示当前Batch与之前所有Batch的token数总和，即前缀和，因此后一个元素的值必须大于等于前一个元素的值。
 
 - **block\_table**（`Tensor`）：可选参数，表示PagedAttention中KV存储使用的block映射表，数据格式支持$ND$，数据类型支持`torch.int32`。
     - PagedAttention场景下，block\_table必须为二维，第一维长度需要等于B，第二维长度不能小于maxBlockNumPerSeq（maxBlockNumPerSeq为每个batch中最大actual\_seq\_lengths\_key对应的block数量）。
 
 - **layout\_query**（`str`）：可选参数，用于标识输入`query`的数据排布格式，当前支持BSND、TND，默认值"BSND"。
 
-- **layout\_key**（`str`）：可选参数，用于标识输入`key`的数据排布格式，当前支持PA_BSND、BSND、TND，默认值"BSND"，在非PagedAttention场景下，该参数值应与**layout\_query**值保持一致。
+- **layout\_key**（`str`）：可选参数，用于标识输入`key`的数据排布格式，当前支持PA_BSND、BSND、TND，默认值"BSND"，在非PagedAttention场景下，该参数值应与`layout_query`值保持一致。
 
 - **sparse\_count**（`int`）：可选参数，代表Top-$k$阶段需要保留的token位置数，支持[1, 2048]以及3072、4096、5120、6144、7168、8192，数据类型支持`int32`。
 
@@ -63,9 +63,9 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     - sparse\_mode为0时，代表defaultMask模式。
     - sparse\_mode为3时，代表rightDownCausal模式的mask，对应以右顶点为划分的下三角场景。
 
-- **pre\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和前几个Token计算关联。数据类型支持`int64`。仅支持默认值2^63-1。
+- **pre\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和前几个token计算关联。数据类型支持`int64`。仅支持默认值2^63-1。
 
-- **next\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和后几个Token计算关联。数据类型支持`int64`。仅支持默认值2^63-1。
+- **next\_tokens**（`int`）：可选参数，用于稀疏计算，表示attention需要和后几个token计算关联。数据类型支持`int64`。仅支持默认值2^63-1。
 
 - **return\_value**（`bool`）：可选参数，表示是否输出`sparse_values`。True表示输出，False表示不输出；默认值为False。该参数仅在训练且`layout_key`不为PA_BSND场景下支持。
 

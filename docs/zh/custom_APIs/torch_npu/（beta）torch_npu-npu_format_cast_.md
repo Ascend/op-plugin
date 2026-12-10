@@ -42,10 +42,10 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
   - 若输入整数，则将`input`的数据格式修改为整数值对应的torch_npu.Format。例如将`input`的数据格式转换为ND格式时，此处可以输入`2`。
 
     <!-- npu="950" id7 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：当前仅支持取29（ACL\_FORMAT\_FRACTAL\_NZ）。
+    - <term>Ascend 950PR&950DT系列产品</term>：当前仅支持取29（ACL_FORMAT_FRACTAL_NZ）。
     <!-- end id7 -->
 
-  - 若输入torch_npu.Format，则将`input`的数据格式修改为该格式。例如将`input`的数据格式转换为ND格式时，此处可以输入`torch_npu.Format.ND`。torch_npu.Format表示torch_npu的数据格式，torch_npu支持如下数据格式：
+  - 若输入torch_npu.Format，则将`input`的数据格式修改为该格式。例如将`input`的数据格式转换为ND格式时，此处可以输入`torch_npu.Format.ND`。torch_npu.Format表示torch_npu的数据格式，TorchNPU支持如下数据格式：
 
     |torch_npu.Format类型|整数值|说明|
     | ------| ------|:------: |
@@ -53,9 +53,9 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
     |torch_npu.Format.NCHW|0|NCHW格式。对应的AscendCL数据格式为ACL_FORMAT_NCHW。|
     |torch_npu.Format.NHWC|1|NHWC格式。对应的AscendCL数据格式为ACL_FORMAT_NHWC。|
     |torch_npu.Format.ND|2|表示支持任意格式，除了Square、Tanh等这些单输入对自身处理的算子外，其他算子需谨慎使用。对应的AscendCL数据格式为ACL_FORMAT_ND。|
-    |torch_npu.Format.NC1HWC0|3|5维数据格式。其中，C0与微架构强相关，该值等于cube单元的size，例如16；C1是将C维度按照C0切分：C1=C/C0，若结果不整除，最后一份数据需要填充到C0。对应的AscendCL数据格式为ACL_FORMAT_NC1HWC0。|
+    |torch_npu.Format.NC1HWC0|3|5维数据格式。其中，C0与微架构强相关，该值等于Cube单元的大小，例如16；C1是将C维度按照C0切分：C1=C/C0，若结果不整除，最后一份数据需要填充到C0。对应的AscendCL数据格式为ACL_FORMAT_NC1HWC0。|
     |torch_npu.Format.FRACTAL_Z|4|卷积权重的格式。对应的AscendCL数据格式为ACL_FORMAT_FRACTAL_Z。|
-    |torch_npu.Format.NC1HWC0_C04|12|5维数据格式。其中，C0固定为4，C1是将C维度按照C0切分：C1=C/C0，若结果不整除，最后一份数据需要padding到C0。当前版本不支持。对应的AscendCL数据格式为ACL_FORMAT_NC1HWC0_C04。|
+    |torch_npu.Format.NC1HWC0_C04|12|5维数据格式。其中，C0固定为4，C1是将C维度按照C0切分：C1=C/C0，若结果不整除，最后一份数据需要填充到C0。当前版本不支持。对应的AscendCL数据格式为ACL_FORMAT_NC1HWC0_C04。|
     |torch_npu.Format.HWCN|16|HWCN格式。对应的AscendCL数据格式为ACL_FORMAT_HWCN。|
     |torch_npu.Format.NDHWC|27|NDHWC格式。对于3维图像就需要使用带D（Depth）维度的格式。对应的AscendCL数据格式为ACL_FORMAT_NDHWC。|
     |torch_npu.Format.FRACTAL_NZ|29|内部格式，用户目前无需使用。对应的AscendCL数据格式为ACL_FORMAT_FRACTAL_NZ。|
@@ -79,13 +79,13 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
   <!-- end id9 -->
 
 <!-- end id14 -->
-- **input\_dtype**（`int`）：表示`input`的真实数据类型，主要用于非torch原生数据类型，例如`float4`。
+- **input\_dtype**（`int`）：可选参数，表示`input`的真实数据类型，默认值为`None`，主要用于非torch原生数据类型，例如`float4`。
 
   <!-- npu="A3,910b,910,310p" id10 -->
   - <term>Atlas推理系列产品</term>、<term>Atlas训练系列产品</term>、<term>Atlas A2训练系列产品</term>、<term>Atlas A3训练系列产品</term>：暂不支持该参数，使用默认值`None`即可。
   <!-- end id10 -->
   <!-- npu="950" id11 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：支持该参数。默认值`None`表示`input`的真实类型和tensor的数据类型一致。
+  - <term>Ascend 950PR&950DT系列产品</term>：支持该参数。默认值`None`表示`input`的真实类型和Tensor的数据类型一致。
   <!-- end id11 -->
 
 ## 返回值说明
@@ -103,9 +103,9 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
 <!-- npu="950" id12 -->
 - <term>Ascend 950PR&950DT系列产品</term>：
 
-  目前输入参数支持如下组合，当传入为第三种组合时，转换出来的format为50（ACL\_FORMAT\_FRACTAL\_NZ\_C0\_16）。
+  目前输入参数支持如下组合，当传入为第三种组合时，转换出来的数据格式为50（ACL\_FORMAT\_FRACTAL\_NZ\_C0\_16）。
 
-    | `input`数据类型 | `input` format | `acl_format`取值 | `customize_dtype`取值 | `input_dtype`取值 |
+    | `input`数据类型 | `input` format | `src`取值 | `customize_dtype`取值 | `input_dtype`取值 |
     | --- | --- | --- | --- | --- |
     | `torch.int8` | $ND$ | 29 | `torch.int8` | NA |
     | `torch.float8_e4m3fn` | $ND$ | 29 | `torch.float8_e4m3fn` | NA |
@@ -139,7 +139,7 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
 
   - $ND$转$FRACTAL\_NZ$时，若`input`的数据类型与`customize_dtype`指定的类型一致且为`torch.float16`或`torch.bfloat16`，则在`input`形状为`[k, n]`时暂不支持`k=1`。
   - 调用本接口转为$FRACTAL\_NZ$格式后，不支持进行任何能修改Tensor的操作，包括contiguous、pad、view、slice等。
-  - `input`的shape后两维任意一维度shape等于1场景，不允许转$FRACTAL\_NZ$后进行任何能修改Tensor的操作，包括transpose等。
+  - `input`的形状后两维中任意一维等于1的场景，不允许转$FRACTAL\_NZ$后进行任何能修改张量的操作，包括transpose等。
   - $FRACTAL\_NZ$转$ND$场景，不支持输入`input`非连续。
 <!-- end id12 -->
 
@@ -179,4 +179,5 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
     >>> torch_npu.get_npu_format(y)
     29
     ```
+
 <!-- end id13 -->

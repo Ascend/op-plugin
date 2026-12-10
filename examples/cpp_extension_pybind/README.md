@@ -6,7 +6,7 @@
 
 ### 前提条件
 
-在开始之前，请确保您已完成以下环境的安装。
+在开始之前，请确保已完成以下环境的安装。
 
 1. 请参考《[CANN 软件安装](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum)》，安装NPU驱动固件和CANN软件（Toolkit、ops和NNAL）。
 2. 请参考[源码编译](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/installation_guide/building_from_source.md)完成PyTorch和TorchNPU的安装。
@@ -57,7 +57,7 @@
 
 2. 在`cpp_extension_pybind`目录下的`__init__.py`及`ops/__init__.py`文件中，添加ops调用及so读取。
 
-    ```Python
+    ```python
     # __init__.py
     __all__ = ['ops', 'add_custom']
     from .ops import add_custom
@@ -92,7 +92,7 @@
 
     得到结果如下即为执行成功。
 
-    ```text
+    ```output
     Ran xx tests in xx s
     OK
     ```

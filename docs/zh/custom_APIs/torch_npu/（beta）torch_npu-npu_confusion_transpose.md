@@ -53,7 +53,7 @@ print(y2.shape)
 
 一次运行的输出：
 
-```text
+```output
 torch.Size([2, 3, 4, 6])
 torch.Size([2, 4, 18])
 torch.Size([2, 6, 12])

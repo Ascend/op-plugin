@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- API功能：实现分组矩阵乘累加（GroupedMatmulAdd）计算，每组矩阵乘的维度大小可以不同，基本功能为矩阵乘加，如$y_i[m_i,n_i]=x_i[m_i,k_i] \times weight_i[k_i,n_i]+y_i[m_i,n_i], i=1...g$，其中g为分组个数，$m_i/k_i/n_i$为对应shape，输入输出数据类型均为Tensor，K轴分组。
+- API功能：实现分组矩阵乘累加（GroupedMatmulAdd）计算，每组矩阵乘的维度大小可以不同，基本功能为矩阵乘加，如$y_i[m_i,n_i]=x_i[m_i,k_i] \times weight_i[k_i,n_i]+y_i[m_i,n_i], i=1...g$，其中g为分组个数，$m_i/k_i/n_i$为对应shape，输入输出均为Tensor类型，K轴分组。
   - k轴分组：$k_i$各不相同，但$m_i/n_i$每组相同。
   - group\_list支持两种解读方式（由group\_list\_type指定）：
     - group\_list\_type为0（默认值）：group\_list中的数值为分组轴大小的cumsum结果（累积和）。
@@ -43,14 +43,14 @@ torch_npu.npu_grouped_matmul_add(self, x, weight, group_list, *, transpose_x=Tru
 - **self**（`Tensor`）：必选参数，表示原地累加的输入矩阵，公式中的$yRef$。shape为[g, M, N]，其中g为分组个数。数据类型支持`torch.float32`，数据格式支持ND。
 - **x**（`Tensor`）：必选参数，公式中的输入$x$。维度支持2维，数据格式支持ND，数据类型支持`torch.float16`、`torch.bfloat16`，需与weight的数据类型一致。支持非连续Tensor。x必须转置，即`transpose_x`仅支持True。
 - **weight**（`Tensor`）：必选参数，表示权重，公式中的$weight$。维度支持2维，数据格式支持ND，数据类型支持`torch.float16`、`torch.bfloat16`，需与x的数据类型一致。支持非连续Tensor。weight不支持转置，即`transpose_weight`仅支持False。
-- **group\_list**（`Tensor`）：必选参数，表示输入和输出分组轴方向的matmul大小分布。数据类型支持`torch.int64`，数据格式支持ND。第1维最大支持1024，即最多支持1024个group。
+- **group\_list**（`Tensor`）：必选参数，表示输入和输出分组轴方向的matmul大小分布。数据类型支持`torch.int64`，数据格式支持ND。第1维最大支持1024，即最多支持1024个分组。
 - \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **transpose\_x**（`bool`）：可选参数，表示x矩阵是否转置，当前仅支持True。默认值为True。
 - **transpose\_weight**（`bool`）：可选参数，表示weight矩阵是否转置，当前仅支持False。默认值为False。
 - **group\_type**（`int`）：可选参数，表示分组类型。当前仅支持2（K轴分组），即$x_i$与$weight_i$的K轴（$k_i$）按组切分，每组$m_i/n_i$相同。默认值为2。
 - **group\_list\_type**（`int`）：可选参数，表示group\_list中数值的解读方式。目前仅支持两个取值，默认值为0。
   - 0：group\_list中的数值为分组轴大小的cumsum结果（累积和），group\_list须为非负单调非递减数列，最后一个值不大于x中Tensor的第一维。以K=256、g=4（各组大小依次为64、0、128、64）为例：`[64, 64, 192, 256]`。
-  - 1：group\_list中的数值为分组轴上每组大小，group\_list须为非负数列，数值总和不大于x中tensor的第一维。以K=256、E=4为例：`[64, 0, 128, 64]`。
+  - 1：group\_list中的数值为分组轴上每组大小，group\_list须为非负数列，数值总和不大于x中Tensor的第一维。以K=256、g=4为例：`[64, 0, 128, 64]`。
 
 ## 返回值说明
 
@@ -66,7 +66,7 @@ torch_npu.npu_grouped_matmul_add(self, x, weight, group_list, *, transpose_x=Tru
   - x为`torch.bfloat16`、weight为`torch.bfloat16`、self为`torch.float32`。
 - x与weight的数据类型必须一致。
 - x和weight中每一组Tensor的每一维大小在32字节对齐后都应小于`torch.int32`的最大值2147483647。
-- x和weight中每一组tensor的最后一维大小都应小于65536。x的最后一维指转置后的M轴；weight的最后一维指不转置时的N轴。
+- x和weight中每一组Tensor的最后一维大小都应小于65536。x的最后一维指转置后的M轴；weight的最后一维指不转置时的N轴。
 
 ## 调用示例
 
@@ -134,7 +134,7 @@ torch_npu.npu_grouped_matmul_add(self, x, weight, group_list, *, transpose_x=Tru
     print(out[0, 0, :3]) # tensor([-14.8446,  -4.4171,   7.6527], device='npu:0')
     ```
 
-    输出为：
+    输出为
 
     ```text
     True

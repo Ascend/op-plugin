@@ -68,7 +68,7 @@ torch_npu.npu_fast_gelu(self) -> Tensor
 
 `Tensor`
 
-代表`fast_gelu`的计算结果。
+代表`npu_fast_gelu`的计算结果。
 
 ## 约束说明
 

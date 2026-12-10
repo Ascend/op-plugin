@@ -114,10 +114,10 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
     <!-- end id9 -->
 
 - **block_table** (`Tensor`)：可选参数。数据类型支持`torch.int32`，数据格式支持$ND$。`block_table`为2维`Tensor`，表示page attention中KV存储使用的block映射表，具体约束和使用方法可见[约束说明](#zh-cn_topic_0000001711274864_section12345537164214)。如不使用该功能时可不传或传入`None`。
-- **kv_padding_size** (`Tensor`)：可选参数。数据类型支持`torch.int64`，数据格式支持$ND$，表示KV左`padding`场景开启时，最后一个有效`token`到$S$的距离。如不使用该功能时可传入`None`。
+- **kv_padding_size** (`Tensor`)：可选参数。数据类型支持`torch.int64`，数据格式支持$ND$，表示KV左`padding`场景开启时，最后一个有效`token`到$S$的距离。默认值为`None`，如不使用该功能时可传入`None`
 - **num_heads** (`int`)：可选参数。代表`query`的头数，即`query`的$N$，默认值为`1`；以Python `int` 传入。
-- **scale_value** (`float`)：可选参数。代表缩放系数，用来约束梯度，默认值为`1.0`，典型值为$\frac{1}{\sqrt{D}}$；数据类型为`float32`。
-- **input_layout** (`str`)：可选参数。代表`query`、`key`、`value`的布局，根据输入的`query`、`key`、`value`的`shape`确定，三维输入使用 $BSH$（默认值）。四维输入需明确指定 $BNSD$ 或 $BSND$。
+- **scale_value** (`float`)：可选参数。代表缩放系数，用来约束梯度，默认值为`1.0`，典型值为$\frac{1}{\sqrt{D}}$；数据类型支持`torch.float32`。
+- **input_layout** (`str`)：可选参数。代表`query`、`key`、`value`的布局，根据输入的`query`、`key`、`value`的`shape`确定，三维输入使用$BSH$（默认值）。四维输入需明确指定$BNSD$或$BSND$。
 
     > [!NOTE]  
     > `query`、`key`、`value`支持多种排布格式，其中$B$（Batch Size）表示输入样本批量大小、$S$（Seq-Length）表示输入样本序列长度、$H$（Hidden Size）表示隐藏层总维度、$N$（Head-Num）表示多头数、$D$（Head-Dim）表示每个Head的隐藏维度。
@@ -163,12 +163,12 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
     - 仅支持$D$轴对齐，即$D$轴可以被16整除。
 
 - page attention使用限制：
-    - page attention开启必要条件是`block_table`存在且有效，且传入每个batch对应的`actual_seq_lengths`。page attention场景下，`key`、`value`按照`block_table`中的索引映射到一片连续内存中的kv cache，支持`key`、`value`数据类型为`torch.float16`、`torch.bfloat16`、`torch.int8`。
-    - page attention场景下，输入kv cache排布格式为$（blocknum, numKvHeads, blocksize, headDims）$或$（blocknum, blocksize, H）$，其中$blocknum$表示kv cache中物理block总数，不应小于每个batch所需block个数的总和。通常情况下，kv cache排布格式为$（blocknum, numKvHeads, blocksize, headDims）$时，性能比kv cache排布格式为$（blocknum, blocksize, H）$时更好。
-    - page attention场景下，支持kv cache排布格式为$（blocknum, numKvHeads, blocksize, headDims）$，但此时`input_layout`仅支持$BNSD$。
-    - page attention场景下，当输入kv cache排布格式为$（blocknum, blocksize, H）$，且$H（H=numKvHeads * headDims）$超过64k时，受硬件指令约束，会被拦截报错。
+    - page attention开启必要条件是`block_table`存在且有效，且传入每个batch对应的`actual_seq_lengths`。page attention场景下，`key`、`value`按照`block_table`中的索引映射到一片连续内存中的KV缓存，支持`key`、`value`数据类型为`torch.float16`、`torch.bfloat16`、`torch.int8`。
+    - page attention场景下，输入KV缓存排布格式为$(blocknum, numKvHeads, blocksize, headDims)$或$(blocknum, blocksize, H)$，其中$blocknum$表示KV缓存中物理block总数，不应小于每个batch所需block个数的总和。通常情况下，KV缓存排布格式为$(blocknum, numKvHeads, blocksize, headDims)$时，性能比KV缓存排布格式为$(blocknum, blocksize, H)$时更好。
+    - page attention场景下，支持KV缓存排布格式为$(blocknum, numKvHeads, blocksize, headDims)$，但此时`input_layout`仅支持$BNSD$。
+    - page attention场景下，当输入KV缓存排布格式为$(blocknum, blocksize, H)$，且$H(H=numKvHeads * headDims)$超过64k时，受硬件指令约束，会被拦截报错。
     - page attention场景下，必须传入`actual_seq_lengths`，每个batch的`actual_seq_length`表示每个batch的`sequence`真实长度，该值除以属性输入`block_size`即表示每个batch所需block数量。
-    - page attention场景下，`block_table`必须为二维`Tensor`，shape为`(B, maxBlockNumPerSeq)`，其中`B`表示batch数，`maxBlockNumPerSeq`表示各batch中所需block数量的最大值。`block_table[i][j]`表示第`i`个batch的第`j`个逻辑block映射到kv cache中的物理block索引。
+    - page attention场景下，`block_table`必须为二维`Tensor`，shape为`(B, maxBlockNumPerSeq)`，其中`B`表示batch数，`maxBlockNumPerSeq`表示各batch中所需block数量的最大值。`block_table[i][j]`表示第`i`个batch的第`j`个逻辑block映射到KV缓存中的物理block索引。
     - page attention场景下，`block_table`第一维长度需等于batch数，第二维长度不能小于`maxBlockNumPerSeq`（`maxBlockNumPerSeq`为每个batch中最大`actual_seq_lengths`对应的block数量）。例如，batch数为2，属性`block_size=128`，当每个batch的`actual_seq_length`为512时，表明每个batch至少需要4个block，因此`block_table`的排布可以为`(2, 4)`。
     - page attention场景下，`block_table`中的有效值表示物理block编号，取值范围应在`[0, blocknum - 1]`内。
     - page attention场景下，`block_size`是用户自定义的参数，该参数的取值会影响page attention的性能，通常为128或256。`key`、`value`输入类型为`torch.float16`、`torch.bfloat16`时，`block_size`需要16对齐；`key`、`value`输入类型为`torch.int8`时，`block_size`需要32对齐。通常情况下，page attention可以提高吞吐量，但可能会增加单个token的解码时延。

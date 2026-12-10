@@ -63,11 +63,11 @@ torch_npu.npu_attention_update(lse, local_out, update_type) -> (Tensor, Tensor)
 <!-- npu="910b" id6 -->
 - <term>Atlas A2系列产品</term>：序列并行度 `SP` 取值范围为 [1, 128]。
 <!-- end id6 -->
-- `head_dim` 取值范围为 [8, 512]，且必须是 8 的倍数。
+- `head_dim` 取值范围为 [8, 512]，且必须是8的倍数。
 - `lse` 和 `local_out` 列表不能为空，长度必须一致，且必须采用同一种输入形式。
-- 分片形式中，各 `lse[i]` 的 shape 为 `[T]`，各 `local_out[i]` 的 shape 为 `[T,D]`；所有分片的 `T`、`D` 和对应数据类型须保持一致。分片形式不支持非连续的Tensor。
-- packed 形式要求 `lse` 中的 Tensor 为二维且连续，`local_out` 中的 Tensor 为三维，支持行 padding 等非连续视图。`lse`和`local_out`的 `P`、`T` 必须一致。
-- 支持 `T=0` 的空 Tensor。
+- 分片形态中，各`lse[i]`的shape为`[T]`，各`local_out[i]`的shape为`[T,D]`；所有分片的`T`、`D`和对应数据类型须保持一致。分片形态不支持非连续的Tensor。
+- packed形态要求`lse`中的Tensor为二维且连续，`local_out` 中的Tensor为三维，支持行padding等非连续视图。`lse`和`local_out`的`P`、`T`必须一致。
+- 支持 `T=0` 的空Tensor。
 
 ## 调用示例
 
@@ -122,7 +122,7 @@ torch_npu.npu_attention_update(lse, local_out, update_type) -> (Tensor, Tensor)
     print("lse_out.shape:", lse_out.shape)  # 输出shape为[N]
     ```
 
-- packed 非连续 `local_out` 调用（每行保留 padding）
+- packed非连续 `local_out` 调用（每行保留padding）
 
     ```python
     import torch

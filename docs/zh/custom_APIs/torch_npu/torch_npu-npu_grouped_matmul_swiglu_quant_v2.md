@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- API功能：`torch_npu.npu_grouped_matmul_swiglu_quant_v2`是一种融合分组矩阵乘法（GroupedMatmul）、SwiGLU激活函数、量化（quant）的计算方法。该方法适用于需要对矩阵乘法结果进行SwiGLU激活的场景，融合算子在底层能够对部分过程并行，达到性能优化的效果。
+- API功能：`torch_npu.npu_grouped_matmul_swiglu_quant_v2`是一种融合分组矩阵乘法（GroupedMatmul）、SwiGLU、量化（quant）的计算方法。该方法适用于需要对矩阵乘法结果进行SwiGLU的场景，融合算子在底层能够对部分过程并行，达到性能优化的效果。
 
 - 计算公式：
 
@@ -227,7 +227,7 @@
       - **输入**：
         - $X∈\mathbb{Z_8}^{M \times K}$：激活矩阵（左矩阵），M是总token数，K是特征维度。
         - $W∈\mathbb{Z_8}^{E \times K \times N}$：分组权重矩阵（右矩阵），E是专家个数，K是特征维度，N是输出维度。
-        - $w\_scale∈\mathbb{R}^{E \times N}$：权重矩阵的逐channel缩放因子。
+        - $w\_scale∈\mathbb{R}^{E \times N}$：权重矩阵的逐通道缩放因子。
         - $x\_scale∈\mathbb{R}^{M}$：激活矩阵的逐token缩放因子。
         - $groupList∈\mathbb{N}^{E}$：cumsum或count形式的分组索引列表。
       - **输出**：
@@ -281,7 +281,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - **`x`**（`Tensor`）：**必选参数**，矩阵乘法的左矩阵。`shape`支持2维\[m, k\]，数据格式支持$ND$，支持非连续的`Tensor`。
 
   <!-- npu="A3,910b" id6 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`。 A4W4中的激活矩阵用`torch.int32`张量存储，每个元素打包8个`torch_npu.int4`值。
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`。A4W4中的激活矩阵用`torch.int32`张量存储，每个元素打包8个`torch_npu.int4`值。
   <!-- end id6 -->
   <!-- npu="950" id7 -->
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2`、`torch.int8`、`torch_npu.hifloat8`、`torch_npu.float4_e1m2fn_x2`（仅`weight`为$FRACTAL\_NZ$格式时支持）。其中`torch_npu.hifloat8`和`torch_npu.float4_e1m2fn_x2`系列需配置可选参数`x_dtype`为对应类型，此时输入`x`自身的`dtype`不再生效，但仍需保证输入`x`自身的`dtype`为8 bit数据类型，以保证`shape`正确；其中float4内轴`K`需为偶数，以保证8 bit数据可以转换为2个float4。数据格式支持$ND$。
@@ -290,7 +290,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - **`weight`**（`List[Tensor]`）：**必选参数**，权重矩阵（矩阵乘法右矩阵），支持非连续的`Tensor`。
 
   <!-- npu="A3,910b" id8 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`。 A8W4和A4W4中的权重用`torch.int32`张量存储，每个元素打包8个`torch_npu.int4`值。
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int8`。A8W4和A4W4中的权重用`torch.int32`张量存储，每个元素打包8个`torch_npu.int4`值。
     - 数据格式为$ND$时，`shape`支持3维\[e, k, n\]。
     - 数据格式为$FRACTAL\_NZ$（通过接口`npu_format_cast`可实现格式转换）时，`shape`支持5维。
   <!-- end id8 -->
@@ -364,7 +364,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - <term>Ascend 950PR&950DT系列产品</term>：默认值为`torch.int8`，当前支持传入`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`、`torch.int8`、`torch_npu.hifloat8`。
   <!-- end id21 -->
 
-- **`group_list_type`**（`int`）：**可选参数**，表示`group_list`的输入类型，数据类型为`int32`，默认值为`0`。 `0`表示每组token数的累积和，`1`表示每组各自的token数。
+- **`group_list_type`**（`int`）：**可选参数**，表示`group_list`的输入类型，数据类型为`int32`，默认值为`0`。`0`表示每组token数的累积和，`1`表示每组各自的token数。
   - 取值为`0`时，表示cumsum模式，`group_list`中的每个元素代表当前分组的累计长度。
   - 取值为`1`时，表示count模式，`group_list`中的每个元素代表该分组包含的元素个数。
 
@@ -417,7 +417,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2`、`torch.int8`、`torch_npu.hifloat8`、`torch_npu.float4_e1m2fn_x2`（仅`weight`为$FRACTAL\_NZ$格式时支持），`shape`支持2维\[m, n / 2\]。
   <!-- end id31 -->
 
-- **`output_scale`**（`Tensor`）：输出的量化因子。数据格式支持$ND$，支持非连续的`Tensor`。
+- **`output_scale`**（`Tensor`）：输出的量化缩放因子。数据格式支持$ND$，支持非连续的`Tensor`。
 
   <!-- npu="A3,910b" id32 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.float32`，`shape`支持1维\[m\]。
@@ -478,9 +478,9 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     | Pertoken量化 | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | 暂不支持 | 暂不支持 | 暂不支持 | `torch_npu.hifloat8` | `torch.float32` |
     | Pertoken量化（ND格式） | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float32` |
     | Pertoken量化（FRACTAL_NZ格式） | `torch.float8_e4m3fn` | `torch.float8_e4m3fn` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float32` |
-    | MxFP8FP4量化（FRACTAL_NZ格式） | `torch.float8_e4m3fn` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
+    | MXFP8FP4量化（FRACTAL_NZ格式） | `torch.float8_e4m3fn` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | 暂不支持 | 暂不支持 | 暂不支持 | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
 
-    > **MxFP8FP4量化（FRACTAL_NZ格式）场景**：
+    > **MXFP8FP4量化（FRACTAL_NZ格式）场景**：
     > - `x`数据类型为`torch.float8_e4m3fn`，`weight`数据类型为`torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2`。`weight`数据格式要求$FRACTAL\_NZ$格式，可通过`torch_npu.npu_format_cast`接口实现$ND$转$FRACTAL\_NZ$格式。`k`要求32对齐，N要求128对齐。
     > - 支持单单单和单多单场景。
     <!-- end id45 -->
@@ -543,7 +543,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     ```
   <!-- end id35 -->
   <!-- npu="950" id36 -->
-  - Ascend 950PR&950DT系列产品：mx量化场景示例-mxfp8
+  - Ascend 950PR&950DT系列产品：MX量化场景示例-MXFP8
 
     ```python
     import unittest

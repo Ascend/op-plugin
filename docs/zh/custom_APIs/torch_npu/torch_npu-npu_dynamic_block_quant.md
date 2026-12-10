@@ -139,14 +139,14 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
 
     输出示例如下：
 
-    ```text
+    ```output
       tensor([[ 92,  65,  15, 127],
           [100, 127, 116,  64],
           [ 95,  15,  87, 127]], device='npu:0', dtype=torch.int8)
       tensor([[0.0063],
           [0.0076],
           [0.0073]], device='npu:0')
-  ```
+    ```
 
 <!-- npu="950" id15 -->
 - 图模式调用：仅适用于<term>Ascend 950PR&950DT系列产品</term>

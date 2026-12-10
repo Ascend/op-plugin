@@ -81,7 +81,7 @@
       Amax(D_{fp32}^b)=max(\{|d_{i}|\}_{i=1}^{k})
       $$
 
-      - 将fp32映射到目标数据类型可表示的范围内，其中当dst\_type\_max为0时，$Amax(DType)$是目标精度能表示的最大值；当dst\_type\_max不为0时，$Amax(DType)$是dst\_type\_max传入值：
+      - 将FP32映射到目标数据类型可表示的范围内，其中当dst\_type\_max为0时，$Amax(DType)$是目标精度能表示的最大值；当dst\_type\_max不为0时，$Amax(DType)$是dst\_type\_max传入值：
 
       $$
       S_{fp32}^b = \frac{Amax(D_{fp32}^b)}{Amax(DType)}
@@ -120,7 +120,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
   - 0：场景1（共享指数MX量化），float8、float4均支持。
   - 1：场景2（逐块缩放），仅float8支持。
   - 2：场景3（FP4动态量化），仅float4支持。
-- **dst\_type\_max**（`float`）：可选参数，表示maxType的取值，对应公式中的$Amax(DType)$，仅dst\_type为float4时生效。默认值为0.0。
+- **dst\_type\_max**（`float`）：可选参数，表示目标数据类型最大值上限的取值，对应公式中的$Amax(DType)$，仅dst\_type为float4时生效。默认值为0.0。
   - 0.0：Amax(DType)为量化结果数据类型的最大值。
   - `torch_npu.float4_e2m1fn_x2`：支持0.0和6.0-12.0。
   - `torch_npu.float4_e1m2fn_x2`：支持0.0和1.75-3.5。

@@ -35,13 +35,13 @@ torch_npu.npu_nms_with_mask(input, iou_threshold) -> (Tensor, Tensor, Tensor)
 
 ## 返回值说明
 
-- **selected\_boxes**\(`Tensor`\)：shape为\[N,5\]的2D张量，表示筛选后的候选框，包含框坐标及对应的置信度分数。
-- **selected\_idx** \(`Tensor`\)：shape为\[N\]的1D张量，表示输入候选框的index。
+- **selected\_boxes** \(`Tensor`\)：shape为\[N,5\]的2D张量，表示筛选后的候选框，包含框坐标及对应的置信度分数。
+- **selected\_idx** \(`Tensor`\)：shape为\[N\]的1D张量，表示输入候选框的索引。
 - **selected\_mask** \(`Tensor`\)：shape为\[N\]的1D张量，判断保留的候选框是否有效。
 
 ## 约束说明
 
-输入input的第2维必须等于8。
+输入的第2维必须等于8。
 
 ## 调用示例
 
@@ -60,7 +60,7 @@ print(output3)
 
 一次运行的输出：
 
-```text
+```output
 tensor([[0.0000, 1.0000, 2.0000, 3.0000, 0.6001],
         [6.0000, 7.0000, 8.0000, 9.0000, 0.3999]], device='npu:0',      
         dtype=torch.float16)

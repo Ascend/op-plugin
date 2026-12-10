@@ -135,7 +135,7 @@ torch_npu.npu_fusion_attention(query, key, value, head_num, input_layout, pse=No
     </table>
 
 - **gen\_mask\_parallel**（`bool`）：DSA生成dropout随机数向量mask的控制开关。默认值为True：同AI Core并行计算；设为False：同AI Core串行计算。
-- **sync**（`bool`）：DSA生成dropout随机数向量mask的控制开关。默认值为False：dropout mask异步生成；设为True：dropout mask同步生成。
+- **sync**（`bool`）：DSA生成dropout随机数向量mask的同步控制开关。默认值为False：dropout mask异步生成；设为True：dropout mask同步生成。
 - **softmax_layout**（`string`）：可选参数，用于控制TND场景下softmax的输出（softmax_max和softmax_sum）的数据排布方式。当前仅在input_layout=“TND”时进行配置，仅支持传入“TND”。默认情况下，softmax的输出排布为NTD排布；传入TND时，softmax的输出排布为TND排布。此参数为TorchNPU 7.2.0版本新增参数，支持在CANN8.3.RC1及以上版本使用。
 - **sink**（`Tensor`）：可选参数，每个注意力头的偏置。shape为`[head_num]`，数据类型仅支持`torch.float32`。此参数为TorchNPU 7.3.0版本新增参数，支持在CANN8.5.0及以上版本使用。
 - **dropout\_mask**（`Tensor`）：可选参数，外部传入的dropout掩码，用于控制dropout行为。当传入此参数时，将使用外部掩码而非内部生成，实现可复现的dropout效果。数据类型支持`torch.uint8`，数据格式支持$ND$。若不传入此参数，则由算子内部根据`seed`和`offset`自动生成dropout mask。若传入此参数，则需要使用内部接口[_npu_dropout_gen_mask](https://gitcode.com/Ascend/op-plugin/blob/master/op_plugin/ops/opapi/DropoutGenMaskKernelNpuOpApi.cpp)生成dropout_mask。
@@ -585,7 +585,7 @@ QK<sup>T</sup>矩阵在`atten_mask`为True的位置会被遮蔽，效果如下�
 
     ![sparse_mode为5需传入的atten_mask矩阵示意：左侧矩形对应prefix长度，右侧为下三角掩码](../../figures/1-12.png)
 
-- 当`sparse_mode`为6时，代表prefix压缩场景，即prefix场景时，`atten_mask`为优化后的压缩下三角+矩形的矩阵（3072\*2048）：其中上半部分\[2048,2048\]的下三角矩阵，下半部分为\[1024,2048\]的矩形矩阵，矩形矩阵左半部分全0，右半部分全1，`atten_mask`应传入矩阵示意如下。该场景下忽略`pre_tockens`、`next_tockens`取值。
+- 当`sparse_mode`为6时，代表prefix压缩场景，即prefix场景时，`atten_mask`为优化后的压缩下三角+矩形的矩阵（3072\*2048）：其中上半部分为\[2048,2048\]的下三角矩阵，下半部分为\[1024,2048\]的矩形矩阵，矩形矩阵左半部分全0，右半部分全1，`atten_mask`应传入矩阵示意如下。该场景下忽略`pre_tockens`、`next_tockens`取值。
 
     ![sparse_mode为6（prefix压缩）的atten_mask矩阵示意：上半为2048乘2048下三角矩阵，下半为1024乘2048矩形矩阵](../../figures/1-13.png)
 
@@ -601,9 +601,9 @@ QK<sup>T</sup>矩阵在`atten_mask`为True的位置会被遮蔽，效果如下�
     > [!NOTE]  
     > - 如果配置sparse\_mode=7，但实际只存在一个batch，用户需按照band模式的要求来配置参数；sparse\_mode=7时，用户需要输入2048x2048的下三角mask作为该融合算子的输入。
     > - 基于sparse\_mode=3进行外切产生的band模式的sparse的参数应符合以下条件：
-    >    - pre\_tockens \>= last\_Skv。
-    >    - next\_tockens <= 0。
-    >    - 当前模式下不支持可选输入pse。
+    > - pre\_tockens \>= last\_Skv。
+    > - next\_tockens <= 0。
+    > - 当前模式下不支持可选输入pse。
 
 - 当`sparse_mode`为8时，表示varlen且为长序列外切场景；用户需要确保外切前为使用sparse\_mode=2的场景；当前mode下用户需要设置`pre_tockens`和`next_tockens`（起点为右下顶点），且需要保证参数正确，否则会存在精度问题。
 
@@ -617,6 +617,6 @@ QK<sup>T</sup>矩阵在`atten_mask`为True的位置会被遮蔽，效果如下�
     > [!NOTE]   
     > - 如果配置sparse\_mode=8，但实际只存在一个batch，用户需按照band模式的要求来配置参数；sparse\_mode=8时，用户需要输入2048x2048的下三角mask作为该融合算子的输入。
     > - 基于sparse\_mode=2进行外切产生的band模式的sparse的参数应符合以下条件：
-    >    - pre\_tockens \>= first\_Skv。
-    >    - next\_tockens范围无约束，根据实际情况进行配置。
-    >    - 当前模式下不支持可选输入pse。
+    > - pre\_tockens \>= first\_Skv。
+    > - next\_tockens范围无约束，根据实际情况进行配置。
+    > - 当前模式下不支持可选输入pse。

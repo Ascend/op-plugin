@@ -1,4 +1,4 @@
-# 适配开发及调用（完整样例-module）
+# 适配开发及调用（完整样例：module）
 
 本样例演示如何使用TorchNPU单算子API实现自定义算子，并在Python中通过`torch.autograd.Function`封装前向和反向计算。
 
@@ -17,7 +17,7 @@
 ├── build_and_run.sh                // 自定义算子wheel包编译安装并执行用例的脚本
 ├── csrc                            // 算子适配层C++代码目录
 │   └── add_custom.cpp              // 自定义算子正反向适配代码、ATen IR注册以及绑定
-├── cpp_extension_full              // 自定义算子包python侧代码
+├── cpp_extension_full              // 自定义算子包Python侧代码
 │   ├── ops.py                      // 定义ops调用
 │   └── __init__.py                 // python初始化文件
 ├── setup.py                        // wheel包编译文件
@@ -92,7 +92,7 @@
 
 2. 在`cpp_extension_full`目录下的`__init__.py`及`ops.py`文件中，添加ops调用及读取so文件，具体示例如下：
 
-    ```Python
+    ```python
     # __init__.py
     __all__ = ['ops', 'add_custom', 'add_custom_backward']
     from .ops import add_custom, add_custom_backward
@@ -118,7 +118,7 @@
 
 3. 在测试脚本`test_add_custom.py`中实现前反向绑定，可通过Python中的`forward`和`backward`定义算子的前向计算与反向梯度计算逻辑。具体示例如下：
 
-    ```Python
+    ```python
     import torch
 
     class AddCustomFunction(torch.autograd.Function):
@@ -159,7 +159,7 @@
 
     得到结果如下即为执行成功。
     
-    ```text
+    ```output
     Ran xx tests in xx s
     OK
     ```

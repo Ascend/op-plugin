@@ -45,7 +45,7 @@ torch_npu.npu_bounding_box_encode(anchor_box, ground_truth_box, means0, means1, 
 
 `Tensor`
 
-返回形状为 `(N, 4)`、数据类型为`torch.float32`的边界框变换量张量。每行的 `(dx, dy, dw, dh)`依次表示归一化后的水平中心偏移、垂直中心偏移、宽度对数缩放量和高度对数缩放量。
+返回形状为`(N, 4)`、数据类型为`torch.float32`的边界框变换量张量。每行的`(dx, dy, dw, dh)`依次表示归一化后的水平中心偏移、垂直中心偏移、宽度对数缩放量和高度对数缩放量。
 
 ## 调用示例
 
@@ -65,6 +65,6 @@ print(output.shape)
 
 输出：
 
-```text
+```output
 torch.Size([2, 4])
 ```

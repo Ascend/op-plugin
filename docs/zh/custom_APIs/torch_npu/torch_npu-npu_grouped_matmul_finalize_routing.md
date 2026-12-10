@@ -17,7 +17,7 @@
 API功能：GroupedMatMul和MoeFinalizeRouting的融合算子，其中，GroupedMatMul负责分专家计算，MoeFinalizeRouting负责按路由关系回填并聚合GroupedMatMul结果，两者串联形成完整的MoE输出路径。
 
 - MoE: Mixture of Experts，混合专家模型。每个token按路由结果分配到一个或多个专家进行计算。
-- MoEFinalizeRouting: MoE路由最终化过程，将各专家计算结果按路由索引回填到token原始顺序，并对同一token的多个专家结果进行聚合，得到最终输出。
+- MoeFinalizeRouting: MoE路由最终化过程，将各专家计算结果按路由索引回填到token原始顺序，并对同一token的多个专家结果进行聚合，得到最终输出。
 
 ## 函数原型
 
@@ -34,7 +34,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   <!-- end id4 -->
   <!-- npu="950" id5 -->
   - <term>Ascend 950PR&950DT系列产品</term>：
-    - mx量化场景下，数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`，其中float4系列需配置可选参数`x_dtype`为对应类型，此时`x`本身的`dtype`不再生效，但仍需保证`x`本身的`dtype`为8bit的数据类型，以保证shape正确；其中float4内轴`k`需为偶数，以保证8bits可以转换为2个float4。
+    - mx量化场景下，数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`，其中float4系列需配置可选参数`x_dtype`为对应类型，此时`x`本身的`dtype`不再生效，但仍需保证`x`本身的`dtype`为8bit的数据类型，以保证shape正确；其中float4内轴`k`需为偶数，以保证8bit可以转换为2个float4。
     - pertoken量化场景下，数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。
     - x支持m为0，其他空Tensor场景不支持。
   <!-- end id5 -->
@@ -49,7 +49,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   <!-- npu="950" id7 -->
   - <term>Ascend 950PR&950DT系列产品</term>：
     - mx量化场景下，数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`，其中float4系列需配置可选参数`w_dtype`为对应类型，此时`w`本身的`dtype`不再生效，但仍需保证`w`本身的`dtype`为8bit的数据类型，以保证shape正确；其中float4场景，此时输入`x`的`K`需为大于2的偶数，且当`w`不转置时内轴`N`需为偶数，以保证8bits可以转换为2个float4。维度为\(e, k, n\)。
-    - pertoken量化场景下，数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。数据格式支持`ND`和`FRACTAL_NZ`，可通过`torch_npu.npu_format_cast`接口实现$ND$转`FRACTAL_NZ`格式。
+    - pertoken量化场景下，数据类型支持`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。数据格式支持`ND`和`FRACTAL_NZ`，可通过`torch_npu.npu_format_cast`接口实现`ND`转`FRACTAL_NZ`格式。
     - w支持n为0，其他空Tensor场景不支持。
   <!-- end id7 -->
 
@@ -95,7 +95,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     - pertoken量化场景下，**可选参数**，数据类型支持`torch.float32`。维度为\(m,\)。
   <!-- end id15 -->
 
-- **`shared_input`**（`Tensor`）：**可选参数**，MoE计算中共享专家的输出，需要与MoE专家的输出进行combine操作，支持非连续的Tensor。数据类型支持`torch.bfloat16`，数据格式支持$ND$，维度\(batch/dp, n\)，`n`与`scale`的`n`一致，`batch/dp`取值范围\[1, 2\*1024\]，`batch`取值范围\[1, 16\*1024\]。
+- **`shared_input`**（`Tensor`）：**可选参数**，MoE计算中共享专家的输出，需要与MoE专家的输出进行combine（聚合）操作，支持非连续的Tensor。数据类型支持`torch.bfloat16`，数据格式支持$ND$，维度\(batch/dp, n\)，`n`与`scale`的`n`一致，`batch/dp`取值范围\[1, 2\*1024\]，`batch`取值范围\[1, 16\*1024\]。
 - **`logit`**（`Tensor`）：**可选参数**，MoE专家对各个token的logit大小，矩阵乘的计算输出与该logit做乘法，然后按索引进行combine，支持非连续的Tensor。数据格式支持$ND$，维度\(m,\)，`m`与`x`的`m`一致。
 
   <!-- npu="A3,910b" id16 -->
@@ -105,14 +105,14 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   - <term>Ascend 950PR&950DT系列产品</term>：该参数必须传入。数据类型支持`torch.float32`；mx量化且输出为`torch.bfloat16`场景下，还支持`torch.bfloat16`。
   <!-- end id17 -->
 
-- **`row_index`**（`Tensor`）：**可选参数**，MoE专家输出按照该rowIndex进行combine，其中的值即为combine做scatter add的索引，支持非连续的Tensor。数据格式支持$ND$，维度为\(m,\)，`m`与`x`的`m`一致。
+- **`row_index`**（`Tensor`）：**可选参数**，MoE专家输出按照该row_index进行combine，其中的值即为combine做scatter add的索引，支持非连续的Tensor。数据格式支持$ND$，维度为\(m,\)，`m`与`x`的`m`一致。
 
   <!-- npu="A3,910b" id18 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.int32`、`torch.int64`。
   <!-- end id18 -->
   <!-- npu="950" id19 -->
   - <term>Ascend 950PR&950DT系列产品</term>：
-    - mx量化场景下，必选参数，输出为`torch.float32`时数据类型支持`torch.int64`；输出为`torch.bfloat16`时数据类型支持`torch.int32`。
+    - mx量化场景下，**必选参数**，输出为`torch.float32`时数据类型支持`torch.int64`；输出为`torch.bfloat16`时数据类型支持`torch.int32`。
     - pertoken量化场景下，**必选参数**。当输入的`x`数据类型为`torch.int8`时，`row_index`数据类型支持`torch.int64`和`torch.int32`；当输入的`x`数据类型为`torch.float8_e4m3fn`或`torch_npu.hifloat8`时，`row_index`数据类型支持`torch.int64`。
   <!-- end id19 -->
 
@@ -318,6 +318,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     print(out.cpu())
     print(out.cpu().shape)
     ```
+
   <!-- end id35 -->
   <!-- npu="950" id36 -->
   - <term>Ascend 950PR&950DT系列产品</term>：pertoken量化weightNZ场景示例-`torch.int8`
@@ -361,6 +362,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     print(out.cpu())
     print(out.cpu().shape)
     ```
+
   <!-- end id36 -->
   <!-- npu="950" id37 -->
   - <term>Ascend 950PR&950DT系列产品</term>：伪量化场景mxA8W4
@@ -440,6 +442,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     scale_npu = scale_npu.transpose(-2, -3)
     output = torch_npu.npu_grouped_matmul_finalize_routing(x_npu, weight_npu, group_list=group_list_npu,             scale=scale_npu,bias=bias_npu, pertoken_scale=pertoken_scale_npu, shared_input=shared_input_npu,               logit=logit_npu,row_index=row_index_npu,shared_input_weight=shared_input_weight,               shared_input_offset=shared_input_offset, group_list_type=group_list_type,               output_bs=output_bs, scale_dtype=torch_npu.float8_e8m0fnu, pertoken_scale_dtype=torch_npu.float8_e8m0fnu,               w_dtype=torch_npu.float4_e2m1fn_x2)
     ```
+
   <!-- end id37 -->
 
 - 图模式调用
@@ -501,6 +504,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     model = torch.compile(model, backend=npu_backend, dynamic=False)
     y = model(x_clone, weightNz, group_list_clone, scale_clone, pertoken_scale_clone, shared_input_clone, logit_clone, row_index_clone, shared_input_offset, output_bs)
     ```
+
   <!-- end id38 -->
   <!-- npu="950" id39 -->
   - <term>Ascend 950PR&950DT系列产品</term>：mx量化场景示例-mxfp4图模式调用
@@ -560,6 +564,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     print(y.cpu())
     print(y.cpu().shape)
     ```
+
   <!-- end id39 -->
   <!-- npu="950" id40 -->
   - <term>Ascend 950PR&950DT系列产品</term>：pertoken量化weightNZ场景示例-`torch.int8`图模式调用
@@ -617,6 +622,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     print(y.cpu())
     print(y.cpu().shape)
     ```
+
   <!-- end id40 -->
   <!-- npu="950" id41 -->
   - <term>Ascend 950PR&950DT系列产品</term>：伪量化mxA8W4场景图模式
@@ -731,4 +737,5 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
         model = torch.compile(model, backend=npu_backend, dynamic=True)
     out = model(x_npu, weight_npu, pertoken_scale_npu, scale_npu, bias_npu, logit_npu, shared_input_npu, row_index_npu,group_list_npu, group_list_type, output_bs, shared_input_weight, shared_input_offset)
     ```
+
   <!-- end id41 -->

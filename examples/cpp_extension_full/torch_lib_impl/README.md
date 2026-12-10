@@ -6,7 +6,7 @@
 
 ### 前提条件
 
-在开始之前，请确保您已完成以下环境的安装。
+在开始之前，请确保已完成以下环境的安装。
 
 1. 请参考《[CANN 软件安装](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum)》，安装NPU驱动固件和CANN软件（Toolkit、ops和NNAL）。
 2. 请参考[源码编译](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/installation_guide/building_from_source.md)完成PyTorch和TorchNPU的安装。
@@ -17,9 +17,9 @@
 ├── build_and_run.sh                // 自定义算子wheel包编译安装并执行用例的脚本
 ├── csrc                            // 算子适配层C++代码目录
 │   └── add_custom.cpp              // 自定义算子正反向适配代码、ATen IR注册以及绑定
-├── cpp_extension_full              // 自定义算子包python侧代码
+├── cpp_extension_full              // 自定义算子包Python侧代码
 │   ├── ops.py                      // 定义ops调用
-│   └── __init__.py                 // python初始化文件
+│   └── __init__.py                 // Python初始化文件
 ├── setup.py                        // wheel包编译文件
 └── test                            // 测试用例目录
     └── test_add_custom.py          // 执行eager模式下算子用例脚本
@@ -31,7 +31,7 @@
 
     > [!NOTE]
     > 
-    > 多卡场景必须在适配代码中加`const c10::OptionalDeviceGuard device_guard(device_of(Tensor))`保障跨device访问，单卡场景可不加此代码。
+    > 多卡场景必须在适配代码中加`const c10::OptionalDeviceGuard device_guard(device_of(Tensor))`保障跨Device访问，单卡场景可不加此代码。
 
     ```cpp
     // 为NPU设备注册前向实现
@@ -105,7 +105,7 @@
 
 2. 在`cpp_extension_full`目录下的`__init__.py`及`ops.py`文件中，添加ops调用及读取so文件，具体示例如下：
 
-    ```Python
+    ```python
     # __init__.py
     __all__ = ['ops', 'add_custom', 'add_custom_backward']
     from .ops import add_custom, add_custom_backward
@@ -152,7 +152,7 @@
 
     得到结果如下即为执行成功。
 
-    ```text
+    ```output
     Ran xx tests in xx s
     OK
     ```

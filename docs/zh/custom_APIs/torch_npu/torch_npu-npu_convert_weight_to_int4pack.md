@@ -134,6 +134,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
 
     npu_out = torch_npu.npu_weight_quant_batchmatmul(cpu_x.npu(), weight_packed, cpu_antiquantscale.npu(), None, None, None, None, antiquant_group_size)
     ```
+
   <!-- end id8 -->
 
 - 图模式调用
@@ -292,6 +293,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     model = torch.compile(cpu_model, backend=npu_backend, dynamic=True, fullgraph=True)
     npu_out = model(cpu_x.npu(), weight_packed, cpu_antiquantscale.npu(), None, None, None, None, antiquant_group_size)
     ```
+
   <!-- end id9 -->
   <!-- npu="950" id10 -->
   - $FRACTAL\_NZ$格式，输入类型为`torch.float32`，仅支持<term>Ascend 950PR&950DT系列产品</term>
@@ -345,4 +347,5 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     model = torch.compile(cpu_model, backend=npu_backend, dynamic=True, fullgraph=True)
     npu_out = model(cpu_x.npu(), weight_packed, cpu_antiquantscale.npu(), None, None, None, None, antiquant_group_size)
     ```
+
   <!-- end id10 -->

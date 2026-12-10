@@ -11,7 +11,7 @@
 
 ## 功能说明
 
-- API功能：Swish门控线性单元激活函数，实现张量`input`的swiglu计算。
+- API功能：Swish门控线性单元激活函数，实现张量`input`的SwiGLU计算。
 
 - 计算公式：
 
@@ -40,7 +40,7 @@ torch_npu.npu_swiglu(Tensor input, int dim=-1) -> (Tensor)
 
 ## 调用示例
 
-示例沿末维把输入等分，再对其中一半应用SiLU并相乘。输出的末维为输入的一半。
+示例沿末维把输入等分，再对其中一半应用Swish（即SiLU）激活并相乘。输出的末维为输入的一半。
 
 - 单算子模式调用
 

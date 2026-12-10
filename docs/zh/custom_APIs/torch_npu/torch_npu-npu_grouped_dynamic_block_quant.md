@@ -8,7 +8,7 @@
 
 ## 功能说明
 
-- API功能：根据传入的分组索引的起始值（group\_list）对各个group以基本块的粒度进行量化，量化为（FP8/HiF8），并输出量化参数scale（`torch.float32`）。
+- API功能：根据传入的分组索引的累积结束位置（group\_list）对各个group以基本块的粒度进行量化，量化为（FP8/HiF8），并输出量化尺度scale（`torch.float32`）。
 - 计算公式：
 
 $$
@@ -28,7 +28,7 @@ torch_npu.npu_grouped_dynamic_block_quant(input, group_list, *, min_scale=0.0, r
 
 - **input**（`Tensor`）：必选参数，表示算子输入的Tensor，公式中的$input$。维度为2-3维（形状为\[M, N\]或\[B, M, N\]），数据格式支持ND，数据类型支持`torch.bfloat16`、`torch.float16`。支持非连续Tensor，支持空Tensor。
 - **group\_list**（`Tensor`）：必选参数，表示量化分组的累积结束位置，要求大于等于0，且非递减，并且最后一个数需要与`input`的-2轴大小相等。维度仅支持1维，数据格式支持ND，数据类型支持`torch.int32`，支持非连续Tensor，支持空Tensor。
-- \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
+- **\***：其后的参数只能按关键字传入，各参数的默认值见下文。
 - **min\_scale**（`float`）：可选参数，表示限制`scale`的阈值。取0时直接使用计算得到的`scale`，大于0时以其倒数为`scale`的上界，对应公式中的$min\_scale$。取值要求大于等于0，默认值为0.0。数据类型为`float32`。
 - **round\_mode**（`str`）：可选参数，表示最后由高比特数据cast到目标数据类型的近似模式。默认采用`"rint"`。
   - 当dst\_type为`torch.float8_e5m2`/`torch.float8_e4m3fn`时，模式支持`"rint"`。
@@ -42,7 +42,7 @@ torch_npu.npu_grouped_dynamic_block_quant(input, group_list, *, min_scale=0.0, r
 
 ## 返回值说明
 
-- **y**（`Tensor`）：表示量化后的输出Tensor，公式中的$y$。shape的维度与`input`保持一致。数据类型支持`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`，支持非连续Tensor，支持空Tensor。
+- **y**（`Tensor`）：表示量化后的输出Tensor，公式中的$y$。形状与`input`保持一致。数据类型支持`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`，支持非连续Tensor，支持空Tensor。
 - **scale**（`Tensor`）：表示每个分组对应的量化尺度，公式中的$scale$。数据类型支持`torch.float32`，支持非连续Tensor，支持空Tensor。如果输入`input` shape为\[M, N\]，`group_list`的shape为\[g\]，则`scale` shape为\[\(M//row\_block\_size+g\), \(ceilDiv(N, col\_block\_size)\)\]。如果输入`input` shape为\[B, M, N\]，`group_list`的shape为\[g\]，则`scale` shape为\[B, \(M//row\_block\_size+g\), \(ceilDiv(N, col\_block\_size)\)\]。
 
 ## 约束说明
@@ -55,7 +55,7 @@ torch_npu.npu_grouped_dynamic_block_quant(input, group_list, *, min_scale=0.0, r
 - 单算子模式调用
 
     ```python
-    # 按group_list划分输入行，在组内对数据分块量化并同时返回量化尺度。
+    # 按group_list划分输入行，在组内对数据分块量化并返回量化尺度。
     import torch
     import torch_npu
     

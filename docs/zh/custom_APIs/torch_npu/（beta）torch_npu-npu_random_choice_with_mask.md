@@ -1,7 +1,7 @@
 # （beta）torch_npu.npu_random_choice_with_mask
 
 > [!NOTICE]  
-> 该接口已废弃，底层算子kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
+> 该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
 
 ## 产品支持情况
 
@@ -33,7 +33,7 @@ torch_npu.npu_random_choice_with_mask(x, count=256, seed=0, seed2=0) -> (Tensor,
 - **x** (`Tensor`)：必选参数，输入张量，数据类型仅支持`torch.bool`。
 - **count** (`int`)：可选参数，输出计数，默认值为256。如果值为0，则输出所有非零元素。
 - **seed** (`int`)：可选参数，随机种子值，默认值为0，数据类型支持`int32`、`int64`。
-- **seed2** (`int`)：可选参数，随机种子值之一，与seed共同决定随机结果，默认值为0，数据类型支持`int32`，`int64`。
+- **seed2** (`int`)：可选参数，随机种子值之一，与seed共同决定随机结果，默认值为0，数据类型支持`int32`、`int64`。
 
 ## 返回值说明
 
@@ -42,7 +42,7 @@ torch_npu.npu_random_choice_with_mask(x, count=256, seed=0, seed2=0) -> (Tensor,
 
 ## 调用示例
 
-从输入布尔张量的True位置采样。`count`指定采样数量，种子用于控制随机选择，返回坐标与有效位置掩码。
+从输入布尔张量的True位置采样。`count`指定采样数量，种子用于控制随机选择，返回非零元素的index与有效位置掩码。
 
 ```python
 import torch, torch_npu
@@ -54,7 +54,7 @@ print(mask)
 
 一次运行的输出：
 
-```text
+```output
 tensor([[0],[2]], device='npu:0', dtype=torch.int32)
 tensor([True, True], device='npu:0')
 ```

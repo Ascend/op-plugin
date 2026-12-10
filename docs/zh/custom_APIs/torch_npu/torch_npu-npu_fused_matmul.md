@@ -28,7 +28,7 @@
 
   - `x1`是矩阵乘的左矩阵。
   - `x2`是矩阵乘的右矩阵。
-  - `x3`是向量计算的矩阵，当`fused_op_type`是`"add"`和`"mul"`时生效。
+  - `x3`是向量计算的矩阵，当`fused_op_type`是`"add"`或`"mul"`时生效。
   - `bias`是矩阵乘的偏置。
   - `fused_op_type`是输入的string类型，支持`""`（表示不做融合）、`"16cast32"`（表示不做融合，并且输出为`torch.float32`，当输入`torch.float16`、`torch.bfloat16`时会把输出转成`torch.float32`）、`"add"`、`"mul"`、`"gelu_erf"`、`"gelu_tanh"`和`"relu"`。
 
@@ -46,7 +46,7 @@ torch_npu.npu_fused_matmul(x1, x2, *, bias=None, x3=None, fused_op_type) -> Tens
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`（HF32）。
   <!-- end id2 -->
 
-- **x2**(`Tensor`)：必选参数，即矩阵乘中的`x2`。数据格式支持$ND$，支持非连续的Tensor，当`fused_op_type`为`"relu"`或`""`时，支持输入为两到六维，为`"add"`或`"mul"`时，支持输入为两维(K,N)和三维(B,K,N)，其他情况支持输入维度为两维(K, N)，维度需与`x1`保持一致，多维场景下不满足广播条件时batch维度需要保持一致。
+- **x2**(`Tensor`)：必选参数，即矩阵乘中的`x2`。数据格式支持$ND$，支持非连续的Tensor，当`fused_op_type`为`"relu"`或`""`时，支持输入为两到六维，为`"add"`或`"mul"`时，支持输入为两维(K, N)和三维(B, K, N)，其他情况支持输入维度为两维(K, N)，维度需与`x1`保持一致，多维场景下不满足广播条件时batch维度需要保持一致。
 
   <!-- npu="950" id3 -->
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型必须与输入的`x1`保持一致。
@@ -78,7 +78,7 @@ torch_npu.npu_fused_matmul(x1, x2, *, bias=None, x3=None, fused_op_type) -> Tens
 
 `Tensor`
 
-表示最终的计算结果，当`fused_op_type`为`"16cast32"`时，`y`的数据类型为`torch.float32`；当`fused_op_type`非`"16cast32"`时，数据类型与输入`x1`保持一致。数据格式支持$ND$，当`fused_op_type`为`"relu"`或`""`时，支持输出为两到六维，为`"add"`或`"mul"`时，支持输出为两维(M,N)和三维(B,M,N)，其他情况支持输出维度为两维(M, N)。
+表示最终的计算结果，当`fused_op_type`为`"16cast32"`时，`y`的数据类型为`torch.float32`；当`fused_op_type`非`"16cast32"`时，数据类型与输入`x1`保持一致。数据格式支持$ND$，当`fused_op_type`为`"relu"`或`""`时，支持输出为两到六维，为`"add"`或`"mul"`时，支持输出为两维(M, N)和三维(B, M, N)，其他情况支持输出维度为两维(M, N)。
 
 ## 约束说明
 

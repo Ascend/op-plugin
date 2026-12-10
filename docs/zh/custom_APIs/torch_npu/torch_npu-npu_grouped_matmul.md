@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-- **API功能**：npu\_grouped\_matmul是一种对多个矩阵乘法（matmul）操作进行分组计算的高效方法。该API实现了对多个矩阵乘法操作的批量处理，通过将具有相同形状或相似形状的矩阵乘法操作组合在一起，减少内存访问开销和计算资源的浪费，从而提高计算效率。典型应用于MoE（混合专家，Mixture of Experts）模型中按专家分组执行矩阵乘：`weight`通常为多tensor（每个专家一份），`group_list`指定各专家处理的token范围。
+- **API功能**：npu\_grouped\_matmul是一种对多个矩阵乘法（matmul）操作进行分组计算的高效方法。该API实现了对多个矩阵乘法操作的批量处理，通过将具有相同形状或相似形状的矩阵乘法操作组合在一起，减少存储访问开销和计算资源的浪费，从而提高计算效率。典型应用于MoE（混合专家，Mixture of Experts）模型中按专家分组执行矩阵乘：`weight`通常为多tensor（每个专家一份），`group_list`指定各专家处理的token范围。
 
     > [!NOTE]
     > 本算子当前支持非量化、全量化、伪量化场景，其中全量化和非量化场景适用于训练或推理场景，伪量化场景仅适用于推理场景。
@@ -59,7 +59,7 @@
     y_i = x_i \text{@} \mathit{weight}_i + \mathit{bias}_i
     $$
 
-  - 静态量化（T-T、T-C）场景（公式2），约束见[静态量化场景约束](#静态量化t-tt-c场景约束)：
+  - 静态量化（T-T、T-C）场景（公式2），约束见[静态量化（T-T、T-C）场景约束](#静态量化t-tt-c场景约束)：
 
     $$
     y_i = (x_i \text{@} \mathit{weight}_i) \times \mathit{scale}_i + \mathit{offset}_i
@@ -77,7 +77,7 @@
         y_i = (x_i \text{@} \mathit{weight}_i) \times \mathit{scale}_i + \mathit{bias}_i
         $$
 
-  - 动态量化（K-T、K-C、T-T、T-C）场景（公式3），约束见[动态量化场景约束](#动态量化k-tk-ct-tt-c场景约束)：
+  - 动态量化（K-T、K-C、T-T、T-C）场景（公式3），约束见[动态量化（K-T、K-C、T-T、T-C）场景约束](#动态量化k-tk-ct-tt-c场景约束)：
 
     $$
     y_i = (x_i \text{@} \mathit{weight}_i + \mathit{bias}_i) \times \mathit{scale}_i \times \mathit{pertokenscale}_i
@@ -95,14 +95,14 @@
         y_i = (x_i \text{@} \mathit{weight}_i) \times \mathit{scale}_i \times \mathit{pertokenscale}_i + \mathit{bias}_i
         $$
 
-  - 伪量化（perchannel、pergroup）场景（公式4），约束见[伪量化场景约束](#伪量化perchannelpergroup场景约束)：
+  - 伪量化（perchannel、pergroup）场景（公式4），约束见[伪量化（perchannel、pergroup）场景约束](#伪量化perchannelpergroup场景约束)：
 
     $$
     y_i = x_i \text{@} \left((\mathit{weight}_i + \mathit{antiquant\_offset}_i) \times \mathit{antiquant\_scale}_i\right) + \mathit{bias}_i
     $$
 
   <!-- npu="950" id5 -->
-  - 动态量化（G-B、MX）场景（公式5）：仅适用于<term>Ascend 950PR&950DT系列产品</term>，约束见[动态量化GB-MX场景约束](#动态量化g-bmx场景约束)
+  - 动态量化（G-B、MX）场景（公式5）：仅适用于<term>Ascend 950PR&950DT系列产品</term>，约束见[动态量化（G-B、MX）场景约束](#动态量化g-bmx场景约束)
 
     $$
     \mathit{y}_i[m,n] = \sum_{j=0}^{\mathit{k}_{\mathit{loops}}-1}\left(\left(\sum_{k=0}^{\mathit{gsk}-1}\left(\mathit{x}_{\mathit{slice},i} \times \mathit{weight}_{\mathit{slice},i}\right)\right)\times\left(\mathit{pertokenscale}_i\left[\frac{m}{\mathit{gsm}},j\right] \times \mathit{scale}_i\left[j,\frac{n}{\mathit{gsn}}\right]\right)\right) + \mathit{bias}_i[n]
@@ -111,7 +111,7 @@
     其中gsm、gsn和gsk分别代表M、N、K轴的量化的block size，K<sub>i</sub>为每个分组的K的大小，x\_slice<sub>i</sub>代表x<sub>i</sub>第m行长度为gsk的向量，weight\_slice<sub>i</sub>代表weight<sub>i</sub>第n列长度为gsk的向量，K轴均从j\*gsk起始切片，j的取值范围\[0, k\_loops\)，k\_loops=ceil\(K<sub>i</sub>/gsk\)，支持最后的切片长度不足gsk。
   <!-- end id5 -->
   <!-- npu="950" id6 -->
-  - 伪量化（MX）场景（公式6）：仅适用于<term>Ascend 950PR&950DT系列产品</term>，约束及权重承载方式见[伪量化MX场景约束](#伪量化mx场景约束)
+  - 伪量化（MX）场景（公式6）：仅适用于<term>Ascend 950PR&950DT系列产品</term>，约束及权重承载方式见[伪量化（MX）场景约束](#伪量化mx场景约束)
     - x为`torch.float16`、`torch.bfloat16`输入，weight的逻辑类型为FP4（`torch_npu.float4_e2m1fn_x2`）时（公式6-1）：
 
         $$
@@ -125,7 +125,7 @@
         $$
   <!-- end id6 -->
   <!-- npu="950" id7 -->
-  - 伪量化（K-CG）场景（公式7）：仅适用于<term>Ascend 950PR&950DT系列产品</term>，约束见[伪量化K-CG场景约束](#伪量化k-cg场景约束)
+  - 伪量化（K-CG）场景（公式7）：仅适用于<term>Ascend 950PR&950DT系列产品</term>，约束见[伪量化（K-CG）场景约束](#伪量化k-cg场景约束)
 
     $$
     y_i = \left(x_i \text{@} (\mathit{weight}_i \times \mathit{antiquant\_scale}_i)\right) \times \mathit{scale}_i \times \mathit{pertokenscale}_i + \mathit{bias}_i
@@ -187,7 +187,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     - <term>Atlas推理系列产品</term>：`torch.float16`。
     <!-- end id12 -->
     <!-- npu="950" id13 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：支持`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch.float16`、`torch.bfloat16`、`torch.float32`、`torch.int8`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`、`torch_npu.int4`。`torch_npu.int4`使用`torch.int8`或`torch.int32`承载，取值范围为\[-8, 7\]；用8bit整型张量承载`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`时，通过`x_dtype`指定实际类型。PyTorch2.8及以上版本的MXA4W4场景中，若`x.dtype`已是`torch.float4_e2m1fn_x2`，可省略`x_dtype`。`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`每字节存放两个值，M轴分组时K须为偶数，K轴分组时M须为偶数。仅当`weight`为$FRACTAL\_NZ$格式时支持`torch_npu.float4_e1m2fn_x2`。
+    - <term>Ascend 950PR&950DT系列产品</term>：支持`torch.float8_e4m3fn`、`torch.float8_e5m2`、`torch.float16`、`torch.bfloat16`、`torch.float32`、`torch.int8`、`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`、`torch_npu.int4`。`torch_npu.int4`使用`torch.int8`或`torch.int32`承载，取值范围为\[-8, 7\]；用8bit整型张量承载`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`时，通过`x_dtype`指定实际类型。PyTorch 2.8及以上版本的MXA4W4场景中，若`x.dtype`已是`torch.float4_e2m1fn_x2`，可省略`x_dtype`。`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`每字节存放两个值，M轴分组时K须为偶数，K轴分组时M须为偶数。仅当`weight`为$FRACTAL\_NZ$格式时支持`torch_npu.float4_e1m2fn_x2`。
     <!-- end id13 -->
 
   - 列表最大长度支持如下：
@@ -222,7 +222,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     <!-- end id110 -->
 
     <!-- npu="950" id18 -->
-    - <term>Ascend 950PR&950DT系列产品</term>：非量化场景支持列表最大长度为1024，伪量化场景支持列表最大长度为128，全量化场景仅支持单tensor；全量化MX量化且`weight`为$FRACTAL\_NZ$格式时，支持多`weight`多tensor输入，支持tensorlist最大长度为128。
+    - <term>Ascend 950PR&950DT系列产品</term>：非量化场景支持列表最大长度为1024，伪量化场景支持列表最大长度为128，全量化场景仅支持单tensor；全量化MX量化且`weight`为$FRACTAL\_NZ$格式时，支持多`weight`多tensor输入，支持TensorList最大长度为128。
     <!-- end id18 -->
 
   - 每个张量支持2维或3维输入。
@@ -487,7 +487,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
 
 ### 通用约束
 
-- 该接口在全量化和非量化场景适用于训练或推理场景，伪量化场景仅适用于推理场景。
+- 该接口在全量化和非量化场景下适用于训练或推理场景，伪量化场景仅适用于推理场景。
 - 该接口支持单算子模式和TorchAir图模式。
 - 输入`x`、`weight`与输出`y`的Tensor数量组合称为场景：单表示单个张量，多表示多个张量，场景顺序为x、weight、y，例如“单多单”表示`x`为单张量、`weight`为多张量、`y`为单张量。各产品支持的场景及限制见[支持场景约束](#支持场景约束)。
 - `x`和`weight`中每一组tensor的最后一维大小都应小于InnerLimit。`x`<sub>i</sub>的最后一维指当`x`不转置时`x`<sub>i</sub>的K轴或当`x`转置时`x`<sub>i</sub>的M轴；`weight`<sub>i</sub>的最后一维指当`weight`不转置时`weight`<sub>i</sub>的N轴或当`weight`转置时`weight`<sub>i</sub>的K轴。
@@ -504,7 +504,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     <!-- npu="950" id63 -->
   - <term>Ascend 950PR&950DT系列产品</term>：WeightNZ场景说明如下：
     - 仅伪量化与全量化（输入`x`/`weight`数据类型为`torch.int8`、`x`/`weight`数据类型为`torch.float8_e4m3fn`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`且`scale_dtype`与`per_token_scale_dtype`为`torch.float8_e8m0fnu`）weight支持$FRACTAL\_NZ$数据格式。
-    - 全量化场景下，`weight`输入为$FRACTAL\_NZ$数据格式时，K轴和N轴均不能为1。MXFP4场景，K必须大于2，weight不转置时N必须大于2。MXFP4场景支持静态图模式，不支持动态图模式。MXFP4静态图模式场景E必须大于1且K必须大于64。x和weight均为`torch_npu.int4`时，不支持图模式运行，K必须保持8对齐。
+    - 全量化场景下，`weight`输入为$FRACTAL\_NZ$数据格式时，K轴和N轴均不能为1。MXFP4场景，K必须大于2，weight不转置时N必须大于2。MXFP4场景支持静态图模式，不支持动态图模式。MXFP4静态图模式场景下E必须大于1且K必须大于64。x和weight均为`torch_npu.int4`时，不支持图模式运行，K必须保持8对齐。
   <!-- end id63 -->
 
   <!-- npu="950" id64 -->
@@ -526,7 +526,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
 >
 > - 量化、伪量化仅支持`group_type`为-1和0场景。
 > - 仅pertoken量化场景支持激活函数计算，各场景下`act_type`的取值范围详见对应场景约束。
-> - x、weight、y 输入为 TensorList。"单" = 单元素TensorList，"多" = 多元素TensorList。
+> - x、weight、y输入为TensorList。"单" = 单元素TensorList，"多" = 多元素TensorList。
 
 <!-- npu="A3,910b" id65 -->
 - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：`group_list`输入类型为`List[int]`时支持的场景如下：
@@ -564,7 +564,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   | --- | --- | --- | --- | --- | --- | --- | --- |
   | 0 | 单 | 单 | 单 | 2/3 | 必须传；`group_list_type`为0/1时的取值要求见[`group_list`](#参数说明)；最大1024组 | x不转置；weight可转置 | `weight`需3维，`x`、`y`需2维 |
 
-  该产品下各量化场景约束见：[非量化](#非量化场景约束)。
+  该产品下各量化场景约束见：[非量化场景约束](#非量化场景约束)。
 <!-- end id67 -->
 
 <!-- npu="950" id68 -->
@@ -578,14 +578,14 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   >   - pergroup伪量化场景，且输入`x`为`torch.float16`/`torch.bfloat16`、`weight`为`torch.int32`（`torch_npu.int4`）时。
   > - 伪量化场景不支持激活函数计算。全量化场景下，当x和weight为`torch.int8`，量化模式为静态T-C量化或动态K-C量化，且scale类型为`torch.float32`/`torch.bfloat16`时，`act_type`参数支持传入0、1、2、4、5。其余全量化场景`act_type`参数仅支持传入0。
   > - 非量化场景在x、weight、out数据类型为`torch.float16`/`torch.bfloat16`、数据格式为ND且`group_type`为0/-1场景下支持`act_type`参数传入0/2；其余场景`act_type`参数仅支持传入0。
-  > x、weight、y 输入为 TensorList。"单" = 单元素TensorList，"多" = 多元素TensorList。
+  > x、weight、y输入为TensorList。“单” = 单元素TensorList，“多” = 多元素TensorList。
 
   | group_type | x | weight | y | split_item | group_list | 转置 | 其余场景限制 |
   | --- | --- | --- | --- | --- | --- | --- | --- |
-  | -1 | 多 | 多 | 多 | 0/1（非量化仅支持0） | 必须传空 | x不转置；weight可转置（各tensor需统一） | 1）非量化/伪量化支持`bias`（1维tensorList[(n),...]，长度与`weight`相同）；<br>  2）pergroup伪量化`weight`最后一维需为偶数且K为group_size整数倍；<br>  3）`x`中各tensor维度需一致（非量化与pergroup伪量化仅2维，其他场景2~6维），`weight`需2维，`y`与`x`一致 |
+  | -1 | 多 | 多 | 多 | 0/1（非量化仅支持0） | 必须传空 | x不转置；weight可转置（各tensor需统一） | 1）非量化/伪量化支持`bias`（1维TensorList[(n),...]]，长度与`weight`相同）；<br>  2）pergroup伪量化`weight`最后一维需为偶数且K为group_size整数倍；<br>  3）`x`中各tensor维度需一致（非量化与pergroup伪量化仅2维，其他场景2~6维），`weight`需2维，`y`与`x`一致 |
   | 0 | 单 | 单 | 单 | 2/3 | 必须传；`group_list_type`为0/1/2时的取值要求见[`group_list`](#参数说明)；最大1024组 | x不转置；weight可转置或不转置（`x`、`weight`均为`torch_npu.int4`且`weight`为ND时仅支持不转置） | 1）`weight`单tensor需3维，`x`、`y`需2维；<br>  2）K轴不能为0；<br>  3）MX/K-CG伪量化`weight`后2维需32B对齐；<br>  4）量化场景仅`x`为`torch.int8`/float4系列时支持`bias`，非量化与伪量化均支持；<br>  5）`bias` shape仅（g, n）；<br>  6）MX、perchannel的dtype与转置特例见各场景约束 |
-  | 0 | 单 | 多 | 单 | 2/3 | 必须传；`group_list_type`为0/1/2时的取值要求见[`group_list`](#参数说明)；最大128组（非量化1024） | x不转置；weight可转置（各tensor需统一） | 1）`x`、`y`需2维（M, K）/（M, N）；<br>  2）`weight`需2维（N, K）或（K, N）且各tensor的N轴相等；<br>  3）全量化MX量化且`weight`为$FRACTAL\_NZ$格式时不支持`bias`；<br>  4）非量化/伪量化支持`bias`（1维tensorList） |
-  | 0 | 多 | 多 | 单 | 2/3 | 可选，若传需满足`group_list_type`为0/1的取值要求；最大128组（非量化1024） | x不转置；weight可转置（各tensor需统一） | 1）`x`、`weight`、`y`需2维；<br>  2）`weight`中各tensor的N轴必须相等；<br>  3）非量化场景支持`bias`（1维tensorList，长度与`weight`相同） |
+  | 0 | 单 | 多 | 单 | 2/3 | 必须传；`group_list_type`为0/1/2时的取值要求见[`group_list`](#参数说明)；最大128组（非量化1024） | x不转置；weight可转置（各tensor需统一） | 1）`x`、`y`需2维（M, K）/（M, N）；<br>  2）`weight`需2维（N, K）或（K, N）且各tensor的N轴相等；<br>  3）全量化MX量化且`weight`为$FRACTAL\_NZ$格式时不支持`bias`；<br>  4）非量化/伪量化支持`bias`（1维TensorList） |
+  | 0 | 多 | 多 | 单 | 2/3 | 可选，若传需满足`group_list_type`为0/1的取值要求；最大128组（非量化1024） | x不转置；weight可转置（各tensor需统一） | 1）`x`、`weight`、`y`需2维；<br>  2）`weight`中各tensor的N轴必须相等；<br>  3）非量化场景支持`bias`（1维TensorList，长度与`weight`相同） |
   | 2 | 单 | 单 | 单 | 2/3 | 必须传；`group_list_type`为0/1时的取值要求见[`group_list`](#参数说明)；最大1024组 | x必须转置；weight不转置 | 1）`x`、`weight`需2维，`y`需3维；<br>  2）单算子模式下支持总`K`=0，图模式场景下K轴不能为0；<br>  3）全量化场景下不支持`scale`为`torch.int64`；<br>  4）不支持`bias`；<br>  5）仅支持ND进ND出 |
   | 2 | 单 | 多 | 多 | 0/1 | 可选，若传需满足`group_list_type`为0/1的取值要求；最大1024组 | x必须转置；weight不转置 | 1）`x`、`weight`、`y`需2维；<br>  2）非分组轴的shape不能为0；<br>  3）仅支持ND进ND出；<br>  4）不支持`bias`；<br>  5）仅支持非量化场景 |
 
@@ -732,8 +732,8 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     | group_type | 量化模式 | shape限制 |
     | --- | --- | --- |
     | 0/2 | K-T && K-C动态量化 | <li>scale为单tensor，2维或1维（C量化场景shape为（g, N）；T量化场景shape为（g, 1）或（g,））。</li><li>per_token_scale为单tensor，group_type等于0时，shape为1维（M,）；group_type等于2时，shape为2维（g, M）。</li> |
-    | 0/2 | T-T动态量化 | scale和per_token_scale均为单tensor，2维时shape为（g, 1）或1维时shape为（g, ）。 |
-    | 0/2 | T-C动态量化 | <li>scale为单tensor，shape为2维（g, N）。</li><li>per_token_scale为单tensor，2维或1维（2维时shape为（g, 1），1维时shape为（g, ））。</li> |
+    | 0/2 | T-T动态量化 | scale和per_token_scale均为单tensor，2维时shape为（g, 1）或1维时shape为（g,）。 |
+    | 0/2 | T-C动态量化 | <li>scale为单tensor，shape为2维（g, N）。</li><li>per_token_scale为单tensor，2维或1维（2维时shape为（g, 1），1维时shape为（g,））。</li> |
     | 0 | K-G量化 | <li>scale为单tensor，shape为3维（E, G, N），$G$必须要能整除$K$，且$k/G$需为偶数</li><li>per_token_scale为单tensor，shape为1维（M,）。</li> |
 
   - `group_type`支持取0、2。
@@ -750,7 +750,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     | 2 | K<128、M=1，`per_token_scale`的shape为（g, 1） | N≤128时，`x`选择pergroup量化；N>128时，按`weight`量化模式选择：perchannel/pertensor→pertensor，perblock→pergroup |
     | — | 全量化`torch_npu.int4`场景，`x`为pertoken量化、`weight`为pergroup量化 | pergroup数G需整除K且K/G需为偶数；`weight`为weightNZ转置后，K/G按64对齐、K按64对齐、N按16对齐 |
 
-  - 示例：[k-t动态量化示例](#k-t动态量化示例)、[全量化int8-动态k-c示例](#全量化int8-动态k-c示例)、[全量化int4-perchannel示例](#全量化int4-perchannel示例)
+  - 示例：[K-T动态量化示例](#k-t动态量化示例)、[全量化int8-动态k-c示例](#全量化int8-动态k-c示例)、[全量化int4-perchannel示例](#全量化int4-perchannel示例)
   - 图模式场景约束（暂未提供图模式示例）：
     - 若`x`和`weight`输入类型都为`torch_npu.int4`，则暂不支持图模式。
 <!-- end id75 -->
@@ -914,13 +914,13 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
 
   - `group_type`支持取-1、0；`group_list_type`支持取0、1，仅全量化场景且`group_type`为0时支持取2。
   - 不支持激活函数计算（`act_type`仅支持传入0）。
-  - `weight`为$FRACTAL\_NZ$格式时适用[WeightNZ场景说明](#通用约束)。
+  - `weight`为$FRACTAL\_NZ$格式时适用[通用约束](#通用约束)中的WeightNZ场景说明。
   - 转置要求按上表两种数据类型组合区分：
     - `x`为`torch.float16`/`torch.bfloat16`、`weight`为`torch.float32`（承载`torch_npu.float4_e2m1fn_x2`）：仅支持`x`不转置、`weight`不转置。
     - `x`为`torch.float8_e4m3fn`、`weight`为`torch.uint8`/`torch.int8`（承载`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`）：仅支持`x`不转置、`weight`转置。
   - `x`为`torch.float8_e4m3fn`、`weight`为`torch.uint8`/`torch.int8`（承载`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`）：必须显式传入`output_dtype`，`bias`的数据类型须与`output_dtype`一致。
   - `weight`的最后2维需要满足32B对齐；`weight`为`torch.float32`/`torch.int32`类型时需按[伪量化场景约束](#伪量化perchannelpergroup场景约束)进行pack操作。
-  - 全量化MX量化且输入`w`为$FRACTAL\_NZ$格式时，支持单多单场景，此时不支持传入`bias`。
+  - 全量化MX量化且输入`weight`为$FRACTAL\_NZ$格式时，支持单多单场景，此时不支持传入`bias`。
   - 示例：[MX伪量化示例](#MX伪量化示例)、[MXA8W4伪量化单多单示例](#MXa8w4伪量化单多单示例)
   - 图模式示例见[图模式MX伪量化示例](#图模式MX伪量化示例)，其约束与本节一致。
 <!-- end id84 -->
@@ -971,12 +971,12 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   - 通用示例（适用于所有产品）：[非量化场景示例](#非量化场景示例)、[图模式非量化示例](#图模式非量化示例)
 
   <!-- npu="950" id90 -->
-  - 非量化：[非量化weightnz示例](#非量化weightnz示例)
+  - 非量化：[非量化weightNZ场景示例](#非量化weightnz示例)
   - 静态量化（T-T、T-C）：[全量化weightnz示例](#全量化weightnz示例)
   - 动态量化（K-T、K-C、T-T、T-C）：[k-t动态量化示例](#k-t动态量化示例)、[全量化int8-动态k-c示例](#全量化int8-动态k-c示例)、[全量化int4-perchannel示例](#全量化int4-perchannel示例)
   - 伪量化（perchannel、pergroup）：[a16w4伪量化示例](#a16w4伪量化示例)、[pergroup伪量化示例](#pergroup伪量化示例)、[s8s4-k-c伪量化示例](#s8s4-k-c伪量化示例)
   - 动态量化（G-B、MX）：[MX量化示例](#MX量化示例)、[G-B动态量化示例](#g-b动态量化示例)、[MXA4W4全量化示例](#MX-a4w4全量化示例)
-  - 伪量化（MX）：[MX伪量化示例](#MX伪量化示例)、[MX伪量化MXA8W4单多单示例](#MXa8w4伪量化单多单示例)
+  - 伪量化（MX）：[MX伪量化示例](#MX伪量化示例)、[MXA8W4伪量化单多单示例](#MXa8w4伪量化单多单示例)
   - 图模式（各场景）：[图模式全量化示例](#图模式全量化示例)、[图模式全量化weightnz示例](#图模式全量化weightnz示例)、[图模式MX伪量化示例](#图模式MX伪量化示例)、[图模式G-B动态量化示例](#图模式g-b动态量化示例)、[图模式MXA4W4全量化示例](#图模式MX-a4w4全量化示例)
   <!-- end id90 -->
 
@@ -1205,7 +1205,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     ```
   <!-- end id97 -->
   <!-- npu="950" id98 -->
-  - <term>Ascend 950PR&950DT系列产品</term>MX伪量化场景示例（x为`torch.float8_e4m3fn`，weight使用`torch.uint8`承载`torch_npu.float4_e2m1fn_x2`（1个`torch.uint8`承载两个float4\_e2m1），antiquant\_scale和per\_token\_scale使用`torch.uint8`承载`torch.float8_e8m0fnu`）<a id="MX伪量化示例"></a>
+  - <term>Ascend 950PR&950DT系列产品</term>：MX伪量化场景示例（x为`torch.float8_e4m3fn`，weight使用`torch.uint8`承载`torch_npu.float4_e2m1fn_x2`（1个`torch.uint8`承载两个float4\_e2m1），antiquant\_scale和per\_token\_scale使用`torch.uint8`承载`torch.float8_e8m0fnu`）<a id="MX伪量化示例"></a>
 
     ```python
     import torch
@@ -1565,7 +1565,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
       ```
   <!-- end id104 -->
   <!-- npu="950" id105 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：全量化weightNz场景示例（x/weight为`torch.int8`）（约束见[静态量化（T-T、T-C）场景约束](#静态量化t-tt-c场景约束)）<a id="图模式全量化weightnz示例"></a>
+  - <term>Ascend 950PR&950DT系列产品</term>：全量化weightNZ场景示例（x/weight为`torch.int8`）（约束见[静态量化（T-T、T-C）场景约束](#静态量化t-tt-c场景约束)）<a id="图模式全量化weightnz示例"></a>
 
       ```python
       import torch

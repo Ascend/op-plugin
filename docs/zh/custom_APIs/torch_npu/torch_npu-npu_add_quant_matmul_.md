@@ -81,14 +81,14 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
     | MX量化 | (K, M)/(M, K) | (K, N) | (ceil(K/64), N, 2) | (ceil(K/64), M, 2)或(M, ceil(K/64), 2)（前两维转置视图） | (M, N) |
     | T-T量化 | (K, M)/(M, K) | (K, N) | (1, ) | (1, ) | (M, N) |
 
-    上表中x1为“转置前的连续存储shape/传入接口的实参shape”，对应逻辑矩阵shape为(M, K)；MXFP4量化场景下，x1的存储shape为(K, M/2)、实参shape为(M/2, K)，x2的实参shape为(K, N/2)，逻辑矩阵shape不变。
+    上表中`x1`为“转置前的连续存储shape/传入接口的实参shape”，对应逻辑矩阵shape为(M, K)；MXFP4量化场景下，`x1`的存储shape为(K, M/2)、实参shape为(M/2, K)，`x2`的实参shape为(K, N/2)，逻辑矩阵shape不变。
 
 - M、N须为非负整数，K须为正整数（K=0时即使输出为空Tensor也会被拒绝）。
 - `x1`须通过shape为(K, M)的Tensor执行`transpose(0, 1)`后传入（底层为(K, M)排布，即传入转置视图），不支持直接传入连续Tensor；图模式下`transpose(0, 1)`应写在图内，如[调用示例](#调用示例)所示。
 - MX量化场景下，`x1_scale`须为(ceil(K/64), M, 2)排布，支持shape为(ceil(K/64), M, 2)的连续Tensor或其前两维转置后的视图（如调用示例所示）；`x2_scale`须为(ceil(K/64), N, 2)排布：单算子（eager）模式下支持shape为(ceil(K/64), N, 2)的连续Tensor或其前两维转置后的视图；TorchAir图模式下，转置融合仅消除`x1`与`x1_scale`前的转置节点，会保留`x2_scale`前的转置节点，图中传给算子的`x2_scale`最终轴序须满足(ceil(K/64), N, 2)（R=ceil(K/64)，例如转置前数据按(N, R, 2)排布时，图内执行`transpose(0, 1)`后即满足要求），最终轴序不满足该要求时会在形状校验阶段报错，或导致分组轴与通道轴对应的缩放因子交换、计算结果错误。
 - MXFP4量化约束：
   - MXFP4量化场景下，每个字节存放两个FP4编码，`x1`、`x2`打包后的原始存储shape会变为(K,M/2)、(K,N/2)。
-  - 每个字节的低4 bit对应原始存储最后一轴的偶数索引元素，高4 bit对应奇数索引元素。M、N必须为偶数。
+  - 每个字节的低4bit对应原始存储最后一轴的偶数索引元素，高4bit对应奇数索引元素。M、N必须为偶数。
   - 当M、N、K均大于0时，必须同时满足M × K > 2、N × K > 2。
 
 ## 确定性计算
@@ -118,7 +118,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
 
   - MXFP4量化单算子模式调用
 
-    本示例使用原生数据类型`torch.float4_e2m1fn_x2`，要求PyTorch 2.8及以上版本，并安装配套且支持该数据类型的torch_npu版本。
+    本示例使用原生数据类型`torch.float4_e2m1fn_x2`，要求PyTorch 2.8及以上版本，并安装配套且支持该数据类型的TorchNPU版本。
 
     ```python
     import torch

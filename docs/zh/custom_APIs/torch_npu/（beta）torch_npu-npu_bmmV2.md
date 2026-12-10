@@ -1,7 +1,7 @@
 # （beta）torch_npu.npu_bmmV2
 
 > [!NOTICE]  
-> 该接口已废弃，其内部通过`torch.view`/`torch.Tensor.expand`对输入张量进行形状变换（1D扩展、batch维度广播），再调用`torch.bmm`等价操作（BatchMatMul），最后`torch.view`至目标形状。可使用`torch.bmm`和`Tensor.view()`接口进行替换。
+> 该接口已废弃，其内部通过`torch.Tensor.view`/`torch.Tensor.expand`对输入张量进行形状变换（1D扩展、批维度广播），再调用`torch.bmm`等价操作（BatchMatMul），最后`torch.Tensor.view`至目标形状。可使用`torch.bmm`和`torch.Tensor.view`接口进行替换。
 
 ## 产品支持情况
 
@@ -30,7 +30,7 @@ torch_npu.npu_bmmV2(self, mat2, output_sizes) -> Tensor
 
 ## 参数说明
 
-- **self**（`Tensor`）：必选参数，维数至少为1。一维输入按行向量`(1, K)`参与计算。矩阵乘法的内积维度需相等，批次维度按广播规则对齐。数据类型支持`torch.float16`、`torch.float32`、`torch.int32`。格式支持$[ND, NHWC, FRACTAL\_NZ]$。
+- **self**（`Tensor`）：必选参数，维数至少为1。一维输入按行向量`(1, K)`参与计算。矩阵乘法的内积维度需相等，batch维度按广播规则对齐。数据类型支持`torch.float16`、`torch.float32`、`torch.int32`。格式支持`[ND, NHWC, FRACTAL_NZ]`。
 - **mat2**（`Tensor`）：必选参数，维数至少为1。一维输入按列向量`(K, 1)`参与计算。数据类型支持`torch.float16`、`torch.float32`、`torch.int32`。格式支持$[ND, NHWC, FRACTAL\_NZ]$。
 - **output_sizes**（`List[int]`）：必选参数。可显式传入空列表 [] 以使用默认推导的输出形状。非空时指定与矩阵乘法结果兼容的输出形状。
 

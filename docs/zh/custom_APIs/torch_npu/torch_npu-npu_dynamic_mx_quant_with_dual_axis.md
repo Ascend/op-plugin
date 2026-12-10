@@ -11,7 +11,7 @@
 - API功能：在输入张量的-1轴和-2轴上同时进行目标数据类型为`float4`（`torch_npu.float4_e1m2fn_x2`、`torch_npu.float4_e2m1fn_x2`）、`float8`（`torch.float8_e4m3fn`、`torch.float8_e5m2`）的MX量化。在-1轴和-2轴上，每32个数计算出对应的量化尺度mxscale1、mxscale2作为输出mxscale1、mxscale2的对应部分，然后分别将两组数所有元素除以对应的量化尺度，根据round\_mode转换到对应的dst\_type，得到量化结果y1和y2。
   - 合轴说明：算子实现时，会对-2轴（不包含）之前的所有轴进行合轴处理，即对于输入shape为$(d_0, d_1, ..., d_{n-3}, d_{n-2}, d_{n-1})$的张量，-2轴之前的维度$(d_0, d_1, ..., d_{n-3})$会被合并为一个维度，等效于将输入reshape为$(d_0 \times d_1 \times ... \times d_{n-3}, d_{n-2}, d_{n-1})$后再进行量化计算。
 - 计算公式：
-  - 场景1，当scale\_alg为0时，即OCP Microscaling Formats (Mx) Specification实现：
+  - 场景1，当scale\_alg为0时，即OCP Microscaling Formats (MX) Specification实现：
     - 将输入x在-1轴上按照32个数进行分组，一组32个数$\{\{V_i\}_{i=1}^{32}\}$量化为$\{mxscale1, \{P_i\}_{i=1}^{32}\}$：
 
       $$
@@ -51,7 +51,7 @@
       | `torch.float8_e5m2` | 15 |
 
   - 场景2，当scale\_alg为1时，只涉及float8（cuBLAS Scale计算算法）：
-    - -1轴量化：将输入x在-1轴上按照32个数进行分组，每组长度为32，对每组单独计算一个块缩放因子$S_{fp32}^b$，再把组内所有元素用同一个$S_{fp32}^b$映射到目标低精度类型float8。如果最后一组不足32个元素，把缺失值视为0，按照完整组处理。找到该组中数值的最大绝对值：
+    - -1轴量化：将输入x在-1轴上按照32个数进行分组，每组长度为32，对每组单独计算一个块缩放因子$S_{fp32}^b$，再把组内所有元素用同一个$S_{fp32}^b$映射到目标低精度类型float8。如果最后一组不足32个元素，把缺失值视为0，按照完整组处理。求该组中数值的最大绝对值：
 
       $$
       Amax(D_{fp32}^b)=max(\{|d_{i}|\}_{i=1}^{32})
@@ -126,9 +126,9 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 
 ## 返回值说明
 
-- **y1**（`Tensor`）：输入`x`沿-1轴量化后的结果。当`dst_type`为Float8（23、24）时，形状与`x`一致，数据类型为`torch.float8_e5m2`或`torch.float8_e4m3fn`。当`dst_type`为Float4（296、297）时，返回`torch.uint8`张量，最后一维为`x`最后一维的一半，其余维度不变。每个`torch.uint8`元素打包两个Float4值，可通过`y1.view(torch_npu.float4_e2m1fn_x2)`查看。不支持非连续Tensor。
+- **y1**（`Tensor`）：输入`x`沿-1轴量化后的结果。当`dst_type`为float8（23、24）时，形状与`x`一致，数据类型为`torch.float8_e5m2`或`torch.float8_e4m3fn`。当`dst_type`为float4（296、297）时，返回`torch.uint8`张量，最后一维为`x`最后一维的一半，其余维度不变。每个`torch.uint8`元素打包两个float4值，可通过`y1.view(torch_npu.float4_e2m1fn_x2)`查看。不支持非连续Tensor。
 - **mxscale1**（`Tensor`）：表示-1轴每个分组对应的量化尺度，对应公式中的$mxscale1$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换，如`mxscale1.view(torch.float8_e8m0fnu)`。输出沿输入最后一轴每32个元素分一组，组数向上取整并用0补齐到偶数，每两个尺度放在最后一维。形状为`[..., ceilDiv(input.shape[-1], 64), 2]`。不支持非连续Tensor。
-- **y2**（`Tensor`）：表示输入x量化-2轴后的对应结果。shape和输入x一致。数据类型与y1相同（float4时实际返回的数据类型为`torch.uint8`，最后一维为输入x最后一维的一半）。不支持非连续Tensor。
+- **y2**（`Tensor`）：表示输入x沿-2轴量化后的对应结果。形状和输入x一致。数据类型与y1相同（float4时实际返回的数据类型为`torch.uint8`，最后一维为输入x最后一维的一半）。不支持非连续Tensor。
 - **mxscale2**（`Tensor`）：表示-2轴每个分组对应的量化尺度，对应公式中的$mxscale2$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换。沿输入倒数第二轴分组，将该轴长度换为`ceilDiv(input.shape[-2], 64)`，并在末尾追加长度为2的维度，交织存放相邻两组的尺度。不支持非连续Tensor。
 
 ## 约束说明
@@ -177,7 +177,7 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 
     输出如下所示
 
-    ```text
+    ```output
     tensor([[  0.,   4.,  32., 256.]], device='npu:0', dtype=torch.float8_e4m3fn)
     torch.Size([1, 1, 2]) torch.uint8
     tensor([[[2., 0.]]], dtype=torch.float8_e8m0fnu)
@@ -204,9 +204,9 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
     print(mxscale2.shape)
     ```
 
-    输出如下所示
+    输出如下所示：
 
-    ```text
+    ```output
     torch.Size([64, 128]) torch.uint8
     torch.Size([64, 4, 2])
     torch.Size([1, 256, 2])
@@ -239,7 +239,7 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 
     输出如下所示：
 
-    ```text
+    ```output
     torch.Size([64, 256]) torch.float8_e4m3fn
     torch.Size([64, 4, 2])
     torch.Size([64, 256]) torch.float8_e4m3fn

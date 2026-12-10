@@ -67,8 +67,8 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **send\_counts\_tensor**（`Tensor`）：**可选参数**，数据类型支持`torch.int`，shape为\(e\*ep\_world\_size,\)，数据格式支持$ND$。**当前版本暂不支持**，使用默认值即可。
 - **recv\_counts\_tensor**（`Tensor`）：**可选参数**，数据类型支持`torch.int`，shape为\(e\*ep\_world\_size,\)，数据格式支持$ND$。**当前版本暂不支持**，使用默认值即可。
-- **mm\_x**（`Tensor`）：**可选参数**，共享专家MatMul计算中的左矩阵。当需要融合共享专家矩阵计算时，该参数必选，支持2维，shape为\(BS, H2\)。 数据类型与`gmm_x`一致，数据格式支持$ND$。
-- **mm\_weight**（`Tensor`）：**可选参数**，共享专家MatMul计算中的右矩阵。当需要融合共享专家矩阵计算时，该参数必选，支持2维，shape为\(H2, N2\)。 数据类型与`gmm_x`一致，数据格式支持$ND$。
+- **mm\_x**（`Tensor`）：**可选参数**，共享专家MatMul计算中的左矩阵。当需要融合共享专家矩阵计算时，该参数必选，支持2维，shape为\(BS, H2\)。数据类型与`gmm_x`一致，数据格式支持$ND$。
+- **mm\_weight**（`Tensor`）：**可选参数**，共享专家MatMul计算中的右矩阵。当需要融合共享专家矩阵计算时，该参数必选，支持2维，shape为\(H2, N2\)。数据类型与`gmm_x`一致，数据格式支持$ND$。
 - **trans\_gmm\_weight**（`bool`）：**可选参数**，GroupedMatMul的右矩阵是否需要转置，`true`表示需要转置，`false`表示不转置。
 - **trans\_mm\_weight**（`bool`）：**可选参数**，共享专家MatMul的右矩阵是否需要转置，`true`表示需要转置，`false`表示不转置。
 - **comm\_mode**（`str`）：**可选参数**，表示通信引擎模式，默认值为`None`。
@@ -100,13 +100,13 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - 输入参数Tensor中shape使用的变量说明：
   - BSK：本卡接收的token数，等于`recv_counts`中所有元素之和，取值范围\(0, 52428800\)。
   - H1：表示路由专家hidden size隐藏层大小，取值范围\(0, 65536\)。
-  - H2：表示共享专家hidden size隐藏层大小，取值范围\(0, 12288\]。
-  - e：表示单卡上专家个数，e<=32，e\*ep\_world\_size最大支持256。
+  - H2：表示共享专家hidden size隐藏层大小，取值范围\(0, 12288\)。
+  - e：表示单卡上专家个数，e <= 32，e\*ep\_world\_size最大支持256。
   - N1：表示路由专家的head\_num，取值范围\(0, 65536\)。
   - N2：表示共享专家的head\_num，取值范围\(0, 65536\)。
   - BS：batch sequence size。
   - K：表示选取top\_k个专家，K的范围\[2, 8\]。
-  - A：本卡发送的token数，是send\_counts参数累加之和。
+  - A：本卡发送的token数，是`send_counts`参数累加之和。
   - EP通信域内所有卡上的A参数的累加和等于所有卡上的BSK参数的累加和。
 
 - 当走CCU通信时，AlltoAllv集合通信单次最大通信数据量不能超过256MB，数据总量不能超过8 \* 256MB。由于shape不同，算子内部实现可能存在差异，实际支持的总通信量可能略小于该值。

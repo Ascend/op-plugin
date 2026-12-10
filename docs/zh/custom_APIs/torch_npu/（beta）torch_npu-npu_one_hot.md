@@ -1,7 +1,7 @@
 # （beta）torch_npu.npu_one_hot
 
 > [!NOTICE]  
-> 该接口已废弃，底层算子kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
+> 该接口已废弃，底层kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
 
 ## 产品支持情况
 
@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-返回一个one-hot张量，input中每个元素的值v作为类别索引：输出在one_hot维（深度为`depth`）索引v处填充`on_value`，其余位置填充`off_value`。input应为整数索引张量，元素取值建议在$[0, depth)$范围内，越界的元素对应的输出全部填充`off_value`。
+返回一个one-hot张量，input中每个元素的值v作为类别索引：输出在one_hot维（深度为`depth`）索引v处填充`on_value`，其余位置填充`off_value`。input应为整数索引张量，元素取值建议在`[0, depth)`范围内，越界的元素对应的输出全部填充`off_value`。
 
 ## 函数原型
 

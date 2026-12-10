@@ -48,7 +48,7 @@ print(output)
 
 一次运行的输出：
 
-```text
+```output
 tensor([[ 0.,  0.,  0.,  0.,  0.,  0.],
         [ 0., 20., 20., 10., 10.,  0.],
         [ 0.,  0.,  0.,  0.,  0.,  0.]], device='npu:0', dtype=torch.float16)

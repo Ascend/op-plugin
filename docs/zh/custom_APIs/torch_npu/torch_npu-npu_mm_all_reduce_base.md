@@ -62,12 +62,12 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 - **antiquant\_scale**（`Tensor`）：**可选参数**，默认值为`None`，伪量化场景对`x2`进行反量化的系数，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$。伪量化场景数据类型需要和`x1`保持一致。
     - pertensor场景：shape为\[1\]。
     - perchannel场景：shape为\[1,n\]或者\[n\]，n为`x2`最后一维的大小。
-    - pergroup场景：shape为\[ceil\(k, antiquant\_group\_size\), n\]。其中k为`x2`第一维的大小，n为`x2`最后一维的大小，`antiquant_group_size`为伪量化场景对输入`x2`进行反量化计算的groupSize输入。
+    - pergroup场景：shape为\[ceilDiv\(k, antiquant\_group\_size\), n\]。其中k为`x2`第一维的大小，n为`x2`最后一维的大小，`antiquant_group_size`为伪量化场景对输入`x2`进行反量化计算的groupSize输入。
 
         > [!NOTE]
-        > ceil\(k, antiquant\_group\_size\)的计算逻辑为：\(k+antiquant\_group\_size-1\)/antiquant\_group\_size，并对计算结果取整数部分。
+        > ceilDiv\(k, antiquant\_group\_size\)的计算逻辑为：\(k+antiquant\_group\_size-1\)/antiquant\_group\_size，并对计算结果取整数部分。
 
-- **antiquant\_offset**（`Tensor`）：**可选参数**，默认值为`None`，伪量化场景对`x2`进行反量化的系数，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$。数据类型、shape需要和`antiquant_scale`保持一致。
+- **antiquant\_offset**（`Tensor`）：**可选参数**，默认值为`None`，伪量化场景对`x2`进行反量化的偏移量，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$。数据类型、shape需要和`antiquant_scale`保持一致。
 - **x3**（`Tensor`）：**可选参数**，默认值为`None`，matmul计算后的偏移。数据格式支持$ND$。数据类型、shape需要和输出`output`保持一致。
 
     <!-- npu="910b" id9 -->
@@ -103,7 +103,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 - **comm\_quant\_scale\_2**（`Tensor`）：**可选参数**，默认值为`None`，allgather通信前后的量化、去量化系数。支持`torch.float16`、`torch.bfloat16`，支持$ND$格式。`x2`为\[k, n\]时shape为\[1, n\]或\[n\]，用户需保证每张卡上数据保持一致且正确。
 - **comm\_turn**（`int`）：**可选参数**，表示rank间通信切分粒度，默认值为0，表示默认的切分方式。**当前版本仅支持输入0。**
 - **antiquant\_group\_size**（`int`）：**可选参数**，表示伪量化pergroup算法模式下，对输入`x2`进行反量化计算的groupSize输入，描述一组反量化参数对应的待反量化数据量在k轴方向的大小。当伪量化算法模式不为pergroup时传入0；当伪量化算法模式为pergroup时传入值的范围为\[32, min\(k-1, INT\_MAX\)\]且值要求是32的倍数，其中k为`x2`第一维的大小。默认值0，为0则表示非pergroup场景。
-- **group\_sizes**（`List[int]`）：**可选参数**，默认值为`None`，用于表示反量化中`pertoken_scale`（公式中的`x1Scale`）和`dequant_scale`（公式中的`x2Scale`）输入的一个数在其所在的对应维度方向上可以用于该方向`x1`/`x2`输入的多少个数的反量化。group\_sizes为\[groupSizeM，groupSizeN，groupSizeK\]。groupSizeM，groupSizeN，groupSizeK表示一个反量化系数在各个维度对应的数的个数。支持参数自动推导，当根据计算公式分解的groupSizeM/groupSizeN/groupSizeK任一或多个参数为0时，算子自动推导对应的参数值，推导原理为：假设groupSizeM=0，表示m方向量化分组值由接口推断，推断公式为groupSizeM = m / scaleM（需保证m能被scaleM整除），其中m与`x1` shape中的m一致，scaleM与`x1Scale` shape中的m一致。
+- **group\_sizes**（`List[int]`）：**可选参数**，默认值为`None`，用于表示反量化中`pertoken_scale`和`dequant_scale`输入的一个数在其所在的对应维度方向上可以用于该方向`x1`/`x2`输入的多少个数的反量化。group\_sizes为\[groupSizeM, groupSizeN, groupSizeK\]。groupSizeM、groupSizeN、groupSizeK表示一个反量化系数在各个维度对应的数的个数。支持参数自动推导，当根据计算公式分解的groupSizeM/groupSizeN/groupSizeK任一或多个参数为0时，算子自动推导对应的参数值，推导原理为：假设groupSizeM=0，表示m方向量化分组值由接口推断，推断公式为groupSizeM = m / scaleM（需保证m能被scaleM整除），其中m与`x1` shape中的m一致，scaleM与`x1Scale` shape中的m一致。
 
     <!-- npu="910b" id15 -->
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
@@ -173,7 +173,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
   <!-- end id25 -->
 
 - 该接口支持单算子模式和TorchAir图模式。
-- 输入`x1`可为2维或者3维、`x2`必须是2维，分别为\(b, s, k\)/\(m, k\), \(k, n\)，k轴满足mm算子入参要求，k轴相等。`bias`当前仅支持一维，且维度大小与`output`的最后一维大小相同。`x3`的shape与`output`的shape相同。
+- 输入`x1`可为2维或者3维、`x2`必须是2维，分别为\(b, s, k\)/\(m, k\)、\(k, n\)，k轴满足mm算子入参要求，k轴相等。`bias`当前仅支持一维，且维度大小与`output`的最后一维大小相同。`x3`的shape与`output`的shape相同。
 - `x1`不支持输入转置后的tensor，`x2`转置后输入，需要满足shape的第一维大小与`x1`的最后一维相同，满足matmul的计算条件。
 - `antiquant_group_size`中k值的范围与matmul一致，为\[1,65535\]，INT\_MAX大于\(k-1\)。
 
@@ -194,7 +194,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 - 非量化场景：b\*s、m、k、n的值均不得超过2147483647\(INT32\_MAX\)。
 - 全量化场景：b\*s、m取值范围均为\[1, 2147483647\]，`x1`、`x2`的最后一维范围为\[1, 65535\]，即k的取值范围为\[1, 65535\]、仅当x2\(shape=\[n, k\]\)为转置时n可以大于65535。
 - 伪量化场景：b\*s、m取值范围均为\[1, 2147483647\]，k、n的取值范围为\[1, 65535\]。
-- 一个模型中的通算融合MC2算子，仅支持相同通信域。
+- 一个模型中的通算融合算子，仅支持相同通信域。
 
 <!-- npu="910b" id28 -->
 - <term>Atlas A2系列产品</term>：一个模型中的通算融合算子（AllGatherMatmul、MatmulReduceScatter、MatmulAllReduce），仅支持相同通信域。

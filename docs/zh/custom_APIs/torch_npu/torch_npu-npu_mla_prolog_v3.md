@@ -16,14 +16,14 @@
 
 - 接口功能：推理场景下，Multi-Head Latent Attention（MLA）前处理的计算操作。v3版本相比v2新增query_norm和dequant_scale_q_norm输出、pertoken-pergroup量化模式、尺度校正因子、多种cache_mode格式支持及多个量化配置参数，并调整cache_index为可选参数。该算子实现四条并行的计算路径：
     1. 标准Query路径：输入$x$ → $W^{DQ}$下采样 → RMSNorm → $W^{UQ}$上采样 → $W^{UK}$上采样 → $q^N$
-    2. 位置编码Query路径：输入$x$ → $W^{DQ}$下采样 → RMSNorm → $W^{QR}$ → ROPE旋转位置编码 → $q^R$
+    2. 位置编码Query路径：输入$x$ → $W^{DQ}$下采样 → RMSNorm → $W^{QR}$ → RoPE旋转位置编码 → $q^R$
     3. 标准Key路径：输入$x$ → $W^{DKV}$下采样 → RMSNorm → Cache存储 → $k^C$
-    4. 位置编码Key路径：输入$x$ → $W^{KR}$ → ROPE旋转位置编码 → Cache存储 → $k^R$
+    4. 位置编码Key路径：输入$x$ → $W^{KR}$ → RoPE旋转位置编码 → Cache存储 → $k^R$
 
 - 相比torch_npu.npu_mla_prolog_v2的主要差异如下：
     - 新增输出`query_norm`和`dequant_scale_q_norm`，用于支持DeepSeek V3.2网络。
     - 新增`kv_cache`的pertoken-pergroup量化模式。
-    - 新增query与key的尺度矫正因子，分别对应`qc_qr_scale`（$\alpha_q$）与`kc_scale`（$\alpha_{kv}$）。
+    - 新增query与key的尺度校正因子，分别对应`qc_qr_scale`（$\alpha_q$）与`kc_scale`（$\alpha_{kv}$）。
     - 新增`cache_mode`对"PA_BLK_BSND"、"PA_BLK_NZ"、"BSND"和"TND"格式的支持。
     - 新增可选参数`weight_quant_mode`、`kv_cache_quant_mode`、`query_quant_mode`、`ckvkr_repo_mode`、`quant_scale_repo_mode`，用于配置量化场景。
     - 调整`cache_index`为可选参数。
@@ -78,7 +78,7 @@
 
     - 路径4：位置编码Key计算。
 
-        对Key进行ROPE旋转位置编码，并将结果存入Cache：
+        对Key进行RoPE旋转位置编码，并将结果存入Cache：
 
         $$
         k^R = Cache(ROPE(x \cdot W^{KR}))
@@ -152,7 +152,7 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
 - **dequant_scale_w_uq_qr**（`Tensor`）：可选参数，用于MatmulQcQr矩阵乘后反量化操作的perchannel参数。不支持非连续，数据格式支持ND，数据类型支持`torch.float`、`torch.float8_e8m0fnu`。weight_quant_mode=1/2/4/5时，shape为[1,N*(D+Dr)]；weight_quant_mode=3时，shape为[N*(D+Dr), Hcq/32]。
 
-- **dequant_scale_w_dkv_kr**（`Tensor`）：可选参数，weight_dkv_kr的反量化参数。不支持非连续，数据格式支持ND，数据类型支持`torch.float`、`torch.float8_e8m0fnu`。weight_quant_mode=2/4/5时，shape为[(1,Hckv+Dr)]；weight_quant_mode=3时，shape为[Hckv+Dr, He/32]。weight_quant_mode=1时无需赋值。
+- **dequant_scale_w_dkv_kr**（`Tensor`）：可选参数，weight_dkv_kr的反量化参数。不支持非连续，数据格式支持ND，数据类型支持`torch.float`、`torch.float8_e8m0fnu`。weight_quant_mode=2/4/5时，shape为[1,Hckv+Dr]；weight_quant_mode=3时，shape为[Hckv+Dr, He/32]。weight_quant_mode=1时无需赋值。
 
 - **quant_scale_ckv**（`Tensor`）：可选参数，用于对kv_cache输出数据做量化操作的参数。不支持非连续，数据格式支持ND，数据类型支持`torch.float`，kv_cache_quant_mode=1时shape为[1]；kv_cache_quant_mode=2时shape为[1, Hckv]；kv_cache_quant_mode=3时无需赋值。支持非空Tensor。
 
@@ -184,9 +184,9 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
 - **tile_size**（`int`）：可选参数，表示pertoken-pergroup量化时每个tile的大小，仅在kv_cache_quant_mode为3时有效，默认值为128；kv_cache_quant_mode=1/2时无需赋值。
 
-- **qc_qr_scale**（`double`）：可选参数，表示Query的尺度矫正因子，默认值为1.0。
+- **qc_qr_scale**（`double`）：可选参数，表示Query的尺度校正因子，默认值为1.0。
 
-- **kc_scale**（`double`）：可选参数，表示Key的尺度矫正系数，默认值为1.0。
+- **kc_scale**（`double`）：可选参数，表示Key的尺度校正因子，默认值为1.0。
 
 - **token_x_dtype**（`int`）：可选参数，表示参数token_x的传入dtype，在hif8全量化场景为`torch_npu.hifloat8`，其他场景为None。
 
@@ -213,7 +213,7 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
 - **query_rope_out**（`Tensor`）：表示Query位置编码的输出Tensor，即公式中q<sup>R</sup>。数据格式支持ND，dtype支持`torch.bfloat16`。shape支持3维和4维，格式为[T, N, Dr]和[B, S, N, Dr]。
 
-- **dequant_scale_q_nope**（`Tensor`）：表示Query的输出Tensor的反量化参数。数据格式支持ND，dtype支持`torch.float`。shape支持3维，`weight_quant_mode=2/3/4/5`时，其shape为[T, N, 1]和[B*S, N, 1]；`weight_quant_mode=0/1`时为nullptr。
+- **dequant_scale_q_nope**（`Tensor`）：表示Query的输出Tensor的反量化参数。数据格式支持ND，dtype支持`torch.float`。shape支持3维，`weight_quant_mode=2/3/4/5`时，其shape为[T, N, 1]或[B*S, N, 1]；`weight_quant_mode=0/1`时为nullptr。
 
 - **query_norm**（`Tensor`）：Query做RmsNorm_cq后的输出tensor（对应$q^C$）。数据格式支持ND，dtype支持`torch.bfloat16`、`torch.int8`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`。shape支持2维和3维，`query_norm_flag=True`时有效，shape为[T, Hcq]或[B, S, Hcq]；`query_norm_flag=False`时为nullptr。
 
@@ -241,11 +241,11 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     | B            | Batch（输入样本批量大小）      | 取值范围：0~65536                                                           |
     | S            | Seq-Length（输入样本序列长度） | 取值范围：不限制                                                              |
     | He           | Head-Size（隐藏层大小）        | 取值固定为：1024、2048、3072、4096、5120、6144、7168、7680、8192                                                      |
-    | Hcq          | q 低秩矩阵维度                 | 取值固定为：1536、 2048                                                           |
+    | Hcq          | q 低秩矩阵维度                 | 取值固定为：1536、2048                                                           |
     | N            | Head-Num（多头数）             | 取值范围：1、2、4、8、16、32、64、128                                       |
     | Hckv         | kv 低秩矩阵维度                | 取值固定为：512                                                             |
     | Dtile        | kv_cache的D轴维度              | 取值固定为：pertoken-pergroup场景下为656，非pertoken-pergroup场景下为512                                                          |
-    | D            | qk 不含位置编码维度            | 取值固定为：128、 192                                                             |
+    | D            | qk 不含位置编码维度            | 取值固定为：128、192                                                             |
     | Dr           | qk 位置编码维度                | 取值固定为：64                                                              |
     | Nkv          | kv 的 head 数                  | 取值固定为：1                                                               |
     | BlockNum     | PagedAttention场景下KV缓存的块数    | 取值为计算`B*Skv/BlockSize`的结果后向上取整（Skv表示kv的序列长度，允许取 0） |
@@ -259,7 +259,7 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
   >
   > <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：
   > 
-  > - 当前不支持 fp8/hif8/mxfp8 全量化场景。
+  > - 当前不支持fp8/hif8/mxfp8全量化场景。
   <!-- end id4 -->
 
   <table style="table-layout: auto;" border="1">

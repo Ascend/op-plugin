@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- API功能：词汇表并行场景下交叉熵损失计算的梯度算子。用于计算叶子节点`input`和`weight`的梯度。需要获得npu\_fused\_linear\_online\_max\_sum和npu\_fused\_cross\_entropy\_loss\_with\_max\_sum的相关输出作为本接口输入。支持高性能模式（传入Softmax）和省显存模式（传入`logits_max`和`sum_exp_logits`）。
+- API功能：词表并行场景下交叉熵损失计算的梯度算子。用于计算叶子节点`input`和`weight`的梯度。需要获得`npu_fused_linear_online_max_sum`和`npu_fused_cross_entropy_loss_with_max_sum`的相关输出作为本接口输入。支持高性能模式（传入Softmax）和省显存模式（传入`logits_max`和`sum_exp_logits`）。
 
 - 计算公式：
 
@@ -115,8 +115,8 @@ torch_npu.npu_fused_linear_cross_entropy_loss_with_max_sum_backward(grad, input,
 - **masked\_target**（`Tensor`）：必选参数，目标词ID映射到当前设备的局部索引，1维Tensor。数据类型支持`torch.int32`、`torch.int64`，数据格式支持ND。shape长度需与`grad`一致。
 - **label\_smoothing**（`float`）：可选参数，标签平滑系数，当前仅支持0.0，默认值为0.0。
 - **logits\_max**（`Tensor`）：可选参数，全局logits最大值，1维Tensor，shape长度需与`grad`一致。数据类型支持`torch.float32`，数据格式支持ND。`softmax`为None时必须提供。默认值为None。
-- **sum\_exp\_logits**（`Tensor`）：可选参数，省显存模式下对exp(logits-logits_max)按词表维度求和的结果，1维Tensor。数据类型支持`torch.float32`。`softmax`为None时必须提供。默认值为None。
-- **softmax**（`Tensor`）：可选参数，Softmax计算结果，2维Tensor。数据类型支持`torch.float32`。传入时走高性能模式，不传时走省显存模式（需提供`logits_max`和`sum_exp_logits`）。默认值为None。
+- **sum\_exp\_logits**（`Tensor`）：可选参数，省显存模式下对exp(logits-logits_max)按词表维度求和的结果，1维Tensor。数据类型支持`torch.float32`，数据格式支持ND。`softmax`为None时必须提供。默认值为None。
+- **softmax**（`Tensor`）：可选参数，Softmax计算结果，2维Tensor。数据类型支持`torch.float32`，数据格式支持ND。传入时走高性能模式，不传时走省显存模式（需提供`logits_max`和`sum_exp_logits`）。默认值为None。
 
 ## 返回值说明
 

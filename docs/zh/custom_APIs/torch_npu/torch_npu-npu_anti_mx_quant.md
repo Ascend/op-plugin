@@ -44,12 +44,12 @@ torch_npu.npu_anti_mx_quant(x, mxscale, *, axis=-1, dst_type=15, src_type=292) -
 - 该接口支持单算子模式和图模式调用。
 - 输入`x`和`mxscale`需配套使用，建议`mxscale`通过`torch_npu.npu_dynamic_mx_quant`（`block_size`为32）量化获得。
 - 输入`x`和`mxscale`的shape约束关系（`block_size`为32时）：
-  - rank(mxscale) = rank(x) + 1
+  - `rank(mxscale) = rank(x) + 1`
   - axis_change = axis if axis >= 0 else axis + rank(x)（当前仅支持尾轴）
   - 设`L`为量化轴上的逻辑元素个数。`float8`输入时，`L = x.shape[axis_change]`。`float4`输入时，量化轴为尾轴，每个存储元素含两个逻辑元素，因此`L = 2 * x.shape[axis_change]`。
   - `mxscale.shape[axis_change] = ceilDiv(ceilDiv(L, block_size), 2)`
   - mxscale.shape[-1] = 2
-  - 其他维度与输入x一致
+  - 其他维度与输入`x`一致
 
 ## 调用示例
 

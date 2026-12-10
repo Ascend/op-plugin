@@ -1,7 +1,7 @@
 # （beta）torch\_npu.npu\_bert\_apply\_adam
 
 > [!NOTICE]  
-> 该接口已废弃，底层算子kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
+> 该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
 
 ## 产品支持情况
 
@@ -31,7 +31,7 @@ torch_npu.npu_bert_apply_adam(lr, beta1, beta2, epsilon, grad, max_grad_norm, gl
 - **beta1** (`Scalar`)：必选参数，梯度一阶矩的指数衰减系数。数据类型与`var`相同。
 - **beta2** (`Scalar`)：必选参数，梯度二阶矩的指数衰减系数。数据类型与`var`相同。
 - **epsilon** (`Scalar`)：必选参数，加到分母的数值稳定项。数据类型与`var`相同。
-- **grad** (`Tensor`)：必选参数，数据类型和shape与`var`相同。
+- **grad** (`Tensor`)：必选参数，用于更新参数的输入梯度，数据类型和shape与`var`相同。
 - **max\_grad\_norm** (`Scalar`)：必选参数，数据类型与`var`相同。
 - **global\_grad\_norm** (`Scalar`)：必选参数，数据类型与`var`相同。
 - **weight\_decay** (`Scalar`)：必选参数，数据类型与`var`相同。
@@ -69,7 +69,7 @@ print(var_out)
 
 一次运行的输出：
 
-```text
+```output
 tensor([ 14.7733, -30.1218,  -1.3647,  ..., -16.6840,   7.1518,   8.4872],
       device='npu:0')
 ```

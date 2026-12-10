@@ -46,12 +46,12 @@ torch_npu.npu_fusion_attention_v3(query, key, value, head_num, input_layout, pse
     > 当前0、1为保留配置值，2为开启无效行计算，其功能是避免在计算过程中存在整行mask进而导致精度有损失，但是该配置会导致性能下降。
     >如果算子可判断出存在无效行场景，会自动开启无效行计算，例如`sparse_mode`为3，Sq \> Skv场景。
 
-- **prefix**（`List[int]`）：可选参数，代表prefix稀疏计算场景每个Batch的N值。数据类型支持`torch.int64`，数据格式支持$ND$。综合约束请见[约束说明](#zh-cn_topic_0000001742717129_section12345537164214)。
-- **actual\_seq\_qlen**（`Tensor`）：可选参数，varlen场景时需要传入此参数，具体为一维数组的cpu Tensor。表示`query`每个S的累加和长度，数据类型支持`torch.int64`，数据格式支持$ND$。综合约束请见[约束说明](#zh-cn_topic_0000001742717129_section12345537164214)。
+- **prefix**（`List[int]`）：可选参数，代表prefix稀疏计算场景每个batch的N值。数据类型支持`torch.int64`，数据格式支持$ND$。综合约束请见[约束说明](#zh-cn_topic_0000001742717129_section12345537164214)。
+- **actual\_seq\_qlen**（`Tensor`）：可选参数，varlen场景时需要传入此参数，具体为一维数组的CPU Tensor。表示`query`每个S的累加和长度，数据类型支持`torch.int64`，数据格式支持$ND$。综合约束请见[约束说明](#zh-cn_topic_0000001742717129_section12345537164214)。
 
     比如真正的S长度列表为：2 2 2 2 2，则`actual_seq_qlen`传：2 4 6 8 10。
 
-- **actual\_seq\_kvlen**（`Tensor`）：可选参数，varlen场景时需要传入此参数，具体为一维数组的cpu Tensor。表示`key`/`value`每个S的累加和长度。数据类型支持`torch.int64`，数据格式支持$ND$。综合约束请见[约束说明](#zh-cn_topic_0000001742717129_section12345537164214)。
+- **actual\_seq\_kvlen**（`Tensor`）：可选参数，varlen场景时需要传入此参数，具体为一维数组的CPU Tensor。表示`key`/`value`每个S的累加和长度。数据类型支持`torch.int64`，数据格式支持$ND$。综合约束请见[约束说明](#zh-cn_topic_0000001742717129_section12345537164214)。
 
     比如真正的S长度列表为：2 2 2 2 2，则actual\_seq\_kvlen传：2 4 6 8 10。
 
@@ -177,7 +177,7 @@ torch_npu.npu_fusion_attention_v3(query, key, value, head_num, input_layout, pse
     - `sparse_mode`配置为7或者8时，不支持可选参数`pse`。
 
 - `prefix`稀疏计算场景B不大于32，varlen场景不支持非压缩prefix，即不支持sparse\_mode=5；当Sq\>Skv时，`prefix`的N值取值范围\[0, Skv\]，当Sq<=Skv时，`prefix`的N值取值范围\[Skv-Sq, Skv\]。
-- 支持`actual_seq_qlen`中某个Batch上的S长度为0；如果存在S为0的情况，不支持`pse`输入，假设真实的S长度为\[2, 2, 0, 2, 2\]，则传入的`actual_seq_qlen`为\[2, 4, 4, 6, 8\]。`actual_seq_qlen`的长度取值范围为1\~2k，varlen场景下长度最大支持1k。
+- 支持`actual_seq_qlen`中某个batch上的S长度为0；如果存在S为0的情况，不支持`pse`输入，假设真实的S长度为\[2, 2, 0, 2, 2\]，则传入的`actual_seq_qlen`为\[2, 4, 4, 6, 8\]。`actual_seq_qlen`的长度取值范围为1\~2k，varlen场景下长度最大支持1k。
 - TND格式下，支持尾部部分Batch不参与计算，此时`actual_seq_qlen`和`actual_seq_kvlen`尾部传入对应个数个0即可。假设真实的S长度为\[2, 3, 4, 5, 6\]，此时后两个Batch不参与计算，则传入的`actual_seq_qlen`为\[2, 5, 9, 0, 0\]。
 - 部分场景下，如果计算量过大可能会导致算子执行超时\(AI Core error类型报错，errorStr为：timeout or trap error\)，此时建议做轴切分处理，注：这里的计算量会受B、S、N、D等参数的影响，值越大计算量越大。
 

@@ -10,7 +10,7 @@
 
 - API功能：实现目的数据类型为FLOAT4类的MX量化。只对输入张量的尾轴量化，其他轴均按合轴处理。
 - 计算公式：
-    1. 将输入张量x在尾轴上按k<sub>0</sub>= 512个数分组，一组k<sub>0</sub>个数$x_{i=1}^{k_0}$，对每个数据块进行一级动态量化，每个分组量化尺度和一级量化结果如下，最终合并输出得到量化尺度level0\_scale以及一级量化结果temp。
+    1. 将输入张量x在尾轴上按k<sub>0</sub> = 512个数分组，一组k<sub>0</sub>个数$x_{i=1}^{k_0}$，对每个数据块进行一级动态量化，每个分组量化尺度和一级量化结果如下，最终合并输出得到量化尺度level0\_scale以及一级量化结果temp。
 
         $$
         input\_max_i = max_i(abs(x_i))
@@ -24,7 +24,7 @@
         temp_i = cast\_to\_x\_type(x_i / level0\_scale_i), \space i\space from\space 1\space to\space 512
         $$
 
-    2. 然后将temp在尾轴上按k<sub>1</sub> =32个数分组，一组k<sub>1</sub>个数$temp_{i=1}^{k_1}$，对每个数据块进行二级动态量化，每个分组量化尺度如下，最终合并输出得到量化尺度level1\_scale。
+    2. 然后将temp在尾轴上按k<sub>1</sub> = 32个数分组，一组k<sub>1</sub>个数$temp_{i=1}^{k_1}$，对每个数据块进行二级动态量化，每个分组量化尺度如下，最终合并输出得到量化尺度level1\_scale。
 
         $$
         shared\_exp_i = floor(log_2(max_i(|temp_i|))) - emax
@@ -64,7 +64,7 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
 ## 返回值说明
 
 - **y**（`Tensor`）：表示量化结果，对应公式中的y<sub>i</sub>。数据类型支持`torch_npu.float4_e2m1fn_x2`，但实际返回的数据类型为`torch.uint8`，且y的尾轴为输入input尾轴的一半，查看具体值需自行解包。数据格式支持ND。
-- **level0\_scale**（`Tensor`）：表示第一级量化的scale，对应公式中的$level0\_scale_{i}$。数据类型支持`torch.float32`，shape在尾轴上的值为`input`尾轴的值除以512并向上取整。数据格式支持ND。
+- **level0\_scale**（`Tensor`）：表示第一级量化的量化尺度，对应公式中的$level0\_scale_{i}$。数据类型支持`torch.float32`，shape在尾轴上的值为`input`尾轴的值除以512并向上取整。数据格式支持ND。
 
 - **level1\_scale**（`Tensor`）：表示第二级量化的scale，对应公式中的$level1\_scale_{i}$。逻辑数据类型支持`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换。shape的大小为`input`的dim+1，shape在最后两轴的值为\(ceil\(ceil\(input.shape\[-1\] / 32\) / 2\), 2\)，并对其进行偶数pad，pad填充值为0。数据格式支持ND。
 

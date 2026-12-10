@@ -50,6 +50,6 @@ torch_npu.npu_clear_float_status(x)
 
 一次运行的输出：
 
-```text
+```output
 tensor([0., 0., 0., 0., 0., 0., 0., 0.], device='npu:0')
 ```

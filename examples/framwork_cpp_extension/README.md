@@ -1,5 +1,7 @@
 # 适配开发及调用
 
+本文档介绍通过PyTorch的C++扩展实现自定义算子适配开发及调用的方法，说明算子注册与在eager、torch.compile模式下的调用步骤，适用于需要进行自定义算子适配开发的用户。
+
 ## 概述
 
 本样例演示如何通过PyTorch的C++扩展注册自定义算子，并在eager和`torch.compile`模式下调用。图编译接口请参见[`torch.compile`文档](https://docs.pytorch.org/docs/stable/generated/torch.compile.html)。
@@ -70,13 +72,13 @@
 
 ## 运行样例算子
 
-该样例脚本基于PyTorch2.1、Python3.9运行。
+该样例脚本基于PyTorch 2.1、Python 3.9运行。
 
 ### 1.编译算子工程
 
 运行此样例前，请参考[编译算子工程](https://gitee.com/ascend/samples/blob/master/operator/ascendc/0_introduction/1_add_frameworklaunch/README.md#operatorcompile)完成前期准备。
 
-### 2.pytorch调用的方式调用样例运行
+### 2.PyTorch调用的方式运行样例
 
   - 进入到样例目录
 
@@ -88,7 +90,7 @@
 
   - 样例执行
 
-    样例执行过程中会自动生成测试数据，然后运行pytorch样例，最后检验运行结果。具体过程可参见build_and_run.sh脚本。
+    样例执行过程中会自动生成测试数据，然后运行PyTorch样例，最后检验运行结果。具体过程可参见build_and_run.sh脚本。
     
     ```bash
     bash build_and_run.sh
@@ -98,13 +100,13 @@
 
   - 环境安装完成后，样例支持单独执行：eager模式与compile模式的测试用例
 
-    - 执行pytorch eager模式的自定义算子测试文件
+    - 执行PyTorch eager模式的自定义算子测试文件
 
       ```bash
       python3 test_add_custom.py
       ```
 
-    - 执行pytorch torch.compile模式的自定义算子测试文件
+    - 执行PyTorch torch.compile模式的自定义算子测试文件
 
       ```bash
       python3 test_add_custom_graph.py
@@ -112,7 +114,7 @@
 
 ### 其他说明
 
-    更加详细的Pytorch适配算子开发指导可以参考[LINK](https://gitee.com/ascend/op-plugin/wikis)中的“算子适配开发指南”。
+    更加详细的PyTorch适配算子开发指导可以参考[op-plugin仓库Wiki](https://gitee.com/ascend/op-plugin/wikis)中的“算子适配开发指南”。
 
 ## 更新说明
 

@@ -35,7 +35,7 @@ torch_npu.erase_stream(tensor, stream) -> None
 
 `None`
 
-无返回值
+无返回值。
 
 ## 约束说明
 
@@ -67,7 +67,7 @@ with torch_npu.npu.stream(stream2):
 
 输出示例如下：
 
-```text
+```output
 20616943637504
 20616943637504
 ```

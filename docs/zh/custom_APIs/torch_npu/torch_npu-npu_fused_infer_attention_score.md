@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- **API功能**：适配增量&全量推理场景的FlashAttention算子。当`query`矩阵的S=1，进入IncreFlashAttention（decode）分支；其余场景进入PromptFlashAttention（prefill）分支。
+- **API功能**：适配增量&全量推理场景的FlashAttention算子。当`query`矩阵的S=1时，进入IncreFlashAttention（decode）分支；其余场景进入PromptFlashAttention（prefill）分支。
 
 - **计算公式**：
 
@@ -74,16 +74,16 @@ torch_npu.npu_fused_infer_attention_score(
 ### 各轴取值范围速查
 
 > [!NOTE]  
-> B = Batch Size, S = Sequence Length, H = Hidden Size, N = Head Num, D = Head Dim（满足D = H / N）, T =所有Batch序列长度的累加和。
+> B = Batch Size, S = Sequence Length, H = Hidden Size, N = Head Num, D = Head Dim（满足D = H / N），T =所有Batch序列长度的累加和。
 >
-> Q_S/S1 = `query`的S, KV_S/S2 = `key/value`的S, Q_N = num_query_heads, KV_N = `num_key_value_heads`。
+> Q_S/S1 = `query`的S，KV_S/S2 = `key/value`的S，Q_N = num_query_heads，KV_N = `num_key_value_heads`。
 
 | 轴 | 含义 | Q_S > 1上限 | Q_S = 1上限 | 对齐要求 |
 | -- | ---- | ------------ | ------------ | -------- |
 | B | Batch Size | ≤ 65536 | ≤ 65536 | — |
 | N (Q_N) | `query` head数 | ≤ 256 | ≤ 256 | — |
 | N (KV_N) | `key/value` head数 | ≤ 256 | ≤ 256 | — |
-| D | Head Dim | ≤ 512 | ≤ 512 | `torch.float16`/`torch.bfloat16`： 16字节对齐、`torch.int8`： 32字节对齐、 `torch_npu.int4`： 64字节对齐 |
+| D | Head Dim | ≤ 512 | ≤ 512 | `torch.float16`/`torch.bfloat16`： 16字节对齐、`torch.int8`： 32字节对齐、`torch_npu.int4`： 64字节对齐 |
 | S (Q_S) | `query`序列长度 | ≤ 20971520| = 1 | — |
 | S (KV_S) | `key/value`序列长度 | ≤ 20971520| ≤ 262144 | — |
 
@@ -113,8 +113,8 @@ torch_npu.npu_fused_infer_attention_score(
   <!-- end id6 -->
   <!-- npu="950" id7 -->
   - <term>Ascend 950PR&950DT系列产品</term>：
-    - Q_S不为1，要求在`pse_shift`为`torch.float16`类型时，此时的`query`为`torch.float16`类型；而在`pse_shift`为`torch.bfloat16`类型时，要求此时`query`为`torch.bfloat16`类型。输入shape类型需为(B, N, Q_S, KV_S)或(1, N, Q_S, KV_S)，其中Q_S为query的shape中的S，KV_S为key和value的shape中的S。对于`pse_shift`的KV_S为非32对齐的场景，建议padding到32字节来提高性能，多余部分的填充值不做要求。
-    - Q_S为1，要求在`pse_shift`为`torch.float16`类型时，此时的`query`为`torch.float16`类型；而在`pse_shift`为`torch.bfloat16`类型时，要求此时`query`为`torch.bfloat16`类型。输入shape类型需为(B, N, 1, KV_S)或(1, N, 1, KV_S)，其中N为num_heads，KV_S为key和value的shape中的S。对于`pse_shift`的KV_S为非32对齐的场景，建议padding到32字节来提高性能，多余部分的填充值不做要求。
+    - Q_S不为1，要求在`pse_shift`为`torch.float16`类型时，`query`为`torch.float16`类型；而在`pse_shift`为`torch.bfloat16`类型时，要求此时`query`为`torch.bfloat16`类型。输入shape类型需为(B, N, Q_S, KV_S)或(1, N, Q_S, KV_S)，其中Q_S为query的shape中的S，KV_S为key和value的shape中的S。对于`pse_shift`的KV_S为非32对齐的场景，建议padding到32字节来提高性能，多余部分的填充值不做要求。
+    - Q_S为1，要求在`pse_shift`为`torch.float16`类型时，`query`为`torch.float16`类型；而在`pse_shift`为`torch.bfloat16`类型时，要求此时`query`为`torch.bfloat16`类型。输入shape类型需为(B, N, 1, KV_S)或(1, N, 1, KV_S)，其中N为num_heads，KV_S为key和value的shape中的S。对于`pse_shift`的KV_S为非32对齐的场景，建议padding到32字节来提高性能，多余部分的填充值不做要求。
   <!-- end id7 -->
 
 #### Mask与序列长度参数
@@ -143,7 +143,7 @@ torch_npu.npu_fused_infer_attention_score(
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：约束同`actual_seq_lengths`。PagedAttention场景下必须传入。
   <!-- end id11 -->
 
-#### `torch.int8`量化参数
+#### torch.int8量化参数
 
 - **dequant_scale1** (`Tensor`,可选)：BMM1后面的反量化因子，支持pertensor。数据类型：`torch.uint64`、`torch.float32`。默认值：None。
 
@@ -216,8 +216,8 @@ torch_npu.npu_fused_infer_attention_score(
   | 1 | pertoken | pertoken模式。 |
   | 2 | pertensor + perhead | pertensor叠加perhead模式。 |
   | 3 | pertoken + perhead | pertoken叠加perhead模式。 |
-  | 4 | pertoken + page attention | pertoken叠加page attention管理scale/offset。 |
-  | 5 | pertoken + perhead + page attention | pertoken叠加perhead并使用page attention管理scale/offset。 |
+  | 4 | pertoken + PagedAttention | pertoken叠加PagedAttention管理scale/offset。 |
+  | 5 | pertoken + perhead + PagedAttention | pertoken叠加perhead并使用PagedAttention管理scale/offset。 |
 
 > [!NOTE]  
 >
@@ -298,7 +298,7 @@ torch_npu.npu_fused_infer_attention_score(
 
   | `sparse_mode` | 模式 | 说明 | `atten_mask`要求 |
   | ----------- | ---- | ---- | --------------- |
-  | 0 | defaultMask | 默认模式。不传`atten_mask`时不做mask；传入时使用完整mask矩阵，`pre_tokens`和`next_tokens`之间的部分参与计算。Q_S=1且不带rope时此参数无效。 | shape：(Q_S, KV_S)或(1, Q_S, KV_S)等 |
+  | 0 | defaultMask | 默认模式。不传`atten_mask`时不做mask；传入时使用完整mask矩阵，`pre_tokens`和`next_tokens`之间的部分参与计算。Q_S=1且不带RoPE时此参数无效。 | shape：(Q_S, KV_S)或(1, Q_S, KV_S)等 |
   | 1 | allMask | 必须传入完整`atten_mask`矩阵(S1×S2)。忽略`pre_tokens`和`next_tokens`。 | shape：(Q_S, KV_S)或(1, Q_S, KV_S)等 |
   | 2 | leftUpCausal | 左上角causal mask。需传入优化后的`atten_mask`矩阵。 | shape：(2048, 2048)或(1, 2048, 2048)或(1, 1, 2048, 2048) |
   | 3 | rightDownCausal | 右下角causal mask（以右顶点为划分的下三角）。需传入优化后的mask。 | shape：(2048, 2048)或(1, 2048, 2048)或(1, 1, 2048, 2048) |
@@ -353,7 +353,7 @@ torch_npu.npu_fused_infer_attention_score(
 - `key`与`value`的shape必须完全一致；非连续场景下`key/value` tensorlist中batch只能为1，个数等于`query`的B，N和D需相等。
 - `scale`默认值1.0，通常应设置为**1/√D**，否则计算结果不正确。
 
-### <a id="int8_constraints"></a>`torch.int8`量化约束
+### <a id="int8_constraints"></a>torch.int8量化约束
 
 入参与输入/输出数据类型组合限制：
 
@@ -514,8 +514,8 @@ torch_npu.npu_fused_infer_attention_score(
     - `query_rope`和`key_rope`非空（D=64）。
     - 不支持：左padding、tensorlist、pse、prefix、伪量化、全量化。
   - **query D ≠ 512时**：
-    - 无rope：Q_D、K_D、V_D = 128，或Q_D、K_D = 192且V_D = 128或192（NTD不支持V_D=192；NTD_TND要求Q_D、K_D = 128或192，V_D = 128）。
-    - 有rope：Q_D、K_D、V_D = 128。
+    - 无RoPE：Q_D、K_D、V_D = 128，或Q_D、K_D = 192且V_D = 128或192（NTD不支持V_D=192；NTD_TND要求Q_D、K_D = 128或192，V_D = 128）。
+    - 有RoPE：Q_D、K_D、V_D = 128。
     - 支持TND、NTD、NTD_TND。
     - PagedAttention仅`block_size`须为16的倍数且 ≤ 1024。
     - 不支持：左padding、tensorlist、pse、prefix、伪量化、全量化、后量化。
@@ -568,7 +568,7 @@ torch_npu.npu_fused_infer_attention_score(
   - 0：`atten_mask`=None或在左padding时忽略`pre_tokens`和`next_tokens`。
   - 2/3/4：mask shape必须为(S,S)或(1,S,S)或(1,1,S,S)，其中S=2048，且用户保证下三角。
   - 1/2/3：忽略`pre_tokens`和`next_tokens`。
-- **kvCache反量化合成参数**：仅支持`torch.int8` 反量化为`torch.float16`。`key/value`的data range × `antiquant_scale`的data range须在(−1, 1)内（高性能模式）否则需高精度模式。
+- **KV Cache反量化合成参数**：仅支持`torch.int8` 反量化为`torch.float16`。`key/value`的data range × `antiquant_scale`的data range须在(−1, 1)内（高性能模式）否则需高精度模式。
 - **pse_shift**：`query` dtype为`torch.float16`/`torch.bfloat16`/`torch.int8`时可用。`torch.float16` `query` + `pse_shift` 时强制高精度模式。Q_S ≥ `query` S，KV_S ≥ `key` S。prefix时KV_S ≥ `actual_shared_prefix_len` + `key` S。
 - **GQA伪量化+ KV NZ格式**：
 
@@ -608,8 +608,8 @@ torch_npu.npu_fused_infer_attention_score(
       | per-tensor模式 | 两个参数的shape均为(1)，数据类型和`query`数据类型相同。 | 当`key、value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
       | per-tensor叠加per-head模式 | 两个参数的shape均为(N)，数据类型和`query`数据类型相同。 | 当`key、value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
       | per-token叠加per-head模式 | 两个参数的shape均为(B, N, S)，数据类型固定为`torch.float32`。 | `key、value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
-      | per-token叠加使用page attention模式 | 两个参数的shape均为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key、value`数据类型为`torch.int8`时支持。 |
-      | per-token叠加per head并使用page attention模式 | 两个参数的shape均为(blocknum, N, blocksize)，数据类型固定为`torch.float32`。 | `key、value`数据类型为`torch.int8`时支持。 |
+      | per-token叠加使用PagedAttention模式 | 两个参数的shape均为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key、value`数据类型为`torch.int8`时支持。 |
+      | per-token叠加per head并使用PagedAttention模式 | 两个参数的shape均为(blocknum, N, blocksize)，数据类型固定为`torch.float32`。 | `key、value`数据类型为`torch.int8`时支持。 |
       | `key`支持per-channel叠加`value`支持per-token模式 | 对`key`支持per-channel，两个参数的shape可支持(N, 1, D)、(N, D)、(H)，(1, N, 1, D)、(1, N, D)、(1, H)且数据类型和`query`数据类型相同。对`value`支持per-token，两个参数的shape均为(B, S)并且数据类型固定为`torch.float32`。 | 当`key、value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
 <!-- end id38 -->
 
@@ -630,7 +630,7 @@ torch_npu.npu_fused_infer_attention_score(
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：非TND布局时该参数无效。
   <!-- end id39 -->
   <!-- npu="950" id40 -->
-  - <term>Ascend 950PR&950DT系列产品</term>：该参数在未输入rope参数且layout不为TND时不生效。输入rope参数时生效，传入时应为非负数，在`input_layout`不同时，其含义与拦截条件不同：一般情况下，该入参为可选入参，其长度为1或大于等于`query`的Batch值，该入参中的值代表每个Batch的实际长度，其值应该不大于Q_S。当`input_layout`为TND时，该入参必须传入，且以该入参元素的数量作为Batch值。该入参中每个元素的值表示当前Batch与之前所有Batch的seqlen和，因此后一个元素的值必须大于等于前一个元素的值，且不能出现负值。
+  - <term>Ascend 950PR&950DT系列产品</term>：该参数在未输入RoPE参数且layout不为TND时不生效。输入RoPE参数时生效，传入时应为非负数，在`input_layout`不同时，其含义与拦截条件不同：一般情况下，该入参为可选入参，其长度为1或大于等于`query`的Batch值，该入参中的值代表每个Batch的实际长度，其值应该不大于Q_S。当`input_layout`为TND时，该入参必须传入，且以该入参元素的数量作为Batch值。该入参中每个元素的值表示当前Batch与之前所有Batch的seqlen和，因此后一个元素的值必须大于等于前一个元素的值，且不能出现负值。
   <!-- end id40 -->
 
 - **actual_seq_lengths_kv**：
@@ -652,7 +652,7 @@ torch_npu.npu_fused_infer_attention_score(
 - **`torch_npu.int4` kv**：
 
   <!-- npu="A3,910b" id44 -->
-  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：不支持左padding、page attention（Q: `torch.bfloat16`/`torch.float16` + KV: `torch_npu.int4`）。
+  - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：不支持左padding、PagedAttention（Q: `torch.bfloat16`/`torch.float16` + KV: `torch_npu.int4`）。
   <!-- end id44 -->
 
 <!-- npu="950" id45 -->
@@ -676,14 +676,14 @@ torch_npu.npu_fused_infer_attention_score(
       | per-token模式 | 两个参数的shape均为(1, B, S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
       | per-tensor叠加per-head模式 | 两个参数的shape均为(N)，数据类型和`query`数据类型相同。 | 当`key`、`value`数据类型为`torch.int8`时支持。 |
       | per-token叠加per-head模式 | 两个参数的shape均为(B, N, S)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
-      | per-token叠加使用page attention模式 | 两个参数的shape均为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
-      | per-token叠加per head并使用page attention模式 | 两个参数的shape均为(blocknum, N, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
+      | per-token叠加使用PagedAttention模式 | 两个参数的shape均为(blocknum, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
+      | per-token叠加per head并使用PagedAttention模式 | 两个参数的shape均为(blocknum, N, blocksize)，数据类型固定为`torch.float32`。 | `key`、`value`数据类型为`torch.int8`时支持。 |
       | `key`支持per-channel叠加`value`支持per-token模式 | 对`key`支持per-channel，两个参数的shape可支持(1, N, 1, D)、(1, N, D)、(1, H)，且数据类型和`query`数据类型相同。对`value`支持per-token，两个参数的shape均为(1, B, S)并且数据类型固定为`torch.float32`。 | 当`key`、`value`数据类型为`torch_npu.int4`（`torch.int32`）或`torch.int8`时支持。 |
 
 <!-- end id45 -->
 ## 调用示例
 
-### 示例1：MHA + Prefill（基础场景）
+### 示例1：MHA、Prefill（基础场景）
 
 最简单的全量计算调用：单batch、8个head、D=128、BNSD布局。
 
@@ -735,7 +735,7 @@ print(out.shape)  # torch.Size([1, 8, 164, 128])
 >
 > - 此场景命中Q_S > 1，走PromptFlashAttention分支。
 
-### 示例2：GQA + Decode + PagedAttention
+### 示例2：GQA、Decode、PagedAttention
 
 带KV Cache和PagedAttention的分组查询注意力（GQA）增量推理。用`num_key_value_heads=KV_N`指定KV头数。
 
@@ -797,9 +797,9 @@ print(out.shape)  # torch.Size([1, 1, 1024])
 >
 > - 此场景Q_S=1，走IncreFlashAttention分支，约束见[Q_S = 1约束](#qs_eq_1)。
 
-### 示例3：MHA + Causal Mask（带atten_mask）
+### 示例3：MHA、Causal Mask（带atten_mask）
 
-使用因果掩码的解码示例。`sparse_mode=0`表示传入完整的`atten_mask`。
+使用因果掩码的全量（Prefill）示例。`sparse_mode=0`表示传入完整的`atten_mask`。
 
 ```python
 import torch
@@ -840,7 +840,7 @@ print(out.shape)  # torch.Size([1, 8, 164, 128])
 >
 > - 也可使用`sparse_mode=3`（rightDownCausal）+ 2048×2048优化mask。
 
-### 示例4：MLA + Decode（Multi-head Latent Attention）
+### 示例4：MLA、Decode（Multi-head Latent Attention）
 
 DeepSeek类模型的MLA推理场景。
 
@@ -887,7 +887,7 @@ print(out.shape)  # torch.Size([1, 16, 1, 512])
 >
 > - 此场景不支持：softmax_lse、左padding、pse、prefix、伪量化、全量化。
 
-### 示例5：`torch.int8`后量化
+### 示例5：torch.int8后量化
 
 仅对输出做`torch.int8`量化（post-training quantization），输入保持`torch.float16`。
 
@@ -931,7 +931,7 @@ print(out.shape)  # torch.Size([1, 8, 164, 128])
 >
 > - 如需perchannel量化，shape建议(Q_N, D)。详见[quant_scale2参数说明](#详细参数说明)。
 
-### 示例6：`torch.int8`全量化
+### 示例6：torch.int8全量化
 
 输入`torch.int8`，内部反量化为`torch.float16`计算，再量化输出`torch.int8`。
 
@@ -983,7 +983,7 @@ print(out.dtype)  # torch.int8
 >
 > - 约束详见[`torch.int8`量化约束](#int8_constraints)。
 
-### 示例7：伪量化（KV分离模式）+ Decode
+### 示例7：伪量化（KV分离模式）、Decode
 
 key/value为`torch.int8`，通过perchannel反量化因子转为`torch.float16`参与计算。使用推荐的KV分离模式。
 
@@ -1030,7 +1030,7 @@ print(out.shape)   # torch.Size([1, 8, 1, 128])
 >
 > - 当`key_antiquant_scale`和`value_antiquant_scale`与`antiquant_scale`同时传入时，以KV分离参数为准。
 
-### 示例8：Prefix + Prefill（共享前缀）
+### 示例8：Prefix、Prefill（共享前缀）
 
 系统提示词/共享前缀场景：prefix部分作为公共KV，与每次请求的KV拼接计算。
 
@@ -1119,7 +1119,7 @@ graph = torch_npu.npu.NPUGraph()
 with torch_npu.npu.graph(graph):
     graph_out = model(q, k, v)
 
-print(f"图捕获完成，输出 shape: {graph_out.shape}")
+print(f"图捕获完成, 输出 shape: {graph_out.shape}")
 
 # ===== 4.图重放（输入数据更新） =====
 #生成新输入数据（内容变化，shape不变）
@@ -1134,7 +1134,7 @@ v.copy_(v_new)
 
 #重放图
 graph.replay()
-print(f"图重放完成（输入数据更新），输出 shape: {graph_out.shape}")
+print(f"图重放完成（输入数据更新）, 输出 shape: {graph_out.shape}")
 
 # ===== 5.参数更新（模型配置变化） =====
 #注意：pre_tokens/next_tokens变化需要重新捕获图
@@ -1146,7 +1146,7 @@ with torch_npu.npu.graph(graph_updated):
     updated_out = model_updated(q, k, v)
 
 graph_updated.replay()
-print(f"图重放完成（pre_tokens={new_pre_tokens}），输出 shape: {updated_out.shape}")
+print(f"图重放完成(pre_tokens={new_pre_tokens}), 输出 shape: {updated_out.shape}")
 
 # ===== 6.结果验证=====
 with torch.no_grad():

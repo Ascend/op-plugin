@@ -26,7 +26,7 @@
     
      可使用`sign_pack`等价替换`torch_npu.npu_sign_bits_pack`，两者计算逻辑一致。
      
-     ```python
+    ```python
     import torch
     import numpy as np
     

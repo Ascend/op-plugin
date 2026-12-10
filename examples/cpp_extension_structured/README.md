@@ -6,7 +6,7 @@
 
 ### 前提条件
 
-在开始之前，请确保您已完成以下环境的安装。
+在开始之前，请确保已完成以下环境的安装。
 
 1. 请参考《[CANN 软件安装](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum)》，安装NPU驱动固件和CANN软件（Toolkit、ops和NNAL）。
 2. 请参考[源码编译](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/installation_guide/building_from_source.md)完成PyTorch和TorchNPU的安装。
@@ -16,9 +16,9 @@
 ```text
 cpp_extension_structured/
 ├── cpp_extension_structured/
-│   └── __init__.py                   # 构建用init文件
+│   └── __init__.py                  # 构建用init文件
 ├── build_and_run.sh                  # 编译、安装及测试一键执行脚本
-├── deprecated.yaml                   # 废弃api配置
+├── deprecated.yaml                   # 废弃API配置
 ├── gen.sh                            # 一键生成脚本：调用 torchnpugen 生成算子适配代码
 ├── setup.py                          # 项目构建脚本，用于编译生成 whl 包
 ├── npu_custom.yaml                   # 自定义算子 YAML（含前向/反向 ATen IR 与 aclnn 映射）
@@ -35,7 +35,7 @@ cpp_extension_structured/
 >
 > 结构化适配暂未支持前反向绑定，用户可参考[cpp_extension_full/module](../cpp_extension_full/module/README.md)章节通过Python绑定。
 
-1. 算子适配层C++代码目录（csrc）中，通过`npu_custom.yaml`文件完成结构化适配的配置。
+1. 在算子适配层C++代码目录（csrc）中，通过`npu_custom.yaml`文件完成结构化适配的配置。
 
     - `func`：PyTorch侧暴露的算子签名（ATen IR格式）。
 
@@ -67,7 +67,7 @@ cpp_extension_structured/
 
 2. 在`cpp_extension_structured`目录下的`__init__.py`文件中，读取so文件。
 
-    ```Python
+    ```python
     import pathlib
     import torch
     # Load the custom operator library
@@ -106,7 +106,7 @@ cpp_extension_structured/
 
     得到结果如下即为执行成功。
 
-    ```text
+    ```output
     Ran xx tests in xx s
     OK
     ```

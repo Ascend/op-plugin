@@ -41,7 +41,7 @@ torch_npu.npu_fused_attention_score(query_layer, key_layer, value_layer, attenti
 
 `Tensor`
 
-返回注意力输出，数据类型为`torch.float16`。默认参数下，若`query_layer`形状为`[batch_size, num_heads, q_seq_len, head_dim]`，输出形状为`[batch_size * q_seq_len, num_heads * head_dim]`。
+返回注意力上下文，数据类型为`torch.float16`。默认参数下，若`query_layer`形状为`[batch_size, num_heads, q_seq_len, head_dim]`，输出形状为`[batch_size * q_seq_len, num_heads * head_dim]`。
 
 ## 约束说明
 
@@ -66,7 +66,7 @@ print(context_layer)
 
 一次运行的输出：
 
-```text
+```output
 tensor([[0.5010, 0.4709, 0.4841,  ..., 0.4321, 0.4448, 0.4834],
         [0.5107, 0.5049, 0.5239,  ..., 0.4436, 0.4375, 0.4651],
         [0.5308, 0.4944, 0.5005,  ..., 0.5010, 0.5103, 0.5303],

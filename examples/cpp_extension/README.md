@@ -65,7 +65,7 @@ PYBIND11_MODULE(custom_ops_lib, m)
 }
 ```
 
-### 3. Aten IR 实现
+### 3. ATen IR 实现
 
 算子通过 `at_npu::native::OpCommand::RunOpApiV2` 入队到 TorchNPU 的 TaskQueue，实现异步下发。推荐方式3的实现：
 
@@ -99,9 +99,9 @@ at::Tensor ascendc_add3(const at::Tensor &x, const at::Tensor &y)
 }  // namespace ascendc_ops
 ```
 
-上述主要介绍了自定义算子kernel集成的必备流程。完整的5种正确启动方式见`./csrc/add_custom.asc`，Python侧通过`./csrc/pybind11.asc`仅暴露推荐方式3。
+上述主要介绍了自定义算子 Kernel 集成的必备流程。完整的5种正确启动方式见`./csrc/add_custom.asc`，Python侧通过`./csrc/pybind11.asc`仅暴露推荐方式3。
 
-最后，通过创建ops路径，定义python接口，通过`module_name.ops.custom_add`可以调用自定义算子。测试样例如下：
+最后，通过创建ops路径，定义 Python 接口，通过`module_name.ops.custom_add`可以调用自定义算子。测试样例如下：
 
 ```python
 import torch
@@ -127,7 +127,7 @@ output = op_extension.ops.custom_add(x_npu, y_npu)
 |------|------|------|
 | 源码收集 | `glob.glob("csrc/*.asc")` | 自动收集所有 `.asc` 文件 |
 | 架构识别 | `get_npu_arch()` | 通过 `npu-smi info` 解析芯片型号，映射到 `dav-2201`/`dav-3510` |
-| 依赖路径 | `get_dependency_paths()` | 自动收集 torch / torch_npu / Python 的 include 与 lib 路径 |
+| 依赖路径 | `get_dependency_paths()` | 自动收集 torch / TorchNPU / Python 的 include 与 lib 路径 |
 | ABI 对齐 | `torch._C._GLIBCXX_USE_CXX11_ABI` | 与 PyTorch ABI 保持一致 |
 | 编译器 | `bisheng -x asc` | 使用 CANN 提供的 bisheng 编译器 |
 
@@ -146,16 +146,16 @@ USE_NINJA=1 python setup.py bdist_wheel  # 启用 ninja 加速
       pip install *.whl
       ```
   
-  3. 运行样例
+  ### 3. 运行样例
 
       ```bash
       cd test
       python test.py
       ``` 
 
-## 常见问题 (FAQ)
+## 常见问题（FAQ）
  
-### 1. 编译时提示 `bisheng command not found`
+### 1. 编译时提示 bisheng command not found
 
 **问题原因**：系统中未安装 bisheng 编译器或环境变量未正确配置。
 **解决方案**：
@@ -164,12 +164,12 @@ USE_NINJA=1 python setup.py bdist_wheel  # 启用 ninja 加速
 - 执行 `source /usr/local/Ascend/ascend-toolkit/set_env.sh` 设置环境变量
 - 验证 bisheng 编译器是否可用：`bisheng --version`
  
-### 2. 运行时提示 `ModuleNotFoundError: No module named 'op_extension'`
+### 2. 运行时提示 ModuleNotFoundError: No module named 'op_extension'
 
 **问题原因**：自定义扩展包未正确安装。
 **解决方案**：
 
-- 确保已成功编译并安装了 Wheel 包
+- 确保已成功编译并安装了 whl 包
 - 检查安装路径是否在 Python 的搜索路径中
 - 尝试使用 `pip install --force-reinstall *.whl` 重新安装
 
@@ -191,4 +191,4 @@ USE_NINJA=1 python setup.py bdist_wheel  # 启用 ninja 加速
 
 - 确保 PyTorch、TorchNPU 和 CANN 版本兼容
 - 版本不匹配可能导致编译或运行时错误
-- 参考 [TorchNPU 文档](https://gitcode.com/ascend/pytorch#%E5%AE%89%E8%A3%85) 获取兼容版本信息
+- 参考 [TorchNPU文档](https://gitcode.com/ascend/pytorch#%E5%AE%89%E8%A3%85) 获取兼容版本信息

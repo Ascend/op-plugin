@@ -51,6 +51,6 @@ torch.npu.get_device_limit(device) ->Dict
 
  输出示例如下：
 
- ```text
+ ```output
  {"cube_core_num":12, "vector_core_num":20}
  ```

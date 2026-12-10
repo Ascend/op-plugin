@@ -21,7 +21,7 @@
 ## 功能说明
 
 - 此接口根据默认NPU随机数生成器的种子和偏移量生成dropout掩码，调用时无需传入种子。
-- 该接口执行训练过程中的dropout操作：按照概率p随机将输入Tensor中的元素置零，并将未被置零的元素按照 1/\(1-p\) 的比例进行缩放，以保持期望值不变。
+- 该接口执行训练过程中的dropout操作：按照概率p随机将输入Tensor中的元素置零，并将未被置零的元素按照1/\(1-p\)的比例进行缩放，以保持期望值不变。
 
 ## 函数原型
 
@@ -31,7 +31,7 @@ torch_npu._npu_dropout(self, p) -> (Tensor, Tensor)
 
 ## 参数说明
 
-- **self**（`Tensor`）：必选参数，输入张量。数据类型支持`torch.float16`、`torch.float32`、`torch.bfloat16`，Shape支持0-8维。
+- **self**（`Tensor`）：必选参数，输入张量。数据类型支持`torch.float16`、`torch.float32`、`torch.bfloat16`，shape支持0-8维。
 - **p**（`float`）：必选参数，丢弃概率，取值范围为\[0, 1\]。
 
 ## 返回值说明

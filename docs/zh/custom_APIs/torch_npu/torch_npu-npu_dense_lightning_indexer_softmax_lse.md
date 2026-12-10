@@ -40,9 +40,9 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 ## 参数说明
 
-- **query_index**(`Tensor`)：必选参数，表示Lightning Indexer正向的输入query，对应公式中的$\tilde{Q}$。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`。shape支持$(B, S1, N1index, D)$、$(T1, N1index, D)$。 其中B表示batch大小，S1表示Query序列长度，T1表示合并后的Query token数，N1index表示索引头数，D表示每个头的特征维度。
+- **query_index**(`Tensor`)：必选参数，表示Lightning Indexer正向的输入query，对应公式中的$\tilde{Q}$。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`。shape支持$(B, S1, N1index, D)$、$(T1, N1index, D)$。其中B表示batch大小，S1表示Query序列长度，T1表示合并后的Query token数，N1index表示索引头数，D表示每个头的特征维度。
 
-- **key_index**(`Tensor`)：必选参数，表示Lightning Indexer正向的输入key，对应公式中的$\tilde{K}$。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`。shape支持$(B, S2, N2index, D)$、$(T2, N2index, D)$。
+- **key_index**(`Tensor`)：必选参数，表示Lightning Indexer正向的输入key，对应公式中的$\tilde{K}$。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`。shape支持$(B, S2, N2index, D)$、$(T2, N2index, D)$。其中S2表示Key序列长度，T2表示合并后的Key token数，N2index表示Key的索引头数，D表示每个头的特征维度。
 
 - **weights**(`Tensor`)：必选参数，表示Lightning Indexer的权重系数，对应公式中的$W$。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`、`torch.float32`。shape支持$(B, S1, N1index)$、$(T1, N1index)$。
 

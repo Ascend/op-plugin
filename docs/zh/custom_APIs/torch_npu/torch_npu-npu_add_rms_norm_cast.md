@@ -41,7 +41,7 @@ torch_npu.npu_add_rms_norm_cast(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor
 
 - **y1**（`Tensor`）：表示归一化后的输出Tensor，公式中的$y1$。数据格式支持$ND$，支持空Tensor，支持非连续的Tensor。数据类型支持`torch.float32`，shape与输入`x1`一致。
 - **y2**（`Tensor`）：表示归一化后经过类型转换的输出Tensor，公式中的$y2$。数据格式支持$ND$，支持空Tensor，支持非连续的Tensor。shape和数据类型需要与计算输入`x1`保持一致。
-- **rstd**（`Tensor`）：相加结果`x = x1 + x2`的逆均方根，对应公式中的$1/RMS(x)$。数据格式支持$ND$，支持空Tensor和非连续Tensor，数据类型为`torch.float32`。维数与`x1`相同，归一化的维度长度为1，其余维度长度与`x1`一致。`x1`为空Tensor时，`rstd`也为空Tensor。`rstd`的形状示例如下：
+- **rstd**（`Tensor`）：相加结果`x = x1 + x2`的逆均方根，对应公式中的$1/RMS(x)$。数据格式支持$ND$，支持空Tensor，支持非连续的Tensor，数据类型为`torch.float32`。维数与`x1`相同，归一化的维度长度为1，其余维度长度与`x1`一致。`x1`为空Tensor时，`rstd`也为空Tensor。`rstd`的形状示例如下：
   - 若`x1`shape:(2,3,4,8)，`gamma`shape:(8)，`rstd`shape:(2,3,4,1)。
   - 若`x1`shape:(2,3,4,8)，`gamma`shape:(4,8)，`rstd`shape:(2,3,1,1)。
 - **x**（`Tensor`）：表示`x1`和`x2`的和，公式中的$x$。数据格式支持$ND$，支持空Tensor，支持非连续的Tensor。shape和数据类型需要与计算输入`x1`一致。

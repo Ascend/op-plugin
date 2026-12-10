@@ -32,7 +32,7 @@
   $$
 
   - 量化计算过程：
-      - 当`div_mode`为True时：
+    - 当`div_mode`为True时：
 
       $$
       y1=round((y/scales1)+zero\_points1)
@@ -85,7 +85,7 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.float32`、`torch.float16`、`torch.bfloat16`。
   <!-- end id10 -->
 
-- **zero_points1**（`Tensor`）：必传参数，可传入`None`，表示量化过程中得到`y1`的offset张量，公式中的$zero\_points1$。数据格式支持$ND$，支持非连续的Tensor。shape需要与`gamma`保持一致。
+- **zero_points1**（`Tensor`）：必选参数，可传入`None`，表示量化过程中得到`y1`的offset张量，公式中的$zero\_points1$。数据格式支持$ND$，支持非连续的Tensor。shape需要与`gamma`保持一致。
 
   <!-- npu="310p" id11 -->
   - <term>Atlas推理系列产品</term>：数据类型支持`torch.int32`。
@@ -97,7 +97,7 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
   - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int32`、`torch.float32`、`torch.float16`、`torch.bfloat16`。
   <!-- end id13 -->
 
-- **beta**（`Tensor`）：可选参数，表示标准化过程中的偏置项，公式中的$beta$。数据格式支持$ND$，支持非连续的Tensor。shape和数据类型需要与`gamma`保持一致。
+- **beta**（`Tensor`）：可选参数，表示标准化过程中的偏置项，公式中的$beta$。数据格式支持$ND$，支持非连续的Tensor。shape和数据类型需要与`gamma`保持一致。默认值为None。
 - **scales2**（`Tensor`）：可选参数，表示量化过程中得到`y2`的scales张量，公式中的$scales2$。数据格式支持$ND$，支持非连续的Tensor。数据类型需要与`scales1`保持一致。shape需要与`gamma`保持一致。当参数`div_mode`的值为True时，该参数的值不能为0。默认值为None。
 - **zero_points2**（`Tensor`）：可选参数，表示量化过程中得到`y2`的offset张量，公式中的$zero\_points2$。数据格式支持$ND$，支持非连续的Tensor。数据类型需要与`zero_points1`保持一致。shape需要与`gamma`保持一致。默认值为None。
 - **axis**（`int`）：可选参数，表示需要进行量化的Elementwise轴，其他的轴做broadcast，指定的轴索引不能超过输入张量的维度数。当前仅支持默认值-1，传其他值均不生效。

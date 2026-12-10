@@ -22,7 +22,7 @@
     \mathit{self} = \mathit{self} + \mathit{x1} \times \mathit{x2} * \mathit{x2\_scale} * \mathit{x1\_scale}
     $$
 
-  - mx量化场景：
+  - MX量化场景：
 
     $$
     \begin{aligned}
@@ -31,7 +31,7 @@
     \end{aligned}
     $$
 
-    其中gsk代表K轴的mx量化的block size即32，K<sub>i</sub>为每个分组的K的大小，x1\_slice<sub>i</sub>代表x1<sub>i</sub>第m行长度为gsk的向量，x2\_slice<sub>i</sub>代表x2<sub>i</sub>第n列长度为gsk的向量，K轴均从j\*gsk起始切片，j的取值范围\[0, k\_loops\)，k\_loops=ceil\(K<sub>i</sub>/gsk\)，支持最后的切片长度不足gsk。
+    其中gsk代表K轴的MX量化的block size即32，K<sub>i</sub>为每个分组的K的大小，x1\_slice<sub>i</sub>代表x1<sub>i</sub>第m行长度为gsk的向量，x2\_slice<sub>i</sub>代表x2<sub>i</sub>第n列长度为gsk的向量，K轴均从j\*gsk起始切片，j的取值范围\[0, k\_loops\)，k\_loops=ceil\(K<sub>i</sub>/gsk\)，支持最后的切片长度不足gsk。
 
 ## 函数原型
 
@@ -41,7 +41,7 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
 
 ## 参数说明
 
-> 参数说明里Shape使用的变量说明：
+> 参数说明里shape使用的变量说明：
 >
 > - g：表示分组数目，取值范围为1-1024。
 > - M：输出矩阵的倒数第二维大小，取值范围为1-2147483647。
@@ -50,10 +50,10 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
 > 注：M、N、K如为输入矩阵最内轴时需小于2097152。
 
 - **`self`**（`Tensor`）：**必选参数**，待累加矩阵，数据类型支持`torch.float32`，tensor支持3维，shape为\(g, M, N\)。数据格式支持$ND$。
-- **`x1`**（`Tensor`）：**必选参数**，表示矩阵乘法中的左矩阵，数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`、`torch.float4_e2m1fn_x2`，tensor支持2维，传入本接口时的shape为\(M, K\)。示例先创建\(K, M\)布局的张量，再执行转置。其中`torch_npu.hifloat8`需配置可选参数`x1_dtype`为对应类型，此时`x1`本身的`dtype`不再生效，但仍需保证`x1`本身的`dtype`为8bit的数据类型，以保证shape正确。当数据类型为`torch.float4_e2m1fn_x2`时，M必须为偶数，且K\*M≠2。数据格式支持$ND$。
+- **`x1`**（`Tensor`）：**必选参数**，表示矩阵乘法中的左矩阵，数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`、`torch.float4_e2m1fn_x2`，tensor支持2维，传入本接口时的shape为\(M, K\)。示例先创建\(K, M\)布局的张量，再执行转置。其中`torch_npu.hifloat8`需配置可选参数`x1_dtype`为对应类型，此时`x1`本身的`dtype`不再生效，但仍需保证`x1`本身的`dtype`为8位的数据类型，以保证shape正确。当数据类型为`torch.float4_e2m1fn_x2`时，M必须为偶数，且K\*M≠2。数据格式支持$ND$。
 - **`x2`**（`Tensor`）：**必选参数**，表示矩阵乘法中的右矩阵，数据类型支持`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.hifloat8`、`torch.float4_e2m1fn_x2`，tensor支持2维，shape为\(K, N\)，其中`torch_npu.hifloat8`需配置可选参数`x2_dtype`为对应类型，此时`x2`本身的`dtype`不再生效，但仍需保证`x2`本身的`dtype`为8位的数据类型，以保证shape正确。当数据类型为`torch.float4_e2m1fn_x2`时，N必须为偶数，且K\*N≠2。数据格式支持$ND$。
 - **`x2_scale`**（`Tensor`）：**必选参数**，表示矩阵乘法中的右矩阵的缩放因子，数据类型支持`torch.float8_e8m0fnu`、`torch.float32`，shape支持1-3维，其中`torch.float8_e8m0fnu`需配置可选参数`x2_scale_dtype`为对应类型，此时`x2_scale`本身的`dtype`不再生效，但仍需保证`x2_scale`本身的`dtype`为8位的数据类型，以保证shape正确。数据格式支持$ND$。
-- **`group_list`**（`Tensor`）：**必选参数**，代表输入和输出分组轴方向的matmul大小分布，数据类型支持`torch.int64`，1维tensor，shape为\(g,\)，数据格式支持$ND$。当`group_list_type`为0时，`group_list`必须为非负单调非递减数列，并且最后一个值不大于输入tensor的第一维；当`group_list_type`为1时，`group_list`必须为非负数列，并且数值的总和不大于输入tensor的第一维。`group_list`中的值约束了输出数据的有效部分，`group_list`中未指定的部分将不会参与更新。
+- **`group_list`**（`Tensor`）：**必选参数**，代表输入和输出分组轴方向的矩阵乘法大小分布，数据类型支持`torch.int64`，1维tensor，shape为\(g,\)，数据格式支持$ND$。当`group_list_type`为0时，`group_list`必须为非负单调非递减数列，并且最后一个值不大于输入tensor的第一维；当`group_list_type`为1时，`group_list`必须为非负数列，并且数值的总和不大于输入tensor的第一维。`group_list`中的值约束了输出数据的有效部分，`group_list`中未指定的部分将不会参与更新。
 - <strong>*</strong>：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **`x1_scale`**（`Tensor`）：**可选参数**，表示矩阵乘法中的左矩阵的缩放因子，数据类型支持`torch.float8_e8m0fnu`、`torch.float32`，shape支持1维、2维或3维，其中`torch.float8_e8m0fnu`需配置可选参数`x1_scale_dtype`为对应类型，此时`x1_scale`本身的`dtype`不再生效，但仍需保证`x1_scale`本身的`dtype`为8位的数据类型，以保证shape正确。数据格式支持$ND$。
 - **`group_list_type`**（`int`）：**可选参数**，代表`group_list`的表达形式。数据类型支持`int32`。
@@ -104,7 +104,7 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   | 场景 | x2_scale | x1_scale |
   | --- | --- | --- |
   | T-T/T-C量化 | pertensor场景：2维tensor或1维tensor，shape为(g, 1)或(g,)；perchannel场景：2维tensor，shape为(g, N) | 2维tensor或1维tensor，shape为(g, 1)或(g,) |
-  | mx量化 | 3维tensor，shape为((K / 64) + g, N, 2) | 3维tensor，shape为(M, (K / 64) + g, 2) |
+  | MX量化 | 3维tensor，shape为((K / 64) + g, N, 2) | 3维tensor，shape为(M, (K / 64) + g, 2) |
 
 - 原地累加目标`self`不支持非连续张量。
 
@@ -222,7 +222,7 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
         main()
     ```
 
-  - mx量化
+  - MX量化
 
     ```python
     # MX场景按分组传入尺度，矩阵乘结果原地累加到已有的y。

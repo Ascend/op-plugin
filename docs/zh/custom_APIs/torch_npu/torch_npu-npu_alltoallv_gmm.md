@@ -49,7 +49,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 
 ## 参数说明
 
-- **gmm\_x**（`Tensor`）：**必选参数**，该输入进行AlltoAllv通信与Permute操作后结果作为GroupedMatMul计算的左矩阵。数据类型支持`torch.float16`、`torch.bfloat16`，支持2维，shape为\(BSK, H1\)，数据格式支持$ND$。
+- **gmm\_x**（`Tensor`）：**必选参数**，该输入进行AlltoAllv通信与Permute操作后的结果作为GroupedMatMul计算的左矩阵。数据类型支持`torch.float16`、`torch.bfloat16`，支持2维，shape为\(BSK, H1\)，数据格式支持$ND$。
 - **gmm\_weight**（`Tensor`）：**必选参数**，GroupedMatMul计算的右矩阵。数据类型与`gmm_x`保持一致，支持3维，shape为\(e, H1, N1\)，数据格式支持$ND$。
 - **hcom**（`str`）：**必选参数**，专家并行的通信域名，字符串长度要求\(0, 128\)。
 - **ep\_world\_size**（`int`）：**必选参数**，EP通信域size，CCU仅支持单机UB域内互联，AI CPU可支持跨机UB域内互联。
@@ -100,8 +100,8 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 
 - 输入参数Tensor中shape使用的变量说明：
   - BSK：本卡发送的token数（BS\*K=BSK），是send\_counts参数累加之和，取值范围\(0, 52428800\)。
-  - H1：表示路由专家hidden size隐藏层大小，取值范围\(0, 65536\)。
-  - H2：共享专家的隐藏维度，取值满足$0 < H2 \le 12288$。
+  - H1：表示路由专家隐藏层维度大小，取值范围\(0, 65536\)。
+  - H2：共享专家的隐藏层维度大小，取值满足$0 < H2 \le 12288$。
   - e：表示单卡上专家个数，e<=32，e\*ep\_world\_size最大支持256。
   - N1：表示路由专家的head\_num，取值范围\(0, 65536\)。
   - N2：表示共享专家的head\_num，取值范围\(0, 65536\)。
@@ -249,8 +249,8 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 | 术语 | 定义 |
 | --- | --- |
 | **MoE**（Mixture of Experts，混合专家模型） | 一种神经网络架构，将前馈层替换为多个“专家”子网络，通过门控机制为每个输入token动态选择部分专家进行计算，从而在扩大模型容量的同时控制计算成本。 |
-| **路由专家**（Routing Expert） | MoE 中由门控机制动态选择的专家。每个token经TopK路由后，仅激活少数路由专家进行计算。 |
-| **共享专家**（Shared Expert） | MoE 中所有token都会经过的固定专家，不参与路由选择，用于捕获通用知识，与路由专家并行计算。 |
+| **路由专家**（Routing Expert） | MoE中由门控机制动态选择的专家。每个token经TopK路由后，仅激活少数路由专家进行计算。 |
+| **共享专家**（Shared Expert） | MoE中所有token都会经过的固定专家，不参与路由选择，用于捕获通用知识，与路由专家并行计算。 |
 | **token** | 模型处理的基本数据单元。在NLP中通常对应一个单词或子词；在MoE上下文中，每个token经门控后被分配到若干专家进行计算。 |
 | **TopK 路由** | 门控机制为每个输入token选择得分最高的K个专家进行处理，K的取值范围通常为 \[2, 8\]。 |
 | **EP**（Expert Parallelism，专家并行） | 将不同专家分布在不同计算卡（rank）上的并行策略。每张卡只存储部分专家的权重，通过跨卡通信将token发送到持有目标专家的卡上进行计算。 |

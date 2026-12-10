@@ -100,9 +100,9 @@ torch_npu.npu_add_rms_norm_dynamic_mx_quant(x1, x2, gamma, *, beta=None, epsilon
 
 - **x1**（`Tensor`）：必选参数，表示用于Add计算的第一个输入，公式中的$x_1$，shape支持1-7维，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式要求为$ND$，支持空Tensor，支持非连续的Tensor。
 - **x2**（`Tensor`）：必选参数，表示用于Add计算的第二个输入，公式中的$x_2$，shape、数据类型和数据格式需要与`x1`保持一致，支持空Tensor，支持非连续的Tensor。
-- **gamma**（`Tensor`）：必选参数，表示RMSNorm的缩放因子，公式中的$gamma$，shape支持1维，shape需要与`x1`的最后一维保持一致，数据类型需要与`x1`保持一致或者为`torch.float32`，数据格式支持ND，支持空Tensor，支持非连续的Tensor。
+- **gamma**（`Tensor`）：必选参数，表示RMSNorm的缩放因子，公式中的$gamma$，shape支持1维，shape需要与`x1`的最后一维保持一致，数据类型需要与`x1`保持一致或者为`torch.float32`，数据格式要求为$ND$，支持空Tensor，支持非连续的Tensor。
 - \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **beta**（`Tensor`）：可选参数，表示添加到RMSNorm结果上的偏置张量，公式中的$beta$。若存在，shape、数据类型和数据格式需要与`gamma`保持一致，支持空Tensor，支持非连续Tensor。
+- **beta**（`Tensor`）：可选参数，表示添加到RMSNorm结果上的偏置张量，公式中的$beta$。若存在，shape、数据类型和数据格式需要与`gamma`保持一致，支持空Tensor，支持非连续的Tensor。
 - **epsilon**（`float`）：可选参数，表示添加到分母中的值，以确保数值稳定，公式中的$epsilon$，数据类型为`double`，默认值为1e-06。
 - **scale_alg**（`int`）：可选参数，int类型，表示`mxscale_out`的计算方法，仅支持取值0（表示场景1，OCP实现）和1（表示场景2，cuBLAS实现）。当`dst_type`为296(`torch.float4_e2m1fn_x2`)、297(`torch_npu.float4_e1m2fn_x2`)时仅支持取值为0，当`dst_type`为291(`torch.float8_e5m2`)、292(`torch.float8_e4m3fn`)时支持取值为0和1，默认值为0。
 - **round_mode**（`str`）：可选参数，string类型，表示指定量化结果cast到输出y的数据类型模式；当`dst_type`为296(`torch.float4_e2m1fn_x2`)、297(`torch_npu.float4_e1m2fn_x2`)时，模式支持"rint"、"floor"、"round"；当`dst_type`为291(`torch.float8_e5m2`)、292(`torch.float8_e4m3fn`)时，模式仅支持"rint"，默认值为"rint"。
@@ -122,9 +122,9 @@ torch_npu.npu_add_rms_norm_dynamic_mx_quant(x1, x2, gamma, *, beta=None, epsilon
 - 输出`y`的类型为`torch_npu.float4_e2m1fn_x2`和`torch_npu.float4_e1m2fn_x2`，即dst_type为296和297时，`x1`的最后一维必须是偶数。
 - 量化轴和norm轴都是输入`x1`的最后1维。
 - 输出`mxscale_out`和输入`x1`的shape约束关系：
-  - rank(mxscale_out)  = rank(x1) + 1
+  - rank(mxscale_out) = rank(x1) + 1
   - mxscale_out.shape[-2] = ceil(ceil(x1.shape[-1] / 32) / 2)
-  - mxscale_out.shape[-1]  = 2
+  - mxscale_out.shape[-1] = 2
   - 其他维度与输入x1一致
   - 例如，输入x1.shape = (100, 8, 64)，mxscale_out.shape = (100, 8, 1, 2)
 
@@ -140,7 +140,7 @@ torch_npu.npu_add_rms_norm_dynamic_mx_quant(x1, x2, gamma, *, beta=None, epsilon
 
   - 当输入是NaN时：
     - 输出y为0。
-    - 输出x_out为Nan。
+    - 输出x_out为NaN。
     - 输出mxscale_out为255，偶数pad填充值为0。
     - 输出rstd_out为NaN。
 

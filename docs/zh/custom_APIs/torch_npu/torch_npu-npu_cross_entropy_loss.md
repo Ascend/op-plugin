@@ -53,7 +53,7 @@ torch_npu.npu_cross_entropy_loss(input, target, weight=None, reduction="mean", i
 - **ignore_index**（`int`）: 可选参数，表示指定忽略的标签；数值必须小于C，当小于0时表示不指定忽略标签；默认值为-100。
 - **label_smoothing**（`float`）: 可选参数，表示计算loss时的平滑量；取值范围[0.0, 1.0)；默认值为0.0。
 - **lse_square_scale_for_zloss**（`float`）: 可选参数，表示计算zloss所需要的scale；取值范围[0.0, 1.0)；默认值为0.0；当前暂不支持。
-- **return_zloss**（`bool`）: 可选参数，控制是否输出zloss；设置为`True`时输出zloss，设置为`False`时输出空tensor；默认值为`False`；当前暂不支持。
+- **return_zloss**（`bool`）: 可选参数，控制是否输出zloss；设置为`True`时输出zloss，设置为`False`时输出空Tensor；默认值为`False`；当前暂不支持。
 
 ## 返回值说明
 

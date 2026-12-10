@@ -32,7 +32,7 @@ torch.npu.get_stream_limit(stream) ->Dict
 
 `Dict`
 
-返回`stream`的Cube Core和Vector Core核数。
+返回`stream`的Cube Core和Vector Core数。
 
 ## 约束说明
 
@@ -51,6 +51,6 @@ torch.npu.get_stream_limit(stream) ->Dict
 
  输出示例如下：
 
- ```text
+ ```output
  {"cube_core_num":12, "vector_core_num":20}
  ```

@@ -1,7 +1,7 @@
 # （beta）torch_npu.npu_ciou
 
 > [!NOTICE]  
-> 该接口已废弃，底层算子kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
+> 该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
 
 ## 产品支持情况
 
@@ -38,7 +38,7 @@ torch_npu.npu_ciou(boxes1, boxes2, trans=False, is_cross=True, mode=0, atan_sub_
 - **trans** (`bool`)：可选参数，是否有偏移。默认值为False。
 - **is_cross** (`bool`)：可选参数，boxes1和boxes2之间是否有交叉操作。默认值为True。
 - **mode** (`int`)：可选参数，选择CIoU的计算方式。0表示IoU，1表示IoF。默认值为0。
-- **atan_sub_flag** (`bool`)：控制是否生成供反向计算使用的内部中间量atan_sub。需要反向传播时设为True，并遵循下文的反向约束。Python接口只返回CIoU得分。
+- **atan_sub_flag** (`bool`)：可选参数，控制是否生成供反向计算使用的内部中间量atan_sub。默认值为False。需要反向传播时设为True，并遵循下文的反向约束。Python接口只返回CIoU得分。
 
 ## 返回值说明
 

@@ -23,7 +23,7 @@
 
 ## 功能说明
 
-根据ground-truth和预测区域计算交并比（IoU）或前景交叉比（IoF）。
+根据ground-truth和预测框计算交并比（IoU）或前景交叉比（IoF）。
 
 ## 函数原型
 
@@ -62,7 +62,7 @@ print(output_iou)
 
 一次运行的输出：
 
-```text
+```output
 tensor([[0.4985, 0.0000, 0.0000],
         [0.0000, 0.0000, 0.0000],
        [0.0000, 0.9961, 0.0000]], device='npu:0', dtype=torch.float16)

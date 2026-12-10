@@ -1,4 +1,4 @@
-# aclnn_extension 样例说明
+# aclnn_extension样例说明
 
 本样例演示如何根据YAML配置生成自定义aclnn算子的C++适配代码，并将其打包为wheel，供Python调用。
 
@@ -16,7 +16,7 @@
 ## 环境与依赖
 
 - **运行/编译依赖**：PyTorch、TorchNPU、CANN。  
-  安装与版本要求见 [TorchNPU 安装说明](https://gitcode.com/ascend/pytorch#%E5%AE%89%E8%A3%85)。
+  安装与版本要求见 [TorchNPU安装说明](https://gitcode.com/ascend/pytorch#%E5%AE%89%E8%A3%85)。
 
 ## 目录与文件结构
 
@@ -25,8 +25,8 @@
 ```text
 aclnn_extension/
 ├── aclnn_extension/
-│   └── __init__.py                   # 构建用init文件
-├── deprecated.yaml                   # 废弃api配置
+│   └── __init__.py                  # 构建用init文件
+├── deprecated.yaml                   # 废弃API配置
 ├── gen.sh                            # 一键生成脚本：调用 torchnpugen 生成算子适配代码
 ├── setup.py                          # 项目构建脚本，用于编译生成 whl 包
 ├── npu_custom.yaml                   # 自定义算子 YAML（含前向/反向 ATen IR 与 aclnn 映射）
@@ -82,7 +82,7 @@ cd test && python test_npu_fast_gelu_custom.py
 
 ### 1. 编写自定义算子 YAML（结构化描述）
 
-在 `npu_fast_gelu.yaml` 的 `custom` 段中，按「ATen IR ↔ aclnn」一一对应的方式填写。  
+在 `npu_fast_gelu.yaml`的`custom`段中，按「ATen IR ↔ aclnn」一一对应的方式填写。  
 是否可结构化的判断标准：**opapi 对应的 aclnn 与 ATen IR 语义一致，适配层除申请 output tensor 外无其他逻辑**。
 
 示例（前向 + 反向）：
@@ -175,14 +175,14 @@ python test_npu_fast_gelu_custom.py
 | 顺序 | 模块 | 作用 | 主要参数 |
 |------|------|------|----------|
 | 1 | `torchnpugen.gen_op_plugin_functions` | 根据算子 YAML 生成并清洗 `op_plugin_functions.yaml`（ATen IR 与版本信息等） | `--version`、`--output_dir`（如 `op_plugin/config/v2r7/`）、`--source_yaml`（传入的算子 YAML） |
-| 2 | `torchnpugen.gen_derivatives` | 仅当传入 `$2` 时执行；根据 derivatives YAML 生成前反向绑定文件 `derivatives.yaml` | `--version`、`--output_dir`、`--source_yaml`（传入的 derivatives YAML） |
+| 2 | `torchnpugen.gen_derivatives` | 仅当传入 `$2` 时执行；根据 derivatives YAML 生成前向/反向绑定文件 `derivatives.yaml` | `--version`、`--output_dir`、`--source_yaml`（传入的 derivatives YAML） |
 | 3 | `torchnpugen.gen_op_backend` | 根据 `op_plugin_functions.yaml` 生成 op_plugin 对外接口与路由（如 OpInterface、OpApiInterface 等） | `--version`、`--output_dir`（`op_plugin/`）、`--source_yaml`（上一步生成的 `op_plugin_functions.yaml`）、`--deprecate_yaml` |
 | 4 | `torchnpugen.struct.gen_struct_opapi` | 根据算子 YAML 与 `op_plugin_functions.yaml` 生成 aclnn 结构化适配实现（如 `StructKernelNpuOpApi.cpp`） | `--output_dir`（`op_plugin/ops/opapi/`）、`--native_yaml`（`op_plugin_functions.yaml`）、`--struct_yaml`（传入的算子 YAML） |
 | 5 | `torchnpugen.gen_backend_stubs` | 根据 `test_native_functions.yaml` 等生成 TorchNPU 侧 backend stub 代码到 `csrc/aten` | `--output_dir`、`--source_yaml`（当前为 `./test_native_functions.yaml`）、`--impl_path`、`--op_plugin_impl_path`、`--op_plugin_yaml_path` |
 | 6 | `torchnpugen.autograd.gen_autograd` | 根据 `test_native_functions.yaml` 生成 autograd 相关代码到 `csrc/aten` 与 `autograd` | `--out_dir`、`--autograd_dir`、`--npu_native_function_dir`（当前为 `./test_native_functions.yaml`） |
 
-- **步骤 1～4** 使用算子 YAML 和生成的 `op_plugin_functions.yaml`，产出在 `op_plugin/` 下，是 aclnn 扩展适配的核心。
-- **步骤 5～6** 使用 `test_native_functions.yaml`，产出在 `csrc/aten`、`autograd`，用于与 TorchNPU 侧的注册与求导衔接。
+- **步骤1～4** 使用算子 YAML 和生成的 `op_plugin_functions.yaml`，产出在 `op_plugin/` 下，是 aclnn 扩展适配的核心。
+- **步骤5～6** 使用 `test_native_functions.yaml`，产出在 `csrc/aten`、`autograd`，用于与 TorchNPU 侧的注册与求导衔接。
 
 ### 自定义时可调整的内容
 

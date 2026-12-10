@@ -51,7 +51,7 @@ torch_npu.npu_format_cast(input, acl_format, *, customize_dtype=None, input_dtyp
     |torch_npu.Format.ND|2|表示支持任意格式，除了Square、Tanh等这些单输入对自身处理的算子外，其他算子需谨慎使用。对应的AscendCL数据格式为ACL_FORMAT_ND。|
     |torch_npu.Format.NC1HWC0|3|5维数据格式。其中，C0与微架构强相关，该值等于Cube单元的大小，例如16；C1是将C维度按照C0切分：C1=C/C0，若结果不整除，最后一份数据需要填充到C0。对应的AscendCL数据格式为ACL_FORMAT_NC1HWC0。|
     |torch_npu.Format.FRACTAL_Z|4|卷积权重的格式。对应的AscendCL数据格式为ACL_FORMAT_FRACTAL_Z。|
-    |torch_npu.Format.NC1HWC0_C04|12|5维数据格式。其中，C0固定为4，C1是将C维度按照C0切分：C1=C/C0， 若结果不整除，最后一份数据需要填充到C0。当前版本不支持。对应的AscendCL数据格式为ACL_FORMAT_NC1HWC0_C04。|
+    |torch_npu.Format.NC1HWC0_C04|12|5维数据格式。其中，C0固定为4，C1是将C维度按照C0切分：C1=C/C0，若结果不整除，最后一份数据需要填充到C0。当前版本不支持。对应的AscendCL数据格式为ACL_FORMAT_NC1HWC0_C04。|
     |torch_npu.Format.HWCN|16|HWCN格式。对应的AscendCL数据格式为ACL_FORMAT_HWCN。|
     |torch_npu.Format.NDHWC|27|NDHWC格式。对于3维图像就需要使用带D（Depth）维度的格式。对应的AscendCL数据格式为ACL_FORMAT_NDHWC。|
     |torch_npu.Format.FRACTAL_NZ|29|内部格式，用户目前无需使用。对应的AscendCL数据格式为ACL_FORMAT_FRACTAL_NZ。|
@@ -115,7 +115,7 @@ torch_npu.npu_format_cast(input, acl_format, *, customize_dtype=None, input_dtyp
     | `torch_npu.float4_e2m1fn_x2`（`torch.uint8`/`torch.int8`承载） | $ND$ | 29 | `torch.float8_e4m3fn` | `torch_npu.float4_e2m1fn_x2` |
     | `torch_npu.float4_e2m1fn_x2`（`torch.uint8`/`torch.int8`承载） | $FRACTAL\_NZ$ | 2 | NA | `torch_npu.float4_e2m1fn_x2` |
     | `torch_npu.float4_e2m1fn_x2`（`torch.uint8`/`torch.int8`承载） | $FRACTAL\_NZ\_C0\_32$ | 2 | NA | `torch_npu.float4_e2m1fn_x2` |
-    | `torch_npu.float4_e1m2fn_x2`（`torch.uint8`/`torch.int8` 承载） | $ND$ | 29 | NA | `torch_npu.float4_e1m2fn_x2` |
+    | `torch_npu.float4_e1m2fn_x2`（`torch.uint8`/`torch.int8`承载） | $ND$ | 29 | NA | `torch_npu.float4_e1m2fn_x2` |
     | `torch.uint8` | $FRACTAL\_NZ$ | 2 | NA | NA |
     | `torch.uint8` | $FRACTAL\_NZ\_C0\_16$ | 2 | NA | NA |
     | `torch.uint8` | $FRACTAL\_NZ\_C0\_32$ | 2 | NA | NA |
@@ -142,7 +142,7 @@ torch_npu.npu_format_cast(input, acl_format, *, customize_dtype=None, input_dtyp
 
   - `input`的真实数据类型为`torch.float8_e8m0fnu`时，MX scale格式转换不支持图模式，仅支持单算子模式。
   - $ND$转$FRACTAL\_NZ$场景，当格式转换使用的源数据类型与目标数据类型相同，且为`torch.float16`或`torch.bfloat16`时，若维度表示为\[k, n\]，则k为1场景暂不支持。
-  - 调用本接口转为$FRACTAL\_NZ$格式后，不支持进行任何能修改Tensor的操作，包括contiguous、pad、view、slice等。
+  - 调用本接口转为$FRACTAL\_NZ$格式后，不支持进行任何能修改Tensor的操作，包括`contiguous`、`pad`、`view`、`slice`等。
   - `input`的shape后两维任意一维度shape等于1场景，不允许转$FRACTAL\_NZ$后进行任何能修改Tensor的操作，包括transpose等。
   - $FRACTAL\_NZ$转$ND$场景，不支持输入`input`非连续。
 <!-- end id12 -->

@@ -1,7 +1,7 @@
 # （beta）torch_npu.npu_yolo_boxes_encode
 
 > [!NOTICE]  
-> 该接口已废弃，底层算子kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
+> 该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
 
 ## 产品支持情况
 
@@ -20,7 +20,7 @@
 
 ## 功能说明
 
-根据YOLO的锚点框（anchor box）和真值框（ground-truth box）生成标注框，此为mmdetection框架下的自定义算子。
+根据YOLO的锚点框（anchor box）和真值框（ground-truth box）生成标注框，此为MMDetection框架下的自定义算子。
 
 ## 函数原型
 

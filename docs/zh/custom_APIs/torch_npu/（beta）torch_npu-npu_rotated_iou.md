@@ -1,7 +1,7 @@
 # （beta）torch_npu.npu_rotated_iou
 
 > [!NOTICE]  
-> 该接口已废弃，底层算子kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
+> 该接口已废弃，底层算子Kernel实现不再维护，性能、精度等指标无法保障，不建议使用该接口。
 
 ## 产品支持情况
 
@@ -30,11 +30,11 @@ torch_npu.npu_rotated_iou(self, query_boxes, trans=False, mode=0, is_cross=True,
 
 ## 参数说明
 
-- **self** (`Tensor`)：必选参数，第一组旋转框数据，shape为(B, N, 5)，数据类型为`torch.float32`的3D张量。
+- **self** (`Tensor`)：必选参数，第一组旋转框数据，形状为(B, N, 5)，数据类型为`torch.float32`的3D张量。
 - **query_boxes** (`Tensor`)：必选参数，标注框，shape为(B, K, 5)，数据类型为`torch.float32`的3D张量，其中K值不大于1600。
 - **trans** (`bool`)：可选参数，指定最后一维的框参数顺序。True时为 (x1, y1, x2, y2, θ)，前四项为未旋转框的两个对角顶点坐标。False时为 (x, y, w, h, θ)，前四项为中心坐标、宽和高。θ为旋转角度，单位为度。默认值为False。
-- **is_cross** (`bool`)：可选参数，值为True时表示交叉计算，为False时表示一对一计算。默认值为True。
 - **mode** (`int`)：可选参数，计算模式，取值为0或1。0表示IoU，1表示IoF。默认值为0。
+- **is_cross** (`bool`)：可选参数，值为True时表示交叉计算，为False时表示一对一计算。默认值为True。
 - **v_threshold** (`float`)：可选参数，旋转框的高度阈值。默认值为0.0。
 - **e_threshold** (`float`)：可选参数，旋转框的角度阈值。默认值为0.0。
 

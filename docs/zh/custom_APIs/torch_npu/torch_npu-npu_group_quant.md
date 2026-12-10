@@ -26,8 +26,8 @@ torch_npu.npu_group_quant(x, scale, group_index, *, offset=None, dst_dtype=None)
 ## 参数说明
 
 - **x** (`Tensor`)：必选参数，需要做量化的源数据张量，对应公式中的`x`。数据类型支持`torch.float32`、`torch.float16`、`torch.bfloat16`。支持空Tensor，支持非连续的Tensor。数据格式支持$ND$。shape为2维，如果`dst_dtype`为`torch.quint4x2`，则输入`x`的shape的最后一维需要能被8整除。
-- **scale** (`Tensor`)：必选参数，量化中的缩放因子，对应公式中的`scale`。数据类型支持`torch.float32`、`torch.float16`、`torch.bfloat16`。支持空Tensor，支持非连续的Tensor。数据格式支持$ND$。形状为二维。非空输入`x`对应的`scale`第0维需大于0。`scale`的第1维与`x`的第1维相等。
-- **group_index** (`Tensor`)：必选参数，分组量化中的group编号值。数据类型支持`torch.int32`、`torch.int64`。当`x`为空时，可传入空张量。支持非连续的Tensor，数据格式为 $ND$。`group_index`为1维张量，并且`group_index`的第0维与`scale`的第0维相等。
+- **scale** (`Tensor`)：必选参数，量化中的缩放因子，对应公式中的`scale`。数据类型支持`torch.float32`、`torch.float16`、`torch.bfloat16`。支持空Tensor，支持非连续的Tensor。数据格式支持$ND$。shape为2维。非空输入`x`对应的`scale`第0维需大于0。`scale`的第1维与`x`的第1维相等。
+- **group_index** (`Tensor`)：必选参数，分组量化中的group编号值。数据类型支持`torch.int32`、`torch.int64`。当`x`为空时，可传入空Tensor。支持非连续的Tensor，数据格式为$ND$。`group_index`为1维张量，并且`group_index`的第0维与`scale`的第0维相等。
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **offset** (`Tensor`)：可选参数，量化中的偏移值，对应公式中的`offsetOptional`。数据类型支持`torch.float32`、`torch.float16`、`torch.bfloat16`，且数据类型与`scale`的数据类型一致。使用默认值`None`表示不应用偏移。支持非连续的Tensor。数据格式支持$ND$。shape为1维，且只包含1个元素。
 - **dst_dtype** (`ScalarType`)：可选参数，输入值允许为`torch.int8`或`torch.quint4x2`，默认值为`torch.int8`。
@@ -36,7 +36,7 @@ torch_npu.npu_group_quant(x, scale, group_index, *, offset=None, dst_dtype=None)
 
 `Tensor`
 
-代表`npu_group_quant`的计算结果，对应公式中的`y`。如果参数`dst_dtype`为`torch.int8`，输出shape与输入`x`的shape一致。如果参数`dst_dtype`为`torch.quint4x2`，输出的数据类型是`torch.int32`，shape的第0维大小与输入`x`的第0维大小一致，最后一维是输入`x`的最后一维的1/8。支持空Tensor，支持非连续的Tensor。
+代表`torch_npu.npu_group_quant`的计算结果，对应公式中的`y`。如果参数`dst_dtype`为`torch.int8`，输出shape与输入`x`的shape一致。如果参数`dst_dtype`为`torch.quint4x2`，输出的数据类型是`torch.int32`，shape的第0维大小与输入`x`的第0维大小一致，最后一维是输入`x`的最后一维的1/8。支持空Tensor，支持非连续的Tensor。
 
 ## 约束说明
 

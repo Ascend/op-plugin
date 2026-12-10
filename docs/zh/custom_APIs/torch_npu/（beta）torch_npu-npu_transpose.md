@@ -50,7 +50,7 @@ print(x1.shape)
 
 一次运行的输出：
 
-```text
+```output
 torch.Size([2, 3, 5])
 torch.Size([5, 2, 3])
 ```

@@ -12,7 +12,7 @@
 
 - 计算公式：
 
-  - **先计算Gelu得到geluOut**
+  - **先计算GELU得到geluOut**
 
      - approximate = "tanh"
 
@@ -61,7 +61,7 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
 
 ## 参数说明
 
-- **self** (`Tensor`)：必选参数，待进行Gelu激活并量化的输入张量，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据格式支持$ND$，支持非连续的Tensor。不支持空Tensor。
+- **self** (`Tensor`)：必选参数，待进行GELU激活并量化的输入张量，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，数据格式支持$ND$，支持非连续的Tensor。不支持空Tensor。
   - 当`quant_mode`为`"dynamic"`时，shape支持2-8维度。
   - 当`quant_mode`为`"static"`时，shape支持1-8维度。
 - **\***：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
@@ -70,13 +70,13 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
 - **approximate** (`str`)：可选参数，GELU激活函数的模式，支持取值`"none"`、`"tanh"`，分别对应erf和tanh模式，默认值为`"none"`。
 - **quant_mode** (`str`)：可选参数，量化的模式，支持取值`"static"`（静态量化）、`"dynamic"`（动态量化），默认值为`"dynamic"`。
 - **dst_type** (`int`)：可选参数，指定量化后输出y的数据类型。数据类型支持`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`，默认值为`None`，表示`torch.int8`。
-- **round_mode** (`str`)：可选参数，量化时的舍入模式，默认值为`"rint"`。 `rint`舍入到最近可表示值并在中点取偶，`round`为四舍五入，`hybrid`为HIF8的随机舍入。
+- **round_mode** (`str`)：可选参数，量化时的舍入模式，默认值为`"rint"`。`rint`舍入到最近可表示值并在中点取偶，`round`为四舍五入，`hybrid`为HiFloat8的随机舍入。
   - 当`dst_type`为`torch.int8`、`torch.float8_e4m3fn`、`torch.float8_e5m2`时，仅支持取值`"rint"`。
   - 当`dst_type`为`torch_npu.hifloat8`时，支持取值`"round"`、`"hybrid"`。
 
 ## 返回值说明
 
-- **y** (`Tensor`)：Gelu激活后量化输出的结果，数据类型由`dst_type`指定，shape与输入`self`一致。当`dst_type`为`torch_npu.hifloat8`时，`y`的数据类型为`torch.uint8`（实际承载`torch_npu.hifloat8`类型）。
+- **y** (`Tensor`)：GELU激活后量化输出的结果，数据类型由`dst_type`指定，shape与输入`self`一致。当`dst_type`为`torch_npu.hifloat8`时，`y`的数据类型为`torch.uint8`（实际承载`torch_npu.hifloat8`类型）。
 - **out_scale** (`Tensor`)：动态量化时计算出的量化尺度，数据类型为`torch.float32`，shape为`self`的shape剔除最后一维。当`quant_mode`为`"static"`时，`out_scale`为空Tensor。
 
 ## 约束说明

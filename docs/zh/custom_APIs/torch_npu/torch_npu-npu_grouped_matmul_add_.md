@@ -24,15 +24,15 @@ torch_npu.npu_grouped_matmul_add_(self, x, weight, group_list, *, transpose_x=Tr
 
 ## 参数说明
 
-- **self**(`Tensor`)：必选参数，待累加矩阵。数据类型支持`torch.float32`，tensor支持3维，shape为(g, M, N)，数据格式支持$ND$。
+- **self**(`Tensor`)：必选参数，待累加矩阵。数据类型支持`torch.float32`，Tensor支持3维，shape为(g, M, N)，数据格式支持$ND$。
 - **x**(`Tensor`)：必选参数，表示矩阵乘法中的左矩阵。数据类型支持`torch.float16`、`torch.bfloat16`，tensor支持2维，shape为(K, M)，数据格式支持$ND$。
 - **weight**(`Tensor`)：必选参数，表示矩阵乘法中的右矩阵。数据类型支持`torch.float16`、`torch.bfloat16`，tensor支持2维，shape为(K, N)，数据格式支持$ND$。
-- **group_list**(`Tensor`)：必选参数，代表输入和输出分组轴方向的matmul大小分布。数据类型支持`torch.int64`，1维tensor，shape为(g, )，数据格式支持$ND$。
-  - 当`group_list_type`为0时，`group_list`必须为非负单调非递减数列；最后一个值不大于`x`中tensor的第一维。
+- **group_list**(`Tensor`)：必选参数，代表输入和输出分组轴方向的matmul大小分布。数据类型支持`torch.int64`，1维Tensor，shape为(g, )，数据格式支持$ND$。
+  - 当`group_list_type`为0时，`group_list`必须为非负单调非递减数列；最后一个值不大于`x`中Tensor的第一维。
   - 当`group_list_type`为1时，`group_list`必须为非负数列。数值总和不大于`x`中tensor的第一维。
 - \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **transpose_x**(`bool`)：**可选参数**，代表`x`矩阵是否转置，True表示`x`转置（默认），False表示`x`非转置。当前仅支持True。
-- **transpose_weight**(`bool`)：**可选参数**，代表`weight`矩阵是否转置，False表示`weight`不转置（当前仅支持），True表示`weight`转置。
+- **transpose_weight**(`bool`)：**可选参数**，代表`weight`矩阵是否转置，True表示`weight`转置，False表示`weight`不转置（默认，当前仅支持）。
 - **group_type**(`int`)：**可选参数**，代表需要分组的轴。数据类型支持`int64`，仅支持默认值`2`，表示沿矩阵乘法的归约轴K分组。
 - **group_list_type**(`int`)：**可选参数**，代表`group_list`的表达形式。数据类型支持`int64`。
   - 0（默认）：`group_list`中数值为分组轴大小的cumsum结果（累积和）。

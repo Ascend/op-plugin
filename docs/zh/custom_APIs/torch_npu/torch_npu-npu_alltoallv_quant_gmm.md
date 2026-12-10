@@ -12,7 +12,7 @@
 
 - 计算公式：
 
-    假设通信域中的总卡数为`epWorldSize`，每张卡上通信后路由专家个数为`e`，每张卡GroupedMatMul只负责本卡专家的计算。对于每张卡的计算公式如下：
+    假设通信域中的总卡数为`ep_world_size`，每张卡上通信后路由专家个数为`e`，每张卡GroupedMatMul只负责本卡专家的计算。对于每张卡的计算公式如下：
 
     - 本卡共享专家MatMul计算
 
@@ -26,7 +26,7 @@
         - mm\_weight指共享专家MatMul的右矩阵输入。
         - mm\_weight\_scale指共享专家右矩阵mm\_weight的量化系数。
 
-    - AlltoAllv通信和permute
+    - AlltoAllv通信和Permute
 
         $$
         \begin{aligned}
@@ -62,7 +62,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 - **hcom** (`str`)：必选参数，Host侧标识通信组的字符串，即通信域名称，通过get\_hccl\_comm\_name接口获取。
 - **ep\_world\_size** (`int`)：必选参数，通信域内的rank总数。支持范围为2、4、8、16、32、64、128、256，CCU仅支持单机UB域内互联，AI CPU可支持跨机UB域内互联。
 - **send\_counts** (`List[int]`)：必选参数，长度为`e * ep_world_size`的整数列表，表示本卡发送给每个目标卡的token数。假设目标卡号为$i$（$0 \le i < ep\_world\_size$），发送专家号为$j$（$0 \le j < e$），`send_counts[i * e + j]`表示本卡发送给第$i$张卡第$j$个专家的token数。约束：长度必须等于`e * ep_world_size`，且元素均为非负整数。
-- **recv\_counts** (`List[int]`)：必选参数，长度为`e * ep_world_size`的整数列表，表示本卡从每个目标卡接收的token数。假设目标卡号为$i$（$0 \le i < ep\_world\_size$），接收专家号为$j$（$0 \le j < e$），`recv_counts[i * e + j]`表示本卡接收第$i$张卡第$j$个专家的token数。约束：长度必须等于`e * ep_world_size`，且元素均为非负整数。
+- **recv\_counts** (`List[int]`)：必选参数，长度为`e * ep_world_size`的整数列表，表示本卡从每个源卡接收的token数。假设源卡号为$i$（$0 \le i < ep\_world\_size$），接收专家号为$j$（$0 \le j < e$），`recv_counts[i * e + j]`表示本卡接收第$i$张卡第$j$个专家的token数。约束：长度必须等于`e * ep_world_size`，且元素均为非负整数。
 - **gmm\_y\_dtype** (`int`)：必选参数，表示路由专家GroupedMatMul计算输出张量`gmm_y`的数据类型。数据类型支持`torch.float16`、`torch.bfloat16`。
 - <strong>*</strong>：语法分隔符，用于区分位置参数和关键字参数。其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **send\_counts\_tensor** (`Tensor`)：可选参数，当前仅支持输入None。
@@ -82,7 +82,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 
 - **gmm\_x\_dtype** (`int`)：可选参数，默认None。表示路由专家左矩阵`gmm_x`的实际数据类型。对于PyTorch原生不支持的数据类型（如`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`）需要指定该参数取值。
 - **gmm\_weight\_dtype** (`int`)：可选参数，默认None。表示路由专家右矩阵`gmm_weight`的实际数据类型。对于PyTorch原生不支持的数据类型（如`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`）需要指定该参数取值。
-- **gmm\_x\_scale\_dtype** (`int`)：可选参数，默认None。表示路由专家左矩阵量化系数`gmm_x_scale`的实际数据类型。MX量化场景下，须将该参数设置为`torch_npu.float8_e8m0fnu`，以指定量化系数的逻辑数据类型。
+- **gmm\_x\_scale\_dtype** (`int`)：可选参数，默认None。表示路由专家左矩阵量化系数`gmm_x_scale`的实际数据类型。mx量化场景下，须将该参数设置为`torch_npu.float8_e8m0fnu`，以指定量化系数的逻辑数据类型。
 - **gmm\_weight\_scale\_dtype** (`int`)：可选参数，默认None。表示路由专家右矩阵量化系数`gmm_weight_scale`的实际数据类型。MX量化场景下，须将该参数设置为`torch_npu.float8_e8m0fnu`，以指定量化系数的逻辑数据类型。
 - **mm\_x\_dtype** (`int`)：可选参数，表示共享专家左矩阵`mm_x`的数据类型。当存在共享专家计算时，对于PyTorch原生不支持的数据类型（如`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`）需要指定该参数取值。
 - **mm\_weight\_dtype** (`int`)：可选参数，表示共享专家右矩阵`mm_weight`的数据类型。当存在共享专家计算时，对于PyTorch原生不支持的数据类型（如`torch_npu.hifloat8`、`torch_npu.float4_e2m1fn_x2`）需要指定该参数取值。
@@ -105,11 +105,11 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 - 参数说明中Shape涉及的变量说明：
     - BS表示batch sequence size。
     - K表示选取的topK专家个数。当存在共享专家计算时，K需要满足取值范围\[2, 8\]。
-    - BSK=sum(send\_counts)，表示本卡AlltoAllv通信中发送给其他卡的总token数，取值范围\(0, 52428800\)。
-    - H1表示本卡路由专家的hidden size，取值范围\(0, 65536\)。
+    - BSK=sum(send\_counts)，表示本卡AlltoAllv通信中发送给其他卡的总token数，取值范围\(0，52428800\)。
+    - H1表示本卡路由专家的隐藏维度，取值范围\(0, 65536\)。
     - H2表示本卡共享专家的隐藏维度，取值满足$0 < H2 \le 12288$。
-    - N1表示路由专家输出维度，取值范围\(0，65536\)。
-    - N2表示共享专家输出维度，取值范围\(0，65536\)。
+    - N1表示路由专家输出维度，取值范围\(0, 65536\)。
+    - N2表示共享专家输出维度，取值范围\(0, 65536\)。
     - e表示通信后每张卡上的专家数量，满足$0 < e \le 32$且$e \times ep\_world\_size \le 256$。
     - A表示路由专家计算输出的总token数。$A=sum(recv\_counts)$。EP通信域内所有卡上的$A$累加和等于所有卡上的$BSK$累加和。
     - 第`i`张卡发往第`j`张卡第`k`个专家的token数为发送端的`send_counts[j * e + k]`。接收端同一位置的计数为`recv_counts[i * e + k]`，两者必须相等。
@@ -122,7 +122,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
     - 5：perblock。
     - 6：mx量化。
     - 7：pertoken动态量化。
-    - 当前`gmm_x_quant_mode`、`gmm_weight_quant_mode`的组合仅支持\[1, 1\]和\[6, 6\]，分别表示T-T量化和mx量化。
+    - 当前`gmm_x_quant_mode`、`gmm_weight_quant_mode`的组合仅支持\[1, 1\]和\[6, 6\]，分别表示pertensor量化（T-T量化）和mx量化。
     - 当前`mm_x_quant_mode`和`mm_weight_quant_mode`的组合仅支持\[1, 1\]和\[6, 6\]，分别表示T-T量化和mx量化，且量化组合需与`gmm_x_quant_mode`、`gmm_weight_quant_mode`组合保持一致。
 - **group\_size**：
     - groupSizeM、groupSizeN、groupSizeK，当其中有1个或多个为0，会根据输入`gmm_x_scale`、`gmm_weight_scale`、`mm_x_scale`、`mm_weight_scale`、`gmm_x`、`gmm_weight`、`mm_x`、`mm_weight`的shape重新设置groupSizeM、groupSizeN、groupSizeK用于计算。

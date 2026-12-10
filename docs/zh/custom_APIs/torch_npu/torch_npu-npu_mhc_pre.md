@@ -40,16 +40,16 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
 - **alpha**（`Tensor`）：必选参数，mHC的缩放参数，顺序是alpha\_pre、alpha\_post、alpha\_res，数据类型为`torch.float32`，shape为\[3\]或\[2\]，不支持空Tensor。
 - **bias**（`Tensor`）：必选参数，mHC层的bias参数，数据类型为`torch.float32`，shape为\(n<sup>2</sup>+2n\)或\(2n\)，不支持空Tensor。
 - \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **gamma**（`Tensor`）：可选参数，表示进行RMSNorm的缩放因子，数据类型为`torch.float32`，shape为\(n, D\)，数据格式支持ND，支持非连续Tensor。 默认值为`None`。
+- **gamma**（`Tensor`）：可选参数，表示进行RMSNorm的缩放因子，数据类型为`torch.float32`，shape为\(n, D\)，数据格式支持ND，支持非连续Tensor。默认值为`None`。
 - **norm\_eps**（`float`）：可选参数，RMSNorm的防除零参数，默认值是1e-6，数据类型为`float32`。
-- **hc\_eps**（`float`）：可选参数，H<sub>pre</sub>的sigmoid后的eps参数，默认值是1e-6，数据类型支持`float32`。
+- **hc\_eps**（`float`）：可选参数，H<sub>pre</sub>的sigmoid后的eps参数，默认值是1e-6，数据类型为`float32`。
 - **out\_flag**（`int`）：可选参数，表示是否输出h\_mix/inv\_rms/h\_pre，默认为0表示不输出，为1表示全输出。
 - **inner\_precise**（`int`）：可选参数，指定MhcPre算子的计算模式，默认值为0。0表示在Cube中使用`torch.float32`模式计算；1表示在Cube中使用HF32模式计算。
 
 ## 返回值说明
 
 - **h\_in**（`Tensor`）：输出的h\_in作为Atten/MLP层的输入，数据类型为`torch.bfloat16`、`torch.float16`，shape为\(B, S, D\)或\(T, D\)，数据格式支持ND。
-- **h\_post**（`Tensor`）：输出的mHC的h\_post变换矩阵，数据类型为`torch.float32`，shape为\(B, S, n\) 或 \(T, n\)，数据格式支持ND。
+- **h\_post**（`Tensor`）：输出的mHC的h\_post变换矩阵，数据类型为`torch.float32`，shape为\(B, S, n\)或\(T, n\)，数据格式支持ND。
 - **h\_res**（`Tensor`）：输出的mHC的h\_res变换矩阵（未做Sinkhorn变换），数据类型为`torch.float32`，shape为\(B, S, n, n\)或\(T, n, n\)，数据格式支持ND。
 - **inv\_rms**（`Tensor`）：可选输出，RMSNorm计算得到的1/r，数据类型为`torch.float32`，shape为\(B, S\)或\(T\)，数据格式支持ND。
 - **h\_mix**（`Tensor`）：可选输出，x与phi矩阵乘的结果，数据类型为`torch.float32`，shape为\(B, S, n<sup>2</sup>+2n\)、\(T, n<sup>2</sup>+2n\)、\(B, S, 2n\)或\(T, 2n\)，数据格式支持ND。
@@ -64,7 +64,7 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
   - D：支持1\~16384，需满足D为16对齐。
 - 当alpha=\[3\]时，支持h\_res输出，必须满足以下条件：输入phi=\(n<sup>2</sup>+2n, nD\)，bias=\(n<sup>2</sup>+2n\)，输出h\_mix=\(B, S, n<sup>2</sup>+2n\) 或 \(T, n<sup>2</sup>+2n\)；当alpha=\[2\]时，h\_res输出为0，必须满足以下条件：输入phi=\(2n, nD\)，bias=\(2n\)，输出h\_mix=\(B, S, 2n\) 或 \(T, 2n\)。
 - 可选输出inv\_rms、h\_mix、h\_pre为互存关系，需同时输出或全部不输出，不支持仅返回其中部分。
-  - inner_precise：目前支持0、1。
+- inner_precise：目前支持0、1。
 
 - 确定性计算。
   - 默认支持确定性计算。

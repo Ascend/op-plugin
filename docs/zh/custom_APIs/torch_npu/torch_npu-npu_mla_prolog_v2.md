@@ -16,9 +16,9 @@
 
 - API功能：推理场景下，Multi-head Latent Attention（MLA）前处理的计算操作。主要计算过程分为五路：
     - 首先对输入x乘以W<sup>DQ</sup>进行下采样和RMSNorm后分成两路，第一路乘以W<sup>UQ</sup>和W<sup>UK</sup>经过两次上采样后得到q<sup>N</sup>。
-    - 第二路乘以W<sup>QR</sup>后经过旋转式位置嵌入（RoPE）得到q<sup>R</sup>。
+    - 第二路乘以W<sup>QR</sup>后经过旋转位置编码（RoPE）得到q<sup>R</sup>。
     - 第三路是输入x乘以W<sup>DKV</sup>进行下采样和RMSNorm后传入Cache中得到k<sup>C</sup>。
-    - 第四路是输入x乘以W<sup>KR</sup>后经过旋转位置编码后传入另一个Cache中得到k<sup>R</sup>。
+    - 第四路是输入x乘以W<sup>KR</sup>后经过旋转位置编码传入另一个Cache中得到k<sup>R</sup>。
     - 第五路是输出q<sup>N</sup>经过DynamicQuant后得到的量化参数。
 
 - 计算公式：
@@ -30,7 +30,7 @@
         $$q^C = c^Q \cdot W^{UQ}$$
         $$q^N = q^C \cdot W^{UK}$$
 
-    - Query ROPE旋转位置编码
+    - Query RoPE旋转位置编码
 
         $$q^R = ROPE(c^Q \cdot W^{QR})$$
 
@@ -38,7 +38,7 @@
 
         $$k^C = Cache(RMSNorm(x \cdot W^{DKV}))$$
 
-    - Key ROPE旋转位置编码
+    - Key RoPE旋转位置编码
 
         $$k^R = Cache(ROPE(x \cdot W^{KR}))$$
 
@@ -60,7 +60,7 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 - **weight\_uk**（`Tensor`）：必选参数，表示计算Key的上采样权重，即公式中W<sup>UK</sup>。shape支持3维，格式为\(N, D, Hckv\)，dtype支持`torch.bfloat16`，数据格式支持ND。
 - **weight\_dkv\_kr**（`Tensor`）：必选参数，表示计算Key的下采样权重矩阵和Key的位置编码权重矩阵，即公式中W<sup>DKV</sup>和W<sup>KR</sup>。shape支持2维，格式为\(He, Hckv+Dr\)，dtype支持`torch.bfloat16`和`torch.int8`，数据格式支持FRACTAL\_NZ。
 - **rmsnorm\_gamma\_cq**（`Tensor`）：必选参数，表示计算c<sup>Q</sup>的RMSNorm公式中的_γ_参数。shape支持1维，格式为\(Hcq\)，dtype支持`torch.bfloat16`，数据格式支持ND。
-- **rmsnorm\_gamma\_ckv**（`Tensor`）：必选参数，表示计算c<sup>KV</sup>的RmsNorm公式中的_γ_参数。shape支持1维，格式为\(Hckv\)，dtype支持`torch.bfloat16`，数据格式支持ND。
+- **rmsnorm\_gamma\_ckv**（`Tensor`）：必选参数，表示计算c<sup>KV</sup>的RMSNorm公式中的_γ_参数。shape支持1维，格式为\(Hckv\)，dtype支持`torch.bfloat16`，数据格式支持ND。
 - **rope\_sin**（`Tensor`）：必选参数，表示用于计算旋转位置编码的正弦参数矩阵。shape支持2维和3维，格式为\(T, Dr\)和\(B, S, Dr\)，dtype支持`torch.bfloat16`，数据格式支持ND。
 - **rope\_cos**（`Tensor`）：必选参数，表示用于计算旋转位置编码的余弦参数矩阵。shape支持2维和3维，格式为\(T, Dr\)和\(B, S, Dr\)，dtype支持`torch.bfloat16`，数据格式支持ND。
 - **cache\_index**（`Tensor`）：必选参数，表示写入`kv_cache`、`kr_cache`的页式线性槽位索引。shape支持1维和2维，格式为\(T\)和\(B, S\)，dtype支持`torch.int64`，数据格式支持ND。每个元素取值范围为[0, L)，其中 **L** 为`kv_cache`第0维与第1维长度之积（须与`kr_cache`前两维之积一致）。
@@ -73,7 +73,7 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 - **dequant\_scale\_w\_dkv\_kr**（`Tensor`）：可选参数，输入`weight_dkv_kr`为`torch.int8`类型时矩阵乘后进行反量化操作时的参数，`weight_dkv_kr`量化方式为perchannel。其shape支持2维，格式为\(1, Hckv+Dr\)，dtype支持`torch.float`，数据格式支持ND。
 - **quant\_scale\_ckv**（`Tensor`）：可选参数，用于对输出到`kv_cache_out`中的数据做量化操作时的参数。shape支持2维，格式为\(1, Hckv\)，dtype支持`torch.float`，数据格式支持ND。
 - **quant\_scale\_ckr**（`Tensor`）：可选参数，用于对输出到`kr_cache_out`中的数据做量化操作时的参数。shape支持2维，格式为\(1, Dr\)，dtype支持`torch.float`，数据格式支持ND。
-- **smooth\_scales\_cq**（`Tensor`）：可选参数，用于对RmsNormCq输出做动态量化操作时的参数。shape支持2维，格式为\(1, Hcq\)，dtype支持`torch.float`，数据格式支持ND。
+- **smooth\_scales\_cq**（`Tensor`）：可选参数，用于对RMSNormCq输出做动态量化操作时的参数。shape支持2维，格式为\(1, Hcq\)，dtype支持`torch.float`，数据格式支持ND。
 - **rmsnorm\_epsilon\_cq**（`float`）：可选参数，表示计算c<sup>Q</sup>的RMSNorm公式中的ε参数，默认值为1e-05。
 - **rmsnorm\_epsilon\_ckv**（`float`）：可选参数，表示计算c<sup>KV</sup>的RMSNorm公式中的ε参数，默认值为1e-05。
 - **cache\_mode**（`str`）：可选参数，表示`kv_cache`的模式，支持“PA\_BSND”、“PA\_NZ”，默认值为“PA\_BSND”。
@@ -94,7 +94,6 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     - B：Batch表示输入样本批量大小，取值范围为0\~65536。
     - S：Seq-Length表示输入样本序列长度，取值范围为0\~16。
     - He：Head-Size表示隐藏层的大小，取值为7168。
-
     - Hcq：q低秩矩阵维度，取值为1536。
     - N：Head-Num表示多头数，取值范围为1、2、4、8、16、32、64、128。
 
@@ -808,7 +807,7 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
-            ..
+            ...
             [ 0.0177,  0.0194, -0.0060,  ...,  0.0226,  0.0029, -0.0039],
             [ 0.0180,  0.0186, -0.0067,  ...,  0.0204, -0.0045, -0.0164],
             [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],

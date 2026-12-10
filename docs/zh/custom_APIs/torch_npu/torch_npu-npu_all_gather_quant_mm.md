@@ -16,7 +16,7 @@
 
 - API功能：在TP切分场景下，对输入的MM左矩阵x1执行AllGather集合通信后，与右矩阵x2进行MatMul计算，支持量化场景下的反量化计算，并可同时输出AllGather通信结果gatherOut与MatMul计算结果的最大值amaxOut。该接口是`torch_npu.npu_all_gather_base_mm`接口的功能扩展：
   <!-- npu="950" id4 -->
-  - <term>Ascend 950DT系列产品</term> 新增了对低精度数据类型`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`的支持（支持pertensor、perblock、MX量化方式，其中MX量化支持mxfp8和mxfp4场景）。
+  - <term>Ascend 950DT系列产品</term>新增了对低精度数据类型`torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`的支持（支持pertensor、perblock、MX量化方式，其中MX量化支持mxfp8和mxfp4场景）。
   <!-- end id4 -->
   <!-- npu="A3,910b" id21 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>新增了对`torch.int8`的支持（支持pertoken/perchannel量化方式）。
@@ -66,7 +66,7 @@
 
 > [!NOTE]
 >
-> - 量化方式（pertensor、perchannel、pertoken、perblock、mx）由x1_scale、x2_scale的shape隐式确定，接口不提供显式的量化方式参数。
+> - 量化方式（pertensor、perchannel、pertoken、perblock、MX）由x1_scale、x2_scale的shape隐式确定，接口不提供显式的量化方式参数。
 > <!-- npu="950" id22 -->
 > - <term>Ascend 950DT系列产品</term>：支持pertensor、perblock、mx量化方式。
 > <!-- end id22 -->
@@ -181,7 +181,7 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
   - 支持空Tensor场景：m和n可以为空，k不可为空，且需满足以下条件：m为空、k不为空、n不为空；m不为空、k不为空、n为空；m为空、k不为空、n为空。
   - 当x1、x2数据类型为`torch_npu.float4_e2m1fn_x2`时，x2矩阵支持转置/不转置场景，x1矩阵只支持不转置场景，k轴需要为偶数，且当x2矩阵非转置时，n轴也需要为偶数。
   - 当group_size取值为549764202624时，bias必须为`None`。
-  - comm_mode为`"ccu"`时仅支持单机UB域内互联，`"ai_cpu"`可支持跨机UB域内互联；使用`"ccu"`通信引擎时，单个通信域内allgather(x1)集合通信数据总量不能超过63*256MB，集合通信数据总量计算方式为：m \* k \* sizeof(x1_dtype) \* 卡数。由于shape不同，算子内部实现可能存在差异，实际支持的总通信量可能略小于该值。
+  - comm_mode为`"ccu"`时仅支持单机UB域内互联，`"ai_cpu"`可支持跨机UB域内互联；使用`"ccu"`通信引擎时，单个通信域内AllGather(x1)集合通信数据总量不能超过63*256MB，集合通信数据总量计算方式为：m \* k \* sizeof(x1_dtype) \* 卡数。由于shape不同，算子内部实现可能存在差异，实际支持的总通信量可能略小于该值。
 <!-- end id19 -->
 <!-- npu="A3,910b" id20 -->
 - <term>Atlas A3系列产品</term>、<term>Atlas A2系列产品</term>：
@@ -233,7 +233,7 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
         mp.spawn(run_npu_all_gather_quant_mm, args=(worksize, master_ip, master_port, x1_shape, x2_shape, dtype), nprocs=worksize)
     ```
 
-    输出如下所示
+    输出如下所示。
 
     ```text
     torch.Size([128, 256]) torch.float16

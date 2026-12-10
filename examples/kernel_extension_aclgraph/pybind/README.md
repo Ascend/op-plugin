@@ -1,8 +1,8 @@
-# 自定义算子直调并适配aclgraph
+# 自定义算子直调并适配ACLGraph
 
 ## 概述
 
-本样例通过pybind11将Ascend C算子封装为Python接口，再用`torch.library`注册算子。示例演示如何在ACLGraph中调用加法算子和原地三角函数算子。
+本样例通过pybind11将Ascend C算子封装为Python接口，再用`torch.library`注册算子。示例演示如何在ACLGraph中调用Add算子和原地三角函数算子。
 
 ## 支持的产品
 
@@ -16,6 +16,7 @@
 ├── setup.py                    // setup文件
 ├── csrc
 │   ├── add_custom.asc          // Add算子实现 & 自定义算子注册
+│   ├── pybind11.asc            // pybind11封装代码
 │   └── trig_inplace_custom.asc // 原地三角函数算子实现 & 自定义算子注册
 ├── op_extension
 │   ├── __init__.py             // python初始化文件
@@ -87,7 +88,7 @@
   }
   ```
 
-- python侧通过`torch.library`将算子逻辑绑定到特定的DispatchKey（PyTorch设备调度标识）。针对NPU设备，需要将算子实现注册到PrivateUse1这一专属的DispatchKey上，例如：
+- Python侧通过`torch.library`将算子逻辑绑定到特定的DispatchKey（PyTorch设备调度标识）。针对NPU设备，需要将算子实现注册到PrivateUse1这一专属的DispatchKey上，例如：
   
   ```python
   ascendc_ops = library.Library("ascendc_ops", "DEF")
@@ -100,7 +101,7 @@
   ```
 
 - 注册Meta函数：
-  注册Meta函数使faketensor流程正常工作，在使用fx、compile等功能时，本示例在add_aclgraph_test.py开头注册代码如下：
+  注册Meta函数使FakeTensor流程正常工作，在使用fx、compile等功能时，本示例在add_aclgraph_test.py开头注册代码如下：
 
   ```python
   @library.impl(ascendc_ops, "ascendc_add", "Meta")
@@ -121,11 +122,11 @@
 
 - 环境安装
   
-1. 请参考与您当前使用的版本配套的[《TorchNPU
-   软件安装指南》](https://www.hiascend.com/document/detail/zh/Pytorch/720/configandinstg/instg/insg_0001.html)，获取PyTorch和TorchNPU详细的安装步骤。
+1. 请参考与当前使用的版本配套的《[TorchNPU
+   软件安装指南](https://www.hiascend.com/document/detail/zh/Pytorch/720/configandinstg/instg/insg_0001.html)》，获取PyTorch和TorchNPU详细的安装步骤。
    
-   本样例需torch2.6.0及以上版本，支持`backend="npugraph_ex"`需TorchNPU 7.3.0及以上版本。
-2. 根据实际环境安装CANN toolkit包，本样例需8.5.0及以上版本，安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》。
+   本样例需PyTorch 2.6.0及以上版本，支持`backend="npugraph_ex"`需TorchNPU 7.3.0及以上版本。
+2. 根据实际环境安装CANN开发套件包，本样例需8.5.0及以上版本，安装指导详见《[CANN 软件安装指南](https://www.hiascend.com/document/redirect/CannCommunityInstSoftware)》。
 3. 根据实际环境安装CANN ops包。根据产品型号和环境架构，下载对应安装包，可参考[下载链接](https://ascend.devcloud.huaweicloud.com/cann/run/software/8.5.0-beta.1)并执行如下命令安装：
    
    ```bash
@@ -135,8 +136,8 @@
    ./Ascend-cann-${soc_name}-ops_${cann_version}_linux-${arch}.run  --install --quiet --install-path=${install_path}
    ```
    
-   - 下载对应系列的 CANN ops 包后，将 `${soc_name}` 替换为实际文件名中 `Ascend-cann-` 和 `-ops_` 之间的部分，例如 `910b`、`A3` 或 `950`。
-   - \$\{install\_path\}：表示指定安装路径，需要与toolkit包安装在相同路径，默认安装在`/usr/local/Ascend`目录。
+   - 下载对应系列的CANN ops包后，将 `${soc_name}` 替换为实际文件名中 `Ascend-cann-` 和 `-ops_` 之间的部分，例如 `910b`、`A3` 或 `950`。
+   - `${install_path}`：表示指定安装路径，需要与CANN开发套件包安装在相同路径，默认安装在`/usr/local/Ascend`目录。
 
 - 配置环境变量
   
@@ -159,7 +160,7 @@
 
 执行结果如下，说明精度对比成功。
 
-```bash
+```output
 Ran * test in **s.
 OK
 ```
