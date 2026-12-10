@@ -1646,9 +1646,9 @@ bool BatchNormVectorCheck(const c10::optional<at::Tensor>& tensor, int64_t chann
   //   y = ((x - running_mean) / sqrt(running_var + eps)) * weight + bias
   // Here invstd is materialized in-graph as:
   //   invstd = rsqrt(running_var + eps)
-  // The same expression is stored as save_invstd, and save_mean stores
-  // running_mean, matching what the aclnn entry writes into the inference
-  // statistics instead of leaving those caller buffers undefined.
+  // The fused DVM path stores running_mean as save_mean and invstd as
+  // save_invstd directly from the in-graph expressions, while the fallback
+  // op_api::native_batch_norm path leaves inference statistics unwritten.
   LazyFusionFlush();
   auto k = g_lazy_fusion_manager.Get();
   auto out_obj = k->Input(x);

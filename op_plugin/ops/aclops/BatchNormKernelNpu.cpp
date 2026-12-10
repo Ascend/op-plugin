@@ -15,7 +15,6 @@
 // limitations under the License.
 
 #include "op_plugin/AclOpsInterface.h"
-#include "op_plugin/utils/AdvancedIndex.h"
 #include "op_plugin/utils/OpAdapter.h"
 #include "torch_npu/csrc/framework/utils/InternalFormatOpAdapter.h"
 
@@ -122,23 +121,6 @@ std::tuple<at::Tensor&, at::Tensor&, at::Tensor&> batch_norm_impl(
     double eps) {
   if (!train) {
     batch_norm_infer_nocheck(result, self, weight, bias, running_mean, running_var, train, momentum, eps);
-    save_mean.copy_(running_mean);
-    auto variance = running_var;
-    if (variance.scalar_type() == at::kHalf || variance.scalar_type() == at::kBFloat16) {
-      variance = variance.to(at::kFloat);
-    }
-    TORCH_CHECK(op_plugin::AdvanceIndex::is_expandable_to(variance.sizes(), save_invstd.sizes()),
-        "shape mismatch: running_var of shape ", variance.sizes(),
-        " cannot be broadcast to save_invstd of shape ", save_invstd.sizes(),
-        OPS_ERROR(ErrCode::PARAM));
-    if (save_invstd.scalar_type() == variance.scalar_type() && save_invstd.sizes().equals(variance.sizes()) &&
-        npu_preparation::get_tensor_npu_format(save_invstd) == ACL_FORMAT_ND &&
-        npu_preparation::get_tensor_npu_format(variance) == ACL_FORMAT_ND &&
-        npu_utils::check_match(&save_invstd)) {
-      at::rsqrt_out(save_invstd, variance + eps);
-    } else {
-      save_invstd.copy_(at::rsqrt(variance + eps));
-    }
     return std::tie(result, save_mean, save_invstd);
   }
 

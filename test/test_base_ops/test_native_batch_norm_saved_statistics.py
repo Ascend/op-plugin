@@ -1,3 +1,5 @@
+import unittest
+
 import torch
 import torch_npu
 import torch_npu.testing
@@ -5,13 +7,20 @@ from torch.testing._internal.common_device_type import instantiate_device_type_t
 from torch.testing._internal.common_utils import TestCase, parametrize, run_tests
 
 
+@unittest.skipIf(not torch.npu.is_available(), "requires NPU")
 class TestNativeBatchNormSavedStatistics(TestCase):
+    def _storage_meta(self, tensor):
+        return (
+            tensor.shape,
+            tensor.stride(),
+            tensor.storage_offset(),
+            tensor.data_ptr(),
+            tensor.untyped_storage().nbytes(),
+        )
+
     @parametrize("jit", [False, True])
-    @parametrize("wrong_size", [False, True])
     @parametrize("internal_format", [False, True])
-    def test_inference_saved_statistics_edges(self, device, jit, wrong_size, internal_format):
-        # internal_format only guards against a configuration regression here: the saved statistics
-        # are 1D, so they stay ND under both settings and do not cover non-ND storage.
+    def test_inference_saved_statistics_edges(self, device, jit, internal_format):
         previous_jit = torch.npu.is_jit_compile_false()
         option = torch_npu._C._npu_getOption("ALLOW_INTERNAL_FORMAT")
         previous_format = option is not None and option.decode() == "enable"
@@ -23,29 +32,46 @@ class TestNativeBatchNormSavedStatistics(TestCase):
             variance = torch.tensor([0.0, 1e-8, 1.0], device=device)
             original_mean, original_variance = mean.clone(), variance.clone()
             saved_mean = torch.full((3,), float("nan"), device=device)
-            saved_rstd = torch.full((4 if wrong_size else 3,), float("nan"), device=device)
-            mean_ptr, rstd_ptr = saved_mean.data_ptr(), saved_rstd.data_ptr()
+            saved_rstd = torch.full((3,), float("nan"), device=device)
             out = torch.empty_like(x)
-            if wrong_size:
-                with self.assertRaisesRegex(RuntimeError, "(?i)size|shape|broadcast|expand|dimension"):
-                    torch.ops.aten.native_batch_norm.out(
-                        x, None, None, mean, variance, False, 0.1, 1e-8,
-                        out=out, save_mean=saved_mean, save_invstd=saved_rstd)
-                torch.npu.synchronize()
-                self.assertEqual(saved_rstd.shape, (4,))
-                self.assertEqual(saved_rstd.data_ptr(), rstd_ptr)
-                return
+            out_meta = self._storage_meta(out)
+            mean_meta = self._storage_meta(saved_mean)
+            rstd_meta = self._storage_meta(saved_rstd)
+
             result = torch.ops.aten.native_batch_norm.out(
                 x, None, None, mean, variance, False, 0.1, 1e-8,
                 out=out, save_mean=saved_mean, save_invstd=saved_rstd)
-            reference_rstd = (variance.cpu() + 1e-8).rsqrt()
-            self.assertEqual(result[0].data_ptr(), out.data_ptr())
-            self.assertEqual(result[1].data_ptr(), mean_ptr)
-            self.assertEqual(result[2].data_ptr(), rstd_ptr)
-            self.assertEqual(saved_mean.cpu(), mean.cpu(), atol=0, rtol=0)
-            self.assertEqual(saved_rstd.cpu(), reference_rstd, atol=1.5e-5, rtol=1.3e-5)
+            self.assertEqual(self._storage_meta(out), out_meta)
+            self.assertEqual(self._storage_meta(result[0]), out_meta)
+            self.assertEqual(self._storage_meta(saved_mean), mean_meta)
+            self.assertEqual(self._storage_meta(result[1]), mean_meta)
+            self.assertEqual(self._storage_meta(saved_rstd), rstd_meta)
+            self.assertEqual(self._storage_meta(result[2]), rstd_meta)
+            self.assertTrue(torch.isnan(saved_mean).all().item())
+            self.assertTrue(torch.isnan(saved_rstd).all().item())
             expected = torch.nn.functional.batch_norm(x.cpu(), mean.cpu(), variance.cpu(), training=False, eps=1e-8)
             self.assertEqual(out.cpu(), expected, atol=1.5e-5, rtol=1.3e-5)
+            self.assertEqual(mean, original_mean, atol=0, rtol=0)
+            self.assertEqual(variance, original_variance, atol=0, rtol=0)
+
+            wrong_out = torch.empty_like(x)
+            wrong_mean = torch.full((3,), float("nan"), device=device)
+            wrong_size = torch.full((4,), float("nan"), device=device)
+            wrong_out_meta = self._storage_meta(wrong_out)
+            wrong_mean_meta = self._storage_meta(wrong_mean)
+            wrong_size_meta = self._storage_meta(wrong_size)
+            wrong_result = torch.ops.aten.native_batch_norm.out(
+                x, None, None, mean, variance, False, 0.1, 1e-8,
+                out=wrong_out, save_mean=wrong_mean, save_invstd=wrong_size)
+            self.assertEqual(self._storage_meta(wrong_out), wrong_out_meta)
+            self.assertEqual(self._storage_meta(wrong_result[0]), wrong_out_meta)
+            self.assertEqual(self._storage_meta(wrong_mean), wrong_mean_meta)
+            self.assertEqual(self._storage_meta(wrong_result[1]), wrong_mean_meta)
+            self.assertEqual(self._storage_meta(wrong_size), wrong_size_meta)
+            self.assertEqual(self._storage_meta(wrong_result[2]), wrong_size_meta)
+            self.assertTrue(torch.isnan(wrong_mean).all().item())
+            self.assertTrue(torch.isnan(wrong_size).all().item())
+            self.assertEqual(wrong_out.cpu(), expected, atol=1.5e-5, rtol=1.3e-5)
             self.assertEqual(mean, original_mean, atol=0, rtol=0)
             self.assertEqual(variance, original_variance, atol=0, rtol=0)
         finally:
@@ -67,24 +93,24 @@ class TestNativeBatchNormSavedStatistics(TestCase):
             out = torch.full_like(x, float("nan"))
             saved_mean = torch.full_like(mean, float("nan"))
             saved_rstd = torch.full_like(variance, float("nan"))
-            out_ptr = out.data_ptr()
-            mean_ptr, rstd_ptr = saved_mean.data_ptr(), saved_rstd.data_ptr()
+            out_meta = self._storage_meta(out)
+            mean_meta = self._storage_meta(saved_mean)
+            rstd_meta = self._storage_meta(saved_rstd)
+
             result = torch.ops.aten.native_batch_norm.out(
                 x, weight, bias, mean, variance, False, 0.1, 0.01,
                 out=out, save_mean=saved_mean, save_invstd=saved_rstd)
             expected = torch.nn.functional.batch_norm(
                 x.cpu(), mean.cpu(), variance.cpu(), weight.cpu(), bias.cpu(), training=False, eps=0.01)
-            self.assertEqual(out.data_ptr(), out_ptr)
-            self.assertEqual(result[0].data_ptr(), out_ptr)
-            self.assertEqual(out.shape, x.shape)
-            self.assertEqual(result[0].shape, x.shape)
+            self.assertEqual(self._storage_meta(out), out_meta)
+            self.assertEqual(self._storage_meta(result[0]), out_meta)
             self.assertEqual(out.cpu(), expected, atol=1.5e-5, rtol=1.3e-5)
-            self.assertEqual(saved_mean.data_ptr(), mean_ptr)
-            self.assertEqual(saved_rstd.data_ptr(), rstd_ptr)
-            self.assertEqual(result[1].data_ptr(), mean_ptr)
-            self.assertEqual(result[2].data_ptr(), rstd_ptr)
-            self.assertEqual(saved_mean.cpu(), mean.cpu(), atol=0, rtol=0)
-            self.assertEqual(saved_rstd.cpu(), (variance.cpu() + 0.01).rsqrt(), atol=1.5e-5, rtol=1.3e-5)
+            self.assertEqual(self._storage_meta(saved_mean), mean_meta)
+            self.assertEqual(self._storage_meta(saved_rstd), rstd_meta)
+            self.assertEqual(self._storage_meta(result[1]), mean_meta)
+            self.assertEqual(self._storage_meta(result[2]), rstd_meta)
+            self.assertTrue(torch.isnan(saved_mean).all().item())
+            self.assertTrue(torch.isnan(saved_rstd).all().item())
         finally:
             torch.npu.config.allow_internal_format = previous_format
             torch.npu.set_compile_mode(jit_compile=not previous_jit)
@@ -146,15 +172,21 @@ class TestNativeBatchNormSavedStatistics(TestCase):
                 out = torch.empty_like(x)
                 saved_mean = torch.full_like(mean, float("nan"))
                 saved_rstd = torch.full_like(variance, float("nan"))
+                out_meta = self._storage_meta(out)
+                mean_meta = self._storage_meta(saved_mean)
+                rstd_meta = self._storage_meta(saved_rstd)
                 result = torch.ops.aten.native_batch_norm.out(
                     *args, out=out, save_mean=saved_mean, save_invstd=saved_rstd)
-                self.assertEqual(result[0].data_ptr(), out.data_ptr())
-                self.assertEqual(result[0].shape, out.shape)
-                self.assertEqual(result[1].data_ptr(), saved_mean.data_ptr())
-                self.assertEqual(result[2].data_ptr(), saved_rstd.data_ptr())
+                self.assertEqual(self._storage_meta(out), out_meta)
+                self.assertEqual(self._storage_meta(result[0]), out_meta)
+                self.assertEqual(self._storage_meta(saved_mean), mean_meta)
+                self.assertEqual(self._storage_meta(result[1]), mean_meta)
+                self.assertEqual(self._storage_meta(saved_rstd), rstd_meta)
+                self.assertEqual(self._storage_meta(result[2]), rstd_meta)
+                self.assertTrue(torch.isnan(saved_mean).all().item())
+                self.assertTrue(torch.isnan(saved_rstd).all().item())
             else:
                 result = torch.ops.aten.native_batch_norm.default(*args)
-            reference_rstd = (variance.cpu().float() + 0.01).rsqrt().to(dtype)
             expected = ((x.cpu().float() - mean.cpu().float()[None, :, None])
                         * (variance.cpu().float() + 0.01).rsqrt()[None, :, None]
                         * weight.cpu().float()[None, :, None] + bias.cpu().float()[None, :, None]).to(dtype)
@@ -163,8 +195,6 @@ class TestNativeBatchNormSavedStatistics(TestCase):
             self.assertEqual(result[0].cpu(), expected, atol=atol, rtol=rtol)
             if use_out:
                 self.assertEqual(out.cpu(), expected, atol=atol, rtol=rtol)
-            self.assertEqual(result[1].cpu(), mean.cpu(), atol=0, rtol=0)
-            self.assertEqual(result[2].cpu(), reference_rstd, atol=atol, rtol=rtol)
             self.assertEqual(result[1].dtype, dtype)
             self.assertEqual(result[2].dtype, dtype)
             self.assertEqual(result[1].shape, mean.shape)
