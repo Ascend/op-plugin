@@ -51,10 +51,15 @@ at::Tensor npu_batch_gather_matmul(
   if (y_slice_size == -1) {
     y_slice_size = self.size(1);
   }
-  at::Tensor result = npu_preparation::apply_tensor_without_format(self);
+  // aclnnAddLora accumulates the LoRA update into the tensor passed at the
+  // self position (atomic add on its storage) and does not write the out
+  // parameter on the current CANN kernel. For the out-of-place variant, seed
+  // the accumulation on a fresh copy so that the caller's y stays untouched
+  // and the returned tensor holds y + update.
+  at::Tensor result = self.clone();
 
-  EXEC_NPU_CMD(aclnnAddLora, self, x, weight_b, indices, weight_a, layer_idx, scale, y_offset, y_slice_size, result);
-  return self;
+  EXEC_NPU_CMD(aclnnAddLora, result, x, weight_b, indices, weight_a, layer_idx, scale, y_offset, y_slice_size, result);
+  return result;
 }
 
 at::Tensor& npu_batch_gather_matmul_(

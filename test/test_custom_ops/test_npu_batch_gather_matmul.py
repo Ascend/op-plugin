@@ -27,14 +27,19 @@ class TestBatchGatherMatmul(TestCase):
 
         output_npu = self.npu_batch_gather_matmul(y, x, weightB, indices, weightA, y_offset=0, y_slice_size=128,
                                                   layer_idx=0, scale=2)
-        torch_npu.npu_batch_gather_matmul(y,
-                                          x,
-                                          weightB,
-                                          indices,
-                                          weightA,
-                                          y_offset=0, y_slice_size=128, layer_idx=0, scale=2)
+        y_before = y.clone()
+        out = torch_npu.npu_batch_gather_matmul(y,
+                                                x,
+                                                weightB,
+                                                indices,
+                                                weightA,
+                                                y_offset=0, y_slice_size=128, layer_idx=0, scale=2)
 
-        self.assertEqual(y.cpu(), output_npu)
+        # 非原地变体返回新张量，不别名、也不改写入参 y。
+        self.assertIsNot(out, y)
+        self.assertNotEqual(out.data_ptr(), y.data_ptr())
+        self.assertEqual(y.cpu(), y_before.cpu())
+        self.assertEqual(out.cpu(), output_npu)
 
     @SupportedDevices(["Ascend310P"])
     def test_batch_gather_matmul_(self):
