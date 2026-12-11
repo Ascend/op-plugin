@@ -160,6 +160,74 @@ class TestForeachCopy(TestCase):
         self.assertRtolEqual(base_dst[:, 0:4].cpu(), base_src[:, 0:4].cpu())
         self.assertRtolEqual(dst_contig.cpu(), src_contig.cpu())
 
+    @SupportedDevices(['Ascend910B'])
+    def test_foreach_copy_mixed_dtype_h2d(self):
+        # 混合 dtype H2D: 原始字节拷贝会静默错值, 必须回退到带类型转换的 slow path
+        cases = [(torch.int32, torch.int8), (torch.int32, torch.int16),
+                 (torch.int32, torch.float32), (torch.int64, torch.int32)]
+        for dst_dtype, src_dtype in cases:
+            for non_blocking in (False, True):
+                src_cpu = torch.tensor([1, 2, 3, 4], dtype=src_dtype)
+                expected = torch.zeros(4, dtype=dst_dtype)
+                expected.copy_(src_cpu)
+                dst = torch.zeros(4, dtype=dst_dtype, device="npu")
+                torch._foreach_copy_([dst], [src_cpu], non_blocking=non_blocking)
+                self.assertEqual(dst.cpu(), expected)
+
+    @SupportedDevices(['Ascend910B'])
+    def test_foreach_copy_mixed_dtype_d2h(self):
+        cases = [(torch.int32, torch.int8), (torch.int32, torch.int16),
+                 (torch.int32, torch.float32), (torch.int64, torch.int32)]
+        for dst_dtype, src_dtype in cases:
+            for non_blocking in (False, True):
+                src = torch.tensor([1, 2, 3, 4], dtype=src_dtype, device="npu")
+                expected = torch.zeros(4, dtype=dst_dtype)
+                expected.copy_(src.cpu())
+                dst = torch.zeros(4, dtype=dst_dtype)
+                torch._foreach_copy_([dst], [src], non_blocking=non_blocking)
+                torch.npu.synchronize()
+                self.assertEqual(dst, expected)
+
+    @SupportedDevices(['Ascend910B'])
+    def test_foreach_copy_same_dtype_h2d_d2h(self):
+        # 同 dtype 回归: 快路径行为应保持不变
+        for dtype in (torch.float32, torch.int32):
+            for non_blocking in (False, True):
+                src_cpu = torch.tensor([1, 2, 3, 4], dtype=dtype)
+                dst = torch.zeros(4, dtype=dtype, device="npu")
+                torch._foreach_copy_([dst], [src_cpu], non_blocking=non_blocking)
+                self.assertEqual(dst.cpu(), src_cpu)
+
+                src = torch.tensor([5, 6, 7, 8], dtype=dtype, device="npu")
+                dst_cpu = torch.zeros(4, dtype=dtype)
+                torch._foreach_copy_([dst_cpu], [src], non_blocking=non_blocking)
+                torch.npu.synchronize()
+                self.assertEqual(dst_cpu, src.cpu())
+
+    @SupportedDevices(['Ascend910B'])
+    def test_foreach_copy_broadcast_same_dtype_h2d(self):
+        # 同 dtype 广播 H2D: (1,4) -> (4,4) 原始字节拷贝同样会错值
+        for non_blocking in (False, True):
+            src_cpu = torch.tensor([[1.0, 2.0, 3.0, 4.0]])
+            dst = torch.zeros(4, 4, dtype=torch.float32, device="npu")
+            torch._foreach_copy_([dst], [src_cpu], non_blocking=non_blocking)
+            self.assertEqual(dst.cpu(), src_cpu.expand(4, 4))
+
+    @SupportedDevices(['Ascend910B'])
+    def test_foreach_copy_cross_dtype_cross_device(self):
+        # 跨设备混合 dtype: 不应再落入 aclnnForeachCopy 抛 "all tensors on the same device"
+        for non_blocking in (False, True):
+            src_cpu = torch.tensor([1.0, 2.0, 3.0], dtype=torch.float32)
+            dst = torch.zeros(3, dtype=torch.float16, device="npu")
+            torch._foreach_copy_([dst], [src_cpu], non_blocking=non_blocking)
+            self.assertEqual(dst.cpu(), src_cpu.to(torch.float16))
+
+            src = torch.tensor([1.0, 2.0, 3.0], dtype=torch.float32, device="npu")
+            dst_cpu = torch.zeros(3, dtype=torch.float16)
+            torch._foreach_copy_([dst_cpu], [src], non_blocking=non_blocking)
+            torch.npu.synchronize()
+            self.assertEqual(dst_cpu, src.cpu().to(torch.float16))
+
 
 if __name__ == "__main__":
     run_tests()

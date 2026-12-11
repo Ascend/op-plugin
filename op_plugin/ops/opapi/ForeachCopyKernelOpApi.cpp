@@ -255,6 +255,12 @@ bool check_cross_dtype_supported(const at::TensorList dst, const at::TensorList 
     return false;
   }
   for (size_t i = 0; i < src.size(); ++i) {
+    // The aclnn foreach copy path requires every tensor pair to live on the same
+    // device, so host-to-device and device-to-host cross-dtype copies must take
+    // the slow path, which performs a real copy_ with dtype conversion.
+    if (src[i].device() != dst[i].device()) {
+      return false;
+    }
     if (!is_supported_cross_dtype_copy(src[i].scalar_type(), dst[i].scalar_type())) {
       return false;
     }
@@ -277,10 +283,21 @@ void process_tensor_list_batch(
 
   if (!is_support_nd_out || (!can_fast_route && !check_cross_dtype_supported(self, src)) ||
       !check_tensor_dtype_support_base(src)) {
+    // memcpyBatch copies raw bytes without dtype conversion or broadcasting, so
+    // it is only correct when every destination matches its source in both dtype
+    // and shape. Mixed-dtype pairs (for example int8 into int32) and broadcast
+    // pairs would be silently corrupted by a byte copy; fall through to the slow
+    // path, which performs a real copy_ with dtype conversion and broadcasting.
+    // The comparison is placed after the device check so that D2D copies, which
+    // never reach memcpyBatch, do not pay for an O(N) scan first.
     if (is_support_batch &&
         ((non_blocking && c10_npu::acl::IsExistMemcpyBatchAsync()) ||
          (!non_blocking && c10_npu::acl::IsExistMemcpyBatch())) &&
         check_tensor_device_dtype_base(self, src, non_blocking) &&
+        std::equal(self.begin(), self.end(), src.begin(), src.end(),
+                   [](const at::Tensor& d, const at::Tensor& s) {
+                     return d.scalar_type() == s.scalar_type() && d.sizes() == s.sizes();
+                   }) &&
         check_tensor_list_contiguous(self) &&
         check_tensor_list_contiguous(src)) {
       return memcpyBatch(self, src, non_blocking);
