@@ -19,6 +19,7 @@ import warnings
 import torch
 import torch_npu
 from torch.library import Library, impl
+from torch.fx.experimental.symbolic_shapes import guard_or_false
 from torch.fx.node import has_side_effect
 from torch_npu.utils._error_code import ErrCode, ops_error
 from torch_npu.npu.utils import get_cann_version
@@ -7649,9 +7650,10 @@ def _npu_matmul_abft_verify_meta(a, b, c, checksum_weight, *, e_max=0.001):
 if hasattr(torch.ops.npu, "npu_linalg_matrix_sqrth_backward"):
     @impl(m, "npu_linalg_matrix_sqrth_backward")
     def npu_linalg_matrix_sqrth_backward_meta(grad, self):
-        # NPU backward of torch.linalg.matrix_sqrth: the output has the same shape as the input A,
-        # used by the fake tensor / compile paths for shape inference.
-        return torch.empty_like(self)
+        # The empty path clones the cotangent. The matrix path returns dense output.
+        if guard_or_false(self.numel() == 0):
+            return grad.clone()
+        return self.new_empty(self.shape)
 
 
 # Meta implementations for private backward operators.

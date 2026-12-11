@@ -1,6 +1,7 @@
 import unittest
 
 import torch
+from torch._subclasses.fake_tensor import FakeTensorMode
 
 import torch_npu
 from torch_npu.testing.testcase import TestCase, run_tests
@@ -16,6 +17,11 @@ def random_pd_matrix(n, batch, dtype=torch.float32, device="cpu", ridge=0.5):
 # torch.linalg.matrix_sqrth was introduced in torch 2.14; this repo also maintains the
 # v2.1~v2.16 branches where the API does not exist, so skip at class level via hasattr
 # (more robust than comparing version numbers).
+# The NPU guard must also be class level: TestCase.setUpClass (torch_npu.testing.testcase)
+# calls set_npu_device() -> torch.npu.set_device("npu:0"), which raises when no NPU is
+# visible, so every method would error at setup before an in-method skipTest could run.
+# The class-level skip keeps the whole suite "skipped" (not "error") on CPU-only hosts.
+@unittest.skipIf(not torch.npu.is_available(), "requires NPU")
 @unittest.skipIf(not hasattr(torch.linalg, "matrix_sqrth"), "requires torch>=2.14")
 class TestLinalgMatrixSqrth(TestCase):
     def _assert_symmetric(self, tensor):
@@ -123,6 +129,142 @@ class TestLinalgMatrixSqrth(TestCase):
             torch.linalg.matrix_sqrth(a_npu).backward(g.npu())
             self.assertTrue(torch.isfinite(a_npu.grad).all().item())
             self.assertRtolEqual(a_cpu.grad.numpy(), a_npu.grad.cpu().numpy(), prec=1e-3)
+
+    def test_linalg_matrix_sqrth_backward_meta_layout(self):
+        if not torch.npu.is_available():
+            self.skipTest("requires NPU")
+        op = torch.ops.npu.npu_linalg_matrix_sqrth_backward.default
+        for shape in ((4, 4), (2, 4, 4), (0, 4, 4), (2, 0, 0), (2, 1, 1)):
+            with self.subTest(shape=shape):
+                if 0 in shape:
+                    matrix = torch.empty(shape, device="npu")
+                else:
+                    matrix = random_pd_matrix(shape[-1], shape[:-2], device="npu").transpose(-2, -1)
+                grad = torch.ones(shape, device="npu").transpose(-2, -1)
+                eager = op(grad, matrix)
+                with FakeTensorMode() as mode:
+                    fake = op(mode.from_tensor(grad), mode.from_tensor(matrix))
+                self.assertEqual(fake.shape, eager.shape)
+                self.assertEqual(fake.dtype, eager.dtype)
+                self.assertEqual(fake.stride(), eager.stride())
+
+        # The early return clones grad; its dtype need not be self's dtype.
+        for dtype in (torch.float32, torch.int32, torch.bool):
+            with self.subTest(empty_grad_dtype=dtype):
+                matrix = torch.empty((0, 4, 4), device="npu", dtype=torch.float32)
+                grad = torch.empty((0, 8, 8), device="npu", dtype=dtype).transpose(-2, -1)[:, ::2, ::2]
+                eager = op(grad, matrix)
+                with FakeTensorMode() as mode:
+                    fake = op(mode.from_tensor(grad), mode.from_tensor(matrix))
+                self.assertEqual(fake.shape, eager.shape)
+                self.assertEqual(fake.dtype, eager.dtype)
+                self.assertEqual(fake.stride(), eager.stride())
+
+    def test_linalg_matrix_sqrth_backward_meta_symint(self):
+        # SymInt coverage for the same Meta: under dynamic shapes the sizes that
+        # reach the registration are symbolic, so `self.new_empty(self.shape)`
+        # must stay symbolic-correct instead of specializing on a hint.
+        if not torch.npu.is_available():
+            self.skipTest("requires NPU")
+        from torch.fx.experimental.symbolic_shapes import (
+            DimDynamic, ShapeEnv, StatelessSymbolicContext)
+
+        op = torch.ops.npu.npu_linalg_matrix_sqrth_backward.default
+        for shape in ((4, 4), (2, 4, 4)):
+            with self.subTest(symint_shape=shape):
+                matrix = random_pd_matrix(shape[-1], shape[:-2], device="npu")
+                grad = torch.randn(shape, device="npu")
+                eager = op(grad, matrix)
+                with FakeTensorMode(shape_env=ShapeEnv()) as mode:
+                    def dyn(tensor):
+                        return mode.from_tensor(
+                            tensor,
+                            symbolic_context=StatelessSymbolicContext(
+                                dynamic_sizes=[DimDynamic.DYNAMIC] * tensor.dim()))
+                    fake = op(dyn(grad), dyn(matrix))
+                    # The sizes really are symbolic here, otherwise this case would
+                    # silently degrade into the static one above.
+                    self.assertTrue(
+                        any(isinstance(size, torch.SymInt) for size in fake.shape))
+                    self.assertEqual([int(size) for size in fake.shape], list(eager.shape))
+                    self.assertEqual([int(step) for step in fake.stride()], list(eager.stride()))
+                    self.assertEqual(fake.dtype, eager.dtype)
+
+        # End to end: two matrix sizes through one dynamic=True compile, so the
+        # backward graph is traced once with symbolic sizes and reused.
+        torch._dynamo.reset()
+        try:
+            compiled = torch.compile(
+                torch.linalg.matrix_sqrth, backend="aot_eager", dynamic=True)
+            torch.manual_seed(0)
+            for n in (4, 5):
+                with self.subTest(dynamic_n=n):
+                    a_ref = random_pd_matrix(n, (2,)).requires_grad_(True)
+                    a_npu = a_ref.detach().clone().npu().requires_grad_(True)
+                    g = torch.randn(2, n, n)
+                    torch.linalg.matrix_sqrth(a_ref).backward(g)
+                    compiled(a_npu).backward(g.npu())
+                    self.assertEqual(a_npu.grad.shape, a_ref.grad.shape)
+                    self.assertEqual(a_npu.grad.stride(), a_ref.grad.stride())
+                    self.assertRtolEqual(
+                        a_ref.grad.numpy(), a_npu.grad.cpu().numpy(), prec=1e-3)
+        finally:
+            torch._dynamo.reset()
+
+    def test_linalg_matrix_sqrth_backward_meta_unbacked_symint(self):
+        # Unbacked SymInt coverage: data-dependent shapes (such as boolean mask
+        # indexing) must not trigger GuardOnDataDependentSymNode in the empty-input
+        # check during Meta tracing.
+        if not torch.npu.is_available():
+            self.skipTest("requires NPU")
+        from torch.fx.experimental.symbolic_shapes import ShapeEnv
+
+        op = torch.ops.npu.npu_linalg_matrix_sqrth_backward.default
+        with FakeTensorMode(shape_env=ShapeEnv()) as mode:
+            u0 = mode.shape_env.create_unbacked_symint()
+            # Data-dependent leading dim: numel == 16 * u0 is unbacked, so the
+            # Meta must fall through to the dense new_empty branch without guarding.
+            matrix = torch.empty((u0, 4, 4), device="npu", dtype=torch.float32).transpose(-2, -1)
+            grad = torch.empty((u0, 4, 4), device="npu", dtype=torch.float32).transpose(-2, -1)
+            fake = op(grad, matrix)
+            self.assertEqual(fake.shape, (u0, 4, 4))
+            self.assertEqual(fake.stride(), (16, 4, 1))
+            self.assertEqual(fake.dtype, matrix.dtype)
+
+            # Statically empty inner dims with an unbacked leading dim still take
+            # the grad.clone() branch and preserve grad's dtype and strides.
+            matrix_empty = torch.empty((u0, 0, 0), device="npu", dtype=torch.float32)
+            grad_empty = torch.empty((u0, 0, 0), device="npu", dtype=torch.int32).transpose(-2, -1)
+            fake_empty = op(grad_empty, matrix_empty)
+            self.assertEqual(fake_empty.shape, (u0, 0, 0))
+            self.assertEqual(fake_empty.stride(), grad_empty.stride())
+            self.assertEqual(fake_empty.dtype, torch.int32)
+
+        def masked_loss(batch, keep):
+            return torch.linalg.matrix_sqrth(batch[keep]).sum()
+
+        torch._dynamo.reset()
+        try:
+            with torch._dynamo.config.patch(capture_dynamic_output_shape_ops=True):
+                compiled = torch.compile(
+                    masked_loss, backend="aot_eager", fullgraph=True)
+                torch.manual_seed(0)
+                for keep_vals in ([True, False, True], [False, False, False]):
+                    with self.subTest(keep=keep_vals):
+                        batch_ref = random_pd_matrix(4, (3,)).requires_grad_(True)
+                        keep_ref = torch.tensor(keep_vals)
+                        masked_loss(batch_ref, keep_ref).backward()
+
+                        batch_npu = batch_ref.detach().clone().npu().requires_grad_(True)
+                        keep_npu = keep_ref.npu()
+                        compiled(batch_npu, keep_npu).backward()
+
+                        self.assertEqual(batch_npu.grad.shape, batch_ref.grad.shape)
+                        self.assertEqual(batch_npu.grad.stride(), batch_ref.grad.stride())
+                        self.assertRtolEqual(
+                            batch_ref.grad.numpy(), batch_npu.grad.cpu().numpy(), prec=1e-3)
+        finally:
+            torch._dynamo.reset()
 
     def test_linalg_matrix_sqrth_jvp(self):
         # derivatives.yaml also binds a `result:` formula and upstream OpInfo declares
