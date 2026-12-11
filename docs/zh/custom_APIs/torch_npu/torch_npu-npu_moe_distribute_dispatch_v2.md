@@ -409,17 +409,17 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - **comm\_alg**（`str`）：**可选参数**，表示通信亲和内存布局算法，默认值为""。
 
     <!-- npu="910b" id33 -->
-    - <term>Atlas A2系列产品</term>：当前版本支持""、"fullmesh"、"hierarchy"三种输入方式。推荐配置"hierarchy"并搭配25.0.RC1.1及以上版本驱动使用。
+    - <term>Atlas A2系列产品</term>：当前版本支持""、"fullmesh"、"hierarchy"三种取值。推荐配置"hierarchy"并搭配25.0.RC1.1及以上版本驱动使用。
         - "": 配置HCCL\_INTRA\_PCIE\_ENABLE=1和HCCL\_INTRA\_ROCE\_ENABLE=0时，调用"hierarchy"算法，否则调用"fullmesh"算法。不推荐使用该方式。
         - "fullmesh"：Token数据直接通过RDMA方式发往topK个目标专家所在的卡。
         - "hierarchy"：Token数据经过跨机、机内两次发送，仅不同server同号卡之间使用RDMA通信，server内使用HCCS通信。
     <!-- end id33 -->
     <!-- npu="950,A3" id34 -->
-    - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：当前版本仅支持""、"fullmesh\_v1"、"fullmesh\_v2"三种输入方式。
+    - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：均支持""、"fullmesh\_v1"、"fullmesh\_v2"三种取值。
         - ""：默认值，不开启fullmesh\_v2模板。
         - "fullmesh\_v1"：不开启fullmesh\_v2模板。
         - "fullmesh\_v2"：开启fullmesh\_v2模板，其中`comm_alg`仅在`tp_world_size`取值为1时生效，且不支持在各卡BS不一致、输入`x_active_mask`和特殊专家场景下开启。
-        - "fullmesh\_v2模板": 模板中的K与BS上限和产品相关：
+        - 选择"fullmesh\_v2"时，模板中的K与BS上限和产品相关：
             <!-- npu="A3" id76 -->
             - <term>Atlas A3系列产品</term>: 支持0<K≤12、0<BS≤256。
             <!-- end id76 -->
@@ -427,6 +427,10 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
             - <term>Ascend 950DT系列产品</term>: 支持0<K≤32、0<BS≤512。
             <!-- end id77 -->
     <!-- end id34 -->
+
+    <!-- npu="950" id81 -->
+    - <term>Ascend 950DT系列产品</term>：从CANN 9.3.0版本开始，`comm_alg="hierarchy"`时，先通过RoCE将token发送到目标server，再通过server内UB Memory通路分发至目标专家所在的rank。该参数需与配套Combine保持一致。
+    <!-- end id81 -->
 
 - **zero\_expert\_num**（`int`）：**可选参数**，表示零专家的数量。
 
@@ -494,6 +498,11 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     <!-- end id47 -->
 
 - **assist\_info\_for\_combine**（`Tensor`）：表示给同一专家发送的token个数，要求是1维张量，shape为\(A \* 128, \)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_combine\_v2](torch_npu-npu_moe_distribute_combine_v2.md)的`assist_info_for_combine`输入。
+
+    <!-- npu="950" id82 -->
+    - <term>Ascend 950DT系列产品</term>：在`comm_alg="hierarchy"`场景下，该Tensor还包含供Combine使用的跨server token计数和路由辅助信息；这是内部布局的扩展，不表示调用者需要在返回Tensor后另加空间，必须将完整输出原样传入Combine。
+    <!-- end id82 -->
+
 - **expert\_token\_nums**（`Tensor`）：表示本卡每个专家实际收到的token数量，要求为1维张量，shape为\(local\_expert\_num, \)。数据类型支持`torch.int64`，数据格式为$ND$，支持非连续的Tensor。
 - **ep\_recv\_counts**（`Tensor`）：表示EP通信域各卡收到的token数（token数以前缀和的形式表示），要求为1维张量。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_combine\_v2](torch_npu-npu_moe_distribute_combine_v2.md)的`ep_send_counts`输入。
 
@@ -522,7 +531,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     - <term>Atlas A3系列产品</term>：暂不支持该输出，返回None。
     <!-- end id53 -->
     <!-- npu="950" id54 -->
-    - <term>Ascend 950DT系列产品</term>：仅`expert_scales`输入有效数据时有输出，要求是1维张量，shape为\(A, \)，数据类型支持`torch.float32`，数据格式为$ND$，支持非连续的Tensor。
+    - <term>Ascend 950DT系列产品</term>：传入有效`expert_scales`时，接口会为该输出分配空间，包括默认UB Memory模式；要求为一维张量，shape为\(A, \)，数据类型为`torch.float32`，数据格式为$ND$，支持非连续的Tensor。`comm_alg="hierarchy"`的RoCE分层通信要求传入`expert_scales`，因此该场景有有效的`expand_scales`输出。是否将该输出传给Combine，按Combine的`expand_scales`输入约束执行，不能据此省略Dispatch输出。
     <!-- end id54 -->
 
 ## 约束说明
@@ -530,11 +539,19 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - 该接口支持推理场景下使用。
 <!-- npu="950" id55 -->
 - 通信方式约束：
-    - <term>Ascend 950DT系列产品</term>：仅支持UB Memory通信。
+    - <term>Ascend 950DT系列产品</term>：默认使用UB Memory通信；从CANN 9.3.0版本开始，`comm_alg="hierarchy"`时使用server内UB Memory、server间RoCE通信。
 <!-- end id55 -->
 
 - 该接口支持单算子模式和静态图模式调用，且必须与`npu_moe_distribute_combine_v2`或`npu_moe_distribute_combine_add_rms_norm`配套使用。
 - 在不同产品型号、不同通信算法或不同版本中，`npu_moe_distribute_dispatch_v2`的Tensor输出`assist_info_for_combine`、`ep_recv_counts`、`tp_recv_counts`、`expand_scales`中的元素值可能不同，使用时直接将上述Tensor传给`npu_moe_distribute_combine_v2`对应参数即可，模型其他业务逻辑不应对其存在依赖。
+<!-- npu="950" id83 -->
+- <term>Ascend 950DT系列产品</term>的RoCE分层通信场景还需满足以下约束：
+    - EP通信域包含多个等规模UB通信域，各域内rank连续编号，域间相同局部rank具有RoCE链路。每个域的rank数由通信拓扑获取，无需向本接口额外传入参数。运行前需完成网络和拓扑配置。
+    - 使用`npu_moe_distribute_combine_v2`配套整合；`enable_pre_reduce`仅属于Combine接口，不是Dispatch参数。显式关闭预归约需要CANN提供`aclnnMoeDistributeCombineV6`及相应场景支持。
+    - `quant_mode`仅支持0、4、5；模式4、5的`scales`传None。`expert_scales`必须为形状(BS, K)的有效Tensor，`elastic_info`、`performance_info`传None，不支持共享专家卡。
+    - BS和K的范围与`fullmesh_v1`一致：0 < BS ≤ 512、0 < K ≤ 16，K同时受可选专家总数约束。各rank的BS不一致时，配置相同且非0的容量`global_bs=ep_world_size*maxBS`，其中maxBS不超过512。Dispatch和Combine使用一致的拓扑、容量及`comm_alg`。
+    - `assist_info_for_combine`等辅助输出需原样传入配套Combine，不应自行裁剪、重排或按内部布局重新分配。创建通信域前设置`HCCL_BUFFSIZE`，窗口容量需同时满足Dispatch和Combine的需求。
+<!-- end id83 -->
 - 调用接口过程中使用的`group_ep`、`ep_world_size`、`moe_expert_num`、`group_tp`、`tp_world_size`、`expert_shard_type`、`shared_expert_num`、`shared_expert_rank_num`、`global_bs`参数取值所有卡需保持一致，`group_ep`、`ep_world_size`、`group_tp`、`tp_world_size`、`expert_shard_type`、`global_bs`网络中不同层也需保持一致，且和[torch\_npu.npu\_moe\_distribute\_combine\_v2](torch_npu-npu_moe_distribute_combine_v2.md)对应参数也保持一致。
 
 <!-- npu="A3" id56 -->
