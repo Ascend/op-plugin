@@ -68,7 +68,11 @@ at::Tensor npu_quant_matmul_reduce_sum(
   bool transpose_x1 = false;
   bool transpose_x2 = false;
   int64_t group_size = -1;
-  c10::IntArrayRef dims = {0};
+  // An IntArrayRef does not own its data: `IntArrayRef x = {0}` would bind to a
+  // temporary initializer_list that dies at the end of the statement. Back it
+  // with an array that outlives the following EXEC_NPU_CMD call.
+  const int64_t reduce_dims[] = {0};
+  c10::IntArrayRef dims(reduce_dims);
   bool keep_dims = false;
   EXEC_NPU_CMD(
       aclnnQuantMatmulReduceSumWeightNz,
