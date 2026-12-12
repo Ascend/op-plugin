@@ -1,0 +1,20 @@
+project: Ascend/pytorch
+directories:
+  - path: "./ci/"
+    type: build
+  - path: "./codegen/"
+    type: build
+  - path: "./docker/"
+    type: build
+  - path: "./docs/"
+    type: docs
+  - path: "./examples/"
+    type: examples
+  - path: "./op_plugin/"
+    type: upstream
+  - path: "./pre-commit/"
+    type: build
+  - path: "./test/"
+    type: test
+  - path: "./torchnpugen/"
+    type: upstream
