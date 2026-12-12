@@ -76,6 +76,15 @@ static bool is_nz_format(const at::Tensor& x2) {
       tensor_desc.npu_format_ == ACL_FORMAT_FRACTAL_NZ_C0_16;
 }
 
+bool static is_fp8_dtype(const at::Tensor& t) {
+  return t.scalar_type() == c10::ScalarType::Float8_e4m3fn ||
+         t.scalar_type() == c10::ScalarType::Float8_e5m2;
+}
+
+bool static is_fp4_dtype(const at::Tensor& t) {
+  return t.scalar_type() == c10::ScalarType::Float4_e2m1fn_x2;
+}
+
 static uint64_t infer_out_batch_shape(const at::Tensor& x1, const at::Tensor& x2, std::vector<uint64_t>& batch_record) {
   TORCH_CHECK(
       at_npu::native::FormatHelper::IsBaseFormatType(x2) || is_nz_format(x2),
@@ -170,15 +179,30 @@ at::Tensor _scaled_mm(
       "_scaled_mm is supported only on the Ascend950 platform and after.",
       OPS_ERROR(ErrCode::PARAM));
 
-  // Check data types: mat_a and mat_b must be float8 type
+  // Detect whether the inputs use the packed FP4 format (MXFP4).
+  const bool mat_a_is_fp4 = is_fp4_dtype(mat_a);
+  const bool mat_b_is_fp4 = is_fp4_dtype(mat_b);
+  const bool is_fp4_input = mat_a_is_fp4 || mat_b_is_fp4;
+
+  // FP4 inputs must be paired; mixed fp8/fp4 would fall into the fp8 low-bit
+  // path with undefined behavior, so reject it explicitly.
   TORCH_CHECK(
-      mat_a.scalar_type() == c10::ScalarType::Float8_e4m3fn || mat_a.scalar_type() == c10::ScalarType::Float8_e5m2,
-      "mat_a must be float8 type (Float8_e4m3fn or Float8_e5m2), but got ",
+      !is_fp4_input || (mat_a_is_fp4 && mat_b_is_fp4),
+      "mat_a and mat_b must both be Float4_e2m1fn_x2 when fp4 is used, but got mat_a ",
+      mat_a.scalar_type(),
+      " and mat_b ",
+      mat_b.scalar_type(),
+      OPS_ERROR(ErrCode::TYPE));
+
+  // Check data types: mat_a and mat_b must be float8 or float4 type
+  TORCH_CHECK(
+      is_fp8_dtype(mat_a) || mat_a_is_fp4,
+      "mat_a must be float8 type (Float8_e4m3fn or Float8_e5m2 or Float4_e2m1fn_x2), but got ",
       mat_a.scalar_type(),
       OPS_ERROR(ErrCode::TYPE));
   TORCH_CHECK(
-      mat_b.scalar_type() == c10::ScalarType::Float8_e4m3fn || mat_b.scalar_type() == c10::ScalarType::Float8_e5m2,
-      "mat_b must be float8 type (Float8_e4m3fn or Float8_e5m2), but got ",
+      is_fp8_dtype(mat_b) || mat_b_is_fp4,
+      "mat_b must be float8 type (Float8_e4m3fn or Float8_e5m2 or Float4_e2m1fn_x2), but got ",
       mat_b.scalar_type(),
       OPS_ERROR(ErrCode::TYPE));
 
@@ -204,41 +228,78 @@ at::Tensor _scaled_mm(
       scale_b.scalar_type(),
       OPS_ERROR(ErrCode::TYPE));
 
+  // FP4 (MXFP4) only supports block-wise float8_e8m0fnu scales; fp32 scales
+  // are not valid for fp4 inputs (reference: aclnnQuantMatmulV5 MX quant).
+  if (is_fp4_input) {
+    TORCH_CHECK(
+        scale_a.scalar_type() ==
+            npu_preparation::convert_to_scalar_type(c10_npu::GetAclDataType(c10_npu::DType::FLOAT8_E8M0)),
+        "scale_a must be float8_e8m0fnu type when mat_a/mat_b are Float4_e2m1fn_x2, but got ",
+        scale_a.scalar_type(),
+        OPS_ERROR(ErrCode::TYPE));
+    TORCH_CHECK(
+        scale_b.scalar_type() ==
+            npu_preparation::convert_to_scalar_type(c10_npu::GetAclDataType(c10_npu::DType::FLOAT8_E8M0)),
+        "scale_b must be float8_e8m0fnu type when mat_a/mat_b are Float4_e2m1fn_x2, but got ",
+        scale_b.scalar_type(),
+        OPS_ERROR(ErrCode::TYPE));
+  }
+
   // Check bias (reference: _scaled_mm_out_cuda)
   if (bias.has_value()) {
-    TORCH_CHECK(
-        bias->numel() == mat_b.sizes()[1],
-        "Bias must be size ",
-        mat_b.sizes()[1],
-        " but got ",
-        bias->numel(),
-        OPS_ERROR(ErrCode::PARAM));
-    // Check out_dtype vs bias compatibility
-    auto out_dtype_value = out_dtype.value_or(c10::ScalarType::BFloat16);
-    TORCH_CHECK(
-        out_dtype_value != c10::ScalarType::Float,
-        "Bias is not supported when out_dtype is set to Float32",
-        OPS_ERROR(ErrCode::TYPE));
-    TORCH_CHECK(
-        bias->scalar_type() == c10::ScalarType::BFloat16 || bias->scalar_type() == c10::ScalarType::Half,
-        "Bias must be BFloat16 or Half, but got ",
-        bias->scalar_type(),
-        OPS_ERROR(ErrCode::TYPE));
-    TORCH_CHECK(
-        (out_dtype_value != c10::ScalarType::Float && out_dtype_value != c10::ScalarType::BFloat16) ||
-            bias->scalar_type() == c10::ScalarType::BFloat16,
-        "Bias must be BFloat16 to compute ",
-        out_dtype_value,
-        " output, but got ",
-        bias->scalar_type(),
-        OPS_ERROR(ErrCode::TYPE));
-    TORCH_CHECK(
-        out_dtype_value != c10::ScalarType::Half || bias->scalar_type() == c10::ScalarType::Half,
-        "Bias must be Float16 to compute ",
-        out_dtype_value,
-        " output, but got ",
-        bias->scalar_type(),
-        OPS_ERROR(ErrCode::TYPE));
+    if (is_fp4_input) {
+      // MXFP4 only accepts a float32 bias (or None); its size must match the
+      // logical N (the packed mat_b last dim is expanded by FP4_IN_INT8 when
+      // mat_b is not transposed, matching the output_size logic below).
+      bool trans_b = is_transpose_last_two_dims(mat_b);
+      int64_t logical_n = trans_b ? mat_b.sizes()[1] : mat_b.sizes()[1] * FP4_IN_INT8;
+      TORCH_CHECK(
+          bias->scalar_type() == c10::ScalarType::Float,
+          "bias must be Float32 when mat_a/mat_b are Float4_e2m1fn_x2, but got ",
+          bias->scalar_type(),
+          OPS_ERROR(ErrCode::TYPE));
+      TORCH_CHECK(
+          bias->numel() == logical_n,
+          "Bias must be size ",
+          logical_n,
+          " but got ",
+          bias->numel(),
+          OPS_ERROR(ErrCode::PARAM));
+    } else {
+      TORCH_CHECK(
+          bias->numel() == mat_b.sizes()[1],
+          "Bias must be size ",
+          mat_b.sizes()[1],
+          " but got ",
+          bias->numel(),
+          OPS_ERROR(ErrCode::PARAM));
+      // Check out_dtype vs bias compatibility
+      auto out_dtype_value = out_dtype.value_or(c10::ScalarType::BFloat16);
+      TORCH_CHECK(
+          out_dtype_value != c10::ScalarType::Float,
+          "Bias is not supported when out_dtype is set to Float32",
+          OPS_ERROR(ErrCode::TYPE));
+      TORCH_CHECK(
+          bias->scalar_type() == c10::ScalarType::BFloat16 || bias->scalar_type() == c10::ScalarType::Half,
+          "Bias must be BFloat16 or Half, but got ",
+          bias->scalar_type(),
+          OPS_ERROR(ErrCode::TYPE));
+      TORCH_CHECK(
+          (out_dtype_value != c10::ScalarType::Float && out_dtype_value != c10::ScalarType::BFloat16) ||
+              bias->scalar_type() == c10::ScalarType::BFloat16,
+          "Bias must be BFloat16 to compute ",
+          out_dtype_value,
+          " output, but got ",
+          bias->scalar_type(),
+          OPS_ERROR(ErrCode::TYPE));
+      TORCH_CHECK(
+          out_dtype_value != c10::ScalarType::Half || bias->scalar_type() == c10::ScalarType::Half,
+          "Bias must be Float16 to compute ",
+          out_dtype_value,
+          " output, but got ",
+          bias->scalar_type(),
+          OPS_ERROR(ErrCode::TYPE));
+    }
   }
 
   // Check scale_result: currently only supports null/empty because output float8 is not supported
