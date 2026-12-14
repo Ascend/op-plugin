@@ -86,5 +86,46 @@ class TestNPUAddLayerNorm(TestCase):
         self.assertRtolEqual(supported_output.rstd, custom_output.rstd)
         self.assertRtolEqual(supported_output.x, custom_output.x)
 
+    def test_add_layer_norm_without_additional_output(self, device="npu"):
+        # With the flag off the residual is not produced: the op must not
+        # allocate an input sized buffer for it, and the produced outputs must
+        # match the flag-on run bit for bit.
+        x1 = torch.randn(4, 8, 8, dtype=torch.float16, device=device)
+        x2 = torch.randn(4, 8, 8, dtype=torch.float16, device=device)
+        gamma = torch.ones(8, dtype=torch.float16, device=device)
+        beta = torch.zeros(8, dtype=torch.float16, device=device)
+        y_off, mean_off, rstd_off, x_off = torch_npu.npu_add_layer_norm(
+            x1, x2, gamma, beta, 1e-5, False)
+        self.assertEqual(x_off.numel(), 0)
+        self.assertEqual(x_off.untyped_storage().nbytes(), 0)
+        # the flag on still returns the full residual
+        y_on, mean_on, rstd_on, x_on = torch_npu.npu_add_layer_norm(
+            x1, x2, gamma, beta, 1e-5, True)
+        self.assertEqual(tuple(x_on.shape), tuple(x1.shape))
+        self.assertRtolEqual(y_on.cpu().numpy(), y_off.cpu().numpy())
+        self.assertRtolEqual(mean_on.cpu().numpy(), mean_off.cpu().numpy())
+        self.assertRtolEqual(rstd_on.cpu().numpy(), rstd_off.cpu().numpy())
+
+    def test_add_layer_norm_without_additional_output_autograd(self, device="npu"):
+        # The empty placeholder must stay a distinct tensor: autograd assigns
+        # one output_nr per returned tensor, and an alias of y would silently
+        # route y's gradient through the dsum slot.
+        def run(flag):
+            torch.manual_seed(0)
+            x1 = torch.randn(4, 8, 8, dtype=torch.float16, device=device, requires_grad=True)
+            x2 = torch.randn(4, 8, 8, dtype=torch.float16, device=device, requires_grad=True)
+            gamma = torch.randn(8, dtype=torch.float16, device=device, requires_grad=True)
+            beta = torch.randn(8, dtype=torch.float16, device=device, requires_grad=True)
+            y, mean, rstd, x = torch_npu.npu_add_layer_norm(x1, x2, gamma, beta, 1e-5, flag)
+            y.float().sum().backward()
+            return (x1.grad, x2.grad, gamma.grad, beta.grad, x)
+
+        ref = run(True)
+        got = run(False)
+        for ref_grad, got_grad in zip(ref[:4], got[:4]):
+            self.assertRtolEqual(ref_grad.cpu().float(), got_grad.cpu().float())
+        self.assertEqual(got[4].numel(), 0)
+        self.assertEqual(got[4].untyped_storage().nbytes(), 0)
+
 if __name__ == "__main__":
     run_tests()

@@ -2814,7 +2814,12 @@ def npu_add_layer_norm_meta(x1, x2, gamma, beta, epsilon=1e-5, additional_output
         else:
             ret.append(1)
     rstd = torch.empty(ret, dtype=torch.float32, device='meta')
-    return (torch.empty_like(x1, dtype=x1.dtype), torch.empty_like(rstd), torch.empty_like(rstd), torch.empty_like(x1, dtype=x1.dtype))
+    # with additional_output off the kernel leaves x unwritten and the
+    # implementation hands back a one element placeholder instead of an
+    # input sized allocation, so the meta must not claim the full shape
+    extra = (torch.empty_like(x1, dtype=x1.dtype) if additional_output
+             else torch.empty([0], dtype=x1.dtype, device='meta'))
+    return (torch.empty_like(x1, dtype=x1.dtype), torch.empty_like(rstd), torch.empty_like(rstd), extra)
 
 
 @impl(m, "npu_gelu_mul")
