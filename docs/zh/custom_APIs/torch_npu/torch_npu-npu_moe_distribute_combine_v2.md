@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- **API功能**：需与[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)配套使用，相当于按npu\_moe\_distribute\_dispatch\_v2算子收集数据的路径原路返回。
+- **API功能**：需与[torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)配套使用，相当于按npu_moe_distribute_dispatch_v2算子收集数据的路径原路返回。
     - 支持数据整合功能，先进行reduce\_scatterv通信，再进行alltoallv通信，最后将接收的数据整合（乘权重再相加）。
     - 支持特殊专家场景（零专家、拷贝专家、常量专家），配合dispatch\_v2的`assist_info_for_combine`实现更高效的全卡同步。
     <!-- npu="950" id74 -->

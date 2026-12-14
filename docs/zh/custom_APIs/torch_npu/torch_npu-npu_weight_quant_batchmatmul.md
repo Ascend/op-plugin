@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-- API功能：该接口用于实现矩阵乘计算中`weight`输入和输出的量化操作，支持pertensor、perchannel、pergroup、MX多场景量化。
+- API功能：对量化权重`weight`反量化后与`x`做矩阵乘。传入`quant_scale`时再量化输出。支持的量化模式因产品而异，MX模式仅支持Ascend 950PR&950DT系列产品。
 - 计算公式：
 
      $$

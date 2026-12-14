@@ -14,7 +14,7 @@
 
 ## 功能说明
 
-- **API功能**：适配增量&全量推理场景的FlashAttention算子。当`query`矩阵的S=1时，进入IncreFlashAttention（decode）分支；其余场景进入PromptFlashAttention（prefill）分支。
+- **API功能**：适配增量&全量推理场景的Flash Attention算子。当`query`矩阵的S=1时，进入IncreFlashAttention（decode）分支；其余场景进入PromptFlashAttention（prefill）分支。
 
 - **计算公式**：
 
