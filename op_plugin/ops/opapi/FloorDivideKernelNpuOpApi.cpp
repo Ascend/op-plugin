@@ -20,6 +20,26 @@
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
+namespace {
+// CPU semantics: integer division/remainder/fmod with a zero divisor raises
+// ZeroDivisionError. The aclnn kernels produce wrapped byte-level results
+// instead (see #628: div->-1, remainder->dividend, fmod->0). Check the
+// divisor is checked only when the promoted result type (at::native::
+// result_type) is still integral; mixed float paths keep CUDA-compatible
+// IEEE semantics per upstream behavior. The tensor-tensor check performs one
+// host synchronization per call, accepted here for correctness; revisit if
+// hot paths need a cheaper contract.
+inline void check_int_divisor_nonzero_npu(const at::Tensor& self, const at::Tensor& divisor)
+{
+  if (divisor.numel() == 0 ||
+      !at::isIntegralType(at::native::result_type(self, divisor), /*includeBool=*/false)) {
+    return;
+  }
+  TORCH_CHECK(divisor.ne(0).all().item<bool>(), "ZeroDivisionError: integer division or modulo by zero");
+}
+}  // namespace
+
+
 /**
  * Different from Pytorch1.11 for torch.floor_divide() using truncation division,
  * hostapi are corrected to use floor division.
@@ -58,6 +78,7 @@ static at::Tensor& inplace_floor_divide_out_npu_opapi(at::Tensor& self, const at
 }
 
 at::Tensor& floor_divide_out(const at::Tensor& self, const at::Tensor& other, at::Tensor& out) {
+  check_int_divisor_nonzero_npu(self, other);
   DO_COMPATIBILITY(aclnnFloorDivides, acl_op::floor_divide_out(self, other, out));
   DO_COMPATIBILITY(aclnnFloorDivide, acl_op::floor_divide_out(self, other, out));
   std::vector<at::Tensor> tensor_list = {self, other};
@@ -75,6 +96,7 @@ at::Tensor& floor_divide_out(const at::Tensor& self, const at::Tensor& other, at
 }
 
 at::Tensor floor_divide(const at::Tensor& self, const at::Tensor& other) {
+  check_int_divisor_nonzero_npu(self, other);
   DO_COMPATIBILITY(aclnnFloorDivides, acl_op::floor_divide(self, other));
   DO_COMPATIBILITY(aclnnFloorDivide, acl_op::floor_divide(self, other));
   std::vector<at::Tensor> tensor_list = {self, other};
@@ -106,6 +128,7 @@ at::Tensor floor_divide(const at::Tensor& self, const at::Scalar& other) {
 }
 
 at::Tensor& floor_divide_(at::Tensor& self, const at::Tensor& other) {
+  check_int_divisor_nonzero_npu(self, other);
   DO_COMPATIBILITY(aclnnInplaceFloorDivides, acl_op::floor_divide_(self, other));
   DO_COMPATIBILITY(aclnnInplaceFloorDivide, acl_op::floor_divide_(self, other));
   std::vector<at::Tensor> tensor_list = {self, other};

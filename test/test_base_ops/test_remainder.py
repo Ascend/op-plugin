@@ -232,6 +232,43 @@ class TestRemainder(TestCase):
         npu_a.remainder_(cpu_b)
         self.assertRtolEqual(cpu_a, npu_a.cpu())
 
+    def test_int_zero_divisor_raises(self):
+        cpu_input1 = torch.tensor([1, 2, 3], dtype=torch.int64)
+        cpu_input2 = torch.tensor([1, 0, 3], dtype=torch.int64)
+        npu_input1 = cpu_input1.npu()
+        npu_input2 = cpu_input2.npu()
+        with self.assertRaisesRegex(RuntimeError, "ZeroDivisionError"):
+            torch.remainder(cpu_input1, cpu_input2)
+        with self.assertRaisesRegex(RuntimeError, "ZeroDivisionError"):
+            torch.remainder(npu_input1, npu_input2)
+
+    def test_promoted_float_no_raise(self):
+        cpu_input1 = torch.tensor([1.0, 2.0, 3.0, 4.0])
+        cpu_input2 = torch.tensor([0, 1, 2, 3], dtype=torch.int64)
+        npu_input1 = cpu_input1.npu()
+        npu_input2 = cpu_input2.npu()
+        cpu_output = torch.remainder(cpu_input1, cpu_input2)
+        npu_output = torch.remainder(npu_input1, npu_input2).cpu()
+        self.assertEqual(cpu_output.dtype, npu_output.dtype)
+        self.assertRtolEqual(cpu_output[1:].numpy(), npu_output[1:].numpy())
+
+    def test_scalar_self_int_zero_divisor_raises(self):
+        cpu_input2 = torch.tensor([0, 1, 2], dtype=torch.int64)
+        npu_input2 = cpu_input2.npu()
+        with self.assertRaisesRegex(RuntimeError, "ZeroDivisionError"):
+            torch.remainder(1, cpu_input2)
+        with self.assertRaisesRegex(RuntimeError, "ZeroDivisionError"):
+            torch.remainder(1, npu_input2)
+
+    def test_scalar_self_promoted_float_no_raise(self):
+        cpu_input2 = torch.tensor([0, 1, 2], dtype=torch.int64)
+        npu_input2 = cpu_input2.npu()
+        cpu_output = torch.remainder(1.0, cpu_input2)
+        npu_output = torch.remainder(1.0, npu_input2).cpu()
+        self.assertEqual(cpu_output.dtype, npu_output.dtype)
+        self.assertTrue(
+            torch.equal(torch.isnan(cpu_output), torch.isnan(npu_output)))
+
 
 if __name__ == "__main__":
     run_tests()

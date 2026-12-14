@@ -20,6 +20,39 @@
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
+namespace {
+// CPU semantics: integer division/remainder/fmod with a zero divisor raises
+// ZeroDivisionError. The aclnn kernels produce wrapped byte-level results
+// instead (see #628: div->-1, remainder->dividend, fmod->0). Check the
+// divisor is checked only when the promoted result type (at::native::
+// result_type) is still integral; mixed float paths keep CUDA-compatible
+// IEEE semantics per upstream behavior. The tensor-tensor check performs one
+// host synchronization per call, accepted here for correctness; revisit if
+// hot paths need a cheaper contract.
+inline void check_int_divisor_nonzero_npu(const at::Tensor& self, const at::Tensor& divisor)
+{
+  if (divisor.numel() == 0 ||
+      !at::isIntegralType(at::native::result_type(self, divisor), /*includeBool=*/false)) {
+    return;
+  }
+  TORCH_CHECK(divisor.ne(0).all().item<bool>(), "ZeroDivisionError: integer division or modulo by zero");
+}
+
+// remainder.Scalar_Tensor: the dividend is a Scalar, the divisor is the tensor
+// handed to aclnnRemainderScalarTensor, so it needs the same zero check gated
+// on the promoted type (an integral scalar keeps CPU's ZeroDivisionError, a
+// floating scalar keeps IEEE NaN results).
+inline void check_int_divisor_nonzero_npu(const at::Scalar& self, const at::Tensor& divisor)
+{
+  if (divisor.numel() == 0 ||
+      !at::isIntegralType(at::native::result_type(self, divisor), /*includeBool=*/false)) {
+    return;
+  }
+  TORCH_CHECK(divisor.ne(0).all().item<bool>(), "ZeroDivisionError: integer division or modulo by zero");
+}
+}  // namespace
+
+
 static const int64_t SIZE_INT64 = 8;
 
 // get the shape result after broadcast
@@ -52,6 +85,7 @@ at::Tensor& remainder_(at::Tensor& self, const at::Scalar& other) {
 
 // scalar + tensor
 at::Tensor remainder(const at::Scalar& self, const at::Tensor& other) {
+  check_int_divisor_nonzero_npu(self, other);
   at::ScalarType result_type = at::native::result_type(self, other); // promote_type
   at::Tensor result = npu_preparation::apply_tensor(other, other.options().dtype(result_type));
   EXEC_NPU_CMD(aclnnRemainderScalarTensor, self, other, result);
@@ -60,6 +94,7 @@ at::Tensor remainder(const at::Scalar& self, const at::Tensor& other) {
 
 // tensor + tensor
 at::Tensor& remainder_out(const at::Tensor& self, const at::Tensor& other, at::Tensor& out) {
+  check_int_divisor_nonzero_npu(self, other);
   DO_COMPATIBILITY(aclnnRemainderTensorTensor, acl_op::remainder_out(self, other, out));
   auto broadcast_shape = op_infer::broadcast_ops_npu_output_size(self, other);
   npu_preparation::check_tensor({self, other}, out, out.scalar_type(), broadcast_shape);
@@ -77,6 +112,7 @@ at::Tensor& remainder_out(const at::Tensor& self, const at::Tensor& other, at::T
 }
 
 at::Tensor remainder(const at::Tensor& self, const at::Tensor& other) {
+  check_int_divisor_nonzero_npu(self, other);
   DO_COMPATIBILITY(aclnnRemainderTensorTensor, acl_op::remainder(self, other));
   at::Tensor output_tensor = remainder_dest_output(self, other);
   auto output_size = op_infer::broadcast_ops_npu_output_size(self, other);
@@ -98,6 +134,7 @@ at::Tensor remainder(const at::Tensor& self, const at::Tensor& other) {
 }
 
 at::Tensor& remainder_(at::Tensor& self, const at::Tensor& other) {
+  check_int_divisor_nonzero_npu(self, other);
   DO_COMPATIBILITY(aclnnInplaceRemainderTensorTensor, acl_op::remainder_(self, other));
   if (npu_preparation::IsCPUScalar(other)) {
     const at::Scalar other_scalar = other.item();

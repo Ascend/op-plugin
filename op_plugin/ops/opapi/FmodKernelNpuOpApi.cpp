@@ -20,6 +20,26 @@
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
+namespace {
+// CPU semantics: integer division/remainder/fmod with a zero divisor raises
+// ZeroDivisionError. The aclnn kernels produce wrapped byte-level results
+// instead (see #628: div->-1, remainder->dividend, fmod->0). Check the
+// divisor is checked only when the promoted result type (at::native::
+// result_type) is still integral; mixed float paths keep CUDA-compatible
+// IEEE semantics per upstream behavior. The tensor-tensor check performs one
+// host synchronization per call, accepted here for correctness; revisit if
+// hot paths need a cheaper contract.
+inline void check_int_divisor_nonzero_npu(const at::Tensor& self, const at::Tensor& divisor)
+{
+  if (divisor.numel() == 0 ||
+      !at::isIntegralType(at::native::result_type(self, divisor), /*includeBool=*/false)) {
+    return;
+  }
+  TORCH_CHECK(divisor.ne(0).all().item<bool>(), "ZeroDivisionError: integer division or modulo by zero");
+}
+}  // namespace
+
+
 inline bool wrapped_to_scalar(const at::Tensor& tensor) {
 
   return tensor.dim() == 0 &&
@@ -67,6 +87,7 @@ static at::Tensor fmod_dest_output(const at::Tensor& self, const at::Tensor& oth
 }
 
 at::Tensor& fmod_out(const at::Tensor& self, const at::Tensor& other, at::Tensor& result) {
+  check_int_divisor_nonzero_npu(self, other);
   DO_COMPATIBILITY(aclnnFmodTensor, acl_op::fmod_out(self, other, result));
   DO_COMPATIBILITY(aclnnFmodScalar, acl_op::fmod_out(self, other, result));
   // calculate the output size
@@ -81,6 +102,7 @@ at::Tensor& fmod_out(const at::Tensor& self, const at::Tensor& other, at::Tensor
 }
 
 at::Tensor fmod(const at::Tensor& self, const at::Tensor& other) {
+  check_int_divisor_nonzero_npu(self, other);
   DO_COMPATIBILITY(aclnnFmodTensor, acl_op::fmod(self, other));
   DO_COMPATIBILITY(aclnnFmodScalar, acl_op::fmod(self, other));
   // calculate the output size
@@ -100,6 +122,7 @@ at::Tensor fmod(const at::Tensor& self, const at::Tensor& other) {
 }
 
 at::Tensor& fmod_(at::Tensor& self, const at::Tensor& other) {
+  check_int_divisor_nonzero_npu(self, other);
   DO_COMPATIBILITY(aclnnInplaceFmodTensor, acl_op::fmod_(self, other));
   DO_COMPATIBILITY(aclnnInplaceFmodScalar, acl_op::fmod_(self, other));
   TORCH_CHECK(torch_npu::utils::is_npu(self), "Inplace tensor self must be NPU-Tensor.", OPS_ERROR(ErrCode::PARAM));

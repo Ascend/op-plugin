@@ -107,6 +107,26 @@ class TestFmod(TestCase):
         npu_output = self.npu_op_exec(npu_input1, npu_input2)
         self.assertRtolEqual(cpu_output, npu_output)
 
+    def test_int_zero_divisor_raises(self):
+        cpu_input1 = torch.tensor([1, 2, 3], dtype=torch.int64)
+        cpu_input2 = torch.tensor([1, 0, 3], dtype=torch.int64)
+        npu_input1 = cpu_input1.npu()
+        npu_input2 = cpu_input2.npu()
+        with self.assertRaisesRegex(RuntimeError, "ZeroDivisionError"):
+            torch.fmod(cpu_input1, cpu_input2)
+        with self.assertRaisesRegex(RuntimeError, "ZeroDivisionError"):
+            torch.fmod(npu_input1, npu_input2)
+
+    def test_promoted_float_no_raise(self):
+        cpu_input1 = torch.tensor([1.0, 2.0, 3.0, 4.0])
+        cpu_input2 = torch.tensor([0, 1, 2, 3], dtype=torch.int64)
+        npu_input1 = cpu_input1.npu()
+        npu_input2 = cpu_input2.npu()
+        cpu_output = torch.fmod(cpu_input1, cpu_input2)
+        npu_output = torch.fmod(npu_input1, npu_input2).cpu()
+        self.assertEqual(cpu_output.dtype, npu_output.dtype)
+        self.assertRtolEqual(cpu_output[1:].numpy(), npu_output[1:].numpy())
+
 
 if __name__ == "__main__":
     run_tests()
