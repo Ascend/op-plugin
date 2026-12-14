@@ -152,6 +152,24 @@ at::Tensor matmul_mat2_backward(const at::Tensor self, const at::Tensor other, c
     mat1 = mat1.unsqueeze(0);
     grad = grad.unsqueeze(-2);
   }
+  // F.linear(x, w) without bias decomposes into aten::matmul(x, w.t()), so the weight gradient
+  // reaches AccumulateGrad through aten::t. Producing that gradient in the [out, in] order of the
+  // underlying operand, the way aten::mm already does, keeps the trailing transpose a view. The
+  // general path below always allocates the [in, out] result in row major order, which turns
+  // column major after aten::t and costs one extra physical transpose per step on large weights.
+  const bool mat2_is_nd_transposed_view = mat2.dim() == 2 && other.dim() == 2 && mat1.dim() >= 2 &&
+      grad.dim() == mat1.dim() && mat2.numel() > 0 && !op_plugin::utils::is_nz_format(mat2) &&
+      op_plugin::utils::is_transpose_last_two_dims(mat2);
+  if (mat2_is_nd_transposed_view) {
+    if (mat1.dim() > 2) {
+      mat1 = mat1.reshape({-1, mat1.size(-1)});
+      grad = grad.reshape({-1, grad.size(-1)});
+    }
+    c10::SmallVector<int64_t, op_infer::SIZE> in_layout_sizes{mat2.size(1), mat2.size(0)};
+    auto in_layout_grad = at_npu::native::OpPreparation::apply_tensor_without_format(in_layout_sizes, mat1.options());
+    matmul_implement_npu(in_layout_grad, grad.transpose(-2, -1), mat1);
+    return in_layout_grad.transpose(-2, -1);
+  }
   at::Tensor output;
   if (mat2.dim() == 2 && mat1.dim() > 2) { // mm
     output = at_npu::native::OpPreparation::apply_tensor_without_format(mat2.sizes(), mat1.options());
