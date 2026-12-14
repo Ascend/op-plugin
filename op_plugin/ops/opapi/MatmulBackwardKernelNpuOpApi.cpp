@@ -157,7 +157,11 @@ at::Tensor matmul_mat2_backward(const at::Tensor self, const at::Tensor other, c
   // underlying operand, the way aten::mm already does, keeps the trailing transpose a view. The
   // general path below always allocates the [in, out] result in row major order, which turns
   // column major after aten::t and costs one extra physical transpose per step on large weights.
-  const bool mat2_is_nd_transposed_view = mat2.dim() == 2 && other.dim() == 2 && mat1.dim() >= 2 &&
+  // The rank is taken from the original mat1 (self), not from the lifted one: a 1D mat1 has
+  // already been unsqueezed to (1, N) above, but upstream's composite returns a contiguous
+  // mat2 gradient for that case, so the operand layout view is only valid for 2D+ inputs
+  // (see Ascend/pytorch #6856).
+  const bool mat2_is_nd_transposed_view = mat2.dim() == 2 && other.dim() == 2 && self.dim() >= 2 &&
       grad.dim() == mat1.dim() && mat2.numel() > 0 && !op_plugin::utils::is_nz_format(mat2) &&
       op_plugin::utils::is_transpose_last_two_dims(mat2);
   if (mat2_is_nd_transposed_view) {

@@ -136,6 +136,36 @@ class TestMatMul(TestCase):
         self.matmul_backward_result(shape_format)
         torch.npu.matmul.allow_hf32 = False
 
+    def test_matmul_backward_transposed_mat2_grad_layout(self):
+        # A 1D mat1 is lifted to (1, N) inside matmul_mat2_backward, but the
+        # operand-layout fast path only covers real 2D+ mat1: upstream's
+        # composite returns a contiguous mat2 gradient for the 1D case
+        # (FakeTensor cross check, Ascend/pytorch #6856). A 2D mat1 keeps the
+        # transposed view so F.linear's weight gradient stays in operand layout.
+        weight = torch.randn(4, 3, dtype=torch.float32).npu()
+        mat2 = weight.t()
+        self.assertEqual([3, 4], list(mat2.shape))
+        self.assertEqual([1, 3], list(mat2.stride()))
+
+        mat1_1d = torch.randn(3, dtype=torch.float32).npu()
+        grad_1d = torch.randn(4, dtype=torch.float32).npu()
+        grad_1d_mat2 = torch.ops.aten.matmul_backward(grad_1d, mat1_1d, mat2, [False, True])[1]
+        self.assertEqual([3, 4], list(grad_1d_mat2.shape))
+        self.assertEqual([4, 1], list(grad_1d_mat2.stride()))
+        self.assertTrue(grad_1d_mat2.is_contiguous())
+        self.assertRtolEqual(
+            torch.outer(mat1_1d.cpu(), grad_1d.cpu()).numpy(),
+            grad_1d_mat2.cpu().numpy())
+
+        mat1_2d = torch.randn(2, 3, dtype=torch.float32).npu()
+        grad_2d = torch.randn(2, 4, dtype=torch.float32).npu()
+        grad_2d_mat2 = torch.ops.aten.matmul_backward(grad_2d, mat1_2d, mat2, [False, True])[1]
+        self.assertEqual([3, 4], list(grad_2d_mat2.shape))
+        self.assertEqual([1, 3], list(grad_2d_mat2.stride()))
+        self.assertRtolEqual(
+            torch.matmul(mat1_2d.transpose(-2, -1), grad_2d).cpu().numpy(),
+            grad_2d_mat2.cpu().numpy())
+
 if __name__ == "__main__":
     np.random.seed(1234)
     run_tests()
