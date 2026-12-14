@@ -1,3 +1,5 @@
+import unittest
+
 import torch
 import torch.nn as nn
 import numpy as np
@@ -8,6 +10,12 @@ from torch_npu.testing.common_utils import create_common_tensor
 from torch_npu.testing.common_utils import SkipIfNotGteCANNVersion
 
 
+# Class-level NPU guard: TestCase.setUpClass (torch_npu.testing.testcase) calls
+# set_npu_device() -> torch.npu.set_device("npu:0"), which raises when no NPU is
+# visible, so every method would error at setup before an in-method skipTest
+# could run. The class-level skip keeps the suite "skipped" (not "error") on
+# CPU-only hosts.
+@unittest.skipIf(not torch.npu.is_available(), "requires NPU")
 class TestLayerNorm(TestCase):
     @SkipIfNotGteCANNVersion("9.0.0")
     def test_c10_layer_norm(self):
@@ -146,6 +154,114 @@ class TestLayerNorm(TestCase):
                 self.assertRtolEqual(
                     cpu_output.detach().numpy(),
                     npu_out_with_compat.cpu().detach().numpy())
+        finally:
+            torch_npu.npu.use_compatible_impl(True)
+
+
+    def test_layer_norm_empty_input_stat_shape(self):
+        if not torch.npu.is_available():
+            self.skipTest("requires NPU")
+        from torch._subclasses.fake_tensor import FakeTensorMode
+
+        # at::native::layer_norm_with_mean_rstd_out shapes mean/rstd as the input
+        # prefix dims plus one per normalized axis, for an empty input as well.
+        #
+        # Both compatible-impl settings are walked here the same way
+        # test_layer_norm_compatible_impl_switch does, so the case does not depend
+        # on whatever the module's __main__ happens to select. Note that
+        # LayerNormKernelNpuOpApi.cpp caches the choice in a function-local
+        # `static auto layer_sc`, so within one process the aclnnLayerNorm /
+        # aclnnFastLayerNorm branch is pinned by the first native_layer_norm call;
+        # covering both kernels for real needs two processes, i.e. running this
+        # file once with TORCH_NPU_USE_COMPATIBLE_IMPL=0 and once with =1. The stat
+        # shape under test is computed before that branch and is identical on both.
+        cases = (((0, 1), (1,)), ((2, 0, 3, 4), (3, 4)),
+                 ((0, 0), (0,)), ((2, 0), (0,)))
+        try:
+            for compatible_impl in (False, True):
+                torch_npu.npu.use_compatible_impl(compatible_impl)
+                for dtype in (torch.float32, torch.float16):
+                    for shape, normalized_shape in cases:
+                        for has_weight, has_bias in ((True, True), (True, False),
+                                                     (False, True), (False, False)):
+                            with self.subTest(compatible_impl=compatible_impl, dtype=dtype,
+                                              shape=shape, weight=has_weight, bias=has_bias):
+                                cpu_input = torch.empty(shape, dtype=dtype)
+                                weight = torch.ones(normalized_shape, dtype=dtype) if has_weight else None
+                                bias = torch.zeros(normalized_shape, dtype=dtype) if has_bias else None
+                                cpu = torch.ops.aten.native_layer_norm(
+                                    cpu_input, normalized_shape, weight, bias, 1e-5)
+                                args = (cpu_input.npu(), normalized_shape,
+                                        weight.npu() if weight is not None else None,
+                                        bias.npu() if bias is not None else None, 1e-5)
+                                actual = torch.ops.aten.native_layer_norm(*args)
+                                with FakeTensorMode() as mode:
+                                    fake_args = tuple(mode.from_tensor(arg) if isinstance(arg, torch.Tensor) else arg
+                                                      for arg in args)
+                                    fake = torch.ops.aten.native_layer_norm(*fake_args)
+                                for expected, result, meta in zip(cpu, actual, fake):
+                                    self.assertEqual(result.shape, expected.shape)
+                                    self.assertEqual(result.shape, meta.shape)
+                                    self.assertEqual(result.dtype, meta.dtype)
+                                    self.assertEqual(result.stride(), meta.stride())
+        finally:
+            torch_npu.npu.use_compatible_impl(True)
+
+    def test_layer_norm_empty_input_backward_stat_shape(self):
+        if not torch.npu.is_available():
+            self.skipTest("requires NPU")
+
+        # LayerNormBackwardKernelNpuOpApi.cpp reshapes mean/rstd to mean_shape
+        # unconditionally, so the backward only accepts the statistics the forward
+        # is now documented to return. Feeding the forward's own mean/rstd straight
+        # back in is what pins the two contracts together: with the old {M}-shaped
+        # empty statistics this call is what used to break.
+        cases = (((0, 1), (1,)), ((2, 0, 3, 4), (3, 4)),
+                 ((0, 0), (0,)), ((2, 0), (0,)))
+        try:
+            for compatible_impl in (False, True):
+                torch_npu.npu.use_compatible_impl(compatible_impl)
+                for dtype in (torch.float32, torch.float16):
+                    for shape, normalized_shape in cases:
+                        with self.subTest(compatible_impl=compatible_impl, dtype=dtype, shape=shape):
+                            cpu_input = torch.empty(shape, dtype=dtype)
+                            cpu_weight = torch.ones(normalized_shape, dtype=dtype)
+                            cpu_bias = torch.zeros(normalized_shape, dtype=dtype)
+                            npu_input, npu_weight, npu_bias = (
+                                cpu_input.npu(), cpu_weight.npu(), cpu_bias.npu())
+
+                            cpu_out, cpu_mean, cpu_rstd = torch.ops.aten.native_layer_norm(
+                                cpu_input, normalized_shape, cpu_weight, cpu_bias, 1e-5)
+                            npu_out, npu_mean, npu_rstd = torch.ops.aten.native_layer_norm(
+                                npu_input, normalized_shape, npu_weight, npu_bias, 1e-5)
+
+                            cpu_grads = torch.ops.aten.native_layer_norm_backward(
+                                torch.empty_like(cpu_out), cpu_input, normalized_shape,
+                                cpu_mean, cpu_rstd, cpu_weight, cpu_bias, [True, True, True])
+                            npu_grads = torch.ops.aten.native_layer_norm_backward(
+                                torch.empty_like(npu_out), npu_input, normalized_shape,
+                                npu_mean, npu_rstd, npu_weight, npu_bias, [True, True, True])
+                            for expected, result in zip(cpu_grads, npu_grads):
+                                self.assertEqual(result.shape, expected.shape)
+                                self.assertEqual(result.stride(), expected.stride())
+                            # grad_input keeps the input dtype on both devices.
+                            self.assertEqual(npu_grads[0].dtype, cpu_grads[0].dtype)
+                            # grad_weight / grad_bias come back in the accumulation
+                            # dtype op-plugin picks for the statistics
+                            # (acc_type == kFloat for every non-double input), so for
+                            # a half input they are float32 while CPU returns half.
+                            # That divergence is independent of the empty-input stat
+                            # shape fixed here: it reproduces identically on
+                            # non-empty inputs and on the pre-fix build, so it is
+                            # recorded separately rather than asserted either way.
+                            if dtype == torch.float32:
+                                for expected, result in zip(cpu_grads[1:], npu_grads[1:]):
+                                    self.assertEqual(result.dtype, expected.dtype)
+                            # Values: reductions over an empty input are defined
+                            # (zeros) rather than empty, so they are compared.
+                            for expected, result in zip(cpu_grads[1:], npu_grads[1:]):
+                                self.assertRtolEqual(expected.float().numpy(),
+                                                     result.float().cpu().numpy())
         finally:
             torch_npu.npu.use_compatible_impl(True)
 
