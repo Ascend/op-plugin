@@ -67,7 +67,7 @@ with torch_npu.npu.stream(stream2):
 
 输出示例如下：
 
-```output
+```text
 20616943637504
 20616943637504
 ```

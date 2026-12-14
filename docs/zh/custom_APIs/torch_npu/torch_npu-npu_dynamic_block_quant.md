@@ -139,7 +139,7 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
 
     输出示例如下：
 
-    ```output
+    ```text
       tensor([[ 92,  65,  15, 127],
           [100, 127, 116,  64],
           [ 95,  15,  87, 127]], device='npu:0', dtype=torch.int8)

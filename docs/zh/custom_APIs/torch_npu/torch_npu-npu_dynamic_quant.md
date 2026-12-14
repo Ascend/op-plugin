@@ -186,7 +186,7 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 
     输出示例如下：
 
-    ```output
+    ```text
     tensor([[[-116,  127,   14, -105,   12,  -44],
             [   7, -127,  -49,  -27,   -4,   -7],
             [ -49,   18,  127,   39,   14,   13],

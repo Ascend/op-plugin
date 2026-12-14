@@ -177,7 +177,7 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 
     输出如下所示
 
-    ```output
+    ```text
     tensor([[  0.,   4.,  32., 256.]], device='npu:0', dtype=torch.float8_e4m3fn)
     torch.Size([1, 1, 2]) torch.uint8
     tensor([[[2., 0.]]], dtype=torch.float8_e8m0fnu)
@@ -206,7 +206,7 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 
     输出如下所示：
 
-    ```output
+    ```text
     torch.Size([64, 128]) torch.uint8
     torch.Size([64, 4, 2])
     torch.Size([1, 256, 2])
@@ -239,7 +239,7 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 
     输出如下所示：
 
-    ```output
+    ```text
     torch.Size([64, 256]) torch.float8_e4m3fn
     torch.Size([64, 4, 2])
     torch.Size([64, 256]) torch.float8_e4m3fn

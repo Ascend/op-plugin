@@ -51,6 +51,6 @@ torch.npu.get_stream_limit(stream) ->Dict
 
  输出示例如下：
 
- ```output
+ ```text
  {"cube_core_num":12, "vector_core_num":20}
  ```

@@ -62,7 +62,7 @@ print(output_iou)
 
 一次运行的输出：
 
-```output
+```text
 tensor([[0.4985, 0.0000, 0.0000],
         [0.0000, 0.0000, 0.0000],
        [0.0000, 0.9961, 0.0000]], device='npu:0', dtype=torch.float16)

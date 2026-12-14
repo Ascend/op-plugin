@@ -72,6 +72,6 @@ print(loss.shape)
 
 输出：
 
-```output
+```text
 torch.Size([4])
 ```

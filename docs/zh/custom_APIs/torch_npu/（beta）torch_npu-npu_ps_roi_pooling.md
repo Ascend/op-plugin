@@ -55,6 +55,6 @@ print(output.shape)
 
 输出：
 
-```output
+```text
 torch.Size([2, 2, 2, 2])
 ```

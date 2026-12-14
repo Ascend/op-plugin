@@ -71,6 +71,6 @@ print(output.shape)
 
 输出：
 
-```output
+```text
 torch.Size([16, 16, 128, 128])
 ```

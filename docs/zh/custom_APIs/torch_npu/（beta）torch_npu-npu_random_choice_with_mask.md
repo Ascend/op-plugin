@@ -54,7 +54,7 @@ print(mask)
 
 一次运行的输出：
 
-```output
+```text
 tensor([[0],[2]], device='npu:0', dtype=torch.int32)
 tensor([True, True], device='npu:0')
 ```

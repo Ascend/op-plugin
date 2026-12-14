@@ -68,6 +68,6 @@ print(output.shape)
 
 一次运行的输出：
 
-```output
+```text
 torch.Size([4])
 ```

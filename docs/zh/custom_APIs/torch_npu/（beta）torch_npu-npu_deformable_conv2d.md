@@ -128,7 +128,7 @@ print(deformable_offset.shape)
 
 一次运行的输出：
 
-```output
+```text
 torch.Size([16, 32, 32, 32])
 torch.Size([16, 32, 160, 160])
 ```

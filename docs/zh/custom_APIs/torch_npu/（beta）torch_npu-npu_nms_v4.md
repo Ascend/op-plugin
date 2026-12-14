@@ -62,7 +62,7 @@ print(npu_output)
 
 一次运行的输出：
 
-```output
+```text
 (tensor([57, 65, 25, 45, 43, 12, 52, 91, 23, 78, 53, 11, 24, 62, 22, 67,  9, 94,
         54, 92], device='npu:0', dtype=torch.int32), tensor(20, device='npu:0', dtype=torch.int32))
 ```

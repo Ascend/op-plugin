@@ -65,7 +65,7 @@ print(out)
 
 输出示例如下：
 
-```output
+```text
 tensor([[3.1400, 3.1400],
         [3.1400, 3.1400]], device='npu:0')
 ```
