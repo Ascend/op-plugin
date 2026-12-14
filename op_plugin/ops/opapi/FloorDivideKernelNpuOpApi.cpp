@@ -29,9 +29,14 @@ namespace {
 // IEEE semantics per upstream behavior. The tensor-tensor check performs one
 // host synchronization per call, accepted here for correctness; revisit if
 // hot paths need a cheaper contract.
+// An empty operand performs no element-wise computation on either backend, so
+// CPU returns an empty result without raising (torch.floor_divide(empty(0), 0)
+// is valid). Exempt that case before reading the divisor, otherwise a zero
+// divisor scalar fails the check for a result that has no elements at all
+// (refs decompositions such as tril_indices(0, 0) rely on this).
 inline void check_int_divisor_nonzero_npu(const at::Tensor& self, const at::Tensor& divisor)
 {
-  if (divisor.numel() == 0 ||
+  if (self.numel() == 0 || divisor.numel() == 0 ||
       !at::isIntegralType(at::native::result_type(self, divisor), /*includeBool=*/false)) {
     return;
   }

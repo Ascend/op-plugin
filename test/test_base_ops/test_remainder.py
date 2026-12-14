@@ -269,6 +269,19 @@ class TestRemainder(TestCase):
         self.assertTrue(
             torch.equal(torch.isnan(cpu_output), torch.isnan(npu_output)))
 
+    def test_empty_dividend_zero_divisor_no_raise(self):
+        # Same contract as floor_divide: an empty dividend performs no
+        # computation, so the zero divisor must not raise.
+        cpu_input1 = torch.empty(0, dtype=torch.int64)
+        cpu_input2 = torch.tensor(0, dtype=torch.int64)
+        npu_input1 = cpu_input1.npu()
+        npu_input2 = cpu_input2.npu()
+        cpu_output = torch.remainder(cpu_input1, cpu_input2)
+        npu_output = torch.remainder(npu_input1, npu_input2).cpu()
+        self.assertEqual(list(cpu_output.shape), list(npu_output.shape))
+        self.assertEqual(cpu_output.dtype, npu_output.dtype)
+        self.assertEqual(0, npu_output.numel())
+
 
 if __name__ == "__main__":
     run_tests()
