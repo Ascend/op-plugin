@@ -5459,7 +5459,10 @@ def npu_dynamic_mx_quant(input_dummy, *, axis=-1, round_mode="rint", dst_type=29
         mxscale_shape.append(input_dummy.size(dim))
     mxscale_shape.append(2)
 
-    dim_size = int(math.ceil(mxscale_shape[axis_change] / block_size))
+    # SymInt-safe ceil division: keep the MX scale shape symbolic so a
+    # dynamic M (MoE routed token count) does not bake `ceil(M / block_size)`
+    # into a static guard and force a recompile every step.
+    dim_size = (mxscale_shape[axis_change] + block_size - 1) // block_size
     dim_size = (dim_size + 2 - 1) // 2
     mxscale_shape[axis_change] = dim_size
 

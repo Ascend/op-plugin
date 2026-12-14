@@ -122,6 +122,27 @@ class TestDynamicMxQuantMeta(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "divisible by 32"):
                     torch_npu.npu_dynamic_mx_quant(x, scale_alg=algorithm, dst_type=dst, block_size=16)
 
+    def test_scale_shape_ceil_division(self):
+        # The quantized-axis scale length uses integer ceil division
+        # (ceil(k / block_size) then ceil(· / 2) for pair packing). Guard the
+        # meta shape against the reference formula over boundary lengths.
+        for block_size, k in itertools.product((32, 64, 256, 1024),
+                                               (0, 1, 31, 32, 33, 63, 64, 65, 96, 127, 128, 129, 255, 256, 257)):
+            with self.subTest(block_size=block_size, k=k, axis="last"):
+                x = torch.empty((2, k), dtype=torch.float16, device="meta")
+                y, scale = torch_npu.npu_dynamic_mx_quant(
+                    x, axis=-1, scale_alg=0, dst_type=292, block_size=block_size)
+                expected = (2, math.ceil(math.ceil(k / block_size) / 2), 2)
+                self.assertEqual(tuple(scale.shape), expected)
+                self.assertEqual(tuple(y.shape), (2, k))
+            with self.subTest(block_size=block_size, k=k, axis="first"):
+                x = torch.empty((k, 8), dtype=torch.float16, device="meta")
+                y, scale = torch_npu.npu_dynamic_mx_quant(
+                    x, axis=0, scale_alg=0, dst_type=292, block_size=block_size)
+                expected = (math.ceil(math.ceil(k / block_size) / 2), 8, 2)
+                self.assertEqual(tuple(scale.shape), expected)
+                self.assertEqual(tuple(y.shape), (k, 8))
+
 
 class TestDynamicMxQuantNvfp4(TestCase):
     @SupportedDevices(["Ascend950"])

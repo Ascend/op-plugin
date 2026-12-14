@@ -6341,6 +6341,37 @@ class TestNpuDynamicMxQuantFakeTensor(TestCase):
             with self.assertRaisesRegex(RuntimeError, "NVFP4 requires the last axis"):
                 torch_npu.npu_dynamic_mx_quant(x, scale_alg=3, block_size=16, axis=0)
 
+    def test_symbolic_axis_scale_shape(self):
+        # The MX scale length uses integer ceil division on the quantized axis;
+        # it must stay symbolic for a dynamic M / K instead of baking the
+        # ceil(M / block_size) result into a static guard.
+        shape_env = ShapeEnv()
+        with FakeTensorMode(shape_env=shape_env):
+            # Quantized axis is the dynamic first dim (MoE routed token count).
+            m = shape_env.create_unbacked_symint()
+            x = torch.empty((m, 64), dtype=torch.float16, device="npu")
+            y, scale = torch_npu.npu_dynamic_mx_quant(
+                x, axis=0, scale_alg=0, dst_type=292, block_size=32)
+            expected = ((m + 31) // 32 + 1) // 2
+            self.assertIsInstance(scale.shape[0], torch.SymInt)
+            self.assertEqual(scale.shape[0].node.expr, expected.node.expr)
+            self.assertEqual(scale.shape[1], 64)
+            self.assertEqual(scale.shape[2], 2)
+            self.assertEqual(y.shape[0].node.expr, m.node.expr)
+            self.assertEqual(y.shape[1], 64)
+
+            # Quantized axis is the dynamic last dim.
+            k = shape_env.create_unbacked_symint()
+            xk = torch.empty((32, k), dtype=torch.float16, device="npu")
+            yk, scalek = torch_npu.npu_dynamic_mx_quant(
+                xk, axis=-1, scale_alg=0, dst_type=292, block_size=32)
+            expected_k = ((k + 31) // 32 + 1) // 2
+            self.assertIsInstance(scalek.shape[-2], torch.SymInt)
+            self.assertEqual(scalek.shape[-2].node.expr, expected_k.node.expr)
+            self.assertEqual(scalek.shape[0], 32)
+            self.assertEqual(scalek.shape[-1], 2)
+            self.assertEqual(yk.shape[1].node.expr, k.node.expr)
+
 
 class TestSwigluMxQuant(TestCase):
     def test_npu_swiglu_mx_quant_meta(self):
