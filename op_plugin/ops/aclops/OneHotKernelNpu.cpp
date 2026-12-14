@@ -29,7 +29,12 @@ at::Tensor one_hot(const at::Tensor& self, int64_t num_classes) {
   bool is_fake_or_meta = ks.has_all(c10::DispatchKeySet(c10::BackendComponent::MetaBit)) ||
       ks.has_all(c10::DispatchKeySet(c10::DispatchKey::Python)) || self.is_meta();
   if (is_fake_or_meta) {
-    TORCH_CHECK(num_classes != -1, "FakeTensorMode does not support num_classes == -1.");
+    // at::native::one_hot infers the class count from the data on the
+    // meta/fake path; the .item() call is what makes FakeTensorMode report a
+    // data-dependent output instead of failing with a hard error.
+    if (num_classes == -1) {
+      num_classes = self.max().item().toLong() + 1;
+    }
 
 #if VERSION_BETWEEN(V2R9, VERSION_NEWEST)
     at::DTensorAllowImplicitReplication guard;
