@@ -51,7 +51,7 @@ torch_npu.profiler.tensorboard_trace_handler(dir_name=None, worker_name=None, an
 
     The default value is `False`.
 
-    When enabled, the generated package is saved in the directory specified by `dir_name`, with the same name as the collection directory. The package is generated only after asynchronous parsing is complete. After the package is generated, the collection directory is deleted and only the package is retained.
+    When `use_gzip` is enabled, the generated package is saved in the directory specified by the `dir_name` parameter and has the same name as the collection directory. The package is generated only after asynchronous parsing is complete. After compression finishes, the collection directory is deleted, leaving only the package.
 
 ## Return Values
 

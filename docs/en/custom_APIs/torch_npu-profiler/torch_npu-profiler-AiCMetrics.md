@@ -17,7 +17,7 @@
 
 ## Function
 
-AI Core performance metric collection items. They are used as the aic\_metrics parameter of the _ExperimentalConfig class.
+Performance metric collection items of AI Core, used as the `aic_metrics` parameter of the `_ExperimentalConfig` class.
 
 ## Class Signature
 
@@ -27,7 +27,7 @@ torch_npu.profiler.AiCMetrics
 
 ## Member Description
 
-For details about result data of the following collection items, see <a href="https://gitcode.com/Ascend/msprof/blob/26.2.0/docs/en/user_guide/profile_data_file_references.md#op_summary-operator-details">op_summary (Operator Details)</a> in the *msProf* documentation. The actual collection results prevail.
+For details about result data of the following collection items, see <a href="https://gitcode.com/Ascend/msprof/blob/26.3.0/docs/en/user_guide/profile_data_file_references.md#op_summary-operator-details">op_summary (Operator Details)</a> in the *msProf* documentation. The actual collection results prevail.
 
 - **`torch_npu.profiler.AiCMetrics.AiCoreNone`**: Optional. Disables the collection of AI Core performance metrics.
 - **`torch_npu.profiler.AiCMetrics.PipeUtilization`**: Optional. Execution duration percentage of computation units and data transfer units.

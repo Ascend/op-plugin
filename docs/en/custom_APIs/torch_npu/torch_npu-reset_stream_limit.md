@@ -14,7 +14,7 @@
 
 ## Function
 
-Resets the device resource limit of a specified stream to the default configuration after the `torch.npu.set_stream_limit` API has been used to set a custom device resource limit for that stream. The default resource settings can then be queried by calling the `torch.npu.get_stream_limit` API.
+Resets the device resource limit of a specified stream to the default configuration after the [torch.npu.set_stream_limit](torch_npu-set_stream_limit.md) API has been used to set a custom device resource limit for that stream. The default resource settings can then be queried by calling the [torch.npu.get_stream_limit](torch_npu-get_stream_limit.md) API.
 
 ## Prototype
 
@@ -39,9 +39,12 @@ None
 ## Example
 
  ```python
->>> import torch
->>> import torch_npu
+ # First set the maximum number of Cube and Vector cores for the stream, then clear the custom limits for that stream.
+ import torch
+ import torch_npu
 
->>> torch.npu.set_stream_limit(torch.npu.current_stream(), 12, 24)
->>> torch.npu.reset_stream_limit(torch.npu.current_stream())
+ cube_num = 12
+ vector_num = 24
+ torch.npu.set_stream_limit(torch.npu.current_stream(), cube_num, vector_num)
+ torch.npu.reset_stream_limit(torch.npu.current_stream())
  ```

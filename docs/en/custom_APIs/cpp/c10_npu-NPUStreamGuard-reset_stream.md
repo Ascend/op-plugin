@@ -15,7 +15,7 @@ Sets a new NPU stream for the guard. This function first restores the current st
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUGuard.h
+torch_npu/csrc/core/npu/NPUGuard.h
 
 ## Prototype
 
@@ -25,7 +25,7 @@ void c10_npu::NPUStreamGuard::reset_stream(c10::Stream stream)
 
 ## Parameters
 
-**`stream`** (`c10::Stream`): Required. Stream to be managed by the guard.
+**`stream`** (`c10::Stream`): Required. Represents the stream protected by the Guard.
 
 ## Return Values
 
@@ -33,4 +33,4 @@ None
 
 ## Constraints
 
-`stream` must be an NPU stream (a `c10::Stream` created by an NPU device). Otherwise, the behavior is undefined.
+`stream` must be an NPU stream (that is, a `c10::Stream` created by an NPU device); passing a stream of another device type will result in an error.

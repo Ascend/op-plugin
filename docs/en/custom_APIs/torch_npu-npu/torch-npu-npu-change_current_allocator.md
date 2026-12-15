@@ -42,7 +42,7 @@ This function fails if the memory allocator has already been initialized.
 
 ## Example
 
-For details about the complete call example, see [LINK](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py).
+For details about the complete call example, see [LINK](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/test/allocator/test_pluggable_allocator_extensions.py).
 
 **Python Code Sample**
 
@@ -71,30 +71,36 @@ You are advised to add logging in custom memory allocation and deallocation func
 #include "third_party/acl/inc/acl/acl_rt.h"
 #include "torch_npu/csrc/core/npu/NPUCachingAllocator.h"
 extern "C" {
- 
+
+// The allocation callback receives the number of requested bytes and the device and stream passed in by the caller.
 void* my_malloc(ssize_t size, int device, aclrtStream stream)
 {
-    void *ptr;
-    aclrtMallocAlign32(&ptr, size, aclrtMemMallocPolicy::ACL_MEM_MALLOC_HUGE_FIRST);
+    void* ptr = nullptr;
+    const aclError status = aclrtMallocAlign32(&ptr, size, aclrtMemMallocPolicy::ACL_MEM_MALLOC_HUGE_FIRST);
+    if (status != ACL_SUCCESS) {
+        std::cerr << "aclrtMallocAlign32 failed: " << status << std::endl;
+        return nullptr;
+    }
     std::cout<<"alloc ptr = "<<ptr<<", size = "<<size<<std::endl;
     return ptr;
 }
- 
+
+// The callback releases the allocated device memory through aclrtFree.
 void my_free(void* ptr, ssize_t size, int device, aclrtStream stream)
 {
     std::cout<<"free ptr = "<<ptr<<std::endl;
     aclrtFree(ptr);
 }
 }
- 
+
 ```
 
-**Logging**: You can use the built-in `DEBUG`-level logging feature provided by TorchNPU. Ensure that all log files are stored in a secure path.
+**Log Recording Example**: You can use the debug-level log printing provided by torch_npu. Logs should be stored in a secure path.
 
 ```cpp
 #include "torch_npu/csrc/core/npu/npu_log.h"
- 
+
 ASCEND_LOGD("Pluggable Allocator malloc: malloc = %zu", size);
- 
+
 ASCEND_LOGD("Pluggable Allocator free: free= %zu", size);
 ```

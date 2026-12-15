@@ -10,9 +10,9 @@
 
 - API function: Performs masked causal 1D grouped convolution between tokens at the hidden layer.
 
-- Formula:
+- Formulas:
 
-    For the given input tensor input with shape [S, B, H] and the convolution weight `weight` with shape [W, H] (W = 3), perform the following computation:
+    For the given input tensor input with shape [S, B, H] and the convolution weight `weight` with shape `[W, H]` (W = 3), perform the following computation:
 
     1. Perform causal zero padding on `input` along the sequence dimension (W – 1 zeros are padded at the beginning of the sequence), and then perform depthwise 1D convolution.
 
@@ -40,9 +40,9 @@ torch_npu.npu_masked_causal_conv1d(input, weight, *, mask=None) -> Tensor
 >
 > - The dimensions of the `input` and `weight` parameters are as follows: B (Batch Size) indicates the batch size of input samples, S (Sequence Length) indicates the sequence length of input samples, H (Head Size) indicates the size of the hidden layer, and W (Window Size) indicates the size of the convolution window.
 
-- **`input`** (`Tensor`): Required. Convolution input tensor. Non-contiguous tensors are supported. The data format can be $ND$, the data type can be `torch.float16` or `torch.bfloat16`, and the shape is [S, B, H].
-- **`weight`** (`Tensor`): Required. Convolution weight tensor. Non-contiguous tensors are supported. The data format can be $ND$, the data type must match that of `input`, and the shape is [W, H], where W can only be 3 currently.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`input`** (`Tensor`): Required. Convolution input tensor. Supports non-contiguous tensors, the data layout can be $ND$, the data type can be `torch.float16` or `torch.bfloat16`, shape is [S, B, H].
+- **`weight`** (`Tensor`): Required. Convolution weight tensor. Supports non-contiguous tensors, the data layout can be $ND$, data type is the same as `input`, shape is [W, H], currently W only supports 3.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`mask`** (`Tensor`): Optional. Mask of the convolution output. Non-contiguous tensors are not supported. The data layout can be ND. The data type can be `torch.bool`. The shape is `[B, S]`, where `true` indicates a valid position and `false` indicates a position to be zeroed out. The default value is `None`, indicating that no mask operation is performed.
 
 ## Return Values
@@ -67,7 +67,7 @@ Output result of causal convolution, `output` in the formulas. The shape and dat
     S, B, H, W = 2048, 4, 768, 3
     input  = torch.randn(S, B, H, dtype=torch.bfloat16).npu()
     weight = torch.randn(W, H, dtype=torch.bfloat16).npu()
-    mask   = torch.rand(B, S).npu() > 0.3  # bool [B, S]
+    mask   = torch.rand(B, S).npu() > 0.3
 
     output = torch_npu.npu_masked_causal_conv1d(input, weight, mask=mask)
     # output shape: [S, B, H]
@@ -76,6 +76,7 @@ Output result of causal convolution, `output` in the formulas. The shape and dat
 - Graph mode call
 
     ```python
+    # Encapsulate masked causal convolution as a model, compile it with TorchAir, and execute it on the NPU.
     import torch
     import torch_npu
     import torchair as tng

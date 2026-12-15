@@ -14,7 +14,7 @@
 
 ## Function
 
-- Function: `lightning_indexer` obtains the Top-$k$ positions corresponding to each token through a series of operations.
+- Description: `lightning_indexer` obtains the Top-$k$ positions corresponding to each token through a series of operations.
 
 - Formulas:
      $$
@@ -36,30 +36,30 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
 > - S1 indicates S in the query shape, S2 indicates S in the key shape, T1 indicates T in the query shape, T2 indicates T in the key shape, N1 indicates N in the query shape, and N2 indicates N in the key shape.
 
 - **`query`** (`Tensor`): Required. Non-contiguous tensors are not supported. The data layout can be ND. The data type can be `torch.bfloat16` or `torch.float16`. When `layout_query` is `BSND`, the shape of this parameter is `[B, S1, N1, D]`. When `layout_query` is `TND`, the shape of this parameter is `[T1, N1, D]`. The value of `N1` must be less than or equal to `64`.
-    
-- **`key`** (`Tensor`): Required. Non-contiguous tensors along axis 0 are supported when `layout_key` is `PA_BSND`. The data layout can be ND. The data type can be `torch.bfloat16` or `torch.float16`. When `layout_key` is `PA_BSND`, the shape of this parameter is `[block_count, block_size, N2, D]`, where `block_count` indicates the total number of blocks in Paged Attention, and `block_size` represents the token count per block, which must be an integer multiple of 16 and supports a maximum size of `1024`. When `layout_key` is `BSND`, the shape of this parameter is `[B, S2, N2, D]`. When `layout_key` is `TND`, the shape of this parameter is `[T2, N2, D]`. The value of `N2` must be `1`.
-    
+
+- **`key`** (`Tensor`): Required. When `layout_key` is `PA_BSND`, non-contiguousness along axis 0 is supported. The data layout can be $ND$, and the data type can be `torch.bfloat16` or `torch.float16`. When `layout_key` is PA_BSND, the shape is [`block_count`, `block_size`, `N2`, D], where `block_count` is the total number of blocks in Paged Attention, `block_size` is the number of tokens in one block, `block_size` must be a multiple of 16 and can be at most 1024. When `layout_key` is BSND, the shape is [B, S2, N2, D]. When `layout_key` is `TND`, the shape is [T2, N2, D], with N2 supporting only 1.
+
 - **`weights`** (`Tensor`): Required. Non-contiguous tensors are not supported. The data layout can be ND. The data type can be `torch.bfloat16`, `torch.float16`, or `torch.float32`. The shape of this parameter can be `[B, S1, N1]` or `[T, N1]`.
-    
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`actual_seq_lengths_query`** (`Tensor`): Optional. Valid token count of `query` in different batches. The data type can be `torch.int32`. If not specified, this parameter can be set to `None`, indicating that its length is identical to the size of the S dimension in the shape of `query`.
-    - The number of valid tokens of each batch in this input parameter must not exceed the size of dimension S in `query` and must not be less than 0. A 1D tensor with the length B is supported. When `layout_query` is TND, this input parameter must be passed, the number of its elements is used as the value of B, and the value of each element in this input parameter indicates the total number of tokens of the current batch and all previous batches, that is, the prefix sum. Therefore, the value of the latter element must be greater than or equal to that of the former element.
+    - The number of valid tokens in each Batch of this input parameter does not exceed the dimension S size in `query` and is not less than 0. A one-dimensional tensor of length B is supported. When `layout_query` is TND, this input parameter must be provided, and the B value is taken as the number of elements in this input parameter. The value of each element in this input parameter represents the total number of tokens in the current Batch and all previous Batches, that is, the prefix sum. Therefore, the value of a later element must be greater than or equal to that of the previous element.
 
 - **`actual_seq_lengths_key`** (`Tensor`): Optional. Valid token count of `key` in different batches. The data type can be `torch.int32`. If this parameter is not specified or is set to `None`, its length is identical to the size of the `S` dimension in the shape of `key`.
-    - The number of valid tokens of each batch in this parameter must not exceed the size of dimension S in `key` and must not be less than 0. A 1D tensor with the length B is supported. When `layout_key` is TND or PA_BSND, this input parameter must be passed. When `layout_key` is TND, the value of each element in this parameter indicates the total number of tokens of the current batch and all previous batches, that is, the prefix sum. Therefore, the value of the latter element must be greater than or equal to that of the former element.
+    - The number of valid tokens in each batch for this parameter does not exceed the dimension S in `key` and is not less than 0. A one-dimensional tensor of length B is supported. When `layout_key` is TND or PA_BSND, this parameter must be provided. If `layout_key` is TND, each element in this parameter represents the cumulative number of tokens in the current batch and all previous batches, that is, a prefix sum, so the value of a later element must be greater than or equal to that of the previous element.
 
 - **`block_table`** (`Tensor`): Optional. Block mapping table used for KV storage in Paged Attention. The data layout can be ND. The data type can be `torch.int32`.
-    - In the Paged Attention scenario, block\_table must be 2D, the length of the first dimension must be equal to B, and the length of the second dimension must not be less than maxBlockNumPerSeq (maxBlockNumPerSeq is the number of blocks corresponding to the maximum actual\_seq\_lengths\_key in each batch)
+    - In the Paged Attention scenario, block_table must be two-dimensional. The length of the first dimension needs to be equal to B, and the length of the second dimension cannot be less than maxBlockNumPerSeq (maxBlockNumPerSeq is the number of blocks corresponding to the maximum actual_seq_lengths_key in each batch).
 
 - **`layout_query`** (`str`): Optional. Data layout configuration of the input `query`. Valid values are `BSND` or `TND`. The default value is `BSND`.
 
 - **`layout_key`** (`str`): Optional. Data layout configuration of the input `key`. Valid values are `PA_BSND`, `BSND`, or `TND`. The default value is `"BSND"`. In non-Paged Attention scenarios, the value of this parameter must be identical to that of `layout_query`.
 
-- **`sparse_count`** (`int`): Optional. Block count retained in the Top-K phase. Valid values are in the range `[1, 2048]`, or can be `3072`, `4096`, `5120`, `6144`, `7168`, or `8192`. The data type can be `int32`.
+- **`sparse_count`** (`int`): Optional. Number of token positions that need to be retained in the Top-$k$ stage, supporting [1, 2048] as well as 3072, 4096, 5120, 6144, 7168, 8192. The data type can be `int32`.
 
 - **`sparse_mode`** (`int`): Optional. Sparsification mode. The values 0 and 3 are supported. The data type can be `int32`.
-    
+
     - When sparse\_mode is 0, it indicates the defaultMask mode.
     - When sparse\_mode is 3, it indicates the mask of the rightDownCausal mode, corresponding to the lower-triangular scenario divided by the right vertex.
 
@@ -67,13 +67,13 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
 
 - **`next_tokens`** (`int`): Optional. Number of subsequent tokens to associate in attention computation for sparse computation. The data type can be `int64`. Only the default value `2^63-1` is supported.
 
-- **`return_value`** (`bool`): Optional. Specifies whether to output `sparse_values`. Valid values are `True` (enables the output but does not support graph capture mode) or `False` (disables the output). The default value is `False`. This parameter is supported only during training and when `layout_key` is not set to `PA_BSND`.
+- **`return_value`** (`bool`): Optional. Specifies whether to output `sparse_values`. Valid values are `True` (enables the output; graph capture mode is not supported) or `False` (disables the output). The default value is `False`. This parameter is supported only during training and when `layout_key` is not set to `PA_BSND`.
 
 ## Return Values
 
-- **`sparse_indices`** (`Tensor`): Output $Indices$ in the formula. The data type can be `torch.int32`. The data layout can be ND. When `layout_query` is `"BSND"`, the shape of this parameter is `[B, S1, N2, sparse_count]`. When `layout_query` is `"TND"`, the shape of this parameter is `[T1, N2, sparse_count]`.
+- **`sparse_indices`** (`Tensor`): The indices output in the formula, with data type supporting `torch.int32` and data layout supporting $ND$. When `layout_query` is "BSND", the output shape is [B, S1, N2, `sparse_count`], and when `layout_query` is "TND", the output shape is [T1, N2, `sparse_count`].
 
-- **`sparse_values`** (`Tensor`): Value data corresponding to the $Indices$ output in the formula. The data type can be `torch.bfloat16` or `torch.float16`. The data layout can be ND. The shape of this parameter is identical to that of `sparse_indices`.
+- **`sparse_values`** (`Tensor`): Value data for the $Indices$ output in the formula. The data type can be `torch.bfloat16` or `torch.float16`. The data layout can be ND. The shape of this parameter is identical to that of `sparse_indices`.
 
 ## Constraints
 
@@ -89,7 +89,7 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
 <!-- npu="950" id5 -->
 - Ascend 950DT products:
     - Only 8, 16, 24, 32, and 64 are supported for N in query.
-    - The parameter weights does not support the `torch.float32` type.
+    - The `torch.float32` type is not supported for the parameter `weights`.
     - Only when layout_key is PA_BSND does key support a non-contiguous 0th axis.
 <!-- end id5 -->
 <!-- npu="A3,910b" id6 -->
@@ -110,7 +110,7 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     import torch_npu
     import math
     import numpy as np
-    # Generate random data and send it to the npu
+    # Generate random data and send it to the NPU.
     b = 1
     s1 = 1
     s2 = 8192
@@ -118,7 +118,7 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     n2 = 1
     d = 128
     block_size = 256
-    
+
     query = torch.tensor(np.random.uniform(-10, 10, (b, s1, n1, d))).to(torch.bfloat16).npu()
     key = torch.tensor(np.random.uniform(-10, 10, (b*(s2//block_size), block_size, n2, d))).to(torch.bfloat16).npu()
     weights = torch.tensor(np.random.uniform(-1, 1, (b, s1, n1))).to(torch.bfloat16).npu()
@@ -153,11 +153,12 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
 
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
-    TORCHDYNAMO_VERBOSE=1
-    TORCH_LOGS="+dynamo"
+    torch._dynamo.config.verbose = True
 
-    # Print macro that supports graph mode
+    # Configure logging and debug settings for graph capture
     import logging
+
+    torch._logging.set_logs(dynamo=logging.DEBUG)
     from torchair.core.utils import logger
     logger.setLevel(logging.DEBUG)
     config = CompilerConfig()
@@ -165,7 +166,7 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     npu_backend = tng.get_npu_backend(compiler_config=config)
     from torch.library import Library, impl
 
-    # Data generation
+    # Generate data
     b = 1
     s1 = 1
     s2 = 8192
@@ -173,7 +174,7 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     n2 = 1
     d = 128
     block_size = 256
-    
+
     query = torch.tensor(np.random.uniform(-10, 10, (b, s1, n1, d))).to(torch.bfloat16).npu()
     key = torch.tensor(np.random.uniform(-10, 10, (b*(s2//block_size), block_size, n2, d))).to(torch.bfloat16).npu()
     weights = torch.tensor(np.random.uniform(-1, 1, (b, s1, n1))).to(torch.bfloat16).npu()
@@ -205,7 +206,11 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     if __name__ == "__main__":
         MetaInfershape()
 
-    # Expected output of the preceding code sample:
+    ```
+
+    The output example is as follows:
+
+    ```text
     single op output: tensor([[[[4488, 3926, 1154, ..., 3535, 8031, 8180]]]],
             device='npu:0', dtype=torch.int32) torch.Size([1, 1, 1, 2048])
 

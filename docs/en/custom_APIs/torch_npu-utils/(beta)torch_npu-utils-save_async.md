@@ -1,4 +1,4 @@
-# (beta) torch_npu.utils.save_async
+# (beta) torch\_npu.utils.save\_async
 
 ## Supported Products
 
@@ -30,44 +30,24 @@ torch_npu.utils.save_async(obj, f, pickle_module=pickle, pickle_protocol=DEFAULT
 
 ## Parameters
 
-- **`obj`** (`object`): Object to be saved.
-- **`f`** (`Union[str, PathLike, BinaryIO, IO[bytes]]`): Path or handle of the target file to save.
-- **`pickle_module`** (`Any`): Module used for pickle serialization. The default value is `pickle`.
-- **`pickle_protocol`** (`int`): Pickle protocol version. The default value is `DEFAULT_PROTOCOL`.
-- **`_use_new_zipfile_serialization`** (`bool`): Specifies whether to enable new zipfile-based serialization. The default value is `True`.
-- **`_disable_byteorder_record`** (`bool`): Specifies whether to disable byte-order recording. The default value is `False`.
-- **`model`**: Model object. A reverse hook will be registered on the model (`torch.nn.Module`). The default value is `None`.
+- **`obj`** (`object`): Required. The object to be saved.
+- **`f`** (`Union[str, BinaryIO, IO[bytes]]`): Required. The target file path to save to or a file object that supports writing binary data. When passing `pathlib.Path`, first convert it to a string using `str(f)`.
+- **`pickle_module`** (`Any`): Optional. The module used for Pickle serialization, the default value is `pickle`.
+- **`pickle_protocol`** (`int`): Optional. Pickle protocol version, default value is DEFAULT\_PROTOCOL.
+- **`_use_new_zipfile_serialization`** (`bool`): Optional. The default value is `True`. Asynchronous saving requires using ZIP serialization, passing False will raise a `RuntimeError`.
+- **`_disable_byteorder_record`** (`bool`): Optional. Specifies whether to disable byte order recording. Default value: `False`.
+- **`model`** (`torch.nn.Module`): Optional. The model object, the default value is `None`. When a torch.nn.Module is passed, the API will register a backward hook when the asynchronous save stream is created for the current device for the first time.
 
 ## Example
 
+The following example asynchronously saves the model's parameter state to the specified path. Please pass in the model on the first call from the current device to register the backward hook.
+
 ```python
 import torch
-import torch.nn as nn
-import os
 import torch_npu
 
-input = torch.tensor([1.,2.,3.,4.]).npu()
-torch_npu.utils.save_async(input, "save_tensor.pt")
-model = nn.Sequential(
-    nn.Linear(100, 50),
-    nn.ReLU(),
-    nn.Linear(50, 20),
-    nn.ReLU(),
-    nn.Linear(20, 5),
-    nn.ReLU()
-)
-model = model.npu()
-criterion = nn.CrossEntropyLoss()
-optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
-for epoch in range(3):
-    for step in range(3):
-        input_data = torch.ones(6400, 100).npu()
-        labels = torch.randint(0, 5, (6400,)).npu()
-        outputs = model(input_data)
-        loss = criterion(outputs, labels)
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-        save_path = os.path.join(f"model_{epoch}_{step}.path")
-        torch_npu.utils.save_async(model, save_path, model=model)
+model = torch.nn.Linear(4, 2).npu()
+torch_npu.utils.save_async(model.state_dict(), "model.pt", model=model)
 ```
+
+The example generates `model.pt` in the background. The API returns immediately after starting the save thread.

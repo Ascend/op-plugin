@@ -14,7 +14,7 @@
 
 ## Function
 
-First quantize `updates`, then update the values in `self` with the values in `updates` according to the specified `axis` and `indices`. The data in `self` is changed.
+First quantizes `updates`, then updates the values in `self` with the values in `updates` according to the specified `axis` and `indices`. The data in `self` is changed.
 
 ## Prototype
 
@@ -24,7 +24,7 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required input. Source data tensor. The data layout can be $ND$, non-contiguous tensors are supported, and the number of dimensions can only be 3 to 8.
+- **`self`** (`Tensor`): Required. Source data tensor. The data layout can be ND. Non-contiguous tensors are supported. This parameter must have 3 to 8 dimensions.
 
     <!-- npu="310p" id4 -->
     - Atlas inference products: The data type can be `torch.int8`.
@@ -75,43 +75,43 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
 
 - **`axis`** (`int`): Optional. Axis on `updates` used for updating. The default value is `-2`.
 - **`quant_axis`** (`int`): Optional. Axis on `updates` used for quantization. The default value is `-1`.
-- **`reduce`** (`str`): Optional. Data operation mode. Currently, only `update` (update operation) is supported.
-- **`dst_type`** (`int`): Optional. Data type of the output `self`. The default value is `None`, indicating `torch.int8`.
+- **`reduce`** (`str`): Optional. Data update mode. Currently, only `update` is supported.
+- **`dst_type`** (`int`): Optional. Data type of the output tensor. The default value is `None`, which means `torch.int8`.
 
     <!-- npu="910b,310p" id16 -->
-    - Atlas inference products and Atlas A2 products: this parameter is not supported currently, and `torch.int8` is used by default.
+    - Atlas inference products and Atlas A2 products: This parameter is not supported currently, and `torch.int8` is used by default.
     <!-- end id16 -->
     <!-- npu="950" id17 -->
-    - Ascend 950PR&950DT products: the supported values are `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, and `torch.float8_e4m3fn`.
+    - Ascend 950PR&950DT products: The supported values are `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, and `torch.float8_e4m3fn`.
     <!-- end id17 -->
 
 - **`round_mode`** (`str`): Optional. Rounding mode used during quantization. The default value is `"rint"`.
 
     <!-- npu="910b,310p" id18 -->
-    - Atlas inference products and Atlas A2 products: this parameter is not supported currently, and `"rint"` is used by default.
+    - Atlas inference products and Atlas A2 products: This parameter is not supported currently, and `"rint"` is used by default.
     <!-- end id18 -->
     <!-- npu="950" id19 -->
-    - Ascend 950PR&950DT products: when `dst_type` is `torch.int8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, `"rint"` is supported; when `dst_type` is `torch_npu.hifloat8`, `"round"` and `"hybrid"` are supported.
+    - Ascend 950PR&950DT products: When `dst_type` is `torch.int8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, `"rint"` is supported. When `dst_type` is `torch_npu.hifloat8`, `"round"` and `"hybrid"` are supported.
     <!-- end id19 -->
 
 ## Return Values
 
 `Tensor`
 
-Represents the result of updating `self`.
+Result after `self` is updated.
 
 ## Constraints
 
 - This API supports single-operator mode and TorchAir graph mode.
 
-- `indices` can be 1D or 2D. If it is 2D, the size of its 2nd dimension must be 2. Out-of-range indices are not supported. The user must ensure that the indices are valid; the framework does not perform bounds checking. The data segments of `self` mapped by `indices` must not overlap. If they overlap, the results of multiple executions differ due to multi-core concurrency.
-- The number of dimensions of `updates` must be the same as that of `self`. The size of its 1st dimension is equal to the size of the 1st dimension of `indices` and is not greater than the size of the 1st dimension of `self`. The size of its `axis` dimension is not greater than the size of the `axis` dimension of `self`. The sizes of the other dimensions must be equal to those of the corresponding dimensions of `self`. The size of its last dimension must be 32B-aligned.
-- The number of elements of `quant_scales` must be equal to the size of `updates` on the `quant_axis` axis.
-- The number of elements of `quant_zero_points` must be equal to the size of `updates` on the `quant_axis` axis.
+- `indices` can be 1D or 2D. If it is 2D, the size of its 2nd dimension must be 2. Out-of-range indices are not supported. The user must ensure that the indices are valid. The framework does not perform bounds checking. The data segments of `self` mapped by `indices` must not overlap. If they overlap, the results of multiple executions differ due to multi-core concurrency.
+- `updates` and `self` must have the same number of dimensions. The size of the first dimension of `updates` must equal the size of the first dimension of `indices` and must not exceed the size of the first dimension of `self`. The size along the `axis` dimension of `updates` must not exceed the corresponding size of `self`. The sizes of the remaining dimensions must match those of `self`. The last dimension must be 32-byte aligned.
+- The number of elements in `quant_scales` must equal the size of `updates` along `quant_axis`.
+- The number of elements in `quant_zero_points` must equal the size of `updates` along `quant_axis`.
 - `axis` cannot be the 1st or the last dimension of `updates`.
 - `quant_axis` can only be the last dimension of `updates`.
 <!-- npu="950,910b" id20 -->
-- The data type input combinations of `updates`, `quant_scales`, and `quant_zero_points` include (applicable to the following products):
+- The supported data type combinations for `updates`, `quant_scales`, and `quant_zero_points` apply to the products listed below.
     - Atlas A2 products
     - Ascend 950PR&950DT products
 
@@ -126,36 +126,42 @@ Represents the result of updating `self`.
 - Single-operator call
 
    ```python
-   >>> import torch
-   >>> import torch_npu
-   >>> import numpy as np
-   >>>
-   >>>
-   >>> data_var = np.random.uniform(0, 1, [24, 4096, 128]).astype(np.int8)
-   >>> var = torch.from_numpy(data_var).to(torch.int8).npu()
-   >>>
-   >>> data_indices = np.random.uniform(0, 1, [24]).astype(np.int32)
-   >>> indices = torch.from_numpy(data_indices).to(torch.int32).npu()
-   >>>
-   >>> data_updates = np.random.uniform(1, 2, [24, 1, 128]).astype(np.float16)
-   >>> updates = torch.from_numpy(data_updates).to(torch.bfloat16).npu()
-   >>>
-   >>> data_quant_scales = np.random.uniform(0, 1, [1, 1, 128]).astype(np.float16)
-   >>> quant_scales = torch.from_numpy(data_quant_scales).to(torch.bfloat16).npu()
-   >>>
-   >>> data_quant_zero_points = np.random.uniform(0, 1, [1, 1, 128]).astype(np.float16)
-   >>> quant_zero_points = torch.from_numpy(data_quant_zero_points).to(torch.bfloat16).npu()
-   >>>
-   >>> axis = -2
-   >>> quant_axis = -1
-   >>> reduce = "update"
-   >>>
-   >>> out=torch_npu.npu_quant_scatter_(var, indices, updates, quant_scales, quant_zero_points, axis=axis, quant_axis=quant_axis, reduce=reduce)
-   >>> print(out.shape)
+   # Quantize updates using the scale, and then write them to the positions specified by indices, updating the target tensor in place.
+   import torch
+   import torch_npu
+   import numpy as np
+
+
+   data_var = np.random.uniform(0, 1, [24, 4096, 128]).astype(np.int8)
+   var = torch.from_numpy(data_var).to(torch.int8).npu()
+
+   data_indices = np.random.uniform(0, 1, [24]).astype(np.int32)
+   indices = torch.from_numpy(data_indices).to(torch.int32).npu()
+
+   data_updates = np.random.uniform(1, 2, [24, 1, 128]).astype(np.float16)
+   updates = torch.from_numpy(data_updates).to(torch.bfloat16).npu()
+
+   data_quant_scales = np.random.uniform(0, 1, [1, 1, 128]).astype(np.float16)
+   quant_scales = torch.from_numpy(data_quant_scales).to(torch.bfloat16).npu()
+
+   data_quant_zero_points = np.random.uniform(0, 1, [1, 1, 128]).astype(np.float16)
+   quant_zero_points = torch.from_numpy(data_quant_zero_points).to(torch.bfloat16).npu()
+
+   axis = -2
+   quant_axis = -1
+   reduce = "update"
+
+   out=torch_npu.npu_quant_scatter_(var, indices, updates, quant_scales, quant_zero_points, axis=axis, quant_axis=quant_axis, reduce=reduce)
+   print(out.shape)
+   print(out.dtype)
+   print(out)
+   ```
+
+   The output example is as follows:
+
+   ```text
    torch.Size([24, 4096, 128])
-   >>> print(out.dtype)
    torch.int8
-   >>> print(out)
    tensor([[[2, 3, 2,  ..., 3, 6, 1],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -163,7 +169,6 @@ Represents the result of updating `self`.
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          [[1, 2, 2,  ..., 4, 5, 1],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -171,7 +176,6 @@ Represents the result of updating `self`.
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          [[2, 4, 3,  ..., 3, 6, 2],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -179,9 +183,7 @@ Represents the result of updating `self`.
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          ...,
-
          [[2, 3, 4,  ..., 3, 7, 2],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -189,7 +191,6 @@ Represents the result of updating `self`.
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          [[2, 3, 2,  ..., 4, 6, 1],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -197,7 +198,6 @@ Represents the result of updating `self`.
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0]],
-
          [[1, 3, 3,  ..., 5, 5, 1],
             [0, 0, 0,  ..., 0, 0, 0],
             [0, 0, 0,  ..., 0, 0, 0],
@@ -210,35 +210,32 @@ Represents the result of updating `self`.
 - Graph mode call
 
     ```python
-    # Graph mode approach
+    # Configure graph capture
     import torch
     import torch_npu
-    import math
     import torchair as tng
     import numpy as np
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
     TORCHDYNAMO_VERBOSE=1
     TORCH_LOGS="+dynamo"
-    
-    # Print macro that supports graph mode
+
+    # Configure logging and debug settings for graph capture
     import logging
     from torchair.core.utils import logger
     logger.setLevel(logging.DEBUG)
     config = CompilerConfig()
     config.debug.graph_dump.type = "pbtxt"
     npu_backend = tng.get_npu_backend(compiler_config=config)
-    from torch.library import Library, impl
-    
-    # Data generation
-    dtype_list2 =["fp16","int8","int32","fp32","fp16"]
+
+    # Generate data
     dtype_list =[np.float16,np.int8,np.int32,np.float32]
     updates_shape =[1,11,1,32]
     var_shape =[1,11,1,32]
     indices_shape =[1,2]
     quant_scales_shape =[1,1,1,32]
     quant_zero_points_shape =[1,1,1,32]
-    
+
     axis =-2
     quant_axis=-1
     reduce = "update"
@@ -267,14 +264,17 @@ Represents the result of updating `self`.
             model = torch.compile(model, backend=npu_backend, dynamic=False, fullgraph=True)
             graph_output = model()
         single_op = torch_npu.npu_quant_scatter_(var_npu, indices_npu, updates_npu, quant_scales_npu, quant_zero_points_npu, axis=axis, quant_axis=quant_axis, reduce=reduce)
-        print("single op output with mask:", single_op[0], single_op[0].shape)
-        print("graph output with mask:", graph_output[0], graph_output[0].shape)
+        print("single op output:", single_op[0], single_op[0].shape)
+        print("graph output:", graph_output[0], graph_output[0].shape)
 
     if __name__ == "__main__":
         MetaInfershape()
-    
-    # Expected output of the preceding code sample:
-    single op output with mask: tensor([[[ 0,  0,  1,  1,  1,  0,  1,  0,  1,  1,  0,  0,  0,  1,  0,  1,  0,
+    ```
+
+    The output example is as follows:
+
+    ```text
+    single op output: tensor([[[ 0,  0,  1,  1,  1,  0,  1,  0,  1,  1,  0,  0,  0,  1,  0,  1,  0,
                1,  1,  1,  0,  0,  0,  0,  0,  1,  1,  1,  0,  1,  1,  1]],
             [[ 0,  0,  1,  0,  1,  0,  0,  1,  0,  0,  1,  0,  0,  1,  1,  1,  0,
                1,  1,  0,  1,  1,  0,  0, -1,  0,  1,  0,  1,  0,  1,  0]],
@@ -297,7 +297,7 @@ Represents the result of updating `self`.
             [[ 0,  1,  0,  0,  1,  0,  1,  0,  0,  1,  1,  0,  1,  1,  1,  1,  0,
                1,  1,  0,  1,  1,  0,  0,  0,  0,  0,  0,  1,  0,  1,  1]]],
            device='npu:0', dtype=torch.int8) torch.Size([11, 1, 32])
-    graph output with mask: tensor([[[ 0,  0,  1,  1,  1,  0,  1,  0,  1,  1,  0,  0,  0,  1,  0,  1,  0,
+    graph output: tensor([[[ 0,  0,  1,  1,  1,  0,  1,  0,  1,  1,  0,  0,  0,  1,  0,  1,  0,
                1,  1,  1,  0,  0,  0,  0,  0,  1,  1,  1,  0,  1,  1,  1]],
             [[ 0,  0,  1,  0,  1,  0,  0,  1,  0,  0,  1,  0,  0,  1,  1,  1,  0,
                1,  1,  0,  1,  1,  0,  0, -1,  0,  1,  0,  1,  0,  1,  0]],

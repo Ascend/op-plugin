@@ -24,7 +24,7 @@
 
 - Formulas:
   - Sort the input `logits` in ascending order along the last axis to obtain the corresponding sorting results `sortedValue` and `sortedIndices`.
-  $$sortedValue, sortedIndices = sort(logits, dim=-1, descend=false, stable=true)$$
+  $$sortedValue, sortedIndices = sort(logits, dim=-1, descending=False, stable=True)$$
   - Calculate the retention threshold (the `k`-th largest value).
   $$topKValue[b][v] = sortedValue[b][sortedValue.size(1) - k[b]]$$
   - Generate the mask required for `top-k` filtering.
@@ -53,7 +53,7 @@
   \end{cases}
   $$
   - Restore the filtered results to the original order according to `sortedIndices`.
-  $$out[b][v] = sortedValue[b][sortedIndices[b][v]]$$
+  $$out[b][sortedIndices[b][v]] = sortedValue[b][v]$$
   Where, $0 \le b \lt logits.size(0), 0 \le v \lt logits.size(1)$.
 
 ## Prototype
@@ -66,33 +66,39 @@ torch_npu.npu_top_k_top_p(logits, p, k) -> torch.Tensor
 
 - **`logits`** (`Tensor`): Required. Data to be processed. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. Non-contiguous tensors are supported. The data layout is ND. The number of dimensions must be 2.
 - **`p`** (`Tensor`): Required. `top-p` tensor. The value range is `[0, 1]`. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`, and must match that of `logits`. The shape must be 1D and must be identical to the first dimension of `logits`. The data layout is ND. Non-contiguous tensors are supported.
-- **`k`** (`Tensor`): Required. `top-k` threshold tensor. The value range is `[1, 1024]`, and the maximum value must be less than or equal to `logits.size(1)`. The data type can be `torch.int32`. The shape must be 1D and must be identical to the first dimension of `logits`. The data layout is ND. Non-contiguous tensors are supported.
+- **`k`** (`Tensor`): Required. Threshold tensor for top-k. If `k` is less than or equal to 0 or greater than or equal to `logits.size(1)`, no top-k filtering is performed. The data type can be `torch.int32`. The shape must be 1D and must be identical to the first dimension of `logits`. The data layout is ND. Non-contiguous tensors are supported.
 
 ## Return Values
 
 `Tensor`
 
-Filtered data. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`, and matches that of `logits`. The shape must be 2D and must be identical to that of `logits`. Non-contiguous tensors are supported. The data layout is ND.
+Represents the filtered data. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`, and the data type is consistent with `logits`. The shape supports 2 dimensions and needs to match `logits`, non-contiguous tensors are supported, and the data layout can be $ND$.
 
 ## Constraints
 
 The average performance of this API is superior to that of small-operator implementations when the second dimension of `logits` is greater than 1024. You are advised to use this API when the second dimension of `logits` is greater than 1024.
 
-## Examples
+## Example
 
 Single-operator call
 
   ```python
-   >>> import torch
-   >>> import torch_npu
-   >>>
-   >>> logits = torch.randn(16, 2048).npu()
-   >>> p = torch.rand(16).npu()
-   >>>
-   >>> k = torch.randint(10, 1024, (16,)).npu().to(torch.int32)
-   >>> out = torch_npu.npu_top_k_top_p(logits, p, k)
-   >>>
-   >>> print(out)
+  # The input logits are the scores of each token, and k and p control the ranges for Top-K and Top-P filtering, respectively.
+  import torch
+  import torch_npu
+
+  logits = torch.randn(16, 2048).npu()
+  p = torch.rand(16).npu()
+
+  k = torch.randint(10, 1024, (16,)).npu().to(torch.int32)
+  out = torch_npu.npu_top_k_top_p(logits, p, k)
+
+  print(out)
+  ```
+
+  The output example is as follows:
+
+  ```text
    tensor([[0.0000, 0.0000, 0.0000,  ...,   -inf,   -inf,   -inf],
         [0.0000, 0.0000, 0.0000,  ...,   -inf,   -inf,   -inf],
         [0.0000, 0.0000, 0.0000,  ...,   -inf,   -inf,   -inf],

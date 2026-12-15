@@ -20,10 +20,10 @@
 
 ## Function
 
-Checks whether JIT compilation mode is disabled, returning `True` if it is disabled and `False` otherwise.
+Checks whether JIT compilation mode is disabled. If it is disabled, it returns `True`. Otherwise, it returns `False`.
 
 <!-- npu="950" id6 -->
-For Ascend 950DT products, only `True` is returned, that is, the JIT compilation mode is disabled by default.
+Ascend 950DT products only return `True`, that is, JIT compilation mode is disabled by default.
 <!-- end id6 -->
 
 ## Prototype
@@ -34,14 +34,14 @@ torch_npu.npu.is_jit_compile_false()
 
 ## Return Values
 
-A `bool` value.
+Boolean type. Returns True when JIT compilation mode is disabled, and returns False when it is not disabled.
 
 ## Example
 
 ```python
 import torch
 import torch_npu
+# Disable JIT compilation, then check this status. Expected to print True.
 torch_npu.npu.set_compile_mode(jit_compile=False)
 print(torch_npu.npu.is_jit_compile_false())
-True
 ```

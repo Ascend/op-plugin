@@ -1,7 +1,7 @@
 # (beta) torch_npu.contrib.function.dropout_with_byte_mask
 
-> [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> [!NOTICE]
+> This API is planned for deprecation. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -31,15 +31,17 @@ torch_npu.contrib.function.dropout_with_byte_mask(input1, p=0.5, training=True, 
 ## Parameters
 
 - **`input1`** (`Tensor`): Required. Input tensor.
-- **`p`** (`float`): Optional. Dropout probability. The default value is `0.5`.
-- **`training`** (`bool`): Optional. Specifies whether to enable dropout. Valid values are `True` (enables dropout) or `False` (disables dropout). The default value is `True`.
-- **`inplace`** (`bool`): Optional. Specifies whether to perform the operation in-place. Valid values are `True` (modifies the input tensor in-place) or `False` (does not modify the input tensor in-place). The default value is `False`.
+- **`p`** (`float`): Optional. Dropout probability, with a value range of [0,1], the default value is `0.5`.
+- **`training`** (`bool`): Optional. Specifies whether to enable dropout. Enabled when set to `True`, disabled when set to `False`. Default value: `True`.
+- **`inplace`** (`bool`): Optional. The default value is `False`. Only False is supported; passing `True` will raise a `ValueError`.
 
 ## Constraints
 
-Performance is improved only in 32-core device scenarios.
+Performance improvement only in 32-core device scenarios.
 
-## Example
+## Usage Example
+
+The example inputs are placed into the NPU and use `2` (`ACL_FORMAT_ND`) to specify the ND data layout. In training mode, `p=0.2` indicates that each element has a 20% chance of being set to zero.
 
 ```python
 import torch, torch_npu
@@ -49,3 +51,5 @@ input = torch_npu.npu_format_cast(input, 2)
 output = F.dropout_with_byte_mask(input, p=0.2, training=True)
 print(output)
 ```
+
+The output maintains a `(4, 4)` shape. The elements actually set to zero are determined by a random mask.

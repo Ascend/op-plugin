@@ -20,14 +20,14 @@
 
 ## Function
 
-- Function: Fast Gaussian Error Linear Units (FastGelu) activation function, which computes the forward result of `FastGelu` for each element of the input.
+- Description: Fast Gaussian Error Linear Units (Fast GELU) activation function, calculates the forward result of `npu_fast_gelu` for each element of the input.
 - Formulas:
 
   <!-- npu="910,310p" id6 -->
   - The formula for Atlas inference products and Atlas training products is as follows:
 
   $$
-  fast\_gelu(x)=\frac{x}{1+e^{-1.702 \mid x\mid}} e^{0.851 x(x- \mid x\mid)}
+  \operatorname{FastGELU}(x)=\frac{x}{1+e^{-1.702x}}
   $$
   <!-- end id6 -->
   <!-- npu="950,A3,910b" id7 -->
@@ -37,7 +37,7 @@
   fast\_gelu(x)=\frac{x}{1+e^{-1.702x}}
   $$
   <!-- end id7 -->
-  
+
 ## Prototype
 
 ```python
@@ -72,7 +72,7 @@ Represents the computation result of `fast_gelu`.
 
 ## Constraints
 
-- This API can be used in inference and training scenarios.
+- This API supports inference and training scenarios.
 - This API supports single-operator mode and TorchAir graph mode.
 - The `self` input must not be `None`.
 
@@ -81,6 +81,7 @@ Represents the computation result of `fast_gelu`.
 - Single-operator call
 
     ```python
+    # Compute FastGELU directly on the NPU tensor and check the output shape and data type.
     import os
     import torch
     import torch_npu
@@ -101,17 +102,17 @@ Represents the computation result of `fast_gelu`.
     import torch.nn as nn
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig
-    
+
     os.environ["ENABLE_ACLNN"] = "false"
     torch_npu.npu.set_compile_mode(jit_compile=True)
-    
+
     class Network(nn.Module):
         def __init__(self):
             super(Network, self).__init__()
         def forward(self, x): 
             y = torch_npu.npu_fast_gelu(x)
             return y
-            
+
     npu_mode = Network()
     config = CompilerConfig()
     npu_backend = tng.get_npu_backend(compiler_config=config)
@@ -121,8 +122,11 @@ Represents the computation result of `fast_gelu`.
     y =npu_mode(x).cpu().numpy()
     print("shape of y:",y.shape)
     print("dtype of y:",y.dtype)
-    
-    # Expected output of the preceding code sample:
+    ```
+
+    The output example is as follows:
+
+    ```text
     shape of y: (4, 2048, 16, 128)
     dtype of y: float32
     ```

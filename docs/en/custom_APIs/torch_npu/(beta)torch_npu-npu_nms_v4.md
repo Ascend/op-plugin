@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_nms_v4
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API is planned for deprecation. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Selects a subset of bounding boxes in descending order of scores.
+Selects a subset of the bounding boxes in descending order of scores.
 
 ## Prototype
 
@@ -30,32 +30,39 @@ torch_npu.npu_nms_v4(boxes, scores, max_output_size, iou_threshold, scores_thres
 
 ## Parameters
 
-- **`boxes`** (`Tensor`): Required. This parameter must be a 2D floating-point tensor with shape `(num_boxes, 4)`.
-- **`scores`** (`Tensor`): Required. Score corresponding to each box. This parameter must be a 1D floating-point tensor with shape `(num_boxes,)`.
-- **`max_output_size`** (`Scalar`): Required. Scalar representing the maximum number of boxes to select during non-maximum suppression (NMS).
-- **`iou_threshold`** (`Tensor`): Required. Upper threshold for IoU overlap between boxes. This parameter must be a 0D floating-point tensor.
-- **`scores_threshold`** (`Tensor`): Required. Score threshold used to decide when to remove boxes. This parameter must be a 0D floating-point tensor.
-- **`pad_to_max_output_size`** (`bool`): Optional. If set to `True`, the output `selected_indices` is padded to a length of `max_output_size`. The default value is `False`.
+- **`boxes`** (`Tensor`): Required. A 2D float tensor with shape `[num_boxes, 4]`. Each box provides a pair of diagonal vertex coordinates in the order `[y1, x1, y2, x2]`.
+- **`scores`** (`Tensor`): Required. A 1-dimensional float tensor with shape [num_boxes], representing a score corresponding to each box.
+- **`max_output_size`** (`Scalar`): Required. Scalar for the maximum number of boxes to select under non-max suppression.
+- **`iou_threshold`** (`Tensor`): Required. 0-dimensional float tensor, IoU threshold between boxes.
+- **`scores_threshold`** (`Tensor`): Required. A 0-dimensional float tensor, representing the minimum score threshold for candidate boxes. The value should be consistent with the scale used by the input scores.
+- **`pad_to_max_output_size`** (`bool`): Optional. If set to `True`, the output `selected_indices` will be padded to the length of max_output_size. The default value is `False`.
 
 ## Return Values
 
-- **`selected_indices`** (`Tensor`): Indices selected from the `boxes` tensor. This parameter must be a 1D integer tensor with shape `(M,)`, where $M \le \text{max\_output\_size}$.
-- **`valid_outputs`** (`Tensor`): 0D integer tensor indicating the number of valid elements in `selected_indices`. The valid elements are placed at the beginning in order.
+- **`selected_indices`** (`Tensor`): a 1-dimensional integer tensor of shape [M], representing the indices selected from the `boxes` tensor, where M <= max_output_size.
+- **`valid_outputs`** (`Tensor`): A 0-dimensional integer tensor representing the number of valid elements in `selected_indices`, with valid elements arranged at the front in order.
 
 ## Example
 
+Select candidate boxes from the input box and corresponding scores, and return the selected indices and their valid count.
+
 ```python
->>> import torch
->>> import torch_npu
->>> boxes=torch.randn(100,4).npu()
->>> scores=torch.randn(100).npu()
->>> boxes.uniform_(0,100)
->>> scores.uniform_(0,1)
->>> max_output_size = 20
->>> iou_threshold = torch.tensor(0.5).npu()
->>> scores_threshold = torch.tensor(0.3).npu()
->>> npu_output = torch_npu.npu_nms_v4(boxes, scores, max_output_size, iou_threshold, scores_threshold)
->>> print(npu_output)
+import torch
+import torch_npu
+boxes=torch.randn(100,4).npu()
+scores=torch.randn(100).npu()
+boxes.uniform_(0,100)
+scores.uniform_(0,1)
+max_output_size = 20
+iou_threshold = torch.tensor(0.5).npu()
+scores_threshold = torch.tensor(0.3).npu()
+npu_output = torch_npu.npu_nms_v4(boxes, scores, max_output_size, iou_threshold, scores_threshold)
+print(npu_output)
+```
+
+Output of one run:
+
+```text
 (tensor([57, 65, 25, 45, 43, 12, 52, 91, 23, 78, 53, 11, 24, 62, 22, 67,  9, 94,
         54, 92], device='npu:0', dtype=torch.int32), tensor(20, device='npu:0', dtype=torch.int32))
 ```

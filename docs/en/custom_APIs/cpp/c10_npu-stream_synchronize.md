@@ -15,7 +15,7 @@ Synchronizes an NPU stream. This function is identical to `c10::cuda::stream_syn
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUFunctions.h
+torch_npu/csrc/core/npu/NPUFunctions.h
 
 ## Prototype
 
@@ -25,7 +25,7 @@ void stream_synchronize(aclrtStream stream)
 
 ## Parameters
 
-**`stream`** (`aclrtStream`): Required. Stream to be synchronized.
+**`stream`** (`aclrtStream`): Required. Pass in a valid NPU stream handle that needs to be synchronized. For example, you can get the stream handle of the current device through `c10_npu::getCurrentNPUStream().stream()`.
 
 ## Return Values
 
@@ -34,3 +34,10 @@ None
 ## Constraints
 
 None
+
+## Example
+
+```cpp
+auto stream = c10_npu::getCurrentNPUStream();
+c10_npu::stream_synchronize(stream.stream());
+```

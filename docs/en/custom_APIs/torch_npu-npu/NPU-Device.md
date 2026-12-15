@@ -1,5 +1,7 @@
 # NPU Device
 
+This document describes APIs related to NPU devices, listing the torch_npu.npu device-class APIs provided by TorchNPU and their descriptions. It is suitable for developers using PyTorch for NPU device management.
+
 **Table 1** NPU device APIs
 
 <a name="table13377193418547"></a>
@@ -11,7 +13,7 @@
 </thead>
 <tbody><tr id="row939163412547"><td class="cellrowborder" valign="top" width="54.559999999999995%" headers="mcps1.2.3.1.1 "><p id="p13919348541"><a name="p13919348541"></a><a name="p13919348541"></a>(<span id="ph168289415199"><a name="ph168289415199"></a><a name="ph168289415199"></a>beta</span>) torch_npu.npu.is_initialized</p>
 </td>
-<td class="cellrowborder" rowspan="11" valign="top" width="45.440000000000005%" headers="mcps1.2.3.1.2 "><p id="p20972816174218"><a name="p20972816174218"></a><a name="p20972816174218"></a>Device-related APIs provided by TorchNPU. For details, see <a href="https://gitcode.com/Ascend/pytorch/blob/master/docs/en/api/native_api/pytorch_2-7-1/torch-cuda.md">torch.cuda</a>.</p>
+<td class="cellrowborder" rowspan="11" valign="top" width="45.440000000000005%" headers="mcps1.2.3.1.2 "><p id="p20972816174218"><a name="p20972816174218"></a><a name="p20972816174218"></a>TorchNPU provides some device-related APIs, which can be specifically referred to at torch.cuda.</p>
 </td>
 </tr>
 <tr id="row13391173465410"><td class="cellrowborder" valign="top" headers="mcps1.2.3.1.1 "><p id="p173915341547"><a name="p173915341547"></a><a name="p173915341547"></a>(<span id="ph1943317523417"><a name="ph1943317523417"></a><a name="ph1943317523417"></a>beta</span>) torch_npu.npu.init</p>

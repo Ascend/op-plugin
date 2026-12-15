@@ -8,9 +8,9 @@
 
 ## Function
 
-- **Description:**
+- **Function:**
 
-    Performs causal 1D convolution on a sequence. Cached data (with a length equal to the convolution kernel width minus 1) is used to pad the beginning of each sequence along the sequence dimension, ensuring that the output depends on the current and historical inputs. After the convolution, the current sequence data is updated in the cache. The original input is added to the causal 1D convolution output to implement a residual connection. This API supports features such as automatic prefix caching (APC), MTP-based speculative decoding, and residual connections.
+    Performs causal 1D convolution on a sequence. Cached data (with a length equal to the convolution kernel width minus 1) is used to pad the beginning of each sequence along the sequence dimension, ensuring that the output depends on the current and historical inputs. After the convolution, the current sequence data is updated in the cache. The original input is added to the causal 1D convolution output to implement a residual connection. This API supports Automatic Prefix Caching (APC), Multi-Token Prediction (MTP), and residual connections.
 
 - **Formulas:**
 
@@ -136,7 +136,7 @@
       y[i, dim] = \sum_{k=0}^{K-1} w[k, dim] \cdot x'[i + k, dim], \quad i = 0, 1, \dots, L-1
       $$
 
-  - Zero-padding reset (optional, when `convMode == 1` and `numComputedTokens` is not `None`)
+  - Zero-padding reset (optional, when `conv_mode` is `"pangu"` and `num_computed_tokens` is not `None`)
 
       $$
       resetIdx = \min\!\Big(\max\!\big(K - 1 - numComputedTokens[batchId], \; 0\big), \; L\Big)
@@ -163,12 +163,12 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
 - **`x`** (`Tensor`): Required. Input sequence, $x$ in the formulas. The data type can be `torch.float16` or `torch.bfloat16`. The data layout must be `ND`. Non-contiguous tensors are supported. Empty tensors are not supported.
 - **`weight`** (`Tensor`): Required. Causal 1D convolution kernel, $weight$ in the formulas. The data type and data layout are the same as those of `x`. Non-contiguous tensors are not supported. Empty tensors are not supported.
 - **`conv_states`** (`Tensor`): Required. Cache state tensor for storing historical token data of each sequence, updated in place after computation for each sequence, $conv\_states$ in the formulas. The data type and data layout are the same as those of `x`. Non-contiguous tensors are supported. Empty tensors are not supported.
-- **`*`**: Position delimiter. Variables before this delimiter are position-dependent and must be passed in order. Variables after this delimiter are optional keyword arguments and must be assigned using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`query_start_loc`** (`Tensor`): Optional. Sequence start position indices recording the starting positions of sequences in concatenated tensor `x`. The data type can be `torch.int32`. The data layout must be `ND`. Non-contiguous tensors are not supported. This parameter cannot be omitted when `x` is a 2D tensor. The default value is `None`.
 - **`cache_indices`** (`Tensor`): Optional. Cache indices specifying the index of the cache state for each sequence in `conv_states`. The data type can be `torch.int32`. The data layout must be `ND`. Non-contiguous tensors are not supported. The default value is `None`.
 - **`initial_state_mode`** (`Tensor`): Optional. Legacy parameter with no effect in the current API. The data type can be `torch.int32`. The data layout must be `ND`. Non-contiguous tensors are not supported. The default value is `None`.
 - **`bias`** (`Tensor`): Optional. Legacy parameter with no effect in the current API. The data type and data layout are the same as those of `x`. Non-contiguous tensors are not supported. The default value is `None`.
-- **`num_accepted_tokens`** (`Tensor`): Optional. Number of accepted speculative tokens for each batch. The data type can be `torch.int32`. The data layout must be `ND`. Non-contiguous tensors are not supported. The default value is `None`.
+- **`num_accepted_tokens`** (`Tensor`): Optional. Number of speculative tokens for each batch. The data type can be `torch.int32`. The data layout must be `ND`. Non-contiguous tensors are not supported. The default value is `None`.
 - **`activation`** (`str`): Optional. Activation function type. This parameter has no effect in the current API. The default value is `"None"`.
 - **`pad_slot_id`** (`int`): Optional. Used to skip batches that do not need to participate in computation. The default value is `-1`.
 - **`run_mode`** (`int`): Optional. This parameter has no effect in the current API. The default value is `0`.
@@ -196,14 +196,14 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight`: `[K, dim]`, where `K = 3`
     - `conv_states`: `[-1, K-1, dim]`
     - `query_start_loc`: `[batch+1]`
-    - `cache_indices`: `[batch]` or `None` when APC is disabled; `[batch, maxNumBlocks]` when APC is enabled
+    - `cache_indices`: `[batch]` or `None` when APC is disabled. When APC is enabled
     - `initial_state_mode`: `[batch]` (no effect)
     - `bias`: `[dim]` (no effect)
     - `num_accepted_tokens`: `[batch]` (no effect)
     - `num_computed_tokens`: `[batch]`
-    - `block_idx_first_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `block_idx_last_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `initial_state_idx`: `None` when APC is disabled; `[batch]` when APC is enabled
+    - `block_idx_first_scheduled_token`: `None` when APC is disabled. When APC is enabled
+    - `block_idx_last_scheduled_token`: `None` when APC is disabled. When APC is enabled
+    - `initial_state_idx`: `None` when APC is disabled. When APC is enabled
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
@@ -220,7 +220,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight` must be a 2D tensor with shape `[K, dim]`, where `K` is fixed at `3`.
     - `conv_states` must be a 3D tensor with shape `[..., K-1, dim]`. The size of the first dimension is not fixed and must be greater than or equal to `batch` and the total number of elements of `cache_indices`.
     - `cache_indices` must be a 1D tensor with shape `[batch]` or a 2D tensor with shape `[batch, maxNumBlocks]`. The 1D form indicates that APC is disabled, and the 2D form indicates that APC is enabled.
-    - `cu_seq_len` must be in the range `[batch, 1024*1024]`. `dim` must be in the range `[64, 16384]` and must be a multiple of `16`. The product of `cu_seq_len` and `dim` must be in the range `[64*batch, 4G]`. `batch` must be in the range `[1, 256]`.
+    - `cu_seq_len` must be in the range `[batch, 1024*1024]`. `dim` must be in the range `[64, 16384]` and must be a multiple of `16`. The product of `cu_seq_len` and `dim` must be in the range `[64*batch, 4GB]`. `batch` must be in the range `[1, 256]`.
     - `maxNumBlocks` must be greater than or equal to `ceil(max_query_len / block_size)`.
 
   - Mixed prefill and decode scenario:
@@ -228,14 +228,14 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight`: `[K, dim]`, where `K = 3`
     - `conv_states`: `[-1, K-1+m, dim]`
     - `query_start_loc`: `[batch+1]`
-    - `cache_indices`: `[batch]` or `None` when APC is disabled; `[batch, maxNumBlocks]` when APC is enabled
+    - `cache_indices`: `[batch]` or `None` when APC is disabled. When APC is enabled
     - `initial_state_mode`: `[batch]` (no effect)
     - `bias`: `[dim]` (no effect)
     - `num_accepted_tokens`: `[batch]`
     - `num_computed_tokens`: `[batch]`
-    - `block_idx_first_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `block_idx_last_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `initial_state_idx`: `None` when APC is disabled; `[batch]` when APC is enabled
+    - `block_idx_first_scheduled_token`: `None` when APC is disabled. When APC is enabled
+    - `block_idx_last_scheduled_token`: `None` when APC is disabled. When APC is enabled
+    - `initial_state_idx`: `None` when APC is disabled. When APC is enabled
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
@@ -252,7 +252,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight` must be a 2D tensor with shape `[K, dim]`, where `K` is fixed at `3`.
     - `conv_states` must be a 3D tensor with shape `[..., K-1+m, dim]`. The size of the first dimension is not fixed and must be greater than or equal to `batch` and the total number of elements of `cache_indices`.
     - `cache_indices` must be a 1D tensor with shape `[batch]` or a 2D tensor with shape `[batch, maxNumBlocks]`. The 1D form indicates that APC is disabled, and the 2D form indicates that APC is enabled.
-    - `cu_seq_len` must be in the range `[batch, 1024*1024]`. `dim` must be in the range `[64, 16384]` and must be a multiple of `16`. The product of `cu_seq_len` and `dim` must be in the range `[64*batch, 4G]`. `batch` must be in the range `[1, 256]`.
+    - `cu_seq_len` must be in the range `[batch, 1024*1024]`. `dim` must be in the range `[64, 16384]` and must be a multiple of `16`. The product of `cu_seq_len` and `dim` must be in the range `[64*batch, 4GB]`. `batch` must be in the range `[1, 256]`.
     - `maxNumBlocks` must be greater than or equal to `ceil(max_query_len / block_size)`.
 
   - Decode scenario (variable-length sequences):
@@ -260,14 +260,14 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight`: `[K, dim]`, where `K = 3`
     - `conv_states`: `[-1, K-1+m, dim]`
     - `query_start_loc`: `[batch+1]`
-    - `cache_indices`: `[batch]` or `None` when APC is disabled; `[batch, maxNumBlocks]` when APC is enabled
+    - `cache_indices`: `[batch]` or `None` when APC is disabled. When APC is enabled
     - `initial_state_mode`: `[batch]` (no effect)
     - `bias`: `[dim]` (no effect)
     - `num_accepted_tokens`: `[batch]`
     - `num_computed_tokens`: `[batch]`
-    - `block_idx_first_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `block_idx_last_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `initial_state_idx`: `None` when APC is disabled; `[batch]` when APC is enabled
+    - `block_idx_first_scheduled_token`: `None` when APC is disabled. When APC is enabled
+    - `block_idx_last_scheduled_token`: `None` when APC is disabled. When APC is enabled
+    - `initial_state_idx`: `None` when APC is disabled. When APC is enabled
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
@@ -277,7 +277,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `conv_mode`: Qwen3-Next mode: `"default"`; Pangu V2 mode: `"pangu"`
     - `y`: `[cu_seq_len, dim]`
 
-    Here, `state_len` must be greater than the maximum number of tokens among all batches plus `1`.
+    Here, `state_len` is the state length of `conv_states` and must be greater than the maximum number of tokens among all batches plus `1`.
 
     Input shape constraints:
     - `x` must be a 2D tensor with shape `[cu_seq_len, dim]`.
@@ -292,14 +292,14 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight`: `[K, dim]`, where `K = 3`
     - `conv_states`: `[-1, K-1+m, dim]`
     - `query_start_loc`: `[batch+1]`
-    - `cache_indices`: `[batch]` or `None` when APC is disabled; `[batch, maxNumBlocks]` when APC is enabled
+    - `cache_indices`: `[batch]` or `None` when APC is disabled. When APC is enabled
     - `initial_state_mode`: `[batch]` (no effect)
     - `bias`: `[dim]` (no effect)
     - `num_accepted_tokens`: `[batch]`
     - `num_computed_tokens`: `[batch]`
-    - `block_idx_first_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `block_idx_last_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `initial_state_idx`: `None` when APC is disabled; `[batch]` when APC is enabled
+    - `block_idx_first_scheduled_token`: `None` when APC is disabled. When APC is enabled
+    - `block_idx_last_scheduled_token`: `None` when APC is disabled. When APC is enabled
+    - `initial_state_idx`: `None` when APC is disabled. When APC is enabled
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
@@ -331,12 +331,13 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - The operator inputs and intermediate computation results must remain within the value range of the corresponding data type (`torch.float16` or `torch.bfloat16`).
   - Operator inputs must not contain `±inf` or `nan`.
 
-## Examples
+## Example
 
 - Single-operator call
   - Prefill scenario:
 
     ```python
+    # Causal convolution example for the prefill scenario. Sequence boundaries, cached states, and indices determine the position of each convolution operation.
     import torch
     import torch_npu
 
@@ -388,6 +389,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - Mixed prefill and decode scenario:
 
     ```python
+    # Causal convolution example for mixed prefill and decode scenarios. Sequence boundaries, cached states, and indices determine the position of each convolution operation.
     import torch
     import torch_npu
 
@@ -442,6 +444,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - Decode scenario (variable-length sequences):
 
     ```python
+    # Causal convolution example for variable-length decode sequences. Sequence boundaries, cached states, and indices determine the position of each convolution operation.
     import torch
     import torch_npu
 
@@ -496,6 +499,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - Decode scenario (fixed batch size):
 
     ```python
+    # Causal convolution example for the fixed-batch decode scenario. Sequence boundaries, cached states, and indices determine the position of each convolution operation.
     import torch
     import torch_npu
 
@@ -550,6 +554,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - Prefill scenario:
 
     ```python
+    # Graph mode causal convolution example for the prefill scenario. Sequence boundaries, cached states, and indices determine the position of each convolution operation.
     import torch
     import torch_npu
     import torchair as tng
@@ -612,6 +617,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - Mixed prefill and decode scenario:
 
     ```python
+    # Graph mode causal convolution example for mixed prefill and decode scenarios. Sequence boundaries, cached states, and indices determine the position of each convolution operation.
     import torch
     import torch_npu
     import torchair as tng
@@ -677,6 +683,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - Decode scenario (variable-length sequences):
 
     ```python
+    # Graph mode causal convolution example for variable-length decode sequences. Sequence boundaries, cached states, and indices determine the position of each convolution operation.
     import torch
     import torch_npu
     import torchair as tng
@@ -742,6 +749,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
   - Decode scenario (fixed batch size):
 
     ```python
+    # Graph mode causal convolution example for the fixed-batch decode scenario. Sequence boundaries, cached states, and indices determine the position of each convolution operation.
     import torch
     import torch_npu
     import torchair as tng

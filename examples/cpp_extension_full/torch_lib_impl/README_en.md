@@ -1,6 +1,6 @@
 # Adaptation Development and Usage (Complete TORCH_LIBRARY_IMPL Sample)
 
-This document describes how to adapt and call a single-operator API through TorchNPU using C++ extensions. The forward and backward bindings are registered through PyTorch `TORCH_LIBRARY_IMPL`.
+This sample demonstrates how to use the TorchNPU single-operator API to implement a custom operator, register forward and backward implementations with `TORCH_LIBRARY_IMPL`, and call it in Python.
 
 ## Operator Adaptation Development
 
@@ -9,7 +9,7 @@ This document describes how to adapt and call a single-operator API through Torc
 Before getting started, ensure that you have completed the installation of the following environments:
 
 1. Install the NPU driver, firmware, and CANN software (Toolkit, ops, and NNAL) by referring to [CANN Software Installation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum).
-2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/installation_guide/building_from_source.md).
+2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/installation_guide/references/building_from_source.md).
 
 ### Adaptation File Structure
 
@@ -27,7 +27,7 @@ Before getting started, ensure that you have completed the installation of the f
 
 ### Procedure
 
-1. Implement the C++ operator adaptation code, register the custom operator schema, register implementations for Meta and NPU devices, and bind the concrete implementations in `add_custom.cpp` under the operator adaptation layer C++ directory (`csrc`). PyTorch provides the `TORCH_LIBRARY` macro to define a new namespace and register the schema within the namespace. Note that the namespace name must be unique. The code sample is as follows:
+1. In the C++ code directory (`csrc`) of the operator adaptation layer, complete the C++ operator adaptation in `add_custom.cpp`, register the custom operator schema and Meta implementation, and bind the concrete implementation. PyTorch provides the `TORCH_LIBRARY` macro to define a new namespace and register the schema within that namespace. Note that the namespace name must be unique. The following snippet demonstrates the operator implementation and registration method. For compilation, use the complete [add_custom.cpp](csrc/add_custom.cpp), which contains the definitions of `add_custom_autograd` and `add_custom_autograd_meta`.
 
     > [!NOTE]
     >
@@ -52,7 +52,7 @@ Before getting started, ensure that you have completed the installation of the f
     std::tuple<at::Tensor, at::Tensor> add_custom_backward_impl_npu(const at::Tensor& grad)
     {
         const c10::OptionalDeviceGuard device_guard(device_of(grad));
-        at::Tensor result = grad; // Allocate output memory
+        at::Tensor result = grad; // Reuse upstream gradient
 
         return {result, result};
     }
@@ -133,7 +133,7 @@ Before getting started, ensure that you have completed the installation of the f
 
 After completing the operator adaptation development, you can call the custom operator through C++ extensions.
 
-1. Complete the custom operator project creation, development, compilation, and deployment workflow. For details, see [CANN Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md).
+1. Complete the custom operator project creation, development, compilation, and deployment workflow. For details, see [CANN Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.3.0/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md).
 2. Download the code sample.
 
     ```bash
@@ -152,7 +152,7 @@ After completing the operator adaptation development, you can call the custom op
 
     The following output indicates successful execution:
 
-    ```bash
+    ```text
     Ran xx tests in xx s
     OK
     ```

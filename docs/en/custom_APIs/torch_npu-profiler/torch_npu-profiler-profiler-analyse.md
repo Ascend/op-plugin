@@ -34,7 +34,7 @@ torch_npu.profiler.profiler.analyse(profiler_path="", max_process_number=max_pro
 - **`export_type`** (`list`): Optional. File format of the exported profile data result files. Valid values are:
 
   - `text`: parses data into `.json` and `.csv` format timeline and summary files, and a `.db` format file (`ascend_pytorch.db` or `analysis.db`) that aggregates all profile data.
-  - `db`: parses data only into a `.db` format file (`ascend_pytorch.db` or `analysis.db`) that aggregates all profile data for visualization using the MindStudio Insight tool. This value is supported only for exports through the `on_trace_ready` interface or offline parsing exports. You must install a matching Toolkit package that supports exporting the `.db` format.
+  - `db`: parses data only into a `.db` format file (`ascend_pytorch.db` or `analysis.db`) that aggregates all profile data for visualization using the MindStudio Insight tool. This value is supported only for exports through the `on_trace_ready` API or offline parsing exports. You must install a matching Toolkit package that supports exporting the `.db` format.
 
   If an invalid value is provided or if this parameter is omitted, the `export_type` field in `profiler_info.json` is read to determine the export format.
 
@@ -46,7 +46,7 @@ None
 
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 
-Create a custom `_{file_name}_.py` file and edit the following code:
+Create a `_{file_name}_.py` file, customize `_{file_name}_`, and edit the following code:
 
 ```python
 from torch_npu.profiler.profiler import analyse

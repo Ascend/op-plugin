@@ -17,7 +17,7 @@
 
 ## Function
 
-Sets the action for each step. It constructs the `schedule` parameter of `torch_npu.profiler.profile`. If omitted, no schedule operation is performed.
+Sets the behavior for different steps, used to construct the `schedule` parameter of `torch_npu.profiler.profile`. By default, no schedule operations are performed.
 
 ## Prototype
 
@@ -42,7 +42,7 @@ torch_npu.profiler.schedule(wait, active, warmup = 0, repeat = 0, skip_first = 0
 
 - **`skip_first`** (`int`): Optional. Number of steps skipped before starting profile data collection. The default value is `0`. In dynamic shape scenarios, you are advised to skip the first 10 steps to ensure profile data stability. In other scenarios, you can configure this parameter as needed.
 
-- **`skip_first_wait`** (`int`): Optional. Specifies whether to skip the first `wait` during data collection. The default value is `0`, indicating that this feature is disabled. A non-zero integer value enables this feature.<br>When this feature is enabled, the first `wait` specified by the `wait` parameter is skipped. That is, the next action is performed directly at the first step of the first `repeat`, while the second and subsequent repeats continue to execute `wait` normally. This parameter can be used to reduce data collection time.
+- **`skip_first_wait`** (`int`): Optional. Default value is `0`. When set to a non-zero integer, it skips the `wait` phase of the first round of collection. Starting from the second round, each round still waits for `wait` steps.
 
 ## Return Values
 

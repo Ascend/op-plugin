@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu.restart_device
 
 > [!NOTICE]  
-> This API is reserved and is not supported currently.
+> This API is a reserved API, and the support status is shown in the product support information below.
 
 ## Supported Products
 
@@ -17,7 +17,7 @@
 
 ## Function
 
-Restores the state of the corresponding device so that subsequent computations on the device can continue normally.
+Restores the state on the corresponding device so that computation can continue on this device afterwards.
 
 ## Prototype
 
@@ -27,20 +27,10 @@ torch_npu.npu.restart_device(device_id, rebuild_all_resources=False, disable_ten
 
 ## Parameters
 
-- **`device_id`** (`int`): Required. Device ID to be processed.
-- **`rebuild_all_resources`** (`bool`): Optional. Specifies whether to rebuild resources on the device (default value: `False`). When set to `True`, all NPU streams on the device are restored. This parameter works with `disable_tensor_unsafe_check` to determine whether data is marked as dirty.
-- **`disable_tensor_unsafe_check`** (`bool`): Optional. Specifies whether to disable dirty marking (default value: `False`). This parameter takes effect only when `rebuild_all_resources=True`. When set to `False`, all NPU tensors on the device are marked as dirty. When set to `True`, dirty marking is skipped.
+- **`device_id`** (`int`): Required. Specifies the NPU device number to be restored. For example, `0` means device 0.
+- **`rebuild_all_resources`** (`bool`): Optional. Specifies whether to rebuild the resources on this device. Default value: `False`. When set to `True`, it will restore all NPU streams on this device and, in conjunction with `disable_tensor_unsafe_check`, determine whether to mark the data as dirty.
+- **`disable_tensor_unsafe_check`** (`bool`): Optional. Specifies whether to disable data dirty marking. Default value: `False`. Only effective when `rebuild_all_resources=True`. When False, all NPU tensors on this device are marked as dirty. When True, dirty marking is skipped.
 
 ## Constraints
 
-The specified device ID must be valid, regardless of whether the device has been stopped.
-
-## Example
-
- ```python
->>> import torch
->>> import torch_npu  
->>> torch.npu.set_device(0) 
->>> torch_npu.npu.stop_device(0)
->>> torch_npu.npu.restart_device(0)
- ```
+Make sure it is a valid device. This device can be either stopped or not stopped.

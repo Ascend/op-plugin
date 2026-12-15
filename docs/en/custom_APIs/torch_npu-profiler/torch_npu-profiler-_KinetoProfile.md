@@ -45,10 +45,10 @@ torch_npu.profiler._KinetoProfile(activities=None, record_shapes=False, profile_
 
      The default value is `False`.
 
-     > [!NOTE]  
+     > [!NOTE]
      > Collecting profile data in environments where glibc is earlier than 2.34 can trigger a known glibc bug ([ID: 19329](https://sourceware.org/bugzilla/show_bug.cgi?id=19329)). Upgrading the environment glibc version resolves this issue.
 
-- **`with_stack`** (`bool`): Optional. Specifies whether to record call stack information. This includes call information of the framework layer or CPU operator layer. Valid values are:
+- **`with_stack`** (`bool`): Optional. Specifies whether to record the operator call stack, including call information from the framework layer and CPU operator layer. Valid values are:
 
     - `True`: enabled
     - `False`: disabled
@@ -75,9 +75,9 @@ torch_npu.profiler._KinetoProfile(activities=None, record_shapes=False, profile_
 
     This parameter takes effect when `torch_npu.profiler.ProfilerActivity.CPU` is enabled.
 
-- **`experimental_config`**: Optional. Extended configuration for profile data collection. For details about the supported collection items, see [torch_npu.profiler._ExperimentalConfig](torch_npu-profiler-_ExperimentalConfig.md).
+- **`experimental_config`** (`_ExperimentalConfig`): Optional. For extending performance data collection. For supported collection items and detailed information, please refer to [torch_npu.profiler._ExperimentalConfig](torch_npu-profiler-_ExperimentalConfig.md).
 
-- **`custom_trace_id_callback`** (`str`): Optional. Generates a `trace_id` to identify each set of Profiler data. The `trace_id` is output to the `profiler_metadata.json` file.
+- **`custom_trace_id_callback`** (`Callable[[], str]`): Optional. Generates a trace_id for each piece of Profiler data for identification. The trace_id is output in the `profiler_metadata.json` file.
 
 ## Return Values
 

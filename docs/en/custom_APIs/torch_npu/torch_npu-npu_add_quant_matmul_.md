@@ -1,4 +1,4 @@
-# torch\_npu.npu\_add\_quant\_matmul\_
+# torch_npu.npu_add_quant_matmul_
 
 ## Supported Products
 
@@ -8,21 +8,27 @@
 
 ## Function
 
-- Function:
+- Description:
 
     In micro-batch training scenarios, micro-batch gradient accumulation involves a large number of scenarios in which QuantBatchMatmul operations are followed by InplaceAdd operations. This operator (QuantBatchMatmulInplaceAdd) fuses the preceding operations to improve network performance.
 
 - Formulas:
 
-    The formula for the mx quantization scenario is as follows. For more information about quantization technologies, see [Quantization Introduction](https://gitcode.com/cann/ops-math/blob/9.2.0/docs/en/context/quant_mode_introduction.md) in the *CANN Operator Library*.
+    The MX quantization scenario formula is as follows. For more information about quantization technology, refer to the [Introduction to Quantization](https://gitcode.com/cann/ops-math/blob/9.3.0/docs/en/context/quant_mode_introduction.md) in the "CANN Operator Library".
 
-    ![](../../figures/en-us_formulaimage_0000002521244910.png)
+    $$
+    Y_{\mathrm{out}}[m,n]=Y_{\mathrm{in}}[m,n]+\sum_{j=0}^{L-1}\left(\sum_{t=0}^{g_j-1}X_1[m,jg_K+t]X_2[jg_K+t,n]\right)S_1[m,j]S_2[j,n]
+    $$
 
-    In the formula, gsk indicates the block size of the mx quantization on the K axis, that is, 32. x1\_slice<sub>i</sub> indicates the vector of the m-th row of x1<sub>i</sub> with a length of gsk, and x2\_slice<sub>i</sub> indicates the vector of the n-th column of x2<sub>i</sub> with a length of gsk. The K axis is always sliced from j\*gsk, and the value range of j is [0, k\_loops), where k\_loops=ceil(K<sub>i</sub>/gsk). A final slice shorter than gsk is supported.
+    Here, $X_1$ and $X_2$ represent the matrices after applying transpose attributes, with shapes $(M,K)$ and $(K,N)$, respectively.$Y_{\mathrm{in}}$ is the `self` before the call, $Y_{\mathrm{out}}$ is the `self` updated in place, both have shapes $(M,N)$.$S_1$ and $S_2$ are the scaling factors for the corresponding groups in `x1_scale` and `x2_scale`, respectively.$g_K=32$, $L=\lceil K/g_K \rceil$, $g_j = \min(g_K, K-jg_K)$, supporting tail groups (last group) with lengths less than $g_K$.
 
     The formula for the T-T quantization scenario is as follows.
 
-    ![](../../figures/en-us_formulaimage_0000002594063675.png)
+    $$
+    Y_{\mathrm{out}}[m,n]=Y_{\mathrm{in}}[m,n]+\left(\sum_{k=0}^{K-1}X_1[m,k]X_2[k,n]\right)s_1s_2
+    $$
+
+    Among them, $s_1$ and $s_2$ correspond to `x1_scale` and `x2_scale`, respectively, both having the shape $(1,)$. 
 
 ## Prototype
 
@@ -30,26 +36,31 @@
 torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_sizes=None, x1_dtype=None, x2_dtype=None, x1_scale_dtype=None, x2_scale_dtype=None) -> torch.Tensor
 ```
 
+`*` is a syntax separator: the parameters following it (`x1_scale`, `group_sizes`, and `x1_dtype`) only support keyword (key-value pair) arguments. The parameters before it (`self`, `x1`, `x2`, `x2_scale`) are positional arguments, but can also be passed by name.
+
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Matrix to which accumulation is applied. The data type can be `torch.float32`. This parameter must be a 2D tensor with shape `[M, N]`. The data layout can be `ND`.
-- **`x1`** (`Tensor`): Required. Left matrix in matrix multiplication. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. This parameter must be a 2D tensor with shape `[K, M]`. The data layout can be `ND`.
-- **`x2`** (`Tensor`): Required. Right matrix in matrix multiplication. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. This parameter must be a 2D tensor with shape `[K, N]`. The data layout can be `ND`.
-- **`x2_scale`** (`Tensor`): Required. Scaling factor of the right matrix in the matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`, and the shape must be 3D. When `torch.float8_e8m0fnu` is used, the optional parameter `x2_scale_dtype` must be set to the corresponding type. In this case, the dtype of `x2_scale` itself no longer takes effect, but the dtype of `x2_scale` itself must still be an 8-bit data type so that the shape is correct. The data layout can be ND.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`x1_scale`** (`Tensor`): Optional. Scaling factor of the left matrix in the matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`, and the shape must be 3D. When `torch.float8_e8m0fnu` is used, the optional parameter `x1_scale_dtype` must be set to the corresponding type. In this case, the dtype of `x1_scale` itself no longer takes effect, but the dtype of `x1_scale` itself must still be an 8-bit data type so that the shape is correct. The data layout can be ND.
-- **`group_sizes`** (`List[int]`): Optional. The default value is `None`.
-  - When the value is not `None`, only a 3D list is supported, in the form of [group\_m, group\_n, group\_k], which respectively indicate the quantization grouping on the m, n, and k dimensions. Taking group\_m as an example, group\_m values on the m dimension correspond to one quantization parameter.
-  - When one or more of [group\_m, group\_n, group\_k] are 0, the API resets the value according to the input shapes of `x1`, `x2`, `x1_scale`, and `x2_scale`. Computation principle: If group\_m=0, the quantization grouping value in the m direction is inferred by the API. The inference formula is group\_m=m/scale\_m (m must be divisible by scale\_m), where m is the same as m in the x1 shape and scale\_m is the same as m in the x1\_scale shape.
-  - Currently, the only value supported for [group\_m, group\_n, group\_k] in the mx quantization scenario is [1,1,32]. The T-T quantization scenario supports only [0,0,0].
+- **`self`** (`Tensor`): Required. Matrix to be accumulated, $Y_{\mathrm{in}}$ in the formula. This parameter must be passed in a contiguous layout; non-contiguous tensors cause a parameter validation error. The data layout can be ND. The data type can be `torch.float32`. The shape is `(M, N)`.
+- **`x1`** (`Tensor`): Required. Left matrix in matrix multiplication, with logical shape `(M, K)`. Pass a contiguous tensor of shape `(K, M)` and apply `transpose(0, 1)` before passing it. After the call, `x1.shape` is `(M, K)`, as shown in the [example](#example). In MXFP4 quantization scenarios, the packed tensor has shape `(K, M/2)`; after `transpose(0, 1)`, `x1.shape` is `(M/2, K)`, while the logical matrix shape remains `(M, K)`. The data layout can be ND. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.hifloat8`, or `torch_npu.float4_e2m1fn_x2`. The shape is `(M, K)` (`(M/2, K)` in MXFP4 quantization scenarios).
+- **`x2`** (`Tensor`): Required. Right matrix in matrix multiplication. `x2.shape` must be `(K, N)`, corresponding to a logical matrix of shape `(K, N)`. Inputs transposed along the first two dimensions are not supported. In MXFP4 quantization scenarios, the packed tensor `x2.shape` is `(K, N/2)`. The data layout can be ND. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.hifloat8`, or `torch_npu.float4_e2m1fn_x2`. The shape is `(K, N)` (`(K, N/2)` in MXFP4 quantization scenarios).
+- **`x2_scale`** (`Tensor`): Required. Scaling factor of the right matrix in matrix multiplication. In MX quantization scenarios, the data type is `torch.float8_e8m0fnu`. When a tensor whose native dtype is `torch.float8_e8m0fnu` is passed, `x2_scale_dtype` can retain its default value `None`. When `torch.uint8` or `torch.int8` is used to carry E8M0 encoding, set the optional parameter `x2_scale_dtype` to `torch_npu.float8_e8m0fnu`; in this case, the dtype of `x2_scale` itself no longer takes effect, but `x2_scale` must still use an 8-bit data type to ensure the correct shape. In T-T quantization scenarios, the data type is `torch.float32`. The data layout can be ND. The data type can be `torch.float8_e8m0fnu` or `torch.float32`. The shape is `(ceil(K/64), N, 2)` in MX quantization scenarios and `(1,)` in T-T quantization scenarios.
+- **`x1_scale`** (`Tensor`): Optional. Scaling factor of the left matrix in matrix multiplication. The default value is `None`, but the currently supported MX and T-T quantization scenarios require this parameter and do not allow `None`. In MX quantization scenarios, the data type is `torch.float8_e8m0fnu`. When a tensor whose native dtype is `torch.float8_e8m0fnu` is passed, `x1_scale_dtype` can retain its default value `None`. When `torch.uint8` or `torch.int8` is used to carry E8M0 encoding, set the optional parameter `x1_scale_dtype` to `torch_npu.float8_e8m0fnu`; in this case, the dtype of `x1_scale` itself no longer takes effect, but `x1_scale` must still use an 8-bit data type to ensure the correct shape. In T-T quantization scenarios, the data type is `torch.float32`. The data layout can be ND. The data type can be `torch.float8_e8m0fnu` or `torch.float32`. The shape is `(ceil(K/64), M, 2)` or `(M, ceil(K/64), 2)` (a transposed view of the first two dimensions) in MX quantization scenarios and `(1,)` in T-T quantization scenarios.
+- **`group_sizes`** (`List[int]`): Optional. Quantization groups along the m, n, and k dimensions. The default value is `None`. When the value is not `None`, only a 1D list of three integers in the form `[group_m, group_n, group_k]` is supported. The first two items can be set to `0`, which means that the API re-infers them from the input shapes of `x1`, `x2`, `x1_scale`, and `x2_scale`. When `group_m=0`, the m-dimension quantization group is inferred by the API using `group_m=m/scale_m`, where `m` matches the m dimension in the `x1` shape and `scale_m` matches the m dimension in the `x1_scale` shape. The data type is `int`.
+  - MX quantization scenarios: The inferred group must be `[1, 1, 32]`. In eager mode, when K is a multiple of 64, `None` can be passed and the group is inferred from the shape (for example, K=64 infers `[1, 1, 32]`). When K is not a multiple of 64 (for example, K=96 infers 24), explicitly pass `group_sizes=[1, 1, 32]`.
+  - T-T quantization scenarios: Pass `None` or `group_sizes=[0, 0, 0]`.
+- **`x1_dtype`** (`torch.dtype` or `int`): Optional. Explicitly specifies the actual data type of `x1`. When a value is passed, the dtype of `x1` itself is ignored and the data in `x1` is treated as the specified type for computation. When no value is passed, the dtype of `x1` is used. When a value is passed, `x1` must still use an 8-bit data type to ensure the correct shape. The default value is `None`. The data type can be `torch.float8_e4m3fn`, `torch.float8_e5m2`, `torch_npu.hifloat8`, or `torch_npu.float4_e2m1fn_x2`.
+- **`x2_dtype`** (`torch.dtype` or `int`): Optional. Explicitly specifies the actual data type of `x2`, with the same usage as `x1_dtype`. The default value is `None`. The data type can be `torch.float8_e4m3fn`, `torch.float8_e5m2`, `torch_npu.hifloat8`, or `torch_npu.float4_e2m1fn_x2`.
+- **`x1_scale_dtype`** (`int`): Optional. Explicitly specifies the logical data type of `x1_scale`. `None` is the default value, which means that the actual input data type is the same as the dtype of `x1_scale`. In MX quantization scenarios, currently only `torch_npu.float8_e8m0fnu` is supported (`x1_scale` itself can use `torch.float8_e8m0fnu`, or `torch.uint8`/`torch.int8` can carry E8M0 encoding). In T-T quantization scenarios, pass both scales directly as native `torch.float32` tensors and do not pass this parameter. The data type can be `torch_npu.float8_e8m0fnu` in MX quantization scenarios.
+- **`x2_scale_dtype`** (`int`): Optional. Explicitly specifies the logical data type of `x2_scale`. The default value is `None`; other usage is the same as `x1_scale_dtype`. The data type can be `torch_npu.float8_e8m0fnu` in MX quantization scenarios.
 
-- **`x1_scale_dtype`** (`int`): Optional. Used to explicitly specify the logical data type of `x1_scale`. None: default value, indicating that the actual input data type is the same as the dtype of the input `x1_scale`. Currently, only `torch.float8_e8m0fnu` is supported.
-
-- **`x2_scale_dtype`** (`int`): Optional. Used to explicitly specify the logical data type of `x2_scale`. None: default value, indicating that the actual input data type is the same as the dtype of the input `x2_scale`. Currently, only `torch.float8_e8m0fnu` is supported.
+> [!NOTE]
+>
+> - PyTorch 2.7 and earlier: Use an 8-bit tensor to store packed FP4 data and specify the logical data type as `torch_npu.float4_e2m1fn_x2` through `x1_dtype` and `x2_dtype`.
+> - PyTorch 2.8 and later: In single-operator (eager) mode, native `torch.float4_e2m1fn_x2` tensors can also be used as input, and `x1_dtype` and `x2_dtype` can use the default value `None`. In graph mode, explicitly pass `torch_npu.float4_e2m1fn_x2`.
 
 ## Return Values
 
-**`self`** (`Tensor`): Final result matrix obtained by adding the result of the QuantBatchMatmul computation to the matrix to be accumulated. The supported data type, shape, and data layout must be the same as those of the input self.
+**`self`** (`Tensor`): Final result matrix obtained by adding the QuantBatchMatmul result to the matrix to be accumulated. The result is updated in place and returned. Its data type, shape, and data layout are the same as those of the input `self`.
 
 ## Constraints
 
@@ -59,22 +70,38 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
 
     | Scenario | x1 | x2 | x2_scale | x1_scale | self |
     | --- | --- | --- | --- | --- | --- |
-    | mx quantization | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | `torch.float32` |
-    | T-T quantization | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.float32` | `torch.float32` | `torch.float32` |
+    | MXFP8 Quantization | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | `torch.float32` |
+    | MXFP4 Quantization | `torch.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | `torch.float32` |
+    | T-T Quantization | `torch_npu.hifloat8` (specified via `x1_dtype`) | `torch_npu.hifloat8` (specified via `x2_dtype`) | `torch.float32` | `torch.float32` | `torch.float32` |
 
 - Shape constraints
 
-    | Scenario | x1 | x2 | x2_scale | x1_scale | self |
+    | Scene | x1 (Stored Shape / Argument Shape) | x2 (Argument Shape) | x2_scale | x1_scale | self |
     | --- | --- | --- | --- | --- | --- |
-    | mx quantization | (K,M) | (K,N) | (ceil(K/64),N,2) | (ceil(K/64),M, 2) | (M,N) |
-    | T-T quantization | (K,M) | (K,N) | (1) | (1) | (M,N) |
+    | MX Quantization | (K, M)/(M, K) | (K, N) | (ceil(K/64), N, 2) | (ceil(K/64), M, 2) or (M, ceil(K/64), 2) (transposed view of the first two dimensions) | (M, N) |
+    | T-T Quantization | (K, M)/(M, K) | (K, N) | (1, ) | (1, ) | (M, N) |
+
+    In the table above, x1 is the 'contiguous storage shape before transpose/actual argument shape passed to the API,' corresponding to a logical matrix shape of (M, K); in the MXFP4 quantization scenario, the storage shape of x1 is (K, M/2), and the actual argument shape is (M/2, K), while the actual argument shape of x2 is (K, N/2), and the logical matrix shape remains unchanged.
+
+- M and N must be non-negative integers, and K must be a positive integer (even if the output is an empty tensor when K=0, it will still be rejected).
+- `x1` must be passed in after performing `transpose(0, 1)` on a tensor with shape (K, M) (underlying layout is (K, M), that is, pass in the transposed view). Directly passing in a contiguous tensor is not supported; in graph mode, `transpose(0, 1)` should be written inside the graph, as shown in the [usage example](#example).
+- In MX quantization scenarios, `x1_scale` must be arranged as (ceil(K/64), M, 2), supporting either a contiguous tensor of shape (ceil(K/64), M, 2) or a view where its first two dimensions are transposed (as shown in the usage example). `x2_scale` must be arranged as (ceil(K/64), N, 2). In single-operator (eager) mode, it supports a contiguous tensor of shape (ceil(K/64), N, 2) or a view with its first two dimensions transposed. In TorchAir graph mode, transpose fusion only removes the transpose nodes before `x1` and `x1_scale`, keeping the transpose nodes before `x2_scale`. The final axis order of `x2_scale` passed to the operator in the graph must conform to (ceil(K/64), N, 2) (R=ceil(K/64); for example, if the data before transposition is arranged as (N, R, 2), executing `transpose(0, 1)` in the graph satisfies the requirement). If the final axis order does not meet this requirement, a shape verification error will occur, or the scaling factors corresponding to the group and channel axes may be swapped, leading to incorrect computation results.
+- MXFP4 Quantization Constraint:
+  - In the MXFP4 quantization scenario, each byte stores two FP4 encodings. After `x1` and `x2` are packed, their original storage shapes change to (K, M/2) and (K, N/2).
+  - The lower 4 bits of each byte correspond to the even-indexed elements of the last axis in the original storage, and the upper 4 bits correspond to the odd-indexed elements. M and N must be even.
+  - When M, N, and K are all greater than 0, it is necessary to simultaneously satisfy M × K > 2 and N × K > 2.
+
+## Deterministic Computing
+
+- Deterministic statement: Deterministic computation is supported by default.
 
 ## Example
 
 - Single-operator call
-  - Single-operator call for mx quantization
+  - MXFP8 Quantization Single Operator Mode Invocation
 
     ```python
+    # MX quantization example applies two scales to the matrix multiplication input and accumulates the result into y.
     import math
     import torch
     import torch_npu
@@ -89,9 +116,42 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
     y = torch_npu.npu_add_quant_matmul_(y, x1, x2, x2_scale,x1_scale = x1_scale, x1_scale_dtype=torch_npu.float8_e8m0fnu, x2_scale_dtype=torch_npu.float8_e8m0fnu, group_sizes = [1,1,32])
     ```
 
+  - MXFP4 Quantization Single Operator Mode Invocation
+
+    This example uses the native data type `torch.float4_e2m1fn_x2`, which requires PyTorch version 2.8 or above, and the corresponding torch_npu version that supports this data type installed.
+
+    ```python
+    import torch
+    import torch_npu
+
+    M = 576
+    N = 7168
+    K = 512
+    R = (K + 63) // 64
+    y = torch.ones((M, N), dtype=torch.float32).npu()
+    x1 = torch.full((K, M // 2), 0x22, dtype=torch.uint8)
+    x1 = x1.view(torch.float4_e2m1fn_x2).npu().transpose(0, 1)
+    x2 = torch.full((K, N // 2), 0x22, dtype=torch.uint8)
+    x2 = x2.view(torch.float4_e2m1fn_x2).npu()
+    x1_scale = torch.full((R, M, 2), 127, dtype=torch.uint8).npu()
+    x2_scale = torch.full((R, N, 2), 127, dtype=torch.uint8).npu()
+    y = torch_npu.npu_add_quant_matmul_(
+        y, x1, x2, x2_scale,
+        x1_scale=x1_scale,
+        group_sizes=[1, 1, 32],
+        x1_dtype=torch.float4_e2m1fn_x2,
+        x2_dtype=torch.float4_e2m1fn_x2,
+        x1_scale_dtype=torch_npu.float8_e8m0fnu,
+        x2_scale_dtype=torch_npu.float8_e8m0fnu,
+    )
+    torch.testing.assert_close(y, torch.full_like(y, K + 1), rtol=0, atol=0)
+    print(y.cpu())
+    ```
+
   - Single-operator call for T-T quantization
 
     ```python
+    # T-T quantization example uses quantization scales provided per tensor to perform in-place accumulation of the matrix multiplication result.
     import math
     import torch
     import torch_npu
@@ -107,9 +167,10 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
     ```
 
 - Graph mode call
-  - Graph mode call for mx quantization
+  - MXFP8 Quantization Map Mode Call
 
     ```python
+    # MX quantization example applies two scales to the matrix multiplication input and accumulates the result into y.
     import math
     import torch
     import torch.nn as nn
@@ -138,7 +199,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
         model = torch.compile(model, backend=npu_backend)
         y = model(y, x1, x2, x2_scale, x1_scale, torch_npu.float8_e8m0fnu, torch_npu.float8_e8m0fnu)
         print(y.cpu())
-     
+
     if __name__ == '__main__':
         main()
     ```
@@ -146,6 +207,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
   - Graph mode call for T-T quantization
 
     ```python
+    # T-T quantization example uses quantization scales provided per tensor to perform in-place accumulation of the matrix multiplication result.
     import math
     import torch
     import torch.nn as nn
@@ -174,7 +236,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
         model = torch.compile(model, backend=npu_backend)
         y = model(y, x1, x2, x2_scale, x1_scale, None, None)
         print(y.cpu())
-    
+
     if __name__ == '__main__':
         main()
     ```

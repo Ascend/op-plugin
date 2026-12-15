@@ -8,25 +8,25 @@
 
 ## Function
 
-- **API function**: Fuses the RmsNorm operator with the DynamicMxQuant operator. The input is first normalized by RmsNorm, the RmsNorm result is added to beta, and then dynamic MX quantization is performed to reduce data movement operations. RmsNorm is a normalization operation commonly used in foundation models. Compared with LayerNorm, it removes the mean subtraction.
+- **API function**: Fuses the RMSNorm and DynamicMxQuant operations. The input is first normalized by RMSNorm, and `beta` is added to the RMSNorm result before dynamic MX quantization, reducing memory load and store operations. RMSNorm is a commonly used normalization operation in foundation models and, unlike LayerNorm, does not subtract the mean.
 
 - **Formulas**:
-    1. RmsNorm computation
+    1. RMSNorm Calculation
 
         $$
-        \operatorname{RmsNorm}(x)=\frac{x}{\operatorname{Rms}(\mathbf{x})}\cdot gamma, \quad \text { where } \operatorname{Rms}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+epsilon}
+        \operatorname{RMSNorm}(x)=\frac{x}{\operatorname{RMS}(\mathbf{x})}\cdot gamma, \quad \text { where } \operatorname{RMS}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+epsilon}
         $$
 
-    2. Add beta to the RmsNorm result
+    2. Add `beta` to the RMSNorm result
 
         $$
-        y=\operatorname{RmsNorm}(x)+beta
+        y=\operatorname{RMSNorm}(x)+beta
         $$
 
     3. DynamicMxQuant quantization
-        - **Scenario 1: When scale_alg is 0, dynamic MX quantization of fp4 and fp8 is supported.**
+        - **Scenario 1: When `scale_alg` is `0`, dynamic MX quantization of FP4 and FP8 is supported.**
 
-            The RmsNorm output y is grouped along the last axis into groups of k=blocksize values. A group of k values $\{\{V_i\}_{i=1}^{k}\}$ is dynamically quantized to $\{mxscale,\{P_i\}_{i=1}^{k}\}$, 1<=i<=k, blocksize=32.
+            The RMSNorm output `y` is grouped along the last axis with group size `k = blocksize`. Each group of `k` values $\{\{V_i\}_{i = 1}^{k}\}$ is dynamically quantized to $\{mxscale, \{P_i\}_{i=1}^{k}\}$, where `1 <= i <= k` and `blocksize = 32`.
 
             $$
             shared\_exp = floor(log_2(max_i(|V_i|))) - emax
@@ -40,9 +40,9 @@
             P_i = cast\_to\_dst\_type(V_i/mxscale, round\_mode), \space i\space from\space 1\space to\space blocksize\\
             $$
 
-            - The quantized $P_i$ forms the output y at the positions of $V_i$ in the original x Tensor, and mxscale forms the output mxscale_out by grouping on the corresponding axis.
+            - The quantized $P_i$ values form the output `y` at the positions of $V_i$ in the original `x` tensor. `mxscale` values form `mxscale_out` according to the grouping along the corresponding axis.
 
-            - In the formula, emax is the exponent bit of the maximum normal number of the corresponding data type. The mapping is as follows.
+            - In the formula, `emax` is the exponent of the maximum normal value for the corresponding data type. The mapping is as follows.
 
                 | dst_type | emax |
                 | --- | --- |
@@ -51,21 +51,21 @@
                 | `torch.float8_e4m3fn` | 8 |
                 | `torch.float8_e5m2` | 15 |
 
-        - **Scenario 2: When scale_alg is 1, dynamic MX quantization of fp8 is supported.**
-            - The long vector is divided into blocks, each with length k. A block scaling factor $S_{fp32}^b$ is calculated separately for each block, and all elements in the block are mapped to the target low-precision type fp8 by using the same $S_{fp32}^b$. If the last block has fewer than k elements, the missing values are treated as 0 and the block is processed as a complete block.
+        - **Scenario 2: When `scale_alg` is `1`, dynamic MX quantization of FP8 is supported.**
+            - The long vector is divided into blocks, each with length `k`. A block scaling factor $S_{fp32}^b$ is calculated separately for each block, and all elements in the block are mapped to the target low-precision type fp8 by using the same $S_{fp32}^b$. If the last block has fewer than k elements, the missing values are treated as 0 and the block is processed as a complete block.
             - Find the maximum absolute value in the block:
 
                 $$
                 Amax(D_{fp32}^b)=max(\{|d_{i}|\}_{i=1}^{k})
                 $$
 
-            - Map FP32 to the range representable by the target data type fp8, where Amax(DType) is the maximum value representable by the target precision:
+            - Map FP32 into the range representable by the target data type fp8, where `Amax(DType)` is the maximum value that the target precision can represent.
 
                 $$
                 S_{fp32}^b = \frac{Amax(D_{fp32}^b)}{Amax(DType)}
                 $$
 
-            - Convert the block scaling factor $S_{fp32}^b$ to the scaling value $S_{ue8m0}^b$ representable in fp8 format.
+            - Convert the block scaling factor $S_{fp32}^b$ to a scaling value $S_{ue8m0}^b$ that can be represented in fp8 format.
             - Extract the unbiased exponent $E_{int}^b$ and the mantissa $M_{fixp}^b$ from the floating-point block scaling factor $S_{fp32}^b$.
             - To prevent overflow during quantization, round the exponent up and keep it within the range representable by fp8:
 
@@ -81,7 +81,7 @@
 
                 $R_{fp32}^b=\frac{1}{fp32(S_{ue8m0}^b)}$
 
-            - Apply it to the final quantization step. For each element in the block, $d^i = DType(d_{fp32}^i \cdot R_{fp32}^n)$. The final quantization result is $(S^b, [d^i]_{i=1}^{k})$, where $S^b$ is the block scaling factor, that is, $S_{ue8m0}^b$, and $[d^i]_{i=1}^{k}$ is the quantized data in the block.
+            - In the final quantization step, each element in the block is computed as $d^i = DType(d_{fp32}^i \cdot R_{fp32}^b)$. The final quantization result is $(S^b, [d^i]_{i=1}^{k})$, where $S^b$ is the block scaling factor, specifically $S_{ue8m0}^b$, and $[d^i]_{i=1}^{k}$ is the quantized data in the block.
 
 ## Prototype
 
@@ -91,53 +91,53 @@ torch_npu.npu_rms_norm_dynamic_mx_quant(x, gamma, *, beta=None, epsilon=1e-06, s
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Input for the normalization computation, $x$ in the formulas. The shape can have 1 to 7 dimensions. The data type can be `torch.float16` or `torch.bfloat16`. The data layout must be ND. Empty Tensors and non-contiguous Tensors are supported. When the output `y` type is `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, that is, when dst_type is 296 or 297, the last dimension of `x` must be even.
-- **`gamma`** (`Tensor`): Required. Scaling factor for RmsNorm, $gamma$ in the formulas. The shape is 1D and must be the same as the last dimension of `x`. The data type must be the same as that of `x` or be `torch.float32`. The data layout can be ND. Empty Tensors and non-contiguous Tensors are supported.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`beta`** (`Tensor`): Optional. Bias Tensor added to the RmsNorm result, $beta$ in the formulas. If present, the shape, data type, and data layout must be the same as those of `gamma`. Empty Tensors and non-contiguous Tensors are supported.
+- **`x`** (`Tensor`): Required. Input for the normalization computation, $x$ in the formulas. The shape can have 1 to 7 dimensions. The data type can be `torch.float16` or `torch.bfloat16`. The data layout must be ND. Empty tensors and non-contiguous tensors are supported. When the output `y` type is `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, that is, when dst_type is 296 or 297, the last dimension of `x` must be even.
+- **`gamma`** (`Tensor`): Required. Scaling factor of RMSNorm, namely $gamma$ in the formula. The shape supports 1D and must match the last dimension of `x`. The data type must be consistent with `x` or be `torch.float32`. The data layout can be $ND$, empty tensors, and non-contiguous tensors.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`beta`** (`Tensor`): Optional. Bias tensor added to the RMSNorm result, which is the $beta$ in the formula. If provided, its shape, data type, and data format need to be consistent with `gamma`. Supports empty tensors and non-contiguous tensors.
 - **`epsilon`** (`float`): Optional. Value added to the denominator to ensure numerical stability, $epsilon$ in the formulas. The data type is `double`. The default value is `1e-06`.
-- **`scale_alg`** (`int`): Optional. Calculation method of `mxscale_out`. The value can be 0 (default) or 1. When `dst_type` is 296 (`torch.float4_e2m1fn_x2`) or 297 (`torch_npu.float4_e1m2fn_x2`), only 0 is supported. When `dst_type` is 291 (`torch.float8_e5m2`) or 292 (`torch.float8_e4m3fn`), 0 and 1 are supported. The default value is 0.
-  - Value 0: Scenario 1, indicating the OCP (Open Compute Project) implementation.
+- **`scale_alg`** (`int`): Optional. Calculation method of `mxscale_out`. The value can be 0 (default) or 1. When `dst_type` is 296 (`torch.float4_e2m1fn_x2`) or 297 (`torch_npu.float4_e1m2fn_x2`), only 0 is supported. When `dst_type` is 291 (`torch.float8_e5m2`) or 292 (`torch.float8_e4m3fn`), 0 and 1 are supported. The default value is `0`.
+  - Value 0: Scenario 1, indicating the Open Compute Project (OCP) implementation.
   - Value 1: Scenario 2, indicating the cuBLAS implementation.
 
-- **`round_mode`** (`str`): Optional. Mode for casting the quantization result to the data type of the output `y`. When dst_type is 296 (`torch.float4_e2m1fn_x2`) or 297 (`torch_npu.float4_e1m2fn_x2`), the supported modes are {"rint", "floor", "round"}. When dst_type is 291 (`torch.float8_e5m2`) or 292 (`torch.float8_e4m3fn`), only "rint" is supported. The default value is "rint".
-- **`dst_type`** (`int`): Optional. Data type of the output y. The input range is 291 (`torch.float8_e5m2`), 292 (`torch.float8_e4m3fn`), 296 (`torch.float4_e2m1fn_x2`, default), or 297 (`torch_npu.float4_e1m2fn_x2`).
+- **`round_mode`** (`str`): Optional. Mode for casting the quantization result to the data type of the output `y`. When dst_type is 296 (`torch.float4_e2m1fn_x2`) or 297 (`torch_npu.float4_e1m2fn_x2`), the supported modes are {"rint", "floor", "round"}. When dst_type is 291 (`torch.float8_e5m2`) or 292 (`torch.float8_e4m3fn`), only "rint" is supported. The default value is `"rint"`.
+- **`dst_type`** (`torch.dtype` or `int`): Optional. To specify the data type of the output y, with input range 291 (`torch.float8_e5m2`), 292 (`torch.float8_e4m3fn`), 296 (`torch.float4_e2m1fn_x2`, default), 297 (`torch_npu.float4_e1m2fn_x2`).
 
 ## Return Values
 
-- **`y`** (`Tensor`): Output result after RmsNorm normalization, addition with `beta`, and DynamicMxQuant quantization. Empty Tensors are supported. The shape and data layout are the same as those of the input `x`. The data type is specified by `dst_type`. When `dst_type` is 296 (`torch.float4_e2m1fn_x2`) or 297 (`torch_npu.float4_e1m2fn_x2`), the data type of y is actually `torch.uint8`.
-- **`mxscale_out`** (`Tensor`): Quantization scale corresponding to each group. The logical data type is `torch.float8_e8m0fnu`, and the data layout must be ND. The actual data type is `torch.uint8`, and the shape can have 2 to 8 dimensions. On the last axis, the shape is the corresponding value of `x` divided by 32, rounded up, and padded to an even number with a padding value of 0. For details about the calculation, see Constraints.
-- **`rstd_out`** (`Tensor`): Reciprocal of the standard deviation after RmsNorm normalization, used for the normalization operation and corresponding to the reciprocal of $Rms(x)$ in the formulas. The shape is the same as the leading dimensions of `x`, which are the dimensions that do not require normalization. The data layout must be ND. Example of the relationship among the shapes of `x`, `gamma`, and `rstd_out`: if `x` has shape (2,3,4,8) and `gamma` has shape (8,), rstd_out.shape=(2,3,4,1).
+- **`y`** (`Tensor`): Output after RMSNorm, addition with `beta`, and DynamicMxQuant quantization. It supports empty tensors, with the shape and data format consistent with the input `x`. The data type is specified by `dst_type`. When `dst_type` is 296 (`torch.float4_e2m1fn_x2`) or 297 (`torch_npu.float4_e1m2fn_x2`), the actual data type of `y` is `torch.uint8`.
+- **`mxscale_out`** (`Tensor`): Quantization scale corresponding to each group. The logical data type is `torch.float8_e8m0fnu`, and the data layout must be ND. The actual data type is `torch.uint8`, and the shape can have 2 to 8 dimensions. On the last axis, the shape is the corresponding value of `x` divided by 32, rounded up, and padded to an even number with a padding value of 0. For details about the calculation, see [Constraints](#constraints).
+- **`rstd_out`** (`Tensor`): Reciprocal of the standard deviation after RMSNorm, used by the normalization operation. It corresponds to the reciprocal of $RMS(x)$ in the formula. Its shape is consistent with the first several dimensions of `x`, where the first few dimensions represent the non-normalized dimensions. The data layout is required to be $ND$. Example of the relationship between `rstd_out` shape, `x` shape, and `gamma` shape: if `x` shape = (2,3,4,8) and `gamma` shape = (8,), then `rstd_out` shape = (2,3,4,1).
 
 ## Constraints
 
 - This API supports training and inference scenarios.
 - This API supports single-operator mode and graph mode.
-- When the output `y` type is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, that is, when dst_type is 296 or 297, the last dimension of `x1` must be even.
-- The quantization axis and the norm axis are both the last dimension of the input x.
-- Shape constraints between the output `mxscale_out` and the input `x1`:
-  - rank(mxscale_out) = rank(x1) + 1
-  - mxscale_out.shape[-2] = (ceil(x1.shape[-1] / 32) + 2 - 1) / 2
-  - mxscale_out.shape[-1] = 2
-  - Other dimensions are the same as those of the input x1.
-  - For example, if the input x1.shape = (100, 8, 64), mxscale_out.shape = (100, 8, 1, 2).
+- When the output `y` type is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, that is, when `dst_type` is 296 or 297, the last dimension of `x` must be even.
+- The quantization axis and normalization axis are both the last dimension of `x`.
+- Shape constraints between the output `mxscale_out` and the input `x`:
+  - `rank(mxscale_out) = rank(x) + 1`
+  - `mxscale_out.shape[-2] = ceil(ceil(x.shape[-1] / 32) / 2)`
+  - `mxscale_out.shape[-1] = 2`
+  - The other dimensions are the same as those of `x`.
+  - For example, if the input `x.shape = (100, 8, 64)`, `mxscale_out.shape = (100, 8, 1, 2)`.
 
-- **In single-operator mode**, the operator determines whether to output a valid rstd by reading the requires_grad attribute of the input Tensor (x). requires_grad is a standard attribute of PyTorch Tensors, and its default value is False. When requires_grad=False, the operator does not write rstd, and the API returns an empty Tensor with shape[0]. In this case, rstd is an invalid placeholder output.
-- **The graph mode path** does not support backpropagation. rstd is fixed to a scalar Tensor with value 0 (shape[]), which does not contain valid data.
+- **In single-operator mode**, the operator determines whether to output a valid `rstd` by reading the `requires_grad` attribute of the input tensor (`x`). `requires_grad` is a standard attribute of PyTorch tensors, and its default value is `False`. When `requires_grad` is `False`, the operator does not write `rstd`, and the API returns an empty tensor with shape `[0]`. In this case, `rstd` is an invalid placeholder output.
+- **Backpropagation is not supported on the graph mode path.** `rstd` is fixed to a scalar tensor with shape `[]` and value `0`, which contains no valid data.
 
 - **Boundary value scenarios**
 
-  - When the input is Inf:
-    - The output y is 0.
-    - The output mxscale_out is 255, and the even pad value is 0.
-    - The output rstd_out is 0.
+  - When the input is `Inf`:
+    - `y` is `0`.
+    - `mxscale_out` is `255`, and the even-padding fill value is `0`.
+    - `rstd_out` is `0`.
 
-  - When the input is NaN:
-    - The output y is 0.
-    - The output mxscale_out is 255, and the even pad value is 0.
-    - The output rstd_out is NaN.
+  - When the input is `NaN`:
+    - `y` is `0`.
+    - `mxscale_out` is `255`, and the even-padding fill value is `0`.
+    - `rstd_out` is `NaN`.
 
-## Examples
+## Example
 
 - Single-operator call
 

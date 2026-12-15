@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_transpose
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API is planned for deprecation. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other metrics cannot be guaranteed. You are advised to use torch.permute.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Returns a view of the original tensor with its dimensions permuted, and the result is contiguous. FakeTensor mode is supported.
+Returns a tensor with dimensions permuted, contiguous. Supports FakeTensor mode.
 
 ## Prototype
 
@@ -30,20 +30,27 @@ torch_npu.npu_transpose(self, perm, require_contiguous=True) -> Tensor
 
 ## Parameters
 
-- **`self`** (`Tensor`): Input tensor.
-- **`perm`** (`List[int]`): Corresponding dimension permutation.
-- **`require_contiguous`** (`bool`): Specifies whether the user needs to convert the input tensor to a contiguous tensor before calling the function. The default value is `True`. When set to `False`, there is no need to convert the input tensor to a contiguous tensor before calling the function. It can be set to `True` only when the input tensor is a contiguous or a transposed tensor.
+- **`self`** (`Tensor`): input tensor.
+- **`perm`** (`List[int]`): Required. The permutation of dimensions. Its length equals the rank of the input tensor, and each dimension index appears exactly once.
+- **`require_contiguous`** (`bool`): Optional. Default value is `True`, by which the operator will convert the input to a contiguous tensor as needed. When you are sure that the input is a contiguous tensor or a transposed view, you can set it to `False` to skip input contiguity conversion.
 
 ## Example
 
+Rearrange a tensor with shape (2, 3, 5) according to (2, 0, 1) to obtain a shape of (5, 2, 3).
+
 ```python
->>> x = torch.randn(2, 3, 5).npu()
->>> print(x.shape)
+import torch
+import torch_npu
+
+x = torch.randn(2, 3, 5).npu()
+print(x.shape)
+x1 = torch_npu.npu_transpose(x, (2, 0, 1))
+print(x1.shape)
+```
+
+Output of one run:
+
+```text
 torch.Size([2, 3, 5])
->>> x1 = torch_npu.npu_transpose(x, (2, 0, 1))
->>> print(x1.shape)
-torch.Size([5, 2, 3])
->>> x2 = torch_npu.npu_transpose(x, (2, 0, 1))
->>> print(x2.shape)
 torch.Size([5, 2, 3])
 ```

@@ -12,9 +12,9 @@
 - <term>Atlas A2 training products</term>: Supported
 <!-- end id3 -->
 
-## Function
+## Function Description
 
-- Function: extracts elements from the specified dimension of the input tensor according to the indices in `index` and saves them to the output tensor.
+- Description: Extract elements from the 0th dimension (outermost dimension) of the input tensor according to the indices in `index`, and save them into the output tensor.
 
 - Formulas: Assume that $x$ is the input `input` and $idx$ is the input `index`.
   $$
@@ -37,7 +37,7 @@
   1 & 0
   \end{bmatrix}
   $$
-  In this case, the shape of the input $x$ is $[3, 3]$ and the shape of the index $idx$ is $[2]$ (a 1D vector). The preceding indices mean that the 1st row and the 0th row of $x$ are extracted respectively. Therefore, the output shape is $[2, 3]$ and the output result is as follows:
+  At this time, the shape of input $x$ is $[3, 3]$, and the shape of index $idx$ is $[2]$ (a one-dimensional vector). The meaning of the above index is to extract the 1st row and the 0th row from $x$, respectively, so the output shape is $[2, 3]$, and the output result is as follows:
   $$
   \begin{bmatrix}
   4 & 5 & 6\\
@@ -78,6 +78,7 @@ The result obtained by the API, including the elements extracted according to th
 ## Example
 
 ```python
+# The values in the index are used to select the rows of inputs, and the example writes the collected results into out.
 import torch
 import torch_npu
 

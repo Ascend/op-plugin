@@ -20,7 +20,9 @@
 
 ## Function
 
-Multiplies matrix `a` by matrix `b` to produce matrix `a * b`.
+Performs a linear transformation on the input.
+
+The calculation formula is `out = input @ weight.T + bias`. When `bias` is `None`, compute `out = input @ weight.T`.
 
 ## Prototype
 
@@ -30,27 +32,27 @@ torch_npu.npu_linear(input, weight, bias=None) -> Tensor
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Matrix tensor. The shape must have 2 dimensions. The data type can be `torch.float32`, `torch.float16`, `torch.int32`, or `torch.int8`. The data layout can be ND, `NHWC`, or `FRACTAL_NZ`.
+- **`input`** (`Tensor`): Required. A 2D tensor of shape (N, in_features). The second dimension of the weight equals in_features. When passing a bias, its length equals the first dimension of the weight. The data type can be `torch.float32`, `torch.float16`, `torch.int32`, or `torch.int8`. Supported data layouts are $ND$, $NHWC$, $FRACTAL\_NZ$.
 
   <!-- npu="950" id6 -->
-  - Ascend 950PR&950DT products: The `torch.int32` and `torch.int8` data types are not supported.
+  - Ascend 950PR&950DT products: Data types `torch.int32` and `torch.int8` are not supported.
   <!-- end id6 -->
 
-- **`weight`** (`Tensor`): Required. Matrix tensor. The shape must have 2 dimensions. The data type can be `torch.float32`, `torch.float16`, `torch.int32`, or `torch.int8`. The data layout can be ND, `NHWC`, or `FRACTAL_NZ`.
+- **`weight`** (`Tensor`): Required. 2D matrix tensor. The data type can be `torch.float32`, `torch.float16`, `torch.int32`, or `torch.int8`. Supported data layouts are $ND$, $NHWC$, $FRACTAL\_NZ$.
 
   <!-- npu="950" id7 -->
-  - Ascend 950PR&950DT products: The `torch.int32` and `torch.int8` data types are not supported.
+  - Ascend 950PR&950DT products: Data types `torch.int32` and `torch.int8` are not supported.
   <!-- end id7 -->
 
-- **`bias`** (`Tensor`): **Optional**. This parameter must be a 1D tensor. The data type can be `torch.float32`, `torch.float16`, or `torch.int32`. The data layout can be ND or `NHWC`. The default value is `None`.
+- **bias**(`Tensor`): **Optional**. A 1D tensor. Supported data types are `torch.float32`, `torch.float16`, `torch.int32`. Supported data layouts are $ND$, $NHWC$. The default value is `None`.
 
   <!-- npu="950" id8 -->
-  - Ascend 950PR&950DT products: The `torch.int32` data type is not supported.
+  - Ascend 950PR&950DT products: Data type `torch.int32` is not supported.
   <!-- end id8 -->
 
 ## Return Values
 
-- **`out`** (`Tensor`): Output tensor. The data type is the same as that of the computation inputs `input` and `weight`. The data layout can be ND.
+- **out** (`Tensor`): The output tensor, with a data type consistent with the input `input` and `weight`. The data layout can be $ND$.
 
 ## Constraints
 
@@ -58,7 +60,9 @@ torch_npu.npu_linear(input, weight, bias=None) -> Tensor
 
 ## Example
 
-The single-operator call is as follows:
+Example constructing a two-dimensional input and the weights before transposition. The last dimension of the input and the weights are the same, and the output shape is determined by the number of input rows and the number of weight rows. When passing in a bias, the length of the bias is equal to the number of output columns.
+
+The single-operator mode is called as follows:
 
 ```python
 >>> import torch

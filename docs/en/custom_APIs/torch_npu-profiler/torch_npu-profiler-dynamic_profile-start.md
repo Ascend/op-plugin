@@ -27,9 +27,9 @@ torch_npu.profiler.dynamic_profile.start(config_path: str = None)
 
 ## Parameters
 
-**`config_path`** (`str`): Optional. Path to the `profiler_config.json` file. You must manually create the `profiler_config.json` configuration file and configure parameters as needed. A specific file name must be specified, such as `start("./home/xx/start_config_path/profiler_config.json")`. The paths `profiler_config_path` and `start_config_path` can contain only letters, digits, underscores, and hyphens. Symbolic links are not supported.
+**`config_path`** (`str`): Optional. Specifies the configuration file to use for this collection. When provided, please enter the path including the file name, for example `start("/home/xx/start_config_path/profiler_config.json")`. If not provided, the `profiler_config.json` in the directory configured by `init()` will be used. Please use a readable configuration file and avoid using symbolic links.
 
-For details about the `profiler_config.json` file, see "<a href="https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/en/developer_notes/ascend_pytorch_profiler_user_guide.md">Ascend PyTorch Profiler</a>".
+For details about the `profiler_config.json` file, see "<a href="https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/developer_notes/ascend_pytorch_profiler_user_guide.md">Ascend PyTorch Profiler</a>".
 
 ## Return Values
 
@@ -50,6 +50,6 @@ for step in steps:
         # Set the profiling configuration file path for the start API
         dp.start("start_config_path")
     train_one_step()
-    # Divide a step, where the code to be profiled must be placed between the dp.start() and dp.step() interfaces
+    # Divide training into steps. The code to be profiled must be placed between dp.start() and dp.step().
     dp.step()
 ```

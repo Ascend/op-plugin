@@ -30,11 +30,11 @@ class torch_npu.optim.NpuFusedSGD(params, lr, momentum=0, dampening=0, weight_de
 ## Parameters
 
 - **`params`** (`iterable`): Required. Model parameters or parameter groups.
-- **`lr`** (`float`): Required. Learning rate. A `ValueError` will be raised if this parameter is not configured or is less than `0`.
+- **lr** (`float`): Learning rate. This parameter can be used to set a default learning rate for all parameter groups, or it can be specified individually for each parameter group. If a parameter group does not have a specified learning rate and `lr` is not passed in, or if the passed `lr` is less than 0, a `ValueError` will be raised.
 - **`momentum`** (`float`): Optional. Momentum factor. The default value is `0`. A `ValueError` will be raised if this parameter is less than `0`.
 - **`dampening`** (`float`): Optional. Momentum dampening factor. The default value is `0`.
 - **`weight_decay`** (`float`): Optional. Weight decay. The default value is `0`. A `ValueError` will be raised if this parameter is less than `0`.
-- **`nesterov`** (`bool`): Optional. Specifies whether to use Nesterov momentum. The default value is `False`. A `ValueError` will be raised if this parameter is set to `True` while `momentum` is less than `0` or `dampening` is not equal to `0`.
+- **`nesterov`** (`bool`): Optional. Specifies whether to use Nesterov momentum. Default value: `False`. If `nesterov` is `True` while `momentum` is less than or equal to 0 or `dampening` is not 0, the system will throw a "`ValueError`" exception.
 
 ## Return Values
 
@@ -52,32 +52,17 @@ This API supports normal execution when performing in-place computations on mode
 
 ## Example
 
+Construct an NPU parameter and its simulated gradient, and perform an optimizer update once.
+
 ```python
 import torch
-from torch_npu.npu.amp import GradScaler, autocast
 from torch_npu.optim import NpuFusedSGD
 
-def _create_simple_params_and_grads():
-    params = [
-        torch.arange(6).reshape(2, 3).float().npu(),
-        torch.arange(12).reshape(4, 3).float().npu(),
-        torch.arange(6).reshape(2, 3).half().npu(),
-        torch.arange(12).reshape(4, 3).half().npu(),
-        torch.arange(15).reshape(5, 3).float().npu(),
-        torch.arange(18).reshape(6, 3).half().npu(),
-        torch.arange(6).reshape(2, 3).float().npu()
-    ]
+param = torch.nn.Parameter(torch.tensor([1.0, 2.0], device="npu"))
+param.grad = torch.tensor([0.01, -0.02], device="npu")
+before = param.detach().clone()
 
-    for i, p in enumerate(params):
-        if i < len(params) - 1:
-            p.requires_grad = True
-            p.grad = p.clone().detach() / 100.
-
-    return params
-
-opt_kwargs = dict(lr=0.01, momentum=0.9, weight_decay=0.001)
-params = _create_simple_params_and_grads()
-fused_opt = NpuFusedSGD(params, **opt_kwargs)
-with torch.no_grad():
-    fused_opt.step()
+optimizer = NpuFusedSGD([param], lr=0.01, momentum=0.9, weight_decay=0.001)
+optimizer.step()
+assert not torch.equal(before, param.detach())
 ```

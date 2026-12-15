@@ -14,15 +14,15 @@
 
 ## Function
 
-- Function: Swish-gated linear unit activation function with clipping, which implements the variant SwiGLU computation of `x`. Compared with torch_npu.npu_swiglu, this API adds some input parameters: `group_index`, `alpha`, `limit`, `bias`, and `interleaved`, to support the variant SwiGLU used by the GPT-OSS model and the grouping scenario used by MoE models.
+- Description: Swish-gated linear unit activation function with clipping, which implements the variant SwiGLU computation of `x`. Compared with torch_npu.npu_swiglu, this API adds some input parameters: `group_index`, `alpha`, `limit`, `bias`, and `interleaved`, to support the variant SwiGLU used by the GPT-OSS model and the grouping scenario used by MoE models.
 
 - Formulas:
 
     For a given input tensor `x` with the dimensions [a,b,c,d,e,f,g...], the following computation is performed:
 
-    1. Merge the axes of `x` based on the input parameter `dim`. The merged dimensions are [pre, cut, after]. The cut axis is the axis that must be split into two tensors after the axis merging, and the splitting method is either front-back splitting or odd-even splitting. pre and after can be 1. For example, when `dim` is 3, the dimensions of the merged `x` are [a \* b \* c, d, e \* f \* g \*...]. In addition, because the elements of the after axis are stored contiguously and the computation is element-wise, the cut axis and the after axis are merged, obtaining the dimensions of `x` as [pre, cut* after].
+    1. Merge the axes of `x` based on the input parameter `dim`. After the axes are merged, the dimensions will be [pre, cut, after], where the cut axis corresponds to the dimension specified by `dim`, and pre and after can be equal to 1. For example, when `dim` is 3, the merged dimensions of `x` will be `[a * b * c, d, e * f * g * ...]`. Additionally, since the elements along the after axis are stored consecutively and the computation is element-wise, merge the cut axis with the after axis to obtain the dimensions of `x` as `[pre, cut * after]`.
 
-    2. Filter the pre axis of `x` according to the input parameter `group_index`. The formula is as follows:
+    2. According to the input parameter `group_index`, activation is only performed on the first $\mathrm{Sum}(group\_index)$ line after the merging axis. The formula is as follows:
         $$
         sum = \text{Sum}(group\_index)
         $$
@@ -34,7 +34,7 @@
 
     3. Split `x` according to the input parameter `interleaved`. The formula is as follows:
 
-        When `interleaved` is True, odd-even splitting is used:
+        When `interleaved` is True, perform even-odd splitting on the element positions along the second dimension after coalescing axes:
         $$
         A = x[ : , : : 2]
         $$
@@ -60,21 +60,21 @@
         $$
         A = A.clamp(min=None, max=limit)
         $$
-        
+
         $$
         B = B.clamp(min=-limit, max=limit)
         $$
-        
+
         $$
         y\_glu = A * sigmoid(alpha * A)
         $$
-        
+
         $$
         y = y\_glu * (B + bias)
         $$
-    
+
     5. The number of dimensions of the reshaped output tensor y is the same as the number of dimensions of x before axis merging. The size on the `dim` axis is half that of `x`, and the other dimensions are the same as those of `x`.
-    
+
 ## Prototype
 
 ```python
@@ -84,30 +84,31 @@ torch_npu.npu_clipped_swiglu(x, *, group_index=None, dim=-1, alpha=1.702, limit=
 ## Parameters
 
 - **`x`** (`Tensor`): Required. Target input tensor. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. Non-contiguous tensors are not supported. The data layout can be ND. `x` must have more than one dimension, and the size of the `dim` axis must be even.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`group_index`** (`Tensor`): Optional. Grouping configuration of `x`. This parameter must be 1D, where the $i$-th element represents the number of tokens in the $i$-th group of `x` after axis fusion. The data type can be `torch.int64`. The data layout can be ND. The default value is `None`, indicating that no grouping processing is applied to `x`.
 - **`dim`** (`int`): Optional. Dimension index along which `x` is split. The value range is `[-x.dim(), x.dim() - 1]`. The default value is `-1`.
 - **`alpha`** (`float`): Optional. GLU activation function coefficient. The default value is `1.702`.
-- **`limit`** (`float`): Optional. Input threshold limit for the variant SwiGLU. The default value is `7.0`.
-- **`bias`** (`float`): Optional. Bias in variant SwiGLU computation. The default value is `1.0`.
+- **`limit`** (`float`): Optional. Truncation threshold of the SwiGLU variant, with a default value of 7.0. According to the calculation formula, the gated branch `A` is bounded above by `limit`, and the linear branch `B` is truncated to `[-limit, limit]`.
+- **`bias`** (`float`): Optional. Bias in the variant SwiGLU computation, with a default value of 1.0.
 - **`interleaved`** (`bool`): Optional. Specifies whether to split the input `x` by using the odd-even method. Valid values are `True` (enables odd-even splitting) or `False` (enables front-back splitting). The default value is `True`.
 
 ## Return Values
 
 `Tensor`
 
-Represents `y` in the formulas, which is the output of the activation function. The data type is the same as that of the input `x`. In terms of dimensions, the `dim` dimension is 1/2 of that of the input `x`, and the other dimensions are the same as those of the input `x`. The data layout is $ND$.
+Represents `y` in the formula, indicating the output of the activation function. The data type is the same as the input `x`. In terms of dimension, the `dim` dimension is 1/2 of the input `x`, and the other dimensions are the same as input `x`. The data layout is $ND$. When `group_index` is passed, only the first $\mathrm{Sum}(group\_index)$ line after the conjunction axis contains valid results.
 
 ## Constraints
 
 - This API can be used in inference scenarios.
-- This API supports single-operator mode and graph mode.
+- This API supports single-operator mode (directly calling the operator) and graph mode (calling within the compiled computation graph).
 
 ## Example
 
 - Single-operator call
 
     ```python
+    # Split the input into gated and linear parts; alpha is the gating coefficient, limit controls clipping, and bias is added to the linear branch.
     import torch
     import torch_npu
 
@@ -129,6 +130,7 @@ Represents `y` in the formulas, which is the output of the activation function. 
 - Graph mode call
 
     ```python
+    # Split the input into gated and linear parts; alpha is the gating coefficient, limit controls clipping, and bias is added to the linear branch.
     import torch
     import torch_npu
     import torchair as tng
@@ -140,11 +142,11 @@ Represents `y` in the formulas, which is the output of the activation function. 
 
     device = torch.device(f'npu:0')
     torch_npu.npu.set_device(device)
-    
+
     class ClippedSwigluModel(torch.nn.Module):
         def __init__(self):
             super().__init__()
-    
+
         def forward(self, x, group_index, dim, alpha, limit, bias, interleaved):
             y = torch_npu.npu_clipped_swiglu(
                 x.npu(),
@@ -156,7 +158,7 @@ Represents `y` in the formulas, which is the output of the activation function. 
                 interleaved=interleaved
             )
             return y
-    
+
     tokens_num = 4608
     hidden_size = 2048
     x = torch.randint(-10, 10, (tokens_num, hidden_size), dtype=torch.float32)

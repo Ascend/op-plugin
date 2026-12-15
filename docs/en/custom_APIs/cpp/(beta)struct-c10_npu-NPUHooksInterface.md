@@ -17,16 +17,18 @@
 
 ## Function
 
-Provides NPU hook APIs as a hook interface class.
+`NPUHooksInterface` is a hook interface class that provides interfaces related to NPU hooks.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUHooksInterface.h
+`torch_npu/csrc/core/npu/NPUHooksInterface.h`
 
 ## Member Functions
 
-- **const at::Generator& c10_npu::NPUHooksInterface::getDefaultGenerator(c10::DeviceIndex device_index)**
+For the full declaration, see the definition file `torch_npu/csrc/core/npu/NPUHooksInterface.h`.
 
-Obtains the default random number generator for `NPUHooksInterface`. This function is identical to `const at::Generator& at::CUDAHooksInterface::getDefaultCUDAGenerator(c10::DeviceIndex device_index = -1)`.
+- **const at::Generator& c10_npu::`NPUHooksInterface`::getDefaultGenerator(c10::DeviceIndex device_index) const**
 
-**`device_index`** (`DeviceIndex`): NPU device ID.
+Obtains the default random number generator for the specified NPU device.
+
+**`device_index`** (`c10::DeviceIndex`): Required. Pass `-1` to use the current NPU device. If the device ID is explicitly specified, it must satisfy `0 <= device_index < c10_npu::device_count()`.

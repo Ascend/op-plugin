@@ -8,7 +8,7 @@
 
 ## Function
 
-Sends token data from the Attention node to the FFN node.
+Sends the data from the Attention node to the FFN node.
 
 ## Prototype
 
@@ -22,15 +22,15 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 - **`session_id`** (`Tensor`): Required. Current rank ID within the Attention domain. This parameter must be 1D with shape `(X,)`. The data type can be `torch.int32`. The data layout is ND. Non-contiguous tensors are supported.
 - **`micro_batch_id`** (`Tensor`): Required. ID of the current micro-batch group. This parameter must be 1D with shape `(X,)`. The data type can be `torch.int32`. The data layout is ND. Non-contiguous tensors are supported.
 - **`layer_id`** (`Tensor`): Required. Model layer ID. This parameter must be 1D with shape `(X,)`. The data type can be `torch.int32`. The data layout is ND. Non-contiguous tensors are supported.
-- **`expert_ids`** (`Tensor`): Required. Top-K expert indices for each token in each micro-batch group, which determines the destination experts for each token. This parameter must be 3D with shape `(X, BS, K)`. The data type can be `torch.int32`. The data layout is ND. Non-contiguous tensors are supported. The value range of elements inside the tensor is [0, `moe_expert_num`), and the $K$ values within the same row (same token) must be unique.
-- **`expert_rank_table`** (`Tensor`): Required. Mapping table from expert IDs to the FFN rank expert deployment configurations for each micro-batch group. Ensure that the values are correct. This parameter must be 3D with shape `(L, shared_expert_num + moe_expert_num, M)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported.
+- **expert\_ids** (`Tensor`): Required. The top K expert indexes per token in each microBatch group, determining which experts each token should be sent to. Requirement is a 3D tensor, shape \(X, BS, K\), the data type can be `torch.int32`, data layout $ND$, supports non-contiguous tensor. The value range in the tensor is \[0, moe\_expert\_num\), and K values in the same row (same token) cannot be duplicated.
+- **`expert_rank_table`** (`Tensor`): Required. Deployment table that maps each expert ID in each micro-batch group to the FFN rank expert configuration. The values must be correct. This parameter must be a 3D tensor with shape `(L, shared_expert_num + moe_expert_num, M)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported.
 - **`group`** (`str`): Required. Communication domain name used for expert parallelism. The string length range is [1, 128).
 - **`world_size`** (`int`): Required. Size of the communication domain. The value range is [2, 768].
 - **`ffn_token_info_table_shape`** (`List[int]`): Required. Shape of the token information table on the FFN rank. The list length must be 3, including the number of Attention nodes, the micro-batch size, and the shape size of the related communication transmission status information per token.
 - **`ffn_token_data_shape`** (`List[int]`): Required. Shape of the token data table on the FFN rank. The list length must be 5, including the number of Attention nodes, the micro-batch size, the batch size, the number of experts each token needs to be sent to (including shared experts), and the length of a single token.
 - **`attn_token_info_table_shape`** (`List[int]`): Required. Shape of the token information table on the Attention card. The list length must be 3, including the micro-batch size, the batch size, and the number of experts each token needs to be sent to (including shared experts).
 - **`moe_expert_num`** (`int`): Required. Number of MoE experts. The value range is [1, 1024].
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`scales`** (`Tensor`): Optional. Weight of each expert. This parameter is currently not used in non-quantization scenarios. In dynamic quantization scenarios, it can be provided or omitted. If provided, this parameter must be 3D with shape `(L, shared_expert_num + moe_expert_num, H)`. The data type can be `torch.float`. The data layout can be ND. Non-contiguous tensors are not supported. When `quant_mode` is `2`, `scales` can be provided. When `quant_mode` is `0`, `scales` must be `None`.
 - **`active_mask`** (`Tensor`): Optional. Specifies whether a token participates in communication. This parameter must be 2D with shape `(X, BS)`. The data type can be `torch.bool`. The data layout must be ND. Non-contiguous tensors are supported. `True` indicates that the corresponding token will participate in communication. All `True` values must precede `False`. For example, `{True, False, True}` is an invalid input. By default, all tokens participate in communication.
 - **`quant_mode`** (`int`): Optional. Quantization mode. Valid values are `0` (non-quantization mode, default) or `2` (dynamic quantization mode).
@@ -39,7 +39,7 @@ torch_npu.npu_attention_to_ffn(x, session_id, micro_batch_id, layer_id, expert_i
 
 ## Return Values
 
-None.
+None
 
 ## Constraints
 
@@ -51,7 +51,7 @@ None.
 - Atlas A3 training products/Atlas A3 inference products: In this scenario, a single rank contains dual dies. Therefore, "this rank" in the parameter description indicates a single die.
 <!-- end id2 -->
 - Variables used in parameter tensor shapes:
-    - `X`: Micro-batch sequence size (number of token groups). In the current version, only `X = 1` is supported.
+    - X: Represents the microBatch sequence size, that is, the number of token groups. The current version only supports X = 1.
 
     - `H`: Hidden layer size. The value range is [1024, 8192].
 
@@ -59,7 +59,7 @@ None.
 
     - `K`: Number of top-K experts selected. The value range is `0 < K ≤ 16`, and the condition `0 < K ≤ moe_expert_num` must be satisfied.
 
-    - `L`: Number of model layers. In the current version, only `L = 1` is supported.
+    - L: Represents the number of model layers. The current version only supports L = 1.
 
     - `shared_expert_num`: Number of shared experts (a shared expert can be replicated and deployed across multiple FFN ranks). The value range is [0, 4].
 
@@ -67,11 +67,14 @@ None.
 
 - HCCL communication buffer size: Before calling this API, verify that the configured HCCL communication domain buffer size is reasonable. The unit is MB, and the default value is `200` MB if not configured.
 
-## Examples
+## Example
 
 - Single-operator call
 
+  Example setting `quant_mode=2` uses dynamic quantization, `bs` represents the number of tokens in each microBatch.
+
     ```python
+    # In this multi-rank example, Attention and FFN roles are assigned by rank. After HCCL is initialized, the tokens to be processed are sent to the FFN side.
     import os
     import torch
     import random
@@ -83,7 +86,7 @@ None.
     import time
 
     # Control mode
-    quant_mode = 2  # 2 enables dynamic quantization
+    quant_mode = 2
     sync_flag = 1   # 1 enables asynchronous execution
     is_mask = True  # Specifies whether to enable pruning
     is_attn2ffn_scales = True  # Specifies whether to pass scales for dynamic quantization
@@ -98,7 +101,7 @@ None.
     micro_batch_num = 1
     X = 1
     L = 1
-    bs = 8  # Number of tokens
+    bs = 8
     h = 7168  # Length of each token
     k = 4
     hs = h + 128
@@ -124,17 +127,17 @@ None.
         else:
             hcomm_info = comm_group.get_hccl_comm_name(rank)
         return hcomm_info
-    
+
 
     def set_windows(rank, comm_group, hcomm_info):
         if rank >= ffn_worker_num:
-            # The current rank belongs to the second half and needs to communicate with the first moe_ffn_rank_num ranks
+            # The current rank belongs to the latter half and needs to communicate with the first ffn_worker_num ranks
             target_ranks = list(range(ffn_worker_num))
         else:
             # The current rank belongs to the first half and needs to communicate with the subsequent ranks
             target_ranks = list(range(ffn_worker_num, world_size))
-        window_size = 120 * 1024 * 200
-        comm_group._get_backend(torch.device('npu'))._window_register_and_exchange(window_size, target_ranks)
+        window_size_bytes = 120 * 1024 * 200
+        comm_group._get_backend(torch.device('npu'))._window_register_and_exchange(window_size_bytes, target_ranks)
 
 
     def run_npu_process(rank):
@@ -170,7 +173,7 @@ None.
             scales = torch.randn(scales_shape, dtype=torch.float32).npu()
         else:
             scales = None
-        
+
         if is_mask:
             active_mask = torch.tensor([[1, 1, 1, 1, 0, 0, 0, 0]], dtype=torch.bool).npu()
         else:
@@ -196,7 +199,7 @@ None.
                 sync_flag=sync_flag)
 
             print(f'rank {rank} npu finished! \n')
-        
+
         if rank < ffn_worker_num:
             time.sleep(10)
 
@@ -228,6 +231,7 @@ None.
 - Graph mode call
 
     ```python
+    # In this multi-rank example, Attention and FFN roles are assigned by rank. After HCCL is initialized, the tokens to be processed are sent to the FFN side.
     # Only static graphs are supported
     import os
     import torch
@@ -242,7 +246,7 @@ None.
 
 
     # Control mode
-    quant_mode = 2  # 2 enables dynamic quantization
+    quant_mode = 2
     sync_flag = 1   # 1 enables asynchronous execution
     is_mask = True  # Specifies whether to enable pruning
     is_attn2ffn_scales = True  # Specifies whether to pass scales for dynamic quantization
@@ -257,7 +261,7 @@ None.
     micro_batch_num = 1
     X = 1
     L = 1
-    bs = 8  # Number of tokens
+    bs = 8
     h = 7168  # Length of each token
     k = 4
     hs = h + 128
@@ -303,7 +307,7 @@ None.
                 active_mask=active_mask,
                 quant_mode=quant_mode,
                 sync_flag=sync_flag)
-            
+
             return output
 
 
@@ -313,17 +317,17 @@ None.
         else:
             hcomm_info = comm_group.get_hccl_comm_name(rank)
         return hcomm_info
-    
+
 
     def set_windows(rank, comm_group, hcomm_info):
         if rank >= ffn_worker_num:
-            # The current rank belongs to the second half and needs to communicate with the first moe_ffn_rank_num ranks
+            # The current rank belongs to the latter half and needs to communicate with the first ffn_worker_num ranks
             target_ranks = list(range(ffn_worker_num))
         else:
             # The current rank belongs to the first half and needs to communicate with the subsequent ranks
             target_ranks = list(range(ffn_worker_num, world_size))
-        window_size = 120 * 1024 * 200
-        comm_group._get_backend(torch.device('npu'))._window_register_and_exchange(window_size, target_ranks)
+        window_size_bytes = 120 * 1024 * 200
+        comm_group._get_backend(torch.device('npu'))._window_register_and_exchange(window_size_bytes, target_ranks)
 
 
     def run_npu_process(rank):
@@ -364,7 +368,7 @@ None.
             scales = torch.randn(scales_shape, dtype=torch.float32).npu()
         else:
             scales = None
-        
+
         if is_mask:
             active_mask = torch.tensor([[1, 1, 1, 1, 0, 0, 0, 0]], dtype=torch.bool).npu()
         else:

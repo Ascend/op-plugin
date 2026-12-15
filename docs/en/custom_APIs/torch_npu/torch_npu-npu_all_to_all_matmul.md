@@ -31,7 +31,7 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
 
 ## Parameters
 
-- **`x1`** (`Tensor`): **Required**. Left matrix input of the fused operator and the left operand of MatMul computation, $x1$ in the formulas. This parameter must be a 2D tensor, with shape `(BS, H)`. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. Non-contiguous tensors are not supported. Empty tensors where the first dimension size is `0` are supported.
+- **`x1`**(`Tensor`) :**Required**. Left matrix input of the fusion operator, $x1$ in the formula. After AlltoAll communication and Permute operations are performed on this input, the result is used as the left matrix input for Matmul calculation. The data type can be `torch.bfloat16` or `torch.float16`, dimension only 2D, shape \(BS, H\), the data layout can be $ND$, non-contiguous tensors are not supported, and empty tensors with the first dimension being 0 are supported.
 - **`x2`** (`Tensor`): **Required**. Right matrix input of the fused operator and the right operand of MatMul computation, $x2$ in the formulas. This parameter must be a 2D tensor, with shape `(H*rankSize, N)`. The data type must be identical to that of `x1`. The data layout can be ND. Transposed non-contiguous tensors are supported.
 - **`hcom`** (`str`): **Required**. Communication domain identifier string on the host side, representing the communication domain name obtained using the `get_hccl_comm_name` API.
 - **`world_size`** (`int`): **Required**. Total number of ranks within the communication domain, $rankSize$ in the formulas. Valid values are `2`, `4`, `8`, or `16`. CCU supports only intra-node UB-domain interconnection, whereas AICPU supports inter-node UB-domain interconnection.
@@ -54,15 +54,15 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
 
 ## Constraints
 
-- This API can be used in training and inference scenarios.
+- This API supports training and inference scenarios.
 - This API supports single-operator mode.
 
 <!-- npu="950" id5 -->
 - On Ascend 950PR&950DT products, this API supports graph mode calls.
 <!-- end id5 -->
-- All input parameters except `x1` do not support empty tensors.
+- Empty tensors are not supported for any input parameter except `x1`.
 - The communication domain name `hcom` must not be an empty string. The length range is [1, 127].
-- Variables used in the shapes of the parameters are as follows:
+- Variables used in parameter tensor shapes:
     - BS: size of the first dimension of the input left matrix, indicating the number of input sequences. The value range is [0, 2147483647], and it must be divisible by rankSize.
     - H: size of the second dimension of the input left matrix, indicating the hidden layer dimension. The value range is limited by the number of NPU devices, and the value range of H\*rankSize is [2, 65535].
     - H\*rankSize: size of the first dimension of the input right matrix, indicating the size of the hidden layer dimension of the input left matrix after AlltoAll communication. The value range is [2, 65535].
@@ -73,6 +73,7 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
 - Single-operator call
 
     ```python
+    # Swap input shards by rank within the HCCL domain, then use the weights on this card to compute matrix multiplication output.
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -102,7 +103,7 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
 
 
     if __name__ == "__main__":
-        worksize = 2
+        world_size = 2
         master_ip = "127.0.0.1"
         master_port = "50001"
         x1_shape = [1024, 256]
@@ -110,13 +111,15 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
 
         mp.spawn(
             run_all_to_all_matmul,
-            args=(worksize, master_ip, master_port, x1_shape, x2_shape),
-            nprocs=worksize,
+            args=(world_size, master_ip, master_port, x1_shape, x2_shape),
+            nprocs=world_size,
         )
     ```
 
 <!-- npu="950" id6 -->
 - Graph mode call: Only Ascend 950PR&950DT products are supported.
+
+  `torch.compile` uses `dynamic=False` to compile static shapes. When dynamic shapes are needed, `dynamic=True` can be used.
 
     ```python
     import torch
@@ -129,8 +132,7 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
     import numpy as np
     config = CompilerConfig()
     config.debug.graph_dump.type = 'pbtxt'
-    # npu_backend = tng.get_npu_backend(compiler_config=config)
-    npu_backend = tng.get_npu_backend(compiler_config=None)
+    npu_backend = tng.get_npu_backend(compiler_config=config)
     class Model(torch.nn.Module):
         def __init__(self):
             super().__init__()
@@ -152,7 +154,6 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
         x1_tensor = torch.randn(x1_shape, dtype=torch.float16).npu()
         x2_tensor = torch.randn(x2_shape, dtype=torch.float16).npu()
         cpu_model = Model()
-        # dynamic = False -> static graph; dynamic = True -> dynamic graph
         model = torch.compile(cpu_model, backend=npu_backend, dynamic=False, fullgraph=True)
         # model = torch.compile(cpu_model, backend=npu_backend, dynamic=False)
         output = model(

@@ -11,8 +11,8 @@
 
 ## Function
 
-- Provides Mixture-of-Experts Feed-Forward Network (MoeFFN) and Feed-Forward Network (FFN) computation features. FFN is used when there are no expert groups (`expert_tokens` is empty) and MoeFFN is used when there are expert groups (`expert_tokens` is not empty).
-- Formula:
+- Description: The FFN operator provides computational functions for MoEFFN and FFN. It is FFN when there is no expert grouping (`expert_tokens` is empty), and MoEFFN when there is expert grouping (`expert_tokens` is not empty).
+- Formulas:
 
      $\text{activation}$ is the activation function used. $W_1$ and $W_2$ correspond to `weight1` and `weight2` of the input parameters, respectively. $b_1$ and $b_2$ correspond to `bias1` and `bias2` of the input parameters, respectively.
 
@@ -32,7 +32,7 @@
         $$
 
 > [!NOTE]  
-> When the activation function is `geglu`, `swiglu`, or `reglu`, performance optimization using the FFN fusion operator must meet the following threshold requirements. The FFN fusion operator may be enabled only if, among the small operators corresponding to the FFN structure across the entire network, the use cases with a vector execution time of at least 30 μs account for more than 10% of the total time. Alternatively, if the performance of these small operators is unknown, you can try enabling FFN fusion. If performance deteriorates, disable it.
+> When the activation layer is `geglu`, `SwiGLU`, or `reglu`, performance optimization needs to meet certain threshold requirements. Specifically, in the entire network's FFN structure, only when the sub-operator's Vector takes 30 microseconds or more and accounts for over 10% of the total can FFN fusion operators be attempted. Alternatively, if the sub-operator's performance is unknown, one can try enabling FFN, and if performance deteriorates, FFN should not be enabled.
 
 ## Prototype
 
@@ -52,7 +52,7 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
     > $M$ indicates the number of tokens, corresponding to $B$ (`Batch`, batch size of the input sample) and $S$ (`Seq-Length`, sequence length of the input sample) in the Transformer. $K1$ indicates the number of input channels of the first MatMul, corresponding to $H$ (`Head-Size`, size of the hidden layer) in the Transformer. $N1$ indicates the number of output channels of the first MatMul. $K2$ indicates the number of input channels of the second MatMul. $N2$ indicates the number of output channels of the second MatMul, corresponding to $H$ in the Transformer. $E$ indicates the number of experts in expert scenarios.
 
 - **`activation`** (`str`): Required. The activation function used. Currently, only `fastgelu`, `gelu`, `relu`, `silu`, `geglu`, `swiglu`, and `reglu` are supported.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`expert_tokens`** (`list`): Optional. Number of tokens for each expert. The data type can be `torch.int32`. The data layout can be ND. If this parameter is not empty, its maximum supported length is 256.
 - **`expert_tokens_index`** (`list`): Optional. Token indices calculated by each expert. The data type can be `torch.int32`. The data layout can be ND. If this parameter is not empty, its maximum supported length is 256.
 
@@ -61,8 +61,8 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
 
 - **`scale`** (`Tensor`): Optional. Quantization parameter, quantization scaling factor. The data type can be `torch.float32`. The data layout can be ND. In `pertensor` mode, the input is a 1D vector with shapes of `[E]` and `[1]` with and without experts, respectively. In `perchannel` mode, the input is a 2D vector or a 1D vector with shapes of `[E, N1]` and `[N1]` with and without experts, respectively.
 - **`offset`** (`Tensor`): Optional. Quantization parameter, quantization offset. The data type can be `torch.float32`. The data layout can be ND. It is a 1D vector with shape `[E]` or `[1]` with and without experts, respectively.
-- **`deq_scale1`** (`Tensor`): Optional. Quantization parameter, dequantization scaling factor of the first MatMul group. The data type can be `torch.int64`, `torch.float32`, or `torch.bfloat16`. The data layout can be ND. The input shapes with and without experts are `[E, N1]` and `[N1]`, respectively.
-- **`deq_scale2`** (`Tensor`): Optional. Quantization parameter, dequantization scaling factor of the second MatMul group. The data type can be `torch.int64`, `torch.float32`, or `torch.bfloat16`. The data layout can be ND. The input shapes with and without experts are `[E, N2]` and `[N2]`, respectively.
+- **`deq_scale1`** (`Tensor`): Optional. Quantization parameter, the dequantization scaling factor for the first group of matmul, the data type can be `torch.uint64`, `torch.int64`, `torch.float32`, or `torch.bfloat16`, the data layout is is $ND$, input shape is $[E, N1]$ with experts and $[N1]$ without experts.
+- **`deq_scale2`** (`Tensor`): Optional. Quantization parameter, the dequantization scaling factor for the second matmul, the data type can be `torch.uint64`, `torch.int64`, `torch.float32`, or `torch.bfloat16`, the data layout is is $ND$, with input shapes being $[E, N2]$/$[N2]$ depending on whether experts are present or not.
 - **`antiquant_scale1`** (`Tensor`): Optional. Fake-quantization parameter, scaling factor of the first MatMul group. The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND. In `perchannel` mode, the input shapes with and without experts are `[E, N1]` and `[N1]`, respectively.
 - **`antiquant_scale2`** (`Tensor`): Optional. Fake-quantization parameter, scaling factor of the second MatMul group. The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND. In `perchannel` mode, the input shapes with and without experts are `[E, N2]` and `[N2]`, respectively.
 - **`antiquant_offset1`** (`Tensor`): Optional. Fake-quantization parameter, offset of the first MatMul group. The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND. In `perchannel` mode, the input shapes with and without experts are `[E, N1]` and `[N1]`, respectively.
@@ -88,16 +88,16 @@ Output tensor, $y$ in the formula. The data type can be `torch.float16` or `torc
 - This API can be used in inference scenarios.
 - This API supports graph mode.
 - If there are experts, the total number of experts must match $M$ of `x`.
-- When the activation layer is `geglu`, `swiglu`, or `reglu`, only the `torch.float16` high-performance scenario (the data types of all mandatory `Tensor` parameters are `torch.float16`) is supported without expert grouping. Here, $N1=2*K2$.
-- When the activation function is `gelu`, `fastgelu`, `relu`, or `silu`, the following scenarios are supported, with or without expert grouping: `torch.float16` high-precision, `torch.float16` high-performance, `torch.bfloat16`, quantization, and fake-quantization. Here, $N1=K2$.
-- In all scenarios, the following conditions must be met: $K1 = N2$; $K1 < 65536$; $K2 < 65536$; the $M$ dimension must be less than the maximum value of `torch.int32` after 32-byte alignment. In addition, the relationship between $N1$ and $K2$ depends on the activation function type: $N1=2*K2$ is required for `geglu/swiglu/reglu`, and $N1=K2$ is required for `gelu/fastgelu/relu/silu`.
+- When the activation layer is `geglu`, `SwiGLU`, or `reglu`, only the `torch.float16` high-performance scenario (the data types of all mandatory `Tensor` parameters are `torch.float16`) is supported without expert grouping. Here, $N1=2*K2$.
+- When the activation layer is `gelu`, `fastgelu`, `relu`, or `silu`, it supports `torch.float16` high-precision and high-performance scenarios with or without expert grouping, `torch.bfloat16` scenarios, quantization scenarios, and fake-quantization scenarios, with $N1=K2$.
+- In all scenarios, the following conditions must be met: $K1 = N2$; $K1 < 65536$; $K2 < 65536$. The $M$ dimension must be less than the maximum value of `torch.int32` after 32-byte alignment. In addition, the relationship between $N1$ and $K2$ depends on the activation function type: $N1=2*K2$ is required for `geglu/swiglu/reglu`, and $N1=K2$ is required for `gelu/fastgelu/relu/silu`.
 - Quantization parameters and fake-quantization parameters cannot be passed in non-quantization scenarios. Fake-quantization parameters cannot be passed in quantization scenarios. Quantization parameters cannot be passed in fake-quantization scenarios.
-- Parameter data types in quantization scenarios: `x` is `torch.int8`, `weight` is `torch.int8`, `bias` is `torch.int32`, `scale` is `torch.float32`, and `offset` is `torch.float32`. Other parameters depend on the type of `y`:
+- Quantized scene parameter types: `x` is `torch.int8`, `weight1` and `weight2` are `torch.int8`, `bias1` and `bias2` are `torch.int32`, `scale` is `torch.float32`, `offset` is `torch.float32`. The types of the remaining parameters vary in two situations depending on `y`:
     - When `y` is `torch.float16`, the data type `deq_scale` can be `torch.uint64`, `torch.int64`, or `torch.float32`.
     - When `y` is `torch.bfloat16`, `deq_scale` can be `torch.bfloat16`.
     - The data types of `deq_scale1` and `deq_scale2` must be the same.
 
-- Parameter data types in quantization scenarios supporting the `perchannel` mode for `scale`: `x` is `torch.int8`, `weight` is `torch.int8`, `bias` is `torch.int32`, `scale` is `torch.float32`, and `offset` is `torch.float32`. Other parameters depend on the type of `y`:
+- In quantization scenarios, the `scale` parameter in per-channel mode supports the following types: `x` is `torch.int8`, `weight1` and `weight2` are `torch.int8`, `bias1` and `bias2` are `torch.int32`, `scale` is `torch.float32`, and `offset` is `torch.float32`. The types of other parameters are divided into two cases depending on `y`.
     - When `y` is `torch.float16`, `deq_scale` can be `torch.uint64` or `torch.int64`.
     - When `y` is `torch.bfloat16`, `deq_scale` can be `torch.bfloat16`.
     - The data types of `deq_scale1` and `deq_scale2` must be the same.
@@ -106,25 +106,31 @@ Output tensor, $y$ in the formula. The data type can be `torch.float16` or `torc
     - `y` is `torch.float16`, `x` is `torch.float16`, `bias` is `torch.float16`, `antiquant_scale` is `torch.float16`, `antiquant_offset` is `torch.float16`, and `weight` can be `torch.int8`.
     - `y` is `torch.bfloat16`, `x` is `torch.bfloat16`, `bias` is `torch.float32`, `antiquant_scale` is `torch.bfloat16`, `antiquant_offset` is `torch.bfloat16`, and `weight` can be `torch.int8`.
 
-## Examples
+## Example
 
 - Single-operator call
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>>
-    >>> x = torch.randn((1, 1280), device='npu', dtype=torch.float16)
-    >>> weight1 = torch.randn(1280, 10240, device='npu', dtype=torch.float16)
-    >>> weight2 = torch.randn(10240, 1280, device='npu', dtype=torch.float16)
-    >>> activation = "fastgelu"
-    >>> npu_out = torch_npu.npu_ffn(x, weight1, weight2, activation, inner_precise=1)
-    >>>
-    >>> print(npu_out)
+    # Construct the input for the FFN and the two-way weights, then check the output shape by printing the result after a single operator call.
+    import torch
+    import torch_npu
+
+    x = torch.randn((1, 1280), device='npu', dtype=torch.float16)
+    weight1 = torch.randn(1280, 10240, device='npu', dtype=torch.float16)
+    weight2 = torch.randn(10240, 1280, device='npu', dtype=torch.float16)
+    activation = "fastgelu"
+    npu_out = torch_npu.npu_ffn(x, weight1, weight2, activation, inner_precise=1)
+
+    print(npu_out)
+
+    print(npu_out.shape)
+    ```
+
+    The output example is as follows:
+
+    ```text
     tensor([[ 1474.0000,  2000.0000,  1683.0000,  ...,  1938.0000, -1353.0000,
             207.8750]], device='npu:0', dtype=torch.float16)
-    >>>
-    >>> print(npu_out.shape)
     torch.Size([1, 1280])
     ```
 
@@ -163,8 +169,11 @@ Output tensor, $y$ in the formula. The data type can be `torch.float16` or `torc
     npu_out = model(x, weight1, weight2, activation, expert)
     print(npu_out.shape)
     print(npu_out)
+    ```
 
-    # Expected output of the preceding code sample:
+    The output example is as follows:
+
+    ```text
     torch.Size([1954, 2560])
     tensor([[  736.5000,  2558.0000,  3806.0000,  ..., -4180.0000,  -707.5000,
             1692.0000],
@@ -179,5 +188,4 @@ Output tensor, $y$ in the formula. The data type can be `torch.float16` or `torc
             -2076.0000],
             [-2194.0000, -1583.0000, -1336.0000,  ...,  3906.0000,  -222.7500,
             -58.9688]], device='npu:0', dtype=torch.float16)
-
     ```

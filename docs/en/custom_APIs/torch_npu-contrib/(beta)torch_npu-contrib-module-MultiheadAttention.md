@@ -27,51 +27,62 @@ torch_npu.contrib.module.MultiheadAttention(embed_dim, num_heads, kdim=None, vdi
 
 ## Parameters
 
-- **`embed_dim`** (`int`): Total model dimension.
-- **`num_heads`** (`int`): Number of parallel attention heads.
-- **`kdim`** (`int`): Total number of key features. The default value is `None`.
-- **`vdim`** (`int`): Total number of value features. The default value is `None`.
-- **`dropout`** (`float`): Dropout probability.
-- **`bias`** (`bool`): If set to `True`, a bias is added to the input and output projection layers. The default value is `True`.
-- **`add_bias_kv`** (`bool`): If set to `True`, a bias is added to the key-value sequence at `dim=0`. The default value is `False`.
-- **`add_zero_attn`** (`bool`): If set to `True`, a batch of zeros are appended to the key-value sequence at `dim=1`. The default value is `False`.
-- **`self_attention`** (`bool`): Indicates whether this layer is a self-attention layer. If set to `True`, `embed_dim`, `kdim`, and `vdim` must have the same value. The default value is `False`.
-- **`encoder_decoder_attention`** (`bool`): Specifies whether to enable encoder-decoder attention. The encoder self-attention output acts as the `key` and `value`. The decoder self-attention output acts as the `query`. The default value is `False`.
-- **`q_noise`** (`float`): Quantization noise level.
-- **`qn_block_size`** (`int`): Block size for subsequent iPQ quantization.
+- **`embed_dim`** (`int`): Required. Total dimension of the model.
+- **`num_heads`** (`int`): Required. The number of attention heads computed in parallel in multi-head attention.
+- **`kdim`** (`int`): Optional. The total number of features of the key. The default value is `None`.
+- **`vdim`** (`int`): Optional. The total number of features in value. The default value is `None`.
+- **`dropout`** (`float`): Optional. The Dropout probability.
+- **`bias`** (`bool`): Optional. If this parameter is specified, a bias is added to the input/output projection layer. The default value is `True`.
+- **`add_bias_kv`** (`bool`): Optional. If this parameter is specified, a bias is added to the key-value sequence at dim=0. The default value is `False`.
+- **`add_zero_attn`** (`bool`): Optional. If this parameter is specified, a new batch of zeros will be added to the key-value sequence at dim=1. The default value is `False`.
+- **`self_attention`** (`bool`): Optional. Specifies whether this is a self-attention layer. If `True`, `embed_dim`, `kdim`, and `vdim` must have the same value. Default value: `False`.
+- **`encoder_decoder_attention`** (`bool`): Optional. Takes the encoder output and decoder self-attention output as input, where the encoder self-attention is used as `key` and `value`, and the decoder self-attention is used as `query`. The default value is `False`.
+- **`q_noise`** (`float`): Optional. The amount of quantization noise, default value is `0.0`.
+- **`qn_block_size`** (`int`): Optional. Used for the block size in subsequent iPQ quantization, default value is `8`.
+
+**Parameters of forward computation**
+
+- **query** (`Tensor`): Query, with shape `(bsz * tgt_len, embed_dim)`.
+- **key** (`Tensor`): The key, with shape `(bsz * s_len, kdim)`. If `kdim` is not specified, `embed_dim` is used.
+- **value** (`Tensor`): The values, with shape `(bsz * s_len, vdim)`. If `vdim` is not specified, `embed_dim` is used.
+- **bsz**, **tgt_len**, **s_len** (`int`): batch size, query sequence length, and key-value sequence length.
+- **`key_padding_mask`** (`Tensor | None`): Optional. The additive mask used in attention computation. The example uses a mask with shape `(bsz * tgt_len, s_len * num_heads)`.
 
 ## Return Values
 
-`Tensor` 
-
-Multi-head attention computation result.
+Returns `(attn, None)`, where `attn` is the attention output tensor with shape `(bsz * tgt_len, embed_dim)`. Call `_MHAConfig.set_fussion()` before use to enable the fused implementation.
 
 ## Example
 
+In this example, the batch dimension and sequence dimension are flattened, setting the batch size to 16 and both the query and key-value sequence lengths to 64. After enabling the fused implementation, forward computation is performed on the NPU.
+
 ```python
->>> from torch_npu.testing.common_utils import create_common_tensor
->>> from torch_npu.contrib.module import MultiheadAttention
->>> import numpy as np
->>> from torch_npu.contrib.module.multihead_attention import _MHAConfig
->>> _MHAConfig.set_fussion()
->>> model = MultiheadAttention(embed_dim=1024,num_heads=16,dropout=0.1,kdim=1024,vdim=1024,self_attention=True,encoder_decoder_attention=True)
->>> _, query = create_common_tensor([np.float16, 29, (1024,1024)], -1, 1)
->>> _, key = create_common_tensor([np.float16, 29, (1024,1024)], -1, 1)
->>> _, value = create_common_tensor([np.float16, 29, (1024,1024)], -1, 1)
->>> _, key_padding_mask = create_common_tensor([np.float16, 29, (1024,1024)], -1, 1)
->>> bsz = 16
->>> tgt_len = 64
->>> s_len=64
->>> model = model.to("npu")
->>> output = model(query, key, value, bsz, tgt_len, s_len, key_padding_mask)
->>> print(output)
-(tensor([[-0.0385,  0.0441,  0.2432,  ...,  0.0627,  0.0254,  0.0400],
-        [-0.0999, -0.0258,  0.1002,  ...,  0.0632,  0.0344,  0.0573],
-        [-0.0830,  0.0405,  0.1694,  ...,  0.0787, -0.0089,  0.0544],
-        ...,
-        [-0.0146, -0.0303, -0.1011,  ...,  0.0689,  0.1722, -0.1125],
-        [-0.0305, -0.1129, -0.0944,  ...,  0.0280,  0.1777,  0.0410],
-        [-0.0035, -0.1030, -0.0957,  ...,  0.0093,  0.1171,  0.0009]],
-       device='npu:0', dtype=torch.float16,
-       grad_fn=<NpuMultiHeadAttentionBackward0>), None)
+import torch
+import torch_npu
+from torch_npu.contrib.module import MultiheadAttention
+from torch_npu.contrib.module.multihead_attention import _MHAConfig
+
+_MHAConfig.set_fussion()
+torch.npu.config.allow_internal_format = True
+model = MultiheadAttention(embed_dim=1024, num_heads=16, dropout=0.1,
+                           kdim=1024, vdim=1024, self_attention=True,
+                           encoder_decoder_attention=True).npu()
+bsz, tgt_len, s_len = 16, 64, 64
+query, key, value = [
+    torch_npu.npu_format_cast(torch.rand(1024, 1024, device="npu", dtype=torch.float16), 29)
+    for _ in range(3)
+]
+key_padding_mask = torch_npu.npu_format_cast(
+    torch.zeros((bsz * tgt_len, s_len * 16), device="npu", dtype=torch.float16), 29
+)
+output, weights = model(query, key, value, bsz, tgt_len, s_len, key_padding_mask)
+print(output.shape)
+print(weights)
+```
+
+The sample output is as follows.
+
+```text
+torch.Size([1024, 1024])
+None
 ```

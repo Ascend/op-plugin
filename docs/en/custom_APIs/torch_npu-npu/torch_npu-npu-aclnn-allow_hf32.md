@@ -20,7 +20,7 @@
 
 ## Function
 
-Sets or queries whether convolution operators support HF32.
+Sets or query whether the Conv class operator supports hf32.
 
 ## Prototype
 
@@ -30,7 +30,7 @@ torch_npu.npu.aclnn.allow_hf32:bool
 
 ## Parameters
 
-**`bool`**: Specifies whether to enable or disable support for HF32.
+`bool`: Enables or disables support for the hf32 attribute. Valid values are `True` and `False`. The default value is `True`.
 
 ## Return Values
 

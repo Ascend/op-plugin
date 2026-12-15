@@ -27,17 +27,17 @@ torch_npu.npu_roi_align(features, rois, spatial_scale, pooled_height, pooled_wid
 
 ## Parameters
 
-- **`features`** (`Tensor`): Required. Feature map to be processed. This parameter must be a 4D tensor.
-- **`rois`** (`Tensor`): Required. RoI locations. This parameter must be a 2D tensor with shape `(N, 4)`. `N` indicates the number of RoIs, and `4` indicates the index of the image where the RoI is located, which are `x0`, `y0`, `x1`, and `y1` respectively.
-- **`spatial_scale`** (`float`): Required. Scaling ratio between `features` and the original image. The data type can be `float32`.
-- **`pooled_height`** (`int`): Required. Height of the output image. The data type can be `int32`.
-- **`pooled_width`** (`int`): Required. Width of the output image. The data type can be `int32`.
-- **`sample_num`** (`int`): Required. Sampling frequency of each output element in the H and W directions. The default value is `2`. If set to `0`, the sampling frequency is equal to the ceiling value of `rois` (a floating-point number). The data type can be `int32`.
-- **`roi_end_mode`** (`int`): Required. The default value is `1`. The data type can be `int32`.
+- **`features`** (`Tensor`): Required. Feature map to be processed, and must be a 4-dimensional tensor.
+- **`rois`** (`Tensor`): Required. ROI positions. Supports a 2D tensor with shape `(N, 5)`. `N` represents the number of ROIs, and `5` represents the image index of the ROI and the ROI coordinates, namely `index`, `x0`, `y0`, `x1`, and `y1`.
+- **`spatial_scale`** (`float`): Required. Specifies the scaling ratio between `features` and the original image. The data type can be `float32`.
+- **`pooled_height`** (`int`): Required. Specifies the height of the output image. The data type can be `int32`.
+- **`pooled_width`** (`int`): Required. Specifies the width of the output image. The data type can be `int32`.
+- **`sample_num`** (`int`): Required. Specifies the number of sampling points per pooling unit in the height and width directions. When set to `0`, the number of sampling points is determined adaptively based on the scaled ROI size and the pooling output size. Data type supported is `int32`.
+- **`roi_end_mode`** (`int`): Required. Specifies how to handle the coordinates of the ROI end boundary. The data type can be `int32`.
 
 ## Constraints
 
-This operator is implemented consistently with NumPy. Compared with the CUDA implementation, its backward computation has precision issues.
+The operator implementation is consistent with the NumPy implementation. However, compared to the CUDA implementation, the backward computation of this operator has precision differences.
 
 ## Example
 

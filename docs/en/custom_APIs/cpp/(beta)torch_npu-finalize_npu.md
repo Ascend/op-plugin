@@ -21,10 +21,10 @@ Deinitializes the NPU device, which releases NPU resources.
 
 ## Definition File
 
-torch_npu\csrc\libs\init_npu.h
+torch_npu/csrc/libs/init_npu.h
 
 ## Prototype
 
 ```cpp
-void torch_npu::finalize_npu()
+void torch_npu::finalize_npu();
 ```

@@ -1,7 +1,7 @@
 # (beta) torch_npu.contrib.npu_giou
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API is planned for deprecation. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Provides an NPU-based Generalized Intersection over Union (GIoU) computation API.
+Provides an NPU implementation of the GIoU calculation API.
 
 ## Prototype
 
@@ -30,19 +30,21 @@ torch_npu.contrib.npu_giou(boxes1, boxes2, is_permuted=True)
 
 ## Parameters
 
-- **`boxes1`** (`Tensor`): Predicted bounding boxes. This parameter must be 2D with shape `(n, 4)` in the `xywh` format.
-- **`boxes2`** (`Tensor`): Corresponding ground truth bounding boxes. This parameter must be 2D with shape `(n, 4)`.
-- **`is_permuted`** (`bool`): Indicates whether the coordinate values have been permuted. The default value is `True`.
+- **`boxes1`** (`Tensor`): Required. The predicted boxes, recommended to use `torch.float32`. Each row represents the center coordinates `(x, y)` and width and height `(w, h)`.
+- **`boxes2`** (`Tensor`): Required. Ground truth boxes, corresponding one-to-one with `boxes1`, with the same shape.
+- **`is_permuted`** (`bool`): Optional. Default value is `True`. Both sets of inputs are `(N, 4)`, and the API will transpose them to `(4, N)` used by the operator. If the input is already `(4, N)`, please pass `False`.
 
 ## Example
 
+Calculate the GIoU of two pairs of predicted boxes and ground truth boxes. The first pair of boxes is identical, and the score is 1.
+
 ```python
->>> import torch, torch_npu
->>> box1 = torch.randn(32, 4).npu()
->>> box1.requires_grad = True      
->>> box2 = torch.randn(32, 4).npu()
->>> box2.requires_grad = True
->>> iou = torch_npu.contrib.npu_giou(box1, box2)
->>> l = iou.sum()
->>> l.backward()
+import torch
+import torch_npu
+from torch_npu.contrib import npu_giou
+
+boxes1 = torch.tensor([[10., 10., 4., 2.], [20., 20., 4., 4.]], device="npu")
+boxes2 = torch.tensor([[10., 10., 4., 2.], [21., 20., 4., 4.]], device="npu")
+scores = npu_giou(boxes1, boxes2)
+print(scores)
 ```

@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_giou
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API is planned for deprecation. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -30,11 +30,11 @@ torch_npu.npu_giou(self, gtboxes, trans=False, is_cross=False, mode=0) -> Tensor
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Labeled bounding boxes. This parameter must be a 2D tensor with shape `(N, 4)`. The data type can be `torch.float16` or `torch.float32`. `N` indicates the number of labeled bounding boxes, and `4` indicates `[x1, y1, x2, y2]` or `[x, y, w, h]`.
-- **`gtboxes`** (`Tensor`): Required. Ground-truth bounding boxes. This parameter must be a 2D tensor with shape `(M, 4)`. The data type can be `torch.float16` or `torch.float32`. `M` indicates the number of ground-truth bounding boxes, and `4` indicates `[x1, y1, x2, y2]` or `[x, y, w, h]`.
-- **`trans`** (`bool`): Optional. A value of `True` indicates `"xywh"` and a value of `False` indicates `"xyxy"`. The default value is `False`.
-- **`is_cross`** (`bool`): Optional. Controls whether the output shape is `(M, N)` or `(1, N)`. If set to `True`, the output shape must be `(M, N)`. If set to `False`, the output shape must be `(1, N)`. The default value is `False`.
-- **`mode`** (`int`): Optional. Computation mode. Valid values are `0` (IoU) or `1` (IoF). The default value is `0`.
+- **`self`** (`Tensor`): Required. Bounding boxes, a 2D tensor with shape `(N, 4)` and data type `torch.float16` or `torch.float32`. 'N' represents the number of bounding boxes, and the value '4' represents [x1, y1, x2, y2] or [x, y, w, h].
+- **`gtboxes`** (`Tensor`): Required. Ground truth boxes, a 2D tensor with shape `(M, 4)` and data type `torch.float16` or `torch.float32`. 'M' represents the number of ground truth boxes, and '4' represents [x1, y1, x2, y2] or [x, y, w, h].
+- **`trans`** (`bool`): Optional. Valid values: `True` (`xywh`) or `False` (`xyxy`). The default value is `False`.
+- **`is_cross`** (`bool`): Optional. Specifies whether to perform a cross calculation. If `True`, the output shape is [M, N]. If `False`, the output shape is [1, N]. Default value: `False`.
+- **`mode`** (`int`): Optional. Calculation mode, can be 0 or 1. 0 represents IoU, 1 represents IoF. Default value is `0`.
 
 ## Example
 

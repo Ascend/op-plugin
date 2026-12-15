@@ -17,11 +17,11 @@
 
 ## Function
 
-Obtains a new stream from the NPU stream pool. Streams are preallocated in the pool and retrieved in a round-robin manner. The return value type is `NPUStream`.
+Obtains a new stream from the NPU stream pool. The stream is pre-allocated from the pool and obtained in a cyclic manner. The return type is `NPUStream`.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUStream.h
+torch_npu/csrc/core/npu/NPUStream.h
 
 ## Prototype
 
@@ -31,4 +31,4 @@ c10_npu::NPUStream c10_npu::getNPUStreamFromPool(c10::DeviceIndex device = -1)
 
 ## Parameters
 
-**`device`** (`DeviceIndex`): NPU device ID whose stream is to be obtained.
+**`device`** (`DeviceIndex`): Optional. Get the NPU device ID of the stream. The value range is valid NPU device numbers. The default value is `-1`, and -1 indicates using the current NPU device.

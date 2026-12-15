@@ -16,14 +16,14 @@
 
 - Encapsulates the `torch_npu.npu_quant_conv2d` API to provide quantization-related functionality for the `Conv2d` operator.
 
-- Formula
+- Formulas
 
-  ![](../../figures/en-us_formulaimage_0000001855947305.png)
+  ![QuantConv2d quantized convolution calculation formula, illustrating the mathematical expression of quantization parameters involved in convolution operations](../../figures/en-us_formulaimage_0000001855947305.png)
 
 ## Prototype
 
 ```python
-torch_npu.contrib.module.QuantConv2d(in_channels, out_channels, kernel_size, output_dtype, stride=1, padding=0, dilation=1, groups=1, bias=True, offset=False, offset_x=0, round_mode="rint", device=None, dtype=None)
+torch_npu.contrib.module.QuantConv2d(in_channels, out_channels, kernel_size, output_dtype, stride=1, padding=0, dilation=1, groups=1, bias=True, offset=False, offset_x=0, round_mode="rint", input_dtype=None, weight_dtype=None, device=None, dtype=None)
 ```
 
 ## Parameters
@@ -44,11 +44,13 @@ torch_npu.contrib.module.QuantConv2d(in_channels, out_channels, kernel_size, out
 
      For example, if `padding` is `[1,1]` and `offset_x` is `1`, the fmap changes as follows.
 
-    ![](../../figures/en-us_image_0000001809304238.png)
+    ![Schematic diagram of filling the actual values in the pad boundary of the feature map when padding is 1 and offset_x is 1](../../figures/en-us_image_0000001809304238.png)
 
 - **`round_mode`** (`string`): Optional. The default value is `"rint"`. **Reserved parameter, currently not used.**
-- **`device`**: Optional. The default value is `None`. **Reserved parameter, currently not used.**
-- **`dtype`**: Optional. The default value is `None`. **Reserved parameter, currently not used.**
+- **`device`** (`torch.device`): Optional. The default value is `None`. **Reserved parameter, not yet used**.
+- **`input_dtype`** (`torch.dtype`): Optional. The input data type passed to `torch_npu.npu_quant_conv2d`. The default value is `None`, and the operator handles it according to the input tensor type.
+- **`weight_dtype`** (`torch.dtype`): Optional. The data type of the weights passed to the underlying operator. The default value is `None`, and the operator handles it according to the type of the weight tensor.
+- **`dtype`** (`torch.dtype`): Optional. The default value is `None`. **Reserved parameter, not yet used**.
 
 **Computation Input**
 
@@ -66,7 +68,7 @@ torch_npu.contrib.module.QuantConv2d(in_channels, out_channels, kernel_size, out
 
 Computation result of QuantConv2d.
 
-- If `output_dtype` is `"float16"`, the output data type is `torch.float16`.
+- If output_dtype is `torch.float16`, the output data type is `torch.float16`.
 - Other data types are not supported.
 
 ## Constraints
@@ -81,6 +83,8 @@ Computation result of QuantConv2d.
 ## Example
 
 Graph mode call:
+
+The example uses the TorchAir backend to compile a static graph. The input is a single-channel `torch.int8` feature map of size 64×64. It binds the 3×3 weights, quantization coefficients, and bias to the module before performing inference.
 
 ```python
 import torch
@@ -110,3 +114,5 @@ with torch.no_grad():
     output = static_graph_model(fmap)
 print("static graph result: ", output)
 ```
+
+The output is a float16 tensor with shape `(1, 1, 62, 62)`.

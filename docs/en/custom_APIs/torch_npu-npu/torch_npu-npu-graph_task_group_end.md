@@ -49,12 +49,18 @@ import torch_npu
 
 torch.npu.set_device(0)
 
+# Record the valid sequence length at capture and after frame updates.
 length = [29]
 length_new = [100]
-scale = 1 / 0.0078125
-query = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
-key = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
-value = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
+scale = 128.0
+attention_window = 65535
+num_heads = 32
+head_dim = 128
+
+# The BNSD order is batch, attention heads, sequence length, and the feature dimension of each head.
+query = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
+key = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
+value = torch.randn(1, num_heads, 1, head_dim, dtype=torch.float16).npu()
 
 stream = None
 update_stream = torch.npu.Stream()
@@ -66,18 +72,19 @@ output = None
 softmax_lse = None
 
 res = torch_npu.npu_fused_infer_attention_score(
-    query, key, value, num_heads=32,
-    input_layout="BNSD", scale=scale, pre_tokens=65535, next_tokens=65535, softmax_lse_flag=False,
+    query, key, value, num_heads=num_heads,
+    input_layout="BNSD", scale=scale, pre_tokens=attention_window, next_tokens=attention_window, softmax_lse_flag=False,
     actual_seq_lengths=length_new)
 print(f"res: {res}")
 
 
 with torch.no_grad():
     g = torch_npu.npu.NPUGraph()
+    # When capturing a graph, put the attention call into a task group, and obtain an updatable handle after the task group ends.
     with torch.npu.graph(g):
         stream = torch_npu.npu.current_stream()
         workspace = torch_npu._npu_fused_infer_attention_score_get_max_workspace(
-            query, key, value, num_heads=32, input_layout="BNSD", scale=scale, pre_tokens=65535, next_tokens=65535,
+            query, key, value, num_heads=num_heads, input_layout="BNSD", scale=scale, pre_tokens=attention_window, next_tokens=attention_window,
             softmax_lse_flag=False, actual_seq_lengths=length)
         output = torch.empty(1, 32, 1, 128, dtype=torch.float16, device="npu")
         softmax_lse = torch.empty(1, dtype=torch.float16, device="npu")
@@ -86,20 +93,22 @@ with torch.no_grad():
         event.reset(stream)
         torch.npu.graph_task_group_begin(stream)
         torch_npu.npu_fused_infer_attention_score.out(
-            query, key, value, workspace=workspace, num_heads=32,
-            input_layout="BNSD", scale=scale, pre_tokens=65535, next_tokens=65535, softmax_lse_flag=False,
+            query, key, value, workspace=workspace, num_heads=num_heads,
+            input_layout="BNSD", scale=scale, pre_tokens=attention_window, next_tokens=attention_window, softmax_lse_flag=False,
             actual_seq_lengths=length, out=[output, softmax_lse])
         handle = torch.npu.graph_task_group_end(stream)
 
+    # Switch to the update stream and use the saved handle to update the captured tasks.
     with torch.npu.stream(update_stream):
         torch.npu.graph_task_update_begin(update_stream, handle)
         torch_npu.npu_fused_infer_attention_score.out(
-            query, key, value, workspace=workspace, num_heads=32,
-            input_layout="BNSD", scale=scale, pre_tokens=65535, next_tokens=65535, softmax_lse_flag=False,
+            query, key, value, workspace=workspace, num_heads=num_heads,
+            input_layout="BNSD", scale=scale, pre_tokens=attention_window, next_tokens=attention_window, softmax_lse_flag=False,
             actual_seq_lengths=length_new, out=[output, softmax_lse])
         torch.npu.graph_task_update_end(update_stream)
         event.record(update_stream)
 
+    # Replay the graph containing the updated tasks.
     g.replay()
 
     print(f"output: {output}")

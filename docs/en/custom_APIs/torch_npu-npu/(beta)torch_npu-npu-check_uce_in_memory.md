@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu.check_uce_in_memory
 
 > [!NOTICE]  
-> This API is reserved and is not supported currently.
+> This API is a reserved API and is not supported at present.
 
 ## Supported Products
 
@@ -17,10 +17,10 @@
 
 ## Function
 
-Provides a faulty memory address type detection interface for MindCluster to determine fault recovery strategies. It is used to determine the type of a faulty memory address when a UCE on-chip memory fault occurs.
+Provides an API for detecting the type of faulty memory address, for MindCluster to make decisions on fault recovery strategies. Its function is to determine the type of faulty memory address when an on-chip memory fault occurs in a UCE.
 
 > [!CAUTION]  
-> The implementation of this API depends on the PyTorch memory management mechanism. This API is available only when the memory reuse mechanism is enabled (when `PYTORCH_NO_NPU_MEMORY_CACHING` is not configured). If `export PYTORCH_NO_NPU_MEMORY_CACHING=1` is set, the memory reuse mechanism is disabled and this API becomes unavailable.
+> The functionality of this API relies on PyTorch's memory management mechanism. It can only be used when PYTORCH_NO_NPU_MEMORY_CACHING is not configured, that is, when the memory reuse mechanism is enabled. If `export PYTORCH_NO_NPU_MEMORY_CACHING=1`, which disables the memory reuse mechanism, this API cannot be used.
 
 ## Prototype
 
@@ -30,14 +30,14 @@ torch_npu.npu.check_uce_in_memory(device_id:int)
 
 ## Parameters
 
-**`device_id`** (`int`): ID of the device to be processed.
+**`device_id`** (`int`): Required. Specifies the device number to query, for example, `0` indicates device 0.
 
 ## Return Values
 
-- `0`: No UCE fault address exists.
-- `1`: The UCE fault address is not a TorchNPU memory address.
-- `2`: The UCE fault address is a temporary memory address used by TorchNPU.
-- `3`: The UCE fault address is a resident memory address used by TorchNPU.
+- 0: No UCE fault address.
+- 1: The UCE fault address is a memory address not used by TorchNPU.
+- 2: The UCE fault address is the temporary memory address used by TorchNPU.
+- 3: The UCE fault address is the resident memory address used by TorchNPU.
 
 ## Constraints
 
@@ -46,7 +46,8 @@ The specified device ID must be valid.
 ## Example
 
  ```python
->>> import torch,torch_npu
->>> torch.npu.set_device(0)
->>> torch_npu.npu.check_uce_in_memory(0)
+ import torch,torch_npu
+ torch.npu.set_device(0)
+ # Query the UCE memory address ownership of device 0. Returning 0 indicates no UCE fault address.
+ torch_npu.npu.check_uce_in_memory(0)
  ```

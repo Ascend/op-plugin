@@ -22,7 +22,11 @@
 
 Enables support for the HF32 data type for matmul operators.
 
-The functionality and calling method of `torch_npu.npu.matmul.allow_hf32` are similar to those of `torch.backends.cuda.matmul.allow_tf32`. For details about `torch.backends.cuda.matmul.allow_tf32`, see [https://pytorch.org/docs/stable/backends.html\#torch.backends.cuda.matmul.allow_tf32](https://pytorch.org/docs/stable/backends.html#torch.backends.cuda.matmul.allow_tf32).
+> [!NOTICE]
+>
+> When enabled, matrix multiplication operators that support HF32 can use HF32 computation for FP32 inputs. This may improve performance and may increase numerical error. FP16 and BF16 inputs are not affected by this switch. The default value is `False`. If numerical precision is critical, set this switch to `False`.
+
+The `torch_npu.npu.matmul.allow_hf32` feature and its usage are similar to `torch.backends.cuda.matmul.allow_tf32`. For details on the functionality of `torch.backends.cuda.matmul.allow_tf32`, please refer to [PyTorch's allow_tf32 feature description](https://pytorch.org/docs/stable/backends.html#torch.backends.cuda.matmul.allow_tf32).
 
 ## Prototype
 
@@ -32,7 +36,7 @@ torch_npu.npu.matmul.allow_hf32 = bool
 
 ## Parameters
 
-The input is a `bool` value. The default value is `False`.
+The `allow_hf32` parameter is of type `bool`. Valid values are `True` and `False`. `True` enables HF32 support for matmul operators, and `False` disables it. The default value is `False`.
 
 ## Return Values
 
@@ -41,14 +45,19 @@ The input is a `bool` value. The default value is `False`.
 ## Example
 
 ```python
->>>import torch
->>>import torch_npu
->>>print(torch_npu.npu.matmul.allow_hf32)
+import torch
+import torch_npu
+print(torch_npu.npu.matmul.allow_hf32)
+torch_npu.npu.matmul.allow_hf32=True
+print(torch_npu.npu.matmul.allow_hf32)
+torch_npu.npu.matmul.allow_hf32=False
+print(torch_npu.npu.matmul.allow_hf32)
+```
+
+The output example is as follows:
+
+```text
 False
->>>torch_npu.npu.matmul.allow_hf32=True
->>>print(torch_npu.npu.matmul.allow_hf32)
 True
->>>torch_npu.npu.matmul.allow_hf32=False
->>>print(torch_npu.npu.matmul.allow_hf32)
 False
 ```

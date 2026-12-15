@@ -11,11 +11,11 @@
 
 ## Function
 
-Returns the NPU device captured during guard construction.
+Returns the NPU device used by the current thread before constructing the Guard.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUGuard.h
+torch_npu/csrc/core/npu/NPUGuard.h
 
 ## Prototype
 
@@ -31,7 +31,7 @@ None
 
 `c10::Device`
 
-NPU device captured during guard construction.
+Returns the NPU device used by the current thread before the Guard was constructed. After `reset_stream()` is called, `original_device()` still returns the original device.
 
 ## Constraints
 

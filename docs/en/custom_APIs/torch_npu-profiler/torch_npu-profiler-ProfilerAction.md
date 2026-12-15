@@ -17,7 +17,7 @@
 
 ## Function
 
-Profiler collection action status, an enumeration type. It is returned by `torch_npu.profiler.schedule` at each step and is used to control the collection action performed by `torch_npu.profiler.profile` at that step (no action, warmup, collection, or collection and save).
+Profiler collects behavior states, an enumeration type, returned by `torch_npu.profiler.schedule` at each step, used to control the data collection behavior executed by `torch_npu.profiler.profile` at that step (no operation, warm-up, collection, collection and save).
 
 ## Class Signature
 

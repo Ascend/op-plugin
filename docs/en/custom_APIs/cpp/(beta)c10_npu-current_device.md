@@ -21,7 +21,7 @@ Obtains the NPU device ID. The return value type is `DeviceIndex`, which represe
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUFunctions.h
+torch_npu/csrc/core/npu/NPUFunctions.h
 
 ## Prototype
 

@@ -8,7 +8,7 @@
 
 ## Function
 
-- API function: Applies the GELU (Gaussian Error Linear Unit) activation to a Tensor and then performs static or dynamic quantization on the result.
+- API function: Applies the Gaussian Error Linear Unit (GELU) activation to a tensor and then performs static or dynamic quantization on the result.
 
 - Formulas:
 
@@ -38,14 +38,15 @@
 
        $$
        geluOut = geluOut * input\_scale \\
-       Max = max(abs(geluOut)) \\
-       out\_scale = Max / maxValue \\
-       y = round\_to\_dstType(geluOut / out\_scale, round\_mode)
+       Max = amax(abs(geluOut), dim=-1, keepdim=True) \\
+       scale\_keepdim = Max / maxValue \\
+       y = round\_to\_dstType(geluOut / scale\_keepdim, round\_mode) \\
+       out\_scale = squeeze(scale\_keepdim, dim=-1)
        $$
 
   - maxValue: Maximum value of the corresponding data type.
 
-    | Data type | maxValue |
+    | Data Type | maxValue |
     | :---: | :---: |
     | `torch.int8` | 127 |
     | `torch.float8_e4m3fn` | 448 |
@@ -60,35 +61,36 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Input Tensor to be activated by Gelu and quantized. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Non-contiguous Tensors are supported. Empty Tensors are not supported.
+- **`self`** (`Tensor`): Required. Input tensor to be activated by Gelu and quantized. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are not supported.
   - When `quant_mode` is `"dynamic"`, the shape can have 2 to 8 dimensions.
   - When `quant_mode` is `"static"`, the shape can have 1 to 8 dimensions.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`input_scale`** (`Tensor`): Optional. Input quantization scale (static scenario) or smooth scaling scale (dynamic scenario). The data type must be the same as that of `self` or use a higher precision (for example, `self` is `torch.bfloat16` and `input_scale` is `torch.float32`). Only a 1D shape is supported, and the size can only be the last-axis dimension of `self` or 1. Non-contiguous Tensors are supported. The data layout can be ND. When `quant_mode` is `"static"`, this parameter is required and cannot be `None`. When `quant_mode` is `"dynamic"`, it is optional.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`input_scale`** (`Tensor`): Optional. Input quantization scale (static scenario) or smooth scaling scale (dynamic scenario). The data type must be the same as that of `self` or use a higher precision (for example, `self` is `torch.bfloat16` and `input_scale` is `torch.float32`). Only a 1D shape is supported, and the size can only be the last-axis dimension of `self` or 1. Non-contiguous tensors are supported. The data layout can be ND. When `quant_mode` is `"static"`, this parameter is required and cannot be `None`. When `quant_mode` is `"dynamic"`, it is optional.
 - **`input_offset`** (`Tensor`): Optional. Bias of the quantized input in the static quantization scenario. The data type and shape must be the same as those of `input_scale`, and only a 1D shape is supported. When `quant_mode` is `"dynamic"` and `input_scale` is `None`, `input_offset` must also be `None`.
-- **`approximate`** (`str`): Optional. Mode of the Gelu activation function. The value can be `"none"` or `"tanh"`, corresponding to the erf and tanh modes respectively. The default value is `"none"`.
+- **`approximate`** (`str`): Optional. GELU approximation mode. Valid values are "none" and "tanh", corresponding to ERF and tanh modes, respectively. Default value: "none".
 - **`quant_mode`** (`str`): Optional. Quantization mode. The value can be `"static"` (static quantization) or `"dynamic"` (dynamic quantization). The default value is `"dynamic"`.
 - **`dst_type`** (`int`): Optional. Specifies the data type of the quantized output `y`. The data type can be `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The default value is `None`, which indicates `torch.int8`.
-- **`round_mode`** (`str`): Optional. Data conversion mode. The default value is `"rint"`.
+- **`round_mode`** (`str`): Optional. The rounding mode during quantization, default value is `"rint"`. `rint` rounds to the nearest representable value with ties to even, `round` rounds half away from zero, and `hybrid` is the stochastic rounding of HIF8.
   - When `dst_type` is `torch.int8`, `torch.float8_e4m3fn`, or `torch.float8_e5m2`, only `"rint"` is supported.
   - When `dst_type` is `torch_npu.hifloat8`, `"round"` and `"hybrid"` are supported.
 
 ## Return Values
 
 - **`y`** (`Tensor`): Result of quantization after Gelu activation. The data type is specified by `dst_type`, and the shape is the same as that of the input `self`. When `dst_type` is `torch_npu.hifloat8`, the data type of `y` is `torch.uint8` (which actually carries the `torch_npu.hifloat8` type).
-- **`out_scale`** (`Tensor`): Quantization scale computed during dynamic quantization. The data type is `torch.float32`, and the shape is the shape of `self` with the last dimension removed. When `quant_mode` is `"static"`, `out_scale` is an empty Tensor.
+- **`out_scale`** (`Tensor`): Quantization scale computed during dynamic quantization. The data type is `torch.float32`, and the shape is the shape of `self` with the last dimension removed. When `quant_mode` is `"static"`, `out_scale` is an empty tensor.
 
 ## Constraints
 
-- This API supports inference scenarios.
+- This API can be used in inference scenarios.
 - This API supports single-operator mode and graph mode.
 - When `dst_type` is `torch_npu.hifloat8`, `round_mode` must be `"round"` or `"hybrid"`. The default value `"rint"` is not supported.
 
-## Examples
+## Example
 
 - Single-operator call
 
     ```python
+  # Use the default settings when the quantization mode is not explicitly specified, quantize the GELU result, and return the corresponding scale.
   import torch
   import torch_npu
 

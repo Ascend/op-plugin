@@ -38,21 +38,21 @@ torch_npu.npu.mstx.range_push(message: str, stream=None, domain: str='default') 
 ## Parameters
 
 - **`message`** (`str`): Required. String carrying information for the instrumentation point.
-  
+
   Length of the `message` string must not exceed 255 bytes in msPTI scenarios.
 
 - **`stream`** (`torch_npu.npu.Stream`): Optional. Stream used to execute the instrumentation task (default value: `None`).
 
   - If set to `None` or not specified, only instantaneous events on the host are marked.
   - If set to a valid stream, the instantaneous events on the host and device are marked.
-  
-- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is 'default', indicating the default domain. If omitted, the default domain is used.
+
+- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is `'default'`, indicating the default domain. If omitted, the default domain is used.
 
 ## Return Values
 
 Nesting level of the range instrumentation recorded by this API within the current thread, starting from `0`. Returns `-1` if the API call fails.
 
-## Examples
+## Example
 
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 

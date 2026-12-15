@@ -38,8 +38,8 @@ torch_npu.utils.set_thread_affinity(core_range: list[int] | list[list[int]] | No
 
  **`core_range`** (`list[int] | list[list[int]] | None`): Optional. Specifies the CPU core ranges to which the current thread is expected to be bound. The default value is `None`, indicating that the current thread is automatically bound to CPU cores as a non-primary thread. To configure the CPU core ranges, use either of the following formats:
 
-- `list[int]`: Sets a single CPU core range for the current thread. For example, `[0, 3]` specifies that the current thread is to be bound to CPU cores 0, 1, 2, and 3.
-- `list[list[int]]`: Sets multiple CPU core ranges for the current thread. For example, `[[0, 3], [5, 7]]` specifies that the current thread is to be bound to CPU cores 0, 1, 2, 3, 5, 6, and 7.
+- `list[int]`: Sets a single CPU affinity range for the current thread. For example, `[0, 3]` means the user wants to set the CPU affinity range of the current thread to cores 0, 1, 2, and 3.
+- `list[list[int]]`: Sets multiple CPU affinity ranges for the current thread. For example, `[[0, 3], [5, 7]]` means the user wants to set the CPU affinity ranges of the current thread to cores 0, 1, 2, 3, 5, 6, and 7.
 
 ## Return Values
 
@@ -51,17 +51,18 @@ This API takes effect only when the mode of the environment variable `CPU_AFFINI
 
 ## Example
 
+The following example sets the CPU core range inherited by the child thread. You can replace `[12, 19]` in the example with `[[0, 10], [12, 19]]` to specify multiple ranges. Please choose the CPU core numbers according to the actual device.
+
 ```python
->>> import torch_npu
->>> import threading
->>>
->>> def run_thread():
-...     print("This is a child thread.")
->>>
->>> torch_npu.utils.set_thread_affinity([12, 19])             # Set a single CPU core range: [12, 19]
->>> torch_npu.utils.set_thread_affinity([[0, 10], [12, 19]])  # Set multiple CPU core ranges: [0, 10] and [12, 19]
->>> child_thread = threading.Thread(target=run_thread)
->>> child_thread.start()
->>> torch_npu.utils.reset_thread_affinity()
->>> child_thread.join()
+import torch_npu
+import threading
+
+def run_thread():
+    print("This is a child thread.")
+
+torch_npu.utils.set_thread_affinity([12, 19])
+child_thread = threading.Thread(target=run_thread)
+child_thread.start()
+torch_npu.utils.reset_thread_affinity()
+child_thread.join()
 ```

@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_ps_roi_pooling
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API is planned for deprecation. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Performs position-sensitive ROI pooling.
+Performs Position Sensitive ROI Pooling.
 
 ## Prototype
 
@@ -30,31 +30,31 @@ torch_npu.npu_ps_roi_pooling(x, rois, spatial_scale, group_size, output_dim) -> 
 
 ## Parameters
 
-- **`x`** (`Tensor`): `NC1HWC0` tensor describing the feature map. The `C1` dimension must be equal to `(int(output_dim + 15) / C0) * group_size`, where `C0` represents the channel block size.
-- **`rois`** (`Tensor`): ROIs. The shape of this parameter is `(batch, 5, rois_num)`. Each RoI consists of five elements: `batch_id`, `x1`, `y1`, `x2`, and `y2`, where `batch_id` indicates the index of the input feature map, and `x1`, `y1`, `x2`, and `y2` must be greater than or equal to `0.0`.
-- **`spatial_scale`** (`float`): Scaling coefficient used to map input coordinates to RoI coordinates. The data type can be `float32`.
-- **`group_size`** (`int`): Number of groups used to encode the position-sensitive score maps. The value must be within the range `(0, 128)`. The data type can be `int32`.
-- **`output_dim`** (`int`): Number of output channels. The value must be greater than 0. The data type can be `int32`.
+- **`x`** (`Tensor`): Required. Input feature map with shape `(N, C, H, W)`. `N` is the batch size, `C = output_dim * group_size**2`, and `H` and `W` are the height and width of the feature map, respectively.
+- **`rois`** (`Tensor`): Tensor with shape `(batch, 5, rois_num)` that describes the ROIs. Each ROI consists of five elements: `batch_id`, `x1`, `y1`, `x2`, and `y2`. `batch_id` is the index of the input feature map, and `x1`, `y1`, `x2`, and `y2` must be greater than or equal to `0.0`.
+- **`spatial_scale`** (`float`): Scaling factor that maps input coordinates to ROI coordinates. The data type can be `float32`.
+- **`group_size`** (`int`): Specifies the number of groups used to encode the position-sensitive score map. This value must be in the range `(0, 128)`. The data type can be `int32`.
+- **`output_dim`** (`int`): Number of output channels. The value must be greater than 0, and the data type can be `int32`.
 
 ## Example
 
+The input contains 2 feature maps. An ROI is specified for batch indices 0 and 1, respectively. The number of groups and the number of output channels are both 2, corresponding to an input channel number of 2×2×2.
+
 ```python
->>> import torch
->>> import torch_npu
->>> roi = torch.tensor([[[1], [2], [3], [4], [5]],
-                        [[6], [7], [8], [9], [10]]], dtype = torch.float16).npu()
->>> x = torch.tensor([[[[ 1]], [[ 2]], [[ 3]], [[ 4]],
-                      [[ 5]], [[ 6]], [[ 7]], [[ 8]]],
-                      [[[ 9]], [[10]], [[11]], [[12]],
-                      [[13]], [[14]], [[15]], [[16]]]], dtype = torch.float16).npu()
->>> out = torch_npu.npu_ps_roi_pooling(x, roi, 0.5, 2, 2)
->>> print(out)
-tensor([[[[0., 0.],
-          [0., 0.]],
-        [[0., 0.],
-          [0., 0.]]],
-        [[[0., 0.],
-          [0., 0.]],
-        [[0., 0.],
-          [0., 0.]]]], device='npu:0', dtype=torch.float16)
+import torch
+import torch_npu
+
+x = torch.arange(1, 65, dtype=torch.float16, device="npu").reshape(2, 8, 2, 2)
+rois = torch.tensor(
+    [[[0.], [0.], [0.], [2.], [2.]], [[1.], [0.], [0.], [2.], [2.]]],
+    dtype=torch.float16, device="npu",
+)
+output = torch_npu.npu_ps_roi_pooling(x, rois, 0.5, 2, 2)
+print(output.shape)
+```
+
+Output:
+
+```text
+torch.Size([2, 2, 2, 2])
 ```

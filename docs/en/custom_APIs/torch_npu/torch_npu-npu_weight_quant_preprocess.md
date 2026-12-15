@@ -10,7 +10,7 @@
 
 This API preprocesses the fake quantization parameters of Matmul operators. The following data flows are supported:
 
-- MM_MX_A8W4 data flow: MX quantization scenario of the QuantBatchMatmulV4 operator. A8W4 indicates that the left matrix is `torch.float8_e4m3fn` and the right matrix is `torch_npu.float4_e2m1fn_x2`. After preprocessing, `weight` is converted to FRACTAL_NZ format, and `weight_scale` is converted to FRACTAL_NZ_C0_2 format (ScaleNZ).
+- MM_MX_A8W4 data stream: Represents the MX quantization scenario of the QuantBatchMatmulV4 operator. A8W4 indicates that the left matrix is `torch.float8_e4m3fn`, and the right matrix is `torch_npu.float4_e2m1fn_x2`. Preprocessing converts `weight` to FRACTAL_NZ data layout and `weight_scale` to FRACTAL_NZ_C0_2 data layout (ScaleNZ).
 - GMM_MX_A8W4 data flow: MX quantization scenario of the GroupedMatmul operator. A8W4 indicates that the left matrix is `torch.float8_e4m3fn` and the right matrix is `torch_npu.float4_e2m1fn_x2`.
 - MM_A16S4 data flow: pertensor/perchannel/pergroup quantization scenario of the WeightQuantBatchMatmulV2 operator. A16S4 indicates that the left matrix is `torch.float16`/`torch.bfloat16` and the right matrix is `torch_npu.int4`.
 - MM_A16F4 data flow: pergroup quantization scenario of the WeightQuantBatchMatmulV2 operator. A16F4 indicates that the left matrix is `torch.float16`/`torch.bfloat16` and the right matrix is `torch_npu.float4_e2m1fn_x2` (carried by `torch.uint8`).
@@ -28,7 +28,7 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
 ## Parameters
 
 - **`weight`** (`Tensor`): **Required**. Weight matrix of the Matmul. Non-contiguous `Tensor` is supported.
-  - The logical data type can be `torch_npu.int4` (carried by `torch.uint8`), `torch_npu.float4_e2m1fn_x2` (carried by `uint8`), `torch.int8`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8` (carried by `torch.uint8`). The data layout supports $ND$. 2D or 3D input is supported, and the logical shapes are $(K, N)$ and $(G, K, N)$ respectively, where $G$ indicates the G axis of the GroupedMatmul operator. One `torch.uint8` element packs two 4-bit values (4-bit types only), and the number of elements in the packed dimension must be even. When packing along the K dimension, the physical K dimension length of `weight` is $K/2$. When packing along the N dimension, the physical N dimension length is $N/2$. `torch.int8`, `torch.float8_e4m3fn`, and `torch_npu.hifloat8` use 1-byte elements and have no packing constraints.
+  - Logical the data type can be `torch_npu.int4` (stored using `torch.uint8`), `torch_npu.float4_e2m1fn_x2` (stored using `uint8`), `torch.int8`, `torch.float8_e4m3fn`, and `torch_npu.hifloat8` (stored using `torch.uint8`). The data layout can be $ND$. 2D or 3D inputs are supported, with logical shapes of $(K, N)$ or $(G, K, N)$, where $G$ represents the G-axis of the GroupedMatmul operator. One `torch.uint8` element packs two 4-bit data elements (only for 4-bit types), and the number of elements along the packed dimension must be even: For packing along the K dimension, the physical K length of `weight` is $K/2$; for packing along the N dimension, the physical N length is $N/2$. `torch.int8` / `torch.float8_e4m3fn` / `torch_npu.hifloat8` are 1-byte elements and have no packing constraints.
 - **`weight_scale`** (`Tensor`): **Required**. Dequantization scale parameter of the weight. Non-contiguous `Tensor` is supported.
   - The logical data type can be `torch.float8_e8m0fnu` (carried by `torch.uint8`), `torch.float16`, or `torch.bfloat16`. The data layout can be ND or NCL.
     - MX quantization scenario: The A8W4 data flow supports 3D or 4D input, with shapes `(ceil_div(K, 64), N, 2)` and `(G, ceil_div(K, 64), N, 2)` respectively, where $G$ indicates the G axis of the GroupedMatmul operator. The A16F4 data flow supports 2D input with shape `(ceil_div(K, 32), N)`.
@@ -42,13 +42,13 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
 - **`weight_scale_dtype`** (`int`): **Required**. Specifies the data type actually carried in `weight_scale`. The value must be consistent with the actual data type of `weight_scale`.
   - `torch.float8_e8m0fnu`, `torch.float16`, and `torch.bfloat16` are supported.
 - **`weight_offset`** (`Tensor`): **Optional**. Dequantization offset parameter of the weight. The default value is `None`.
-  - The A16S4/A16INT8 data flows support pass-through, and their shapes and data types must be consistent with those of `weight_scale`. For the A16FP8HIF8/A8W4 data flows, pass `None`.
+  - The MM_A16S4 and MM_A16INT8 data streams support pass-through, and their shape and data type must be consistent with `weight_scale`. Other data streams should be passed as `None`.
 - **`bias`** (`Tensor`): **Optional**. Bias matrix of the Matmul. It must be a contiguous `Tensor`.
   - The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. 1D or 2D input is supported, with shape `(N)`, `(1, N)`, or `(G, N)`.
 - **`x_scale_dtype`** (`int`): **Optional**. Data type of the activation quantization scale parameter. The default value is `None`.
   - The A8W4 data flow supports only `torch.float8_e8m0fnu`. For the A16S4/A16F4/A16INT8/A16FP8HIF8/A8F4 data flows, pass `None`.
 - **`k_group_size`** (`int`): **Optional**. Group size of the weight in the K dimension during pergroup quantization. The default value is `0`.
-  - The value is `32` in the MX quantization scenario of the A8W4/A16F4 data flows and in the T-CG fake-quantization scenario of the A8F4 data flow. The value is an integer greater than `0` in the pergroup quantization scenario of the A16S4/A16F4/A16INT8 data flows. In other scenarios, the default value `0` is used.
+  - In the MX quantization scenario for MM_MX_A8W4/MM_MX_A16F4 data streams, the value is `32`; in the T-CG fake-quantization scenario for MM_A8F4_TCG data streams, the value is `32`; in the per-group quantization scenario for MM_A16S4/MM_A16F4/MM_A16INT8 data streams, the value is an integer greater than `0`; in other scenarios, the default value `0` is used.
 
 ## Return Values
 
@@ -61,12 +61,12 @@ Four `Tensor` values are returned:
   - In the A16S4 data flow, for the perchannel (`weight` non-transposed) and pergroup (`weight` non-transposed) quantization scenarios, the data layout of `weight` changes from ND to FRACTAL_NZ_C0_8.
   - In the A16INT8 data flow, in all scenarios (pertensor/perchannel/pergroup, with `weight` transposed/non-transposed), the data layout of `weight` remains ND (direct copy and pass-through).
   - In the A16FP8HIF8 data flow, in all scenarios, the data layout of `weight` remains ND (direct copy and pass-through for both transposed and non-transposed inputs).
-  - In the A8W4 data flow, for the MX quantization scenario, the data layout of `weight` changes from ND to FRACTAL_NZ_C0_16. This layout is labeled in uint8 bytes at the Torch level, where 16 bytes correspond to 32 FP4 values, and the converted ACL-side logical layout is FRACTAL_NZ_C0_32. The view shape is `{K/2, N}`, the stride is `[1, K/2]`, and the storage shape is `{ceil_div(K, 32), ceil_div(N, 16), 16, 16}` (in bytes).
+  - MX quantization scenario under A8W4 data flow: `weight` data layout changed from $ND$ to $FRACTAL\_NZ\_C0\_16$. This format is labeled according to Torch layer uint8-byte caliber, 16 bytes correspond to 32 FP4 data points, converted to the ACL-side logic $FRACTAL\_NZ\_C0\_32$ format; view shape is $\{K/2, N\}$, stride is $[1, K/2]$, storage shape is $\{ceil\_div(K, 32), ceil\_div(N, 16), 16, 16\}$ (byte size).
   - In the A16F4 data flow, for the pergroup quantization scenario (only `weight` non-transposed is supported), the data layout of `weight` changes from ND to FRACTAL_NZ_C0_8.
-  - In the A16F4 data flow, for the MX quantization scenario, when `weight` is a transposed input, the output is a direct copy in ND format and keeps the same sizes/strides as the input. When the input is non-transposed, the layout changes from ND to FRACTAL_NZ_C0_8.
-  - In the A8F4 data flow, for the T-CG fake-quantization scenario, when `weight` is a transposed input, the output is a direct copy in ND format and keeps the same sizes/strides as the input. When the input is non-transposed, the layout changes from ND to $FRACTAL\_NZ\_C0\_32$, and the storage shape is $\{ceil\_div(N, 32), ceil\_div(K, 16), 16, 32\}$ (N blocks first).
-- **`out_weight_scale`** (`Tensor`): Preprocessed `weight_scale`. The data type is the same as that of the input `weight_scale`. In the MX quantization scenario of the A8W4 data flow, it is converted to FRACTAL_NZ_C0_2 format (ScaleNZ); its view shape is the same as that of the input `weight_scale`, its storage shape is `{ceil_div(N, 16), ceil_div(K, 64), 16, 2}`, and it can be passed to `torch_npu.npu_quant_matmul` as ScaleNZ input.
-- **`out_weight_offset`** (`Tensor`): Preprocessed `weight_offset`. When `weight_offset` is not passed, an empty `Tensor` is returned. For the A16S4 data flow, when it is passed, it is passed through and keeps the same sizes/strides as the input.
+  - In the A16F4 data flow, for the MX quantization scenario, when `weight` is a transposed input, the output is a direct copy with the ND data layout and keeps the same sizes/strides as the input. When the input is non-transposed, the layout changes from ND to FRACTAL_NZ_C0_8.
+  - In the A8F4 data flow, for the T-CG fake-quantization scenario, when `weight` is a transposed input, the output is a direct copy with the ND data layout and keeps the same sizes/strides as the input. When the input is non-transposed, the layout changes from ND to $FRACTAL\_NZ\_C0\_32$, and the storage shape is $\{ceil\_div(N, 32), ceil\_div(K, 16), 16, 32\}$ (N blocks first).
+- **out\_weight\_scale**(`Tensor`): Preprocessed `weight_scale`, data type the same as input `weight_scale`. MX quantization scenario under A8W4 data flow converted to $FRACTAL\_NZ\_C0\_2$ format (ScaleNZ), view shape identical to input `weight_scale`, storage shape $\{ceil\_div(N, 16), ceil\_div(K, 64), 16, 2\}$, can be used as ScaleNZ input for `torch_npu.npu_quant_matmul`.
+- **`out_weight_offset`** (`Tensor`): The preprocessed `weight_offset`. Returns an empty `Tensor` if `weight_offset` is not provided. When passed in MM_A16S4 and MM_A16INT8 data flows, it is forwarded transparently, maintaining the same sizes/strides as the input.
 - **`out_bias`** (`Tensor`): Preprocessed `bias`. The data type is the same as that of the input `bias` (if `bias` is provided).
 
 ## Constraints
@@ -82,8 +82,8 @@ The following parameter combinations are currently supported:
   - `x_dtype` must be `torch.float8_e4m3fn`.
   - `x_scale_dtype` must be `torch.float8_e8m0fnu`.
   - `weight_offset` is not supported currently and must be passed as `None`.
-  - For the output format, view shape, stride, and storage shape of `out_weight`, see [Return Values](#return-values).
-  - `out_weight_scale` is output in FRACTAL_NZ_C0_2 format, with view shape `{ceil_div(K, 64), N, 2}` and storage shape `{ceil_div(N, 16), ceil_div(K, 64), 16, 2}`. It can be passed to `torch_npu.npu_quant_matmul` as ScaleNZ input.
+  - For the output format, view shape, stride, and storage shape of `out_weight`, see [Return Value Description](#return-values).
+  - `out_weight_scale` output is in $FRACTAL\_NZ\_C0\_2$ format, view shape is $\{ceil\_div(K, 64), N, 2\}$, storage shape is $\{ceil\_div(N, 16), ceil\_div(K, 64), 16, 2\}$, and can be used as ScaleNZ input for `torch_npu.npu_quant_matmul`.
 - **GMM_MX_A8W4 data flow**:
   - The data type of `weight` must be `torch_npu.float4_e2m1fn_x2`, the data layout must be ND, and K must satisfy $K \% k\_group\_size = 0$.
   - The logical shape of `weight` is `{G, K, N}`. When `torch.uint8` is used to carry fp4 data, the view shape is `{G, K/2, N}` and the storage shape is `{G, N, K/2}` (transposed), with stride `[K * N/2, 1, K/2]`.
@@ -123,12 +123,12 @@ The following parameter combinations are currently supported:
 - **MM_A16INT8 data flow**:
   - The data type of `weight` must be `int8`, the data layout must be $ND$, 2D input is supported, and both transposed and non-transposed inputs are supported.
   - The shape of `weight` is $\{K, N\}$. `int8` uses 1-byte elements and has no packing constraints.
-  - The data type of `weight_scale` is `float16` or `bfloat16` (must be consistent with `x_dtype`), and its shape determines the quantization granularity.
+  - The `weight_scale` data type is `torch.float16` or `torch.bfloat16` (must be consistent with `x_dtype`), and its shape determines the granularity of quantization.
   - `x_dtype` must be `float16` or `bfloat16`.
   - `x_scale_dtype` must be passed as `None`.
   - `weight_offset` supports pass-through, and its shape and data type must be consistent with those of `weight_scale`.
   - The following three scenarios are classified according to the shape of `weight_scale`:
-    - pertensor: `weight_scale` contains only one element, with shape $\{1\}$ or $\{1, 1\}$. `k_group_size` uses the default value `0`. `out_weight` is a direct ND copy and keeps the same sizes/strides as the input `weight`.
+    - pertensor: `weight_scale` contains only one element, with shape `{1}` or `{1, 1}`. `k_group_size` uses the default value `0`. `out_weight` is a direct ND copy and keeps the same sizes/strides as the input `weight`.
     - perchannel: The shape of `weight_scale` is $\{N\}$ or $\{1, N\}$. `k_group_size` uses the default value `0`. For transposed and non-transposed inputs, `out_weight` is a direct ND copy and keeps the same sizes/strides as the input `weight`.
     - pergroup: The shape of `weight_scale` is $\{G, N\}$, where $G$ is the number of groups and $G > 1$. `k_group_size` must be greater than `0` and indicates the group size along the K dimension. For both transposed and non-transposed inputs, `out_weight` is a direct ND copy. When `weight` is a transposed input, `weight_scale` must have the same layout as `weight` (both are transposed views).
 - **MM_A16FP8HIF8 data flow**:
@@ -141,7 +141,7 @@ The following parameter combinations are currently supported:
   - `weight_offset` is not supported currently and must be passed as `None`.
   - `out_weight` is a direct ND copy (direct pass-through for both transposed and non-transposed inputs) and keeps the same sizes/strides as the input `weight`.
 - **MM_A8F4_TCG data flow**:
-  - The data type of `weight` must be `torch_npu.float4_e2m1fn_x2`, carried by `torch.uint8` (one `torch.uint8` element packs two fp4 values). The data layout must be $ND$, 2D input is supported, and both transposed and non-transposed inputs are supported.
+  - The data type of `weight` must be `torch_npu.float4_e2m1fn_x2`, carried by `torch.uint8` (one `torch.uint8` element packs two fp4 values). The data layout must be ND. 2D input is supported, and both transposed and non-transposed inputs are supported.
   - When `weight` is non-transposed, its shape is $\{K, N/2\}$ (packed along N). When transposed, its shape is $\{K/2, N\}$ (packed along K), with stride $[1, K/2]$. The number of elements in the packed dimension must be even.
   - The data type of `weight_scale` must be `torch.float16` or `torch.bfloat16`, and its shape is $\{G, N\}$, where $G$ is the number of groups and $G > 1$. When `weight` is a transposed input, `weight_scale` must have the same layout as `weight` (both are transposed views).
   - `k_group_size` must be `32`.
@@ -150,7 +150,7 @@ The following parameter combinations are currently supported:
   - `weight_offset` is not supported currently and must be passed as `None`.
   - When `weight` is non-transposed, `out_weight` is output in $FRACTAL\_NZ\_C0\_32$ format. When `weight` is transposed, `out_weight` is a direct ND copy that keeps the same sizes/strides as the input and can be passed directly as `x2` to `torch_npu.npu_quant_matmul` (T-CG fake-quantization scenario).
 
-## Examples
+## Example
 
 - MM_MX_A8W4 data flow scenario
 
@@ -186,11 +186,10 @@ The following parameter combinations are currently supported:
       x_scale_dtype=torch.float8_e8m0fnu,
       k_group_size=32
   )
-  # out_weight: At the Torch level, the format is FRACTAL_NZ_C0_16 (in bytes), which corresponds to
-  # the ACL-side logical FRACTAL_NZ_C0_32 format for FP4.
-  # out_weight_scale: ScaleNZ in FRACTAL_NZ_C0_2 format, which can be passed to npu_quant_matmul directly.
+  # out_weight: The Torch layer format is FRACTAL_NZ_C0_16 (byte caliber), corresponding to the FP4 logical FRACTAL_NZ_C0_32 on the ACL side.
+  # out_weight_scale: ScaleNZ, format is FRACTAL_NZ_C0_2, can be directly passed to npu_quant_matmul.
 
-  # Downstream MX fake-quantization A8W4 matrix multiplication example.
+  # Example of downstream MX fake-quantized A8W4 matrix multiplication.
   x1 = torch.ones((m, k), dtype=torch.float32).to(torch.float8_e4m3fn).npu()
   pertoken_scale = torch.full((m, k_scale, 2), 127, dtype=torch.uint8).npu()
   npu_out = torch_npu.npu_quant_matmul(
@@ -445,21 +444,24 @@ The following parameter combinations are currently supported:
 - MM_A8F4_TCG data flow scenario
 
   ```python
+  import torch
+  import torch_npu
+
   # MM_A8F4_TCG data flow example
   # Switch: weight transpose state (True: out_weight is a direct ND copy; False: out_weight is FRACTAL_NZ_C0_32)
   weight_trans = True
 
   m, k, n = 64, 256, 128
-  k_group_size = 32  # k_group_size is fixed at 32 in T-CG fake-quantization scenarios
+  k_group_size = 32
   g = k // k_group_size
 
   x1 = torch.randint(-5, 5, (m, k), dtype=torch.int8).to(torch.float8_e4m3fn).npu()
 
-  # weight: float4_e2m1; each uint8 packs two fp4 values
+  # weight: float4_e2m1. Each uint8 packs two fp4 values.
   # weight_scale: float16, pergroup shape {G, N}
   if weight_trans:
       # Transposed input: pack along K, view shape {K/2, N}, stride [1, K/2]
-      # For a transposed input, weight_scale must have the same layout as weight (both are transposed views)
+      # For transposed input, weight_scale must have the same layout as weight (both are transposed views).
       weight = torch.randint(0, 255, (n, k // 2), dtype=torch.uint8).npu().transpose(0, 1)
       weight_scale = torch.randn((n, g), dtype=torch.float16).npu().transpose(0, 1)
   else:

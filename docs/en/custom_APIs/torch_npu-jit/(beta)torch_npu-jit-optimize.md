@@ -20,7 +20,7 @@
 
 ## Function
 
-Optimizes a ScriptFunction or ScriptModule for better performance.
+Optimizes ScriptFunction or ScriptModule to achieve better performance.
 
 ## Prototype
 
@@ -30,9 +30,11 @@ torch_npu.jit.optimize(jit_mod)
 
 ## Parameters
 
-**`jit_mod`**: Required. ScriptFunction or ScriptModule to be optimized.
+**`jit_mod`**: Required. Its type is ScriptFunction or ScriptModule, used for the ScriptFunction or ScriptModule to be optimized.
 
 ## Example
+
+The example first traces the model as a `ScriptModule` using two inputs with shapes `(1, 3)`, and then applies TorchNPU's JIT optimization on that module.
 
 ```python
 import torch
@@ -48,5 +50,4 @@ model = SimpleModel().eval()
 traced_model = torch.jit.trace(model, (torch.rand(1, 3), torch.rand(1, 3)))
 
 torch_npu.jit.optimize(traced_model)
-
 ```

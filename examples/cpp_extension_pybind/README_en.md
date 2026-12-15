@@ -1,6 +1,6 @@
-# Adaptation Development and Usage (pybind-based)
+# Adaptation Development and Usage (pybind11 Binding)
 
-This document describes the complete adaptation development workflow for calling custom operators through the TorchNPU framework by using C++ extensions and single-operator APIs. The workflow covers operator definition, operator adaptation, and ATen IR registration and binding, enabling calls to custom operators. Unlike the common `TORCH_LIBRARY` method, this sample uses `pybind` for binding and registration to achieve more flexible input type support.
+This sample demonstrates how to use the TorchNPU single-operator API to implement a custom operator, and bind C++ functions as interfaces callable from Python using pybind11.
 
 ## Operator Adaptation Development
 
@@ -9,7 +9,7 @@ This document describes the complete adaptation development workflow for calling
 Before getting started, ensure that you have completed the installation of the following environments:
 
 1. Install the NPU driver, firmware, and CANN software (Toolkit, ops, and NNAL) by referring to [CANN Software Installation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum).
-2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/installation_guide/building_from_source.md).
+2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/installation_guide/references/building_from_source.md).
 
 ### Adaptation File Structure
 
@@ -51,11 +51,11 @@ Before getting started, ensure that you have completed the installation of the f
 
     PYBIND11_MODULE(custom_ops_lib, m)
     {
-        m.def("add_custom", &add_custom_impl_npu, "");
+        m.def("add_custom", &add_custom_impl_npu, "Add two tensors on the NPU and return the result.");
     }
     ```
 
-2. Add the operator call logic and load the `.so` file in the `__init__.py` and `ops/__init__.py` files under the `cpp_extension_base` directory.
+2. In the `__init__.py` and `ops/__init__.py` files under the `cpp_extension_pybind` directory, add `ops` calls and `.so` loading.
 
     ```Python
     # __init__.py
@@ -71,7 +71,7 @@ Before getting started, ensure that you have completed the installation of the f
 
 After completing the operator adaptation development, you can call the custom operator through C++ extensions.
 
-1. Complete the custom operator project creation, development, compilation, and deployment workflow. For details, see [CANN Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md).
+1. Complete the custom operator project creation, development, compilation, and deployment workflow. For details, see [CANN Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.3.0/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md).
 
 2. Download the code sample.
 
@@ -92,7 +92,7 @@ After completing the operator adaptation development, you can call the custom op
 
     The following output indicates successful execution:
 
-    ```bash
+    ```text
     Ran xx tests in xx s
     OK
     ```

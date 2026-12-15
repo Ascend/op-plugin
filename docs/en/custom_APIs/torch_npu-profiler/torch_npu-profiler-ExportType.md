@@ -28,9 +28,9 @@ torch_npu.profiler.ExportType
 ## Parameters
 
 - **`torch_npu.profiler.ExportType.Text`**: Optional. Parses data into `.json` and `.csv` timeline and summary files, and a `.db` file (`ascend_pytorch_profiler_{Rank_ID}.db` or `analysis.db`) that aggregates all profile data.
-- **`torch_npu.profiler.ExportType.Db`**: Optional. Parses data only into a `.db` format file (`ascend_pytorch_profiler_{Rank_ID}.db` or `analysis.db`) that aggregates all profile data for visualization using the MindStudio Insight tool. This value is supported only for exports through the `on_trace_ready` interface or offline parsing exports. You must install a matching Toolkit package that supports exporting the `.db` format.
+- **`torch_npu.profiler.ExportType.Db`**: Optional. Indicating that the data is parsed into a `.db` format file summarizing all performance data (`ascend_pytorch_profiler_{Rank_ID}.db`, `analysis.db`), which can be displayed using the MindStudio Insight tool. Only supports export via the `on_trace_ready` API and offline parsing export, and requires the installation of the Toolkit package that supports exporting .db format.
 
-If an invalid value is provided or if this parameter is omitted, the default value `torch_npu.profiler.ExportType.Text` is used.
+When an invalid value is set or not configured, the default value `torch_npu.profiler.ExportType.Text` is used.
 
 ## Return Values
 

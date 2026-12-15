@@ -1,4 +1,4 @@
-# (beta) torch_npu.npu.get_npu_overflow_flag
+# (beta) torch\_npu.npu.get\_npu\_overflow\_flag
 
 ## Supported Products
 
@@ -8,7 +8,7 @@
 
 ## Function
 
-Checks whether value overflow occurs during NPU computation.
+Checks whether there is numerical overflow during the NPU computation process.
 
 ## Prototype
 
@@ -16,12 +16,18 @@ Checks whether value overflow occurs during NPU computation.
 torch_npu.npu.get_npu_overflow_flag()
 ```
 
+## Return Values
+
+A `bool` value. `True` indicates that the current NPU overflow status has been set, while `False` indicates that it has not been set.
+
 ## Example
 
 ```python
 import torch
 import torch_npu
-a = torch.Tensor([65535]).npu().half()
+# Starting from the largest finite value of torch.float16, the next addition will exceed the representable range of this type.
+a = torch.full((1,), torch.finfo(torch.float16).max, dtype=torch.float16, device="npu")
 a = a + a
 ret = torch_npu.npu.get_npu_overflow_flag()
+print(ret)
 ```

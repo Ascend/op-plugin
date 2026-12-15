@@ -15,7 +15,7 @@ Returns the latest NPU stream set by this stream guard.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUGuard.h
+torch_npu/csrc/core/npu/NPUGuard.h
 
 ## Prototype
 
@@ -31,7 +31,7 @@ None
 
 `c10_npu::NPUStream`
 
-The currently managed stream.
+Indicates the stream currently set by the Guard.
 
 ## Constraints
 

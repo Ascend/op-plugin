@@ -14,7 +14,7 @@
 
 ## Function
 
-- Function: implements the computation logic of the chunk version of the Gated Delta Rule (GDR). It is one of the key operators of the Transformer linear attention mechanism.
+- Description: This API implements the computation logic of the chunk version of the Gated Delta Rule (GDR) and is one of the key operators of the Transformer linear attention mechanism.
 
 - Formulas:
 
@@ -27,7 +27,7 @@
   $$
 
   In the formulas, $S_{t-1},S_t \in R^{D_v \times D_k}$, $q_t, k_t \in R^{D_k}$, $v_t \in R^{D_v}$, $\alpha_t \in R$, $\beta_t \in R$, and $o \in R^{D_v}$.
-  
+
   Chunked Gated Delta Rule (CGDR) is the chunk version of GDR ([reference paper](https://arxiv.org/abs/2412.06464)). It splits the input sequence into chunks to achieve a degree of parallelism. In long-context scenarios, its computation efficiency is higher than that of the Recurrent Gated Delta Rule, so it is suitable for the prefill phase. Given an input sequence of length L, the CGDR operator can compute the output of each step $o_t, t \in \{1, .., L\}$ and the final state matrix $S_L$.
 
 ## Prototype
@@ -43,39 +43,39 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 > $N_k$ indicates the number of key heads, and $N_v$ indicates the number of value heads.<br>
 > $D_k$ indicates the hidden size of key, and $D_v$ indicates the hidden size of value.
 
-- **`query`** (`Tensor`): Required. $q$ in the formula. The data type can be `torch.bfloat16`. The data layout can be ND. The shape is ($T$, $N_k$, $D_k$). Empty tensors are not supported.
+- **`query`** (`Tensor`): Required. Corresponds to $q$ in the formula. The data type can be `torch.bfloat16`, the data layout can be ND, the shape is ($T$, $N_k$, $D_k$), and empty tensors are not supported.
 
-- **`key`** (`Tensor`): Required. $k$ in the formula. The data type can be `torch.bfloat16`. The data layout can be ND. The shape is ($T$, $N_k$, $D_k$). Empty tensors are not supported.
+- **`key`** (`Tensor`): Required. $k$ in the formula. The data type can be `torch.bfloat16`, the data layout can be ND, with shape ($T$, $N_k$, $D_k$), and empty tensors are not supported.
 
-- **`value`** (`Tensor`): Required. $v$ in the formula. The data type can be `torch.bfloat16`. The data layout can be ND. The shape is ($T$, $N_v$, $D_v$). Empty tensors are not supported.
+- **`value`** (`Tensor`): Required. Corresponds to $v$ in the formula. The data type can be `torch.bfloat16`, the data layout can be ND, the shape is ($T$, $N_v$, $D_v$), and empty tensors are not supported.
 
-- **`beta`** (`Tensor`): Optional. $β$ in the formula. The data type can be `torch.bfloat16`. The data layout can be ND. The shape is ($T$, $N_v$). Empty tensors are not supported.
+- **`beta`** (`Tensor`): Optional. $β$ in the formula. The data type can be `torch.bfloat16`, the data layout can be ND, the shape is ($T$, $N_v$), and empty tensors are not supported.
 
-- **`initial_state`** (`Tensor`): Optional. State matrix $S_0$ in the formula. The data type can be `torch.bfloat16` or `torch.float32`. The data layout can be ND. The shape is ($B$, $N_v$, $D_v$, $D_k$). Empty tensors are not supported.
+- **`initial_state`** (`Tensor`): Optional. Initial state matrix, $S_0$ in the formula. The data type can be `torch.bfloat16` or `torch.float32`, the data layout can be ND, with shape ($B$, $N_v$, $D_v$, $D_k$), and empty tensors are not supported.
 
 - **`actual_seq_lengths`** (`Tensor`): Optional. Input sequence length of each batch. The data type can be `torch.int32`. The data layout can be ND. The shape is `(B,)`.
 
 - **`scale`** (`float`): Optional. Scaling factor of the query, $scale$ in the formula. The data type can be `float32`. The default value `None` indicates 1.0. In practice, it is typically set to $1/\sqrt{D_k}$.
 
-- **`g`** (`Tensor`): Optional. Decay coefficient, $α=e^g$ in the formula. The default value is `None`, indicating all zeros. The data type can be `torch.float32`. The data layout can be ND. The shape is ($T$, $N_v$).
+- **`g`** (`Tensor`): Optional. Decay coefficient, $α=e^g$ in the formula. The default value is `None`, indicating all zeros. The data type can be `torch.float32`, the data layout can be ND, shape is ($T$, $N_v$), empty tensor is not supported.
 
 ## Return Values
 
-- **`out`** (`Tensor`): attention computation result, $o_t$ in the formula. The data type can be `torch.bfloat16`. The data layout is ND. The shape is ($T$, $N_v$, $D_v$).
+- **`out`** (`Tensor`): $o_t$ in the formula, the result of the attention computation. The data type is `torch.bfloat16`, the data layout is ND, and the shape is ($T$, $N_v$, $D_v$).
 
 - **`final_state`** (`Tensor`): Final state matrix $S_L$ in the formula. The data type can be `torch.bfloat16` or `torch.float32`. The data layout is ND. The shape is ($B$, $N_v$, $D_v$, $D_k$).
 
 ## Constraints
 
-- This API can be used only in inference scenarios. In the current TND scenario, beta, initial_state, and actual_seq_lengths are mandatory.
+- This API only supports use in inference scenarios. In the current TND scenario, the optional parameters beta, initial_state, and actual_seq_lengths must be explicitly provided.
 <!-- npu="950" id4 -->
 - The `torch.float32` data type of initial_state and final_state is supported only on Ascend 950PR&950DT products.
 <!-- end id4 -->
 - Dimension constraints:
-  - $0 \lt Nv \le 64, 0 \lt Nk \le 64$, and $Nv \bmod Nk = 0$
-  - $0 \lt Dv \le 128$, $0 \lt Dk \le 128$
+  - $0 \lt N_v \le 64, 0 \lt N_k \le 64$, and $N_v \bmod N_k = 0$
+  - $0 \lt D_v \le 128$, $0 \lt D_k \le 128$
   - $B \gt 0$, $T \gt 0$
-- Due to algorithm characteristics, the user must ensure the following numerical constraints; otherwise, the computation result may overflow:
+- Due to algorithm characteristics, the user must ensure the following numerical constraints. Otherwise, the computation result may overflow:
   - $-1 \le query[i][j][k] \le 1$, and query must be normalized
   - $-1 \le key[i][j][k] \le 1$, and key must be normalized
   - $-1 \le g[i][j] \le 0$
@@ -164,7 +164,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
         bs: number of statements in a batch;
         seqlen: number of tokens in a statement, that is, the length;
         nk, nv: number of attention heads corresponding to QK and V;
-        dk, dv: dimension of the word and position space embedding corresponding to QK and V.
+        dk, dv: The word and positional embedding dimensions corresponding to QK and V
         """
         bs, seqlen = 2, 100
         nk, nv = 4, 4
@@ -178,7 +178,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
         query = torch.rand((T, nk, dk), dtype=torch.bfloat16, device='npu')
         key = torch.rand((T, nk, dk), dtype=torch.bfloat16, device='npu')
         value = torch.rand((T, nv, dv), dtype=torch.bfloat16, device='npu')
-        initial_state = torch.rand((bs, nv, dk, dv), dtype=torch.bfloat16, device='npu')
+        initial_state = torch.rand((bs, nv, dv, dk), dtype=torch.bfloat16, device='npu')
         beta = torch.rand((T, nv), dtype=torch.bfloat16, device='npu')
         gamma = torch.rand((T, nv), dtype=torch.float32).npu() * (-1.0)
         cu_seqlens = F.pad(actual_seq_lengths, (1, 0)).cumsum(dim=0).npu().to(torch.int32)
@@ -189,7 +189,6 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
         scale = dk ** -0.5
 
         print(f"\nInput Shape:\nQ:{query.shape}, K:{key.shape}, V:{value.shape},"
-            f"\nstate:{initial_state.shape}, beta:{beta.shape}, gamma:{gamma.shape},"
             f"\ninitial_state:{initial_state.shape}, beta:{beta.shape}, gamma:{gamma.shape},"
             f"\ncu_seqlens:{cu_seqlens.shape}, scale:{scale}")
 

@@ -17,7 +17,7 @@
 
 ## Function
 
-Performs batched multi-class non-maximum suppression (NMS).
+Performs batch multi-class non-maximum suppression (NMS) calculations.
 
 ## Prototype
 
@@ -27,33 +27,40 @@ torch_npu.contrib.function.npu_batched_multiclass_nms(multi_bboxes, multi_scores
 
 ## Parameters
 
-- **`multi_bboxes`** (`Tensor`): Required. Bounding box tensor with shape `(bs, n, class, 4)` or `(bs, n, 4)`.
-- **`multi_scores`** (`Tensor`): Required. Class scores for each bounding box. This parameter must be 3D with shape `(bs, n, class+1)`. The last column contains the background class score and can be ignored.
-- **`score_thr`** (`float`): Optional. Score threshold for bounding boxes. Bounding boxes with scores lower than this threshold are ignored. The default value is `0.05`.
-- **`nms_thr`** (`float`): Optional. IoU threshold for NMS. The default value is `0.45`.
-- **`max_num`** (`int`): Optional. Maximum number of bounding boxes after NMS. If the number of bounding boxes after NMS exceeds `max_num`, only the first `max_num` bounding boxes are retained. Otherwise, the output is zero-padded to `max_num`. The default value is `50`.
-- **`score_factors`** (`Tensor`): Optional. Factors multiplied with the scores before NMS is applied. The default value is `None`.
+- **`multi_bboxes`** (`Tensor`): Required. Candidate bounding box (bbox) tensor, with shape `(bs, n, class, 4)` or `(bs, n, 4)`.
+- **`multi_scores`** (`Tensor`): Required. The class scores for each candidate box, with shape `(bs, n, class + 1)`, where the last column contains the background class score and can be ignored.
+- **`score_thr`** (`float`): Optional. Default value is `0.05`. Candidate box score threshold, used on the same scale as `multi_scores`. Candidate boxes below the threshold do not participate in suppression.
+- **`nms_thr`** (`float`): Optional. IoU threshold, default value is `0.45`. Suppresses candidate boxes whose IoU with high-scoring boxes of the same category exceeds this threshold.
+- **`max_num`** (`int`): Optional. Default value is `50`. If the number of bboxes after NMS exceeds max_num, only max_num bboxes are retained. If the number of bboxes after NMS is less than max_num, the output will be zero-padded to max_num.
+- **`score_factors`** (`Tensor`): Optional. The default value is `None`. Factors used to multiply the scores before applying NMS.
 
 ## Return Values
 
 `Tuple`
 
-Candidate bounding boxes and labels, represented as `(bboxes, labels)`. The shape can be `(bs, k, 5)` or `(bs, k)`. Labels are zero-based.
+Represents candidate boxes and labels `(bboxes, labels)`, tensors with shapes `(bs, k, 5)` and `(bs, k)`. Labels are zero-based.
 
 ## Constraints
 
-In dynamic shape scenarios, a maximum of `20` classes (`nmsed_classes`) and `10000` bounding boxes (`nmsed_boxes`) are supported.
+Under dynamic shape conditions, up to 20 foreground classes (`class`) and 10,000 candidate boxes (`n`) are supported.
 
 ## Example
 
+Example of performing NMS on a batch of 4 images. Each image has 200 candidate boxes and 16 foreground classes, with the last column of class scores corresponding to the background. At most 3 results are kept per image.
+
 ```python
->>> import torch, torch_npu
->>> from torch_npu.contrib.function import npu_batched_multiclass_nms
->>> boxes = torch.randint(1, 255, size=(4, 200, 80, 4)).npu().half()
->>> scores = torch.randn(4, 200, 81).npu().half()
->>> det_bboxes, det_labels = npu_batched_multiclass_nms(boxes, scores, score_thr=0.3, nms_thr=0.5, max_num=3)
->>> print(det_bboxes.shape)
+import torch, torch_npu
+from torch_npu.contrib.function import npu_batched_multiclass_nms
+boxes = torch.randint(1, 255, size=(4, 200, 16, 4)).npu().half()
+scores = torch.randn(4, 200, 17).npu().half()
+det_bboxes, det_labels = npu_batched_multiclass_nms(boxes, scores, score_thr=0.3, nms_thr=0.5, max_num=3)
+print(det_bboxes.shape)
+print(det_labels.shape)
+```
+
+The sample output is as follows.
+
+```text
 torch.Size([4, 3, 5])
->>> print(det_labels.shape)
 torch.Size([4, 3])
 ```

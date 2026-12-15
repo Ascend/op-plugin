@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_slice
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API is planned for deprecation. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. You are advised to use PyTorch tensor slicing or `torch.narrow`, specifying the starting point and length of each dimension according to `offsets` and `size`. When using tensor slicing, each dimension can be constructed as `slice(offset, offset + length)`.
 
 ## Supported Products
 
@@ -29,13 +29,13 @@ torch_npu.npu_slice(self, offsets, size) -> Tensor
 ```
 
 > [!CAUTION]  
-> This API does not support backward computation.
+> Reverse calculation is not supported by this API.
 
 ## Parameters
 
-- **`self`** (`Tensor`): Input tensor.
-- **`offsets`** (`List[int]`): The data type can be `torch.int32` or `torch.int64`.
-- **`size`** (`List[int]`): The data type can be `torch.int32` or `torch.int64`.
+- **`self`** (`Tensor`): input tensor.
+- **`offsets`** (`List[int]`): The starting positions of the slice in each dimension, with values of type `torch.int32` or `torch.int64`. The length of the list must match the number of dimensions of the input tensor.
+- **size** (`List[int]`): The length of the slice in each dimension, with value types `torch.int32` or `torch.int64`. The list length must match that of `offsets`, and the sum of `offsets` and `size` cannot exceed the length of the corresponding dimension of the tensor.
 
 ## Example
 

@@ -42,7 +42,7 @@ None
 
 `bool`
 
-`True` (enabled) or `False` (disabled).
+`True` means enabled, `False` means not enabled.
 
 ## Constraints
 

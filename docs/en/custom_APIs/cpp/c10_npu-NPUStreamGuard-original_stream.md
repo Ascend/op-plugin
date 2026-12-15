@@ -11,11 +11,11 @@
 
 ## Function
 
-Returns the NPU stream set during guard construction.
+Returns the stream used on the original NPU device before constructing the Guard.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUGuard.h
+torch_npu/csrc/core/npu/NPUGuard.h
 
 ## Prototype
 
@@ -31,7 +31,7 @@ None
 
 `c10_npu::NPUStream`
 
-Stream set during guard construction.
+Returns the stream used by the current thread on the original NPU device before the Guard was constructed.
 
 ## Constraints
 

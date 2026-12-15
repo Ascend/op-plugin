@@ -17,7 +17,7 @@
 
 ## Function
 
-Fuses the `query` and `key` operators into a single path to improve inference performance and performs in-place updates during rotary positional embedding computation.
+To improve the performance of the reasoning network, the `query` and `key` operators are fused into a single path, and the result is updated in place directly during the computation of rotational position encoding.
 
 ## Prototype
 
@@ -45,22 +45,22 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
   - Ascend 950DT products: Empty tensors are supported. The last dimension (`D`) of `shape` must be less than or equal to `1024`.
   <!-- end id8 -->
 
-- **`cos`** (`Tensor`): Required. Cosine value tensor for rotary position embedding. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`. The data layout can be ND. The shape has 3 dimensions when `layout` is `TND`, and 4 dimensions in other `layout` scenarios.
+- **`cos`** (`Tensor`): Required. A tensor of cosine values for rotary positional encoding. Supported data types are `torch.bfloat16`, `torch.float16`, `torch.float32`, and the data layout can be $ND$. When `layout` is `TND`, the non-empty tensor has a shape of `[T, 1, D]`, where `T` matches the number of tokens in `query` and `key`. In other `layout` scenarios, the shape is 4-dimensional.
 
   <!-- npu="A3,910b,310p" id9 -->
-  - Atlas inference products, Atlas A2 products, and Atlas A3 products: Empty tensors are not supported. The B dimension in the shape must match that of `query` and `key`. The third dimension (N) in the shape must be `1`, and the last dimension (D) must be `128` or `64`.
+  - Atlas inference products, Atlas A2 products, Atlas A3 products: Empty tensors are not supported. Under a four-dimensional layout, the B dimension must match the B dimension of `query` and `key`, the N dimension must be 1, and the last dimension of the shape (D) must be 128 or 64.
   <!-- end id9 -->
   <!-- npu="950" id10 -->
-  - Ascend 950DT products: Empty tensors are supported. The B dimension in the shape must match that of `query` and `key`, or be `1`. The N dimension in the shape must be `1`, and the last dimension (D) must be less than or equal to `1024`.
+  - Ascend 950DT products: Empty tensors are supported. For non-empty tensors in a four-dimensional layout, the B dimension must match that of `query` and `key` or be `1`, the N dimension must be `1`, and the last dimension `D` of the shape must be less than or equal to `1024`.
   <!-- end id10 -->
 
-- **`sin`** (`Tensor`): Required. Sine value tensor for rotary position embedding. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`. The data layout can be ND. The shape has 3 dimensions when `layout` is `TND`, and 4 dimensions in other `layout` scenarios.
+- **`sin`** (`Tensor`): Required. A tensor of sine values for rotational positional encoding. Supported data types are `torch.bfloat16`, `torch.float16`, `torch.float32`, and the data layout can be $ND$. When `layout` is `TND`, the non-empty tensor has a shape of `[T, 1, D]`, where `T` matches the number of tokens in `query` and `key`. In other `layout` scenarios, the shape is 4-dimensional.
 
   <!-- npu="A3,910b,310p" id11 -->
-  - Atlas inference products, Atlas A2 products, and Atlas A3 products: Empty tensors are not supported. The B dimension in the shape must match that of `query` and `key`. The third dimension (N) in the shape must be `1`, and the last dimension (D) must be `128` or `64`.
+  - Atlas inference products, Atlas A2 products, Atlas A3 products: Empty tensors are not supported. Under a four-dimensional layout, the B dimension must match the B dimension of `query` and `key`, the N dimension must be 1, and the last dimension of the shape (D) must be 128 or 64.
   <!-- end id11 -->
   <!-- npu="950" id12 -->
-  - Ascend 950DT products: Empty tensors are supported. The B dimension in the shape must match that of `query` and `key`, or be `1`. The last dimension (D) in the shape must be less than or equal to 1024.
+  - Ascend 950DT products: Empty tensors are supported. For non-empty tensors in a four-dimensional layout, the B dimension must match that of `query` and `key` or be `1`, the N dimension must be `1`, and the last dimension `D` of the shape must be less than or equal to `1024`.
   <!-- end id12 -->
 
 - **`layout`** (`str`): Optional. Tensor layout format. Valid values: `"BSND"`, `"SBND"`, `"BNSD"`, or `"TND"`. Default value: `"BSND"`.
@@ -72,7 +72,7 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
   - Ascend 950DT products: 4D tensors in `BSND`, `SBND`, and `BNSD` layouts and 3D tensors in `TND` layout are supported.
   <!-- end id14 -->
 
-- **`rotary_mode`** (`str`): Optional. Rotary encoding mode. Valid values: `"half"`, `"quarter"`, or `"interleave"`. Default value: `"half"`.
+- **`rotary_mode`** (`str`): Optional. Rotary position encoding mode. Valid values are `"half"`, `"quarter"`, and `"interleave"`. The default value is `"half"`.
 
   <!-- npu="A3,910b,310p" id15 -->
   - Atlas inference products, Atlas A2 products, and Atlas A3 products: The `"half"` mode is supported.
@@ -90,10 +90,10 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
 
 <!-- npu="A3,910b,310p" id17 -->
 - Atlas inference products, Atlas A2 products, and Atlas A3 products:
-  - When `layout` is `"BSND"`, the first two dimensions (B and S) of the input shapes for `query`, `key`, `cos`, and `sin` must match. When `layout` is `"TND"`, their first dimension (T) must match.
+  - When `layout` is "BSND", the first two dimensions (B, S) of the input shapes for `query`, `key`, `cos`, and `sin` must be equal. When `layout` is "TND", the first dimension (T) must be equal.
   - The last dimension (D) of the input shapes for `query` and `key` must match, and the last dimension (D) of the input shapes for `cos` and `sin` must match.
   - The input tensors `query`, `key`, `cos`, and `sin` must have the same data type.
-  - When `layout` is `"BSND"`, the shape of the input `query` is represented by `(q_b, q_s, q_n, q_d)`, the shape of the input `key` is represented by `(q_b, q_s, k_n, q_d)`, and the shapes of `cos` and `sin` are represented by `(q_b, q_s, 1, cos_d)`. `b` indicates `batch_size`, `s` indicates `seq_length`, `n` indicates `head_num`, and `d` indicates `head_dim`. When `layout` is `"TND"`, the shape of the input `query` is represented by `(q_t, q_n, q_d)`, the shape of the input `key` is represented by `(q_t, k_n, q_d)`, and the shapes of `cos` and `sin` are represented by `(q_t, 1, cos_d)`. `t` indicates the combined axis of `b` and `s`, `n` indicates `head_num`, and `d` indicates `head_dim`.
+  - When `layout` is `BSND`, the shape of the input `query` is represented as `(q_b, q_s, q_n, q_d)`, the shape of `key` is `(q_b, q_s, k_n, q_d)`, and the shape of `cos` and `sin` is `(q_b, q_s, 1, cos_d)`, where `b` stands for `batch_size`, `s` for `seq_length`, `n` for `head_num`, and `d` for `head_dim`. When `layout` is `TND`, the shape of the input `query` is represented as `(q_t, q_n, q_d)`, the shape of `key` is `(q_t, k_n, q_d)`, and the shape of `cos` and `sin` is `(q_t, 1, cos_d)`, where `t` represents the merged `b` and `s` axes, `n` stands for `head_num`, and `d` for `head_dim`.
 <!-- end id17 -->
 <!-- npu="950" id18 -->
 - Ascend 950DT products:
@@ -102,7 +102,7 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
   - When `rotary_mode` is `"half"` or `"interleave"`, the last dimension of the input shape must be divisible by 2. When `rotary_mode` is `"quarter"`, the last dimension of the input shape must be divisible by 4.
 <!-- end id18 -->
 <!-- npu="310p" id19 -->
-- Atlas inference products does not support `torch.bfloat16`.
+- `torch.bfloat16` is not supported on Atlas inference products.
 <!-- end id19 -->
 
 ## Example

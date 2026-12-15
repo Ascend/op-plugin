@@ -39,8 +39,8 @@ torch_npu.npu.use_compatible_impl(is_enable)
 
 **`is_enable`** (`bool`): Specifies whether to enable compatible implementation.
 
- - `True`: enables compatible operator replacement.
- - `False`: disables compatible operator replacement.
+ - `True`: Enable compatibility operator replacement.
+ - `False`: Turn off compatibility operator replacement.
 
 ## Return Values
 
@@ -58,6 +58,7 @@ For `torch.nn.functional.scaled_dot_product_attention`, enabling this feature al
 import torch
 import torch_npu
 
+# Enable the implementation compatible with native PyTorch precision, and demonstrate with the GELU call below using approximate="none".
 torch_npu.npu.use_compatible_impl(True)
 shape = [100, 400]
 mode = "none"

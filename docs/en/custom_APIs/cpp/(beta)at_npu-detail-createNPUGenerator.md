@@ -17,11 +17,11 @@
 
 ## Function
 
-Creates the default generator for an NPU device. The return value type is `Generator`, which is identical to `at::Generator at::cuda::detail::createCUDAGenerator(c10::DeviceIndex _device_index_ = -1)`.
+Creates the default generator for an NPU device. The return type is `at::Generator`, the same as `at::Generator at::cuda::detail::createCUDAGenerator(c10::DeviceIndex _device_index_ = -1)`.
 
 ## Definition File
 
-torch_npu\csrc\aten\NPUGeneratorImpl.h
+`torch_npu/csrc/aten/NPUGeneratorImpl.h`
 
 ## Prototype
 
@@ -31,4 +31,4 @@ at::Generator at_npu::detail::createNPUGenerator(c10::DeviceIndex device_index =
 
 ## Parameters
 
-`device_index` (`DeviceIndex`): NPU device ID for which the generator is created.
+**`device_index`** (`DeviceIndex`): Optional. NPU device ID for which the generator is created. The value range is [0, number of NPU devices - 1], and the default value is `-1` (indicating the current device).

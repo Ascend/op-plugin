@@ -1,16 +1,16 @@
 # torch_npu.profiler APIs
 
-This section describes the custom APIs related to profiling, which provide data required for performance optimization.
+This document summarizes the custom APIs related to profiling, providing the data needed for performance optimization, suitable for developers using the Ascend PyTorch Profiler for performance tuning.
 
 | API                                                     | Description                                                        |
 | ------------------------------------------------------------ | ------------------------------------------------------------ |
 | [torch_npu.profiler.profile](./torch_npu-profiler-profile.md) | Collects profile data during PyTorch training.                   |
 | [torch_npu.profiler._KinetoProfile](./torch_npu-profiler-_KinetoProfile.md) | Collects profile data during PyTorch training.                   |
-| [torch_npu.profiler.ProfilerActivity](./torch_npu-profiler-ProfilerActivity.md) | Defines the event collection list, Enum type. It is used to assign a value to the `activities` parameter of `torch_npu.profiler.profile`.|
+| [torch_npu.profiler.ProfilerActivity](./torch_npu-profiler-ProfilerActivity.md) | Defines the event collection list. This enum type assigns a value to the `activities` parameter of `torch_npu.profiler.profile`. |
 | [torch_npu.profiler.tensorboard_trace_handler](./torch_npu-profiler-tensorboard_trace_handler.md) | Exports the collected profile data to a format supported by the TensorBoard tool. This function acts as the execution operation for the `on_trace_ready` parameter of `torch_npu.profiler.profile`.|
 | [torch_npu.profiler.schedule](./torch_npu-profiler-schedule.md) | Sets the action for each step. It constructs the `schedule` parameter of `torch_npu.profiler.profile`.|
 | [torch_npu.profiler.ProfilerAction](./torch_npu-profiler-ProfilerAction.md) | Profiler collection action state, Enum type. It is returned by `torch_npu.profiler.schedule` at each step and controls the collection action of `torch_npu.profiler.profile` for that step: no operation, warmup, collection, or collection and save. |
-| [torch_npu.profiler._ExperimentalConfig](./torch_npu-profiler-_ExperimentalConfig.md) | Configures the extended profile data collection parameters. This API is used to construct the `experimental_config` parameter of `torch_npu.profiler.profile`.|
+| [torch_npu.profiler._ExperimentalConfig](./torch_npu-profiler-_ExperimentalConfig.md) | Configures the extended profile data collection parameters and constructs the `experimental_config` parameter of `torch_npu.profiler.profile`. |
 | [torch_npu.profiler.ExportType](./torch_npu-profiler-ExportType.md) | Sets the file format of exported profile data result files, List type. It serves as the `export_type` parameter of the `_ExperimentalConfig` class.|
 | [torch_npu.profiler.ProfilerLevel](./torch_npu-profiler-ProfilerLevel.md) | Defines the profile data collection level. It serves as the `profiler_level` parameter of the `_ExperimentalConfig` class.  |
 | [torch_npu.profiler.AiCMetrics](./torch_npu-profiler-AiCMetrics.md) | Defines AI Core performance metric collection items, used as the `aic_metrics` parameter of the `_ExperimentalConfig` class.|
@@ -26,4 +26,4 @@ This section describes the custom APIs related to profiling, which provide data 
 | [torch_npu.profiler.profile.enable_profiler_in_child_thread](./torch_npu-profiler-profile-enable_profiler_in_child_thread.md) | Registers the profiler collection callback function.                                  |
 | [torch_npu.profiler.profile.disable_profiler_in_child_thread](./torch_npu-profiler-profile-disable_profiler_in_child_thread.md) | Deregisters the profiler collection callback function.                                  |
 | [set_custom_trace_id_callback](set_custom_trace_id_callback.md) | Sets the callback for generating a `trace_id`.                                     |
-| [get_trace_id](get_trace_id.md)                              | Gets the current `trace_id`.                                         |
+| [get_trace_id](get_trace_id.md)                              | Obtains the current `trace_id`.                                         |

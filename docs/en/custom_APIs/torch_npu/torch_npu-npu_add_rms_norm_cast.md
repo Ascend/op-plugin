@@ -8,7 +8,7 @@
 
 ## Function
 
-- **API function**: RmsNorm is a normalization operation commonly used in foundation models. AddRmsNormCast fuses the Cast operator after AddRmsNorm to reduce memory load and store operations.
+- **API function**: Adds `x1` and `x2`, applies RMSNorm to the result, and then casts the normalized result.
 
 - **Formulas**:
 
@@ -32,35 +32,36 @@ torch_npu.npu_add_rms_norm_cast(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor
 
 ## Parameters
 
-- **`x1`** (`Tensor`): Required. Original data input to be normalized, $x1$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 1 to 8 dimensions.
-- **`x2`** (`Tensor`): Required. Original data input to be normalized, $x2$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The shape and data type must be the same as those of `x1`.
-- **`gamma`** (`Tensor`): Required. Weight Tensor in the normalization process, $gamma$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The data type must be the same as that of `x1`. The shape can have 1 to 8 dimensions and must be the same as the dimensions of `x1` that require normalization.
-- **`epsilon`** (`float`): Optional. Input $epsilon$ in the formulas, used to prevent division by zero. The data type is `double`. A small positive value is recommended. The default value is `1e-6`.
+- **`x1`** (`Tensor`): Required. Original data input to be normalized, $x1$ in the formulas. The data layout can be ND. Empty and non-contiguous tensors are supported. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 1 to 8 dimensions.
+- **`x2`** (`Tensor`): Required. Second original data input participating in the addition, denoted as $x2$ in the formula. The data layout can be $ND$, supports empty tensors, and supports non-contiguous tensors. The shape and data type need to be consistent with `x1`.
+- **`gamma`** (`Tensor`): Required. Weight tensor in the normalization process, denoted as $gamma$ in the formula. The data layout can be $ND$, supports empty tensors, and supports non-contiguous tensors. The data type must be consistent with `x1`. Shape supports 1-8 dimensions, and the shape must match the dimensions of `x1` that need to be normalized.
+- **`epsilon`** (`float`): Optional. The input $epsilon$ in the formula, used to prevent division by zero errors. You are advised to pass a small positive number, the default value is `1e-6`.
 
 ## Return Values
 
-- **`y1`** (`Tensor`): Output Tensor after normalization and type conversion, $y1$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The data type can be `torch.float32`, and the shape is the same as that of the input `x1`.
-- **`y2`** (`Tensor`): Output Tensor after normalization, $y2$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The shape and data type must be the same as those of the input `x1`.
-- **`rstd`** (`Tensor`): Standard deviation of `x`, corresponding to $RMS(x)$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The data type can be `torch.float32`. The number of dimensions must be the same as that of `x1`. The dimensions that do not require normalization have the same sizes as the corresponding dimensions of `x1`, and the dimensions that require normalization have a size of 1. When the input `x1` is an empty Tensor, `rstd` must also be an empty Tensor. Examples of the relationship among the shapes of `x1`, `gamma`, and `rstd`:
-  - If `x1` has shape `(2, 3, 4, 8)` and `gamma` has shape `(8,)`, `rstd` has shape `(2, 3, 4, 1)`.
+- **`y1`** (`Tensor`): Normalized output tensor, denoted as $y1$ in the formula. The data layout can be $ND$, supports empty tensors, and supports non-contiguous tensors. The data type can be `torch.float32`, and the shape is consistent with the input `x1`.
+- **`y2`** (`Tensor`): Normalized output tensor after type conversion, denoted as $y2$ in the formula. The data layout can be $ND$, supports empty tensors, and supports non-contiguous tensors. The shape and data type need to be consistent with the input `x1`.
+- **rstd** (`Tensor`): The inverse root mean square of the sum result `x = x1 + x2`, $1/RMS(x)$ in the formula. The data layout can be $ND$, as well as empty tensors and non-contiguous tensors. The data type is `torch.float32`. The dimension is the same as `x1`, with the normalized dimension length of 1, and the lengths of the other dimensions the same as `x1`. When `x1` is an empty tensor, `rstd` is also an empty tensor. Example shapes of `rstd` are as follows:
+  - If `x1` shape: (2,3,4,8), `gamma` shape: (8), `rstd` shape: (2,3,4,1).
   - If `x1` has shape `(2, 3, 4, 8)` and `gamma` has shape `(4, 8)`, `rstd` has shape `(2, 3, 1, 1)`.
-- **`x`** (`Tensor`): Sum of `x1` and `x2`, $x$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The shape and data type must be the same as those of the input `x1`.
+- **`x`** (`Tensor`): Sum of `x1` and `x2`, $x$ in the formulas. The data layout can be ND. Empty and non-contiguous tensors are supported. The shape and data type must be the same as those of the input `x1`.
 
 ## Constraints
 
 - This API supports training and inference scenarios.
 - This API supports single-operator mode and graph mode.
 - Dimension boundary description:
-  Each dimension in the shapes of the parameters `x1`, `x2`, `gamma`, `y1`, `y2`, `rstd`, and `x` must not be greater than the maximum value of `torch.int32`, 2147483647.
+  The size of each dimension in the shapes of parameters `x1`, `x2`, `gamma`, `y1`, `y2`, `rstd`, and `x` must be less than or equal to `2147483647`, the maximum value that the `torch.int32` data type can represent.
 - Boundary value scenarios:
-  - When the input is Inf, the output is Inf.
-  - When the input is NaN, the output is NaN.
+  - When the input is `Inf`, the output is `Inf`.
+  - When the input is `NaN`, the output is `NaN`.
 
-## Examples
+## Example
 
 - Single-operator call
 
     ```python
+    # Use two-way input and RMSNorm weight gamma to obtain the normalized result, the type-converted result, rstd, and the summed tensor.
     import torch
     import torch_npu
 
@@ -74,6 +75,7 @@ torch_npu.npu_add_rms_norm_cast(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor
 - Graph mode call
 
     ```python
+    # Use two-way input and RMSNorm weight gamma to obtain the normalized result, the type-converted result, rstd, and the summed tensor.
     import torch
     import torch_npu
     import torchair

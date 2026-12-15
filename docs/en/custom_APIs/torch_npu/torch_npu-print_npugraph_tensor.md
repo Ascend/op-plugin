@@ -11,7 +11,7 @@
 
 ## Function
 
-In aclgraph mode, the native Python `print` function involves synchronous processing, which triggers graph breaks during `torch.compile` and cannot be captured by aclgraph. As a result, in graph mode, the `print` API cannot be used to observe the tensor data during aclgraph execution.
+In aclgraph mode, because the native Python `print` function involves synchronous processing, it triggers graph breaking when using `torch.compile` and cannot be captured by aclgraph, resulting in the inability to use the print API to observe tensor data during execution in aclgraph mode.
 
 This API provides tensor printing capabilities similar to the native Python API without affecting aclgraph capture and replay, allowing the tensor data, data type, and shape of intermediate nodes of aclgraph to be printed directly, so that the user can observe the tensor data during aclgraph execution to quickly locate problems.
 
@@ -23,7 +23,7 @@ torch_npu.print_npugraph_tensor(input, tensor_name=None) -> None
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Tensor to be printed.
+- **`input`** (`Tensor`): Required. The tensor to be printed.
 - **`tensor_name`** (`str`): Optional. Name of the tensor to be printed, used to distinguish different tensors. The default value is `None`.
   - When tensor_name is None: the tensor data is output directly.
   - When tensor_name is not None: the format `{tensor_name}:` is used as the prefix, followed by the tensor data.
@@ -43,15 +43,17 @@ This API can be used in eager mode and aclgraph mode.
 - Single-operator call
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>> a = torch.randn([5, 5]).npu()
-    >>> torch_npu.print_npugraph_tensor(a, tensor_name = "a")
+    # Assign an easily identifiable print name to the tensor, then output its content.
+    import torch
+    import torch_npu
+    a = torch.randn([5, 5]).npu()
+    torch_npu.print_npugraph_tensor(a, tensor_name = "a")
     ```
 
 - Call based on `torch.npu.graph`
 
     ```python
+    # Insert a tensor print operation in the captured graph to check the input and the squared results during replay.
     import torch
     import torch_npu
 
@@ -69,16 +71,17 @@ This API can be used in eager mode and aclgraph mode.
 - Call based on `torch.compile`
 
     ```python
+    # Put the tensor print inside the model's forward method, and observe the two intermediate results when executing the compiled model.
     import torch
     import torch_npu
 
     class Model(torch.nn.Module):
         def __init__(self):
             super().__init__()
-        
+
         def forward(self, x):
             x = torch.add(x, x)
-            torch_npu.print_npugraph_tensor(x, tensor_name ="x")
+            torch_npu.print_npugraph_tensor(x, tensor_name="x")
             x = torch.add(x, 2)
             torch_npu.print_npugraph_tensor(x, tensor_name="added_x")
             return x
@@ -86,5 +89,5 @@ This API can be used in eager mode and aclgraph mode.
     x = torch.randn([5, 5]).npu()
     model = Model()
     model = torch.compile(model, backend="npugraph_ex", dynamic=False, fullgraph=True)
-    model (x)
+    model(x)
     ```

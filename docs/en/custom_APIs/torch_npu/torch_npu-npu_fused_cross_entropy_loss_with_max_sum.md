@@ -16,11 +16,11 @@
 - Formulas:
 
     $$
-    lossOut = log(sum\_exp\_logits) - predicted\_logits
+    loss = log(sum\_exp\_logits) - predicted\_logits
     $$
 
     $$
-    softMaxOutOptional = exp(vocab\_parallel\_logits -logits\_max.unsqueeze(dim = -1)) / sum\_exp\_logits.unsqueeze(dim = -1)
+    softmax = exp(vocab\_parallel\_logits -logits\_max.unsqueeze(dim = -1)) / sum\_exp\_logits.unsqueeze(dim = -1)
     $$
 
 ## Prototype
@@ -31,28 +31,29 @@ torch_npu.npu_fused_cross_entropy_loss_with_max_sum(logits_max, sum_exp_logits, 
 
 ## Parameters
 
-- **`logits_max`** (`Tensor`): Required. Maximum value in each row of the MatMul result after global communication. A 1D Tensor. The data type can be `torch.float32`. The data layout can be ND.
-- **`sum_exp_logits`** (`Tensor`): Required. Accumulated exp result after global communication. A 1D Tensor. The data type can be `torch.float32`. The data layout can be ND. The shape must be the same as that of `logits_max`.
-- **`predicted_logits`** (`Tensor`): Required. Predicted logits after global communication. A 1D Tensor. The data type can be `torch.float32`. The data layout can be ND. The shape must be the same as that of `logits_max`.
-- **`*`**: Syntax separator used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`label_smoothing`** (`float`): Optional. Label smoothing coefficient. Currently, only 0.0 is supported. The default value is 0.0.
-- **`input`** (`Tensor`): Optional. Left matrix of the MatMul input. Currently, only None is supported. The default value is None.
-- **`weight`** (`Tensor`): Optional. Right matrix of the MatMul input. Currently, only None is supported. The default value is None.
-- **`vocab_parallel_logits`** (`Tensor`): Optional. MatMul computation result. When it is passed, the softmax output is computed; when it is not passed, the softmax output is an empty Tensor. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`. It is a 2D Tensor, and its dimension 0 must be the same as that of `logits_max`. The default value is None.
+- **`logits_max`** (`Tensor`): Required. Maximum value in each row of the MatMul result after global communication. A 1D tensor. The data type can be `torch.float32`. The data layout can be ND.
+- **`sum_exp_logits`** (`Tensor`): Required. Accumulated exp result after global communication. A 1D tensor. The data type can be `torch.float32`. The data layout can be ND. The shape must be the same as that of `logits_max`.
+- **`predicted_logits`** (`Tensor`): Required. Predicted logits after global communication. A 1D tensor. The data type can be `torch.float32`. The data layout can be ND. The shape must be the same as that of `logits_max`.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`label_smoothing`** (`float`): Optional. Label smoothing coefficient. Currently, only 0.0 is supported. The default value is `0.0`.
+- **`input`** (`Tensor`): Optional. Left matrix of the MatMul input. Currently, only None is supported. The default value is `None`.
+- **`weight`** (`Tensor`): Optional. Right matrix of the MatMul input. Currently, only None is supported. The default value is `None`.
+- **`vocab_parallel_logits`** (`Tensor`): Optional. MatMul computation result. When it is passed, the softmax output is computed. When it is not passed, the softmax output is an empty tensor. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`. It is a 2D tensor, and its dimension 0 must be the same as that of `logits_max`. The default value is `None`.
 
 ## Return Values
 
 - **`loss`** (`Tensor`): Cross-entropy loss. The data type can be `torch.float32`. The shape is the same as that of `logits_max`.
-- **`softmax`** (`Tensor`): Softmax result. When `vocab_parallel_logits` is not None, the data type can be `torch.float32` and the shape is the same as that of `vocab_parallel_logits`; when `vocab_parallel_logits` is None, an empty Tensor is returned.
+- **`softmax`** (`Tensor`): Softmax result. When `vocab_parallel_logits` is not None, the data type can be `torch.float32` and the shape is the same as that of `vocab_parallel_logits`. When `vocab_parallel_logits` is None, an empty tensor is returned.
 
 ## Constraints
 
 - The shapes of `logits_max`, `sum_exp_logits`, and `predicted_logits` must be the same.
 - `label_smoothing` currently supports only 0.
 
-## Examples
+## Example
 
 ```python
+# loss corresponds to the loss of each sample in the batch; when vocab_parallel_logits for this card is passed in, the corresponding softmax tensor can also be obtained.
 import torch
 import torch_npu
 

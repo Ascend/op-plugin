@@ -1,3 +1,3 @@
 # (beta) torch_npu.npu.set_option
 
-For details about the usage, see <a href="https://gitcode.com/Ascend/docs/blob/master/FrameworkPTAdapter/26.0.0/en/pytorch_model_migration_fine_tuning/config_op_comp_opts.md">Configuring Operator Compilation Options</a> in *PyTorch Model Migration and Tuning Guide*.
+This document describes the usage of the torch_npu.npu.set_option API for setting operator compilation options. The core content is the setting and usage instructions of operator compilation options. For detailed usage, please refer to the "<a href="https://gitcode.com/Ascend/docs/blob/master/FrameworkPTAdapter/26.0.0/zh/pytorch_model_migration_fine_tuning/config_op_comp_opts.md">Setting Operator Compilation Options</a>" section in the "PyTorch Model Migration and Fine-tuning Guide." It is suitable for users who need to configure operator compilation options for PyTorch training models.

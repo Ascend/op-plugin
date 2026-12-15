@@ -19,9 +19,9 @@
 - Formulas:
 
   **MRoPE mode**:
-  
+
   The shape of `positions` is `(m, num_tokens)`, where `m` represents the number of elements in `mrope_section`. Valid values are `3` or `4`.
-    
+
   $$
   cosSin[i] = cosSinCache[positions[i]]
   $$
@@ -82,7 +82,7 @@
         $$
         sin = torch.cat([m[i]\ for\ i, m\ in\ enumerate(sin.split(mropeSection, dim=-1))], dim=-1)
         $$
-        
+
         $$
         queryRot = query[..., :rotaryDim]
         $$
@@ -98,11 +98,11 @@
         $$
 
         $$
-        cos[..., 1:mropeSection[1] * 3:3] = cosTmp[1, ..., 1:mropeSection[1] * 3:3]
+        cos[0, ..., 1:mropeSection[1] * 3:3] = cosTmp[1, ..., 1:mropeSection[1] * 3:3]
         $$
 
         $$
-        cos[..., 2:mropeSection[1] * 3:3] = cosTmp[2, ..., 2:mropeSection[1] * 3:3]
+        cos[0, ..., 2:mropeSection[1] * 3:3] = cosTmp[2, ..., 2:mropeSection[1] * 3:3]
         $$
 
         $$
@@ -110,11 +110,17 @@
         $$
 
         $$
-        sin[..., 1:mropeSection[1] * 3:3] = sinTmp [1, ..., 1:mropeSection[1] * 3:3]
+        sin[0, ..., 1:mropeSection[1] * 3:3] = sinTmp [1, ..., 1:mropeSection[1] * 3:3]
         $$
 
         $$
-        sin[..., 2:mropeSection[1] * 3:3] = sinTmp [2, ..., 2:mropeSection[1] * 3:3]
+        sin[0, ..., 2:mropeSection[1] * 3:3] = sinTmp [2, ..., 2:mropeSection[1] * 3:3]
+        $$
+
+        Take `cos[0]` and `sin[0]` as the merged cosine and sine tensors. After removing the first dimension, obtain the rotary encoding corresponding to each token.
+
+        $$
+        (cos, sin) = (cos[0], sin[0])
         $$
 
         $$
@@ -144,7 +150,7 @@
       $$
 
       $$
-      query = torch.cat((queryRot, queryPass), dim=-1)
+      queryOut = torch.cat((queryRot, queryPass), dim=-1)
       $$
 
     - When `rotary_mode` is `"interleave"` (GPT-J style):
@@ -166,15 +172,15 @@
       $$
 
       $$
-      queryRot = torch.stack((o1, o2), dim=-1)
+      queryRot = torch.stack((o1, o2), dim=-1).flatten(-2)
       $$
 
       $$
-      query = torch.cat((queryRot, queryPass), dim=-1)
+      queryOut = torch.cat((queryRot, queryPass), dim=-1)
       $$
 
   **RoPE mode**:
-  
+
   The shape of `positions` is [num_tokens]:
 
   $$
@@ -212,7 +218,7 @@
     $$
 
     $$
-    query = torch.cat((queryRot, queryPass), dim=-1)
+    queryOut = torch.cat((queryRot, queryPass), dim=-1)
     $$
 
   - When `rotary_mode` is `"interleave"` (GPT-J style):
@@ -234,7 +240,7 @@
     $$
 
     $$
-    queryRot = torch.stack((o1, o2), dim=-1)
+    queryRot = torch.stack((o1, o2), dim=-1).flatten(-2)
     $$
 
     $$
@@ -251,16 +257,16 @@ torch_npu.npu_mrope(positions, query, key, cos_sin_cache, head_size, *, mrope_se
 
 ## Parameters
 
-- **`positions`** (`Tensor`): Required. Position indices used to select position embeddings from the cache, $positions$ in the formulas. 
+- **`positions`** (`Tensor`): Required. Position index, used to select positional encoding from the cache, $positions$ in the formula.
   - RoPE mode: This parameter must be 1D with shape `(num_tokens,)`. The data type can be `torch.int32` or `torch.int64`. The data layout is ND. Non-contiguous tensors are supported.
-  - MRoPE mode: This parameter must be 2D with shape `(3, num_tokens)` or `(4, num_tokens)`. The first dimension must be equal to the number of sections specified by `mrope_section`. 
-  - When position embeddings are selected from `cos_sin_cache` using `positions`, each value serves as a cache row index and must be less than the length of dimension 0 `max_seq_len`.
+  - MRoPE mode: 2-dimensional tensor, shape `(3, num_tokens)` or `(4, num_tokens)`, must be consistent with the number of segments in `mrope_section`.
+  - When selecting positional encodings from `cos_sin_cache` through `positions`, each value used as a cache row index should be less than the length of the 0th dimension `max_seq_len`.
 - **`query`** (`Tensor`): Required. Query tensor to which RoPE is applied, $query$ in the formulas. This parameter must be 2D with shape `(num_tokens, num_q_heads * head_size)`. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout is ND. Non-contiguous tensors are supported.
 - **`key`** (`Tensor`): Required. Key tensor to which RoPE is applied. This parameter must be 2D with shape `(num_tokens, num_k_heads * head_size)`. The data type must be identical to that of `query`. The data layout is ND. Non-contiguous tensors are supported.
 - **`cos_sin_cache`** (`Tensor`): Required. Precomputed position embedding cache, $cosSinCache$ in the formulas. This parameter must be 2D with shape `(max_seq_len, rotary_dim)`. The last dimension is split into cosine and sine halves using `chunk(2, dim=-1)`. Floating-point data types of `query`, `key`, and `cos_sin_cache` must be identical.
 - **`head_size`** (`int`): Required. Size of each attention head, indicating the feature dimension of a single attention head.
-- **`mrope_section`** (`List[int]`): Optional. Length configuration of each MRoPE segment in the half-rotation dimension, $mropeSection$ in the formulas. If omitted or set to `[0, 0, 0]`, RoPE mode is used. If set to `[16, 24, 24]`, `[24, 20, 20]`, `[8, 12, 12]`, or `[16, 16, 16, 16]`, MRoPE mode is used. In MRoPE scenarios, the number of elements in `mrope_section` must be identical to the number of rows in `positions`.
-- **`rotary_mode`** (`str`): Optional. Rotation style. Valid values are `"half"` (NeoX-style) or `"interleave"` (GPT-J-style). The default value is `half`.
+- **`mrope_section`** (`List[int]`): Optional. It represents the length configuration of each MRoPE segment along the half-rotation dimension, $mropeSection$ in the formula. Not providing it or setting it to `[0, 0, 0]` indicates RoPE mode; providing `[16, 24, 24]`, `[24, 20, 20]`, `[8, 12, 12]`, or `[16, 16, 16, 16]` indicates MRoPE mode. In MRoPE mode, it must match the number of rows in `positions`.
+- **`rotary_mode`** (`str`): Optional. `half` indicates GPT-NeoX style, `interleave` indicates GPT-J style. The default value is `half`.
 - **`cache_mode`** (`str`): Optional. Concatenation style. Valid values are `"default"` (segmented cosine/sine concatenation) or `"interleave"` (interleaved concatenation). The default value is `default`. In RoPE scenarios, only `"default"` is supported. In MRoPE scenarios, `"default"` or `"interleave"` can be used.
 
 ## Return Values
@@ -275,9 +281,9 @@ torch_npu.npu_mrope(positions, query, key, cos_sin_cache, head_size, *, mrope_se
   - `head_size` must be divisible by `32` for `torch.float16` or `torch.bfloat16`, and must be divisible by `16` for `torch.float32`.
   - `rotary_dim` must be divisible by `32` for `torch.float16` or `torch.bfloat16`, and must be divisible by `16` for `torch.float32`.
 - **MRoPE**: The sum of all elements in `mrope_section` must be identical to **`rotary_dim / 2`** (consistent with the cosine/sine segmentation in the half-rotation dimension).
-- **cache_mode**: When `mrope_section` is set to `[16, 16, 16, 16]`, only `cache_mode="default"` is supported. That is, interleaved concatenation is not supported.
+- **cache_mode**: When `mrope_section` is **`[16, 16, 16, 16]`**, only `cache_mode='default'` is supported (that is, interleaved concatenation is not supported).
 
-## Examples
+## Example
 
 - MRoPE example (three-segment `mrope_section`):
 

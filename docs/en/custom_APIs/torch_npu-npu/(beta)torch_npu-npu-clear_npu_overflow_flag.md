@@ -1,4 +1,4 @@
-# (beta) torch_npu.npu.clear_npu_overflow_flag
+# (beta) torch\_npu.npu.clear\_npu\_overflow\_flag
 
 ## Supported Products
 
@@ -24,7 +24,7 @@ torch_npu.npu.clear_npu_overflow_flag()
 
 ## Constraints
 
-Effective only in saturation mode. In `INF_NAN` mode, the API only issues a warning and returns directly without clearing the values. You are advised to use [torch_npu.npu.utils.npu_check_overflow](./(beta)torch_npu-npu-utils-npu_check_overflow.md).
+Only effective in saturation mode. In `INF_NAN` mode, the API only issues a warning and then returns directly without performing zeroing. You are advised to use [torch_npu.npu.utils.npu_check_overflow](./(beta)torch_npu-npu-utils-npu_check_overflow.md)
 
 ## Example
 
@@ -32,7 +32,8 @@ Effective only in saturation mode. In `INF_NAN` mode, the API only issues a warn
 import torch
 import torch_npu
 
-a = torch.Tensor([65535]).npu().half()
+# Starting from the largest finite value of torch.float16, the next addition will exceed the representable range of this type.
+a = torch.full((1,), torch.finfo(torch.float16).max, dtype=torch.float16, device="npu")
 a = a + a
 if torch_npu.npu.get_npu_overflow_flag():
     torch_npu.npu.clear_npu_overflow_flag()

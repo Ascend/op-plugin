@@ -8,7 +8,7 @@
 
 ## Function
 
-- API function: Groups the input x according to the starting values of the passed group indices (`group_index`), and performs dynamic MX quantization with the target data type `float8` (`torch.float8_e4m3fn`, `torch.float8_e5m2`) or `float4` (`torch_npu.float4_e2m1fn_x2`, `torch_npu.float4_e1m2fn_x2`) on the data at the granularity of basic blocks (`blocksize`). It outputs the quantization scale `mxscale` (`torch.float8_e8m0fnu`).
+- Description: Groups the input x according to the starting value of the passed group index (`group_index`) and performs dynamic MX quantization on the data at the granularity of basic blocks (`blocksize`) to a target data type of `float8` (`torch.float8_e4m3fn`, `torch.float8_e5m2`) or `float4` (`torch_npu.float4_e2m1fn_x2`, `torch_npu.float4_e1m2fn_x2`), and outputs the quantization scale `mxscale` (`torch.float8_e8m0fnu`).
 
 - Formulas:
   - Scenario 1, when scale_alg is 0:
@@ -22,7 +22,7 @@
     mxscale\_pre = 2^{shared\_exp}
     $$
 
-    - Each value in the group is divided by mxscale_pre and converted to the corresponding dst_type according to round_mode to obtain the quantization result y:
+    - Each value in the group is divided by mxscale_pre and converted to the corresponding dst_type according to round_mode to obtain the quantization result y.
 
     $$
     P_i = cast\_to\_dst\_type(V_i/mxscale\_pre, round\_mode), \space i\space from\space 1\space to\space blocksize
@@ -46,19 +46,19 @@
     Amax(D_{fp32}^b)=max(\{|d_{i}|\}_{i=1}^{k})
     $$
 
-    - Map fp32 to the range representable by the target data type float8, where $Amax(DType)$ is the maximum value representable by the target precision:
+    - Map FP32 into the range representable by the target data type float8, where $Amax(DType)$ is the maximum value that the target precision can represent:
 
     $$
     S_{fp32}^b = \frac{Amax(D_{fp32}^b)}{Amax(DType)}
     $$
 
-    - Convert the block scaling factor $S_{fp32}^b$ to the scaling value $S_{ue8m0}^b$ representable in fp8 format. Extract the unbiased exponent $E_{int}^b$ and the mantissa $M_{fixp}^b$ from $S_{fp32}^b$. To prevent overflow during quantization, round the exponent up and keep it within the range representable by fp8:
+    - Convert the block scaling factor $S_{fp32}^b$ to a scaling value $S_{ue8m0}^b$ that can be represented in FP8 format, that is, extract the unbiased exponent $E_{int}^b$ and the mantissa $M_{fixp}^b$ from $S_{fp32}^b$. To ensure no overflow during quantization, round up the exponent and keep it within the representable range of FP8:
 
     $$
     E_{int}^b = \begin{cases} E_{int}^b + 1, & \text{if } S_{fp32}^b \text{ is a normal number, } E_{int}^b < 254, \text{ and } M_{fixp}^b > 0 \\ E_{int}^b + 1, & \text{if } S_{fp32}^b \text{ is a subnormal number and } M_{fixp}^b > 0.5 \\ E_{int}^b, & \text{otherwise} \end{cases}
     $$
 
-    - Calculate the block scaling factor $S_{ue8m0}^b=2^{E_{int}^b}$ and the block conversion factor $R_{fp32}^b=\frac{1}{fp32(S_{ue8m0}^b)}$. For each element in the block, $d^i = DType(d_{fp32}^i \cdot R_{fp32}^n)$. The final quantization result is $\left(S^b, [d^i]_{i=1}^k\right)$, where $S^b$ is the block scaling factor (that is, $S_{ue8m0}^b$) and $[d^i]_{i=1}^k$ is the quantized data in the block.
+    - Calculate the block scaling factor $S_{ue8m0}^b=2^{E_{int}^b}$ and the block conversion factor $R_{fp32}^b=\frac{1}{fp32(S_{ue8m0}^b)}$. For each element in the block, $d^i = DType(d_{fp32}^i \cdot R_{fp32}^b)$. The final quantization result is $\left(S^b, [d^i]_{i=1}^k\right)$, where $S^b$ is the block scaling factor (that is, $S_{ue8m0}^b$) and $[d^i]_{i=1}^k$ is the quantized data in the block.
 
   - Scenario 3, when scale_alg is 2 (only float4 types are involved):
     - When dst_type_max is 0.0/6.0/7.0 (`torch_npu.float4_e2m1fn_x2`) or 1.875 (`torch_npu.float4_e1m2fn_x2`):
@@ -87,7 +87,7 @@
       S_{fp32}^b = \frac{Amax(D_{fp32}^b)}{Amax(DType)}
       $$
 
-      - Convert the block scaling factor $S_{fp32}^b$ to the scaling value $S_{ue8m0}^b$ representable in fp8 format. Extract the unbiased exponent $E_{int}^b$ and the mantissa $M_{fixp}^b$ from $S_{fp32}^b$. To prevent overflow during quantization, round the exponent up and keep it within the range representable by fp8:
+      - Convert the block scaling factor $S_{fp32}^b$ to a representable scaling value $S_{ue8m0}^b$ in FP8 format, extract the unbiased exponent $E_{int}^b$ and mantissa $M_{fixp}^b$ from $S_{fp32}^b$, and to ensure no overflow during quantization, round up the exponent and keep it within the representable range of FP8:
 
       $$
       E_{int}^b = \begin{cases} E_{int}^b + 1, & \text{if } S_{fp32}^b \text{ is a normal number, } E_{int}^b < 254, \text{ and } M_{fixp}^b > 0 \\ E_{int}^b, & \text{otherwise} \end{cases}
@@ -104,38 +104,38 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Input Tensor, $x$ in the formulas. Only 2 dimensions are supported. The data layout can be ND. The data type can be `torch.float16` or `torch.bfloat16`. Non-contiguous Tensors and empty Tensors are supported.
-- **`group_index`** (`Tensor`): Required. Starting index of the quantization group. Only 1 dimension is supported. The data layout can be ND. The data type can be `torch.int32`. Non-contiguous Tensors are supported, and empty Tensors are not supported. The indices must be greater than or equal to 0 and non-decreasing, and the last value must be equal to the size of dimension 0 of x.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`round_mode`** (`str`): Optional. Data conversion mode, $round\_mode$ in the formulas. The default value is "rint".
+- **`x`** (`Tensor`): Required. Input tensor, $x$ in the formulas. Only 2 dimensions are supported. The data layout can be ND. The data type can be `torch.float16` or `torch.bfloat16`. Non-contiguous tensors and empty tensors are supported.
+- **`group_index`** (`Tensor`): Required. Starting index of the quantization group. Only 1 dimension is supported. The data layout can be ND. The data type can be `torch.int32`. Non-contiguous tensors are supported, and empty tensors are not supported. The indices must be greater than or equal to 0 and non-decreasing, and the last value must be equal to the size of dimension 0 of x.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`round_mode`** (`str`): Optional. Data conversion mode, $round\_mode$ in the formulas. The default value is `"rint"`.
   - When dst_type is `torch.float8_e5m2` or `torch.float8_e4m3fn`, only "rint" is supported.
   - When dst_type is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, "rint", "round", and "floor" are supported.
-- **`dst_type`** (`int`): Optional. Data type of y after conversion. The default value is 23. The supported values are:
+- **`dst_type`** (`torch.dtype` or `int`): Optional. Data type of y after conversion. The default value is `23`, supported values are:
   - 23: `torch.float8_e5m2`.
   - 24: `torch.float8_e4m3fn`.
   - 296: `torch_npu.float4_e2m1fn_x2`.
   - 297: `torch_npu.float4_e1m2fn_x2`.
-- **`blocksize`** (`int`): Optional. Number of elements quantized each time, $blocksize$ in the formulas. Currently, only 32 is supported. The default value is 32.
-- **`scale_alg`** (`int`): Optional. Algorithm used for mxscale calculation. The value can be 0, 1, or 2. The default value is 0.
+- **`blocksize`** (`int`): Optional. Number of elements quantized each time, $blocksize$ in the formulas. Currently, only 32 is supported. The default value is `32`.
+- **`scale_alg`** (`int`): Optional. Algorithm used for mxscale calculation. The value can be 0, 1, or 2. The default value is `0`.
   - 0: Scenario 1 (shared-exponent MX quantization). Both float8 and float4 are supported.
   - 1: Scenario 2 (per-block scaling). Only float8 is supported.
-  - 2: Scenario 3 (fp4 dynamic quantization). Only float4 is supported.
-- **`dst_type_max`** (`float`): Optional. Value of maxType, $Amax(DType)$ in the formulas. It takes effect only when dst_type is float4. The default value is 0.0.
+  - 2: Scene 3 (FP4 dynamic quantization), only float4 is supported.
+- **`dst_type_max`** (`float`): Optional. Value of maxType, $Amax(DType)$ in the formulas. It takes effect only when dst_type is float4. The default value is `0.0`.
   - 0.0: Amax(DType) is the maximum value of the quantized result data type.
   - `torch_npu.float4_e2m1fn_x2`: 0.0 and 6.0-12.0 are supported.
   - `torch_npu.float4_e1m2fn_x2`: 0.0 and 1.75-3.5 are supported.
 
 ## Return Values
 
-- **`y`** (`Tensor`): Quantized output Tensor, $y$ in the formulas. The shape is the same as that of the input x. When dst_type is float8, the data type is `torch.float8_e5m2` or `torch.float8_e4m3fn`. When dst_type is float4, the actual returned data type is `torch.uint8`, and the last dimension is half the last dimension of the input x (each `torch.uint8` element packs two float4 values). You need to unpack it to view the specific values, such as `y.view(torch_npu.float4_e2m1fn_x2)`. Empty Tensors are supported. Non-contiguous Tensors are supported for float8 but not for float4.
-- **`mxscale`** (`Tensor`): Quantization scale corresponding to each group, $mxscale$ in the formulas. The logical data type is `torch.float8_e8m0fnu`, and the actual returned data type is `torch.uint8`. You need to convert it to view the specific values, such as `mxscale.view(torch.float8_e8m0fnu)`. If the shape of x is [m, n] and the shape of `group_index` is [g], the shape of `mxscale` is [(m/(blocksize∗2)+g), n, 2]. Empty Tensors are supported, and non-contiguous Tensors are not supported.
+- **`y`** (`Tensor`): Quantized output tensor, $y$ in the formulas. The shape is the same as that of the input x. When dst_type is float8, the data type is `torch.float8_e5m2` or `torch.float8_e4m3fn`. When dst_type is float4, the actual returned data type is `torch.uint8`, and the last dimension is half the last dimension of the input x (each `torch.uint8` element packs two float4 values). To view the specific values, unpack it, for example, `y.view(torch_npu.float4_e2m1fn_x2)`. Empty tensors are supported. Non-contiguous tensors are supported for float8 but not for float4.
+- **`mxscale`** (`Tensor`): Quantization scale for each group, $mxscale$ in the formula. The logical data type is `torch.float8_e8m0fnu`, but the actual returned data type is `torch.uint8`. To inspect the logical values, run `mxscale.view(torch.float8_e8m0fnu)`. If `x` has shape `[m, n]` and `group_index` has shape `[g]`, `mxscale` has shape `[m // (blocksize * 2) + g, n, 2]`, with division rounded down. Empty tensors are supported, but non-contiguous tensors are not.
 
 ## Constraints
 
 - This API supports training and inference scenarios.
 - This API supports single-operator mode and graph mode.
 - Deterministic computation: The deterministic implementation is used by default.
-- Shape constraints for x, group_index, y, and mxscale are as follows (assuming that the shape of x is [m, n] and the shape of group_index is [g]):
+- Shape constraints for x, group_index, y, and mxscale are as follows (assuming that the shape of x is [m, n] and the shape of group_index is [g]).
   - rank(mxscale) = rank(x) + 1.
   - mxscale.shape[0] = m / (blocksize ∗ 2) + g.
   - mxscale.shape[-1] = 2. Other dimensions are the same as those of the input x.
@@ -149,14 +149,14 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 | `torch_npu.float4_e2m1fn_x2` | 0, 2 | "rint"/"round"/"floor" | 0.0 and 6.0-12.0 |
 | `torch_npu.float4_e1m2fn_x2` | 0, 2 | "rint"/"round"/"floor" | 0.0 and 1.75-3.5 |
 
-## Examples
+## Example
 
 - Single-operator call, float8 quantization (`scale_alg` uses the default value 0)
 
     ```python
     import torch
     import torch_npu
-    
+
     # The shape of x is [8, 1], and the values are (0, 8, 64, 512) repeated twice. group_index=[4, 8] indicates two groups: [0:4] and [4:8].
     x = torch.tensor([[0], [8], [64], [512], [0], [8], [64], [512]], dtype=torch.bfloat16).npu()
     group_index = torch.tensor([4, 8], dtype=torch.int32).npu()
@@ -178,20 +178,19 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
             [ 32.],
             [256.]], device='npu:0', dtype=torch.float8_e4m3fn)
     tensor([[[128,   0]],
-    
+
             [[128,   0]]], device='npu:0', dtype=torch.uint8)
     tensor([[[2., 0.]],
-    
+
             [[2., 0.]]], dtype=torch.float8_e8m0fnu)
     ```
 
 - Graph mode call
 
     ```python
+    # Encapsulate grouped dynamic MX quantization as a model, and execute it after compiling with npugraph_ex.
     import torch
     import torch_npu
-    import torchair as tng
-    from torchair.configs.compiler_config import CompilerConfig
 
     class Model(torch.nn.Module):
         def __init__(self):
@@ -232,7 +231,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
              [120,   0],
              [120,   0],
              [120,   0]],
-    
+
             [[120,   0],
              [120,   0],
              [119,   0],
@@ -240,7 +239,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
              [120,   0],
              [120,   0],
              [119,   0]],
-    
+
             [[  0,   0],
              [  0,   0],
              [  0,   0],

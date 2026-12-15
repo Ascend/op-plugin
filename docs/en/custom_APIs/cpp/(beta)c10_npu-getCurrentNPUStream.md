@@ -17,11 +17,11 @@
 
 ## Function
 
-Obtains the current NPU stream through a device ID. The return value type is `NPUStream`, which is identical to `c10::cuda::CUDAStream c10::cuda::getCurrentCUDAStream(c10::DeviceIndex device_index = -1)`.
+Obtains the current NPU stream through the device ID. The return type is `NPUStream`, and its function and usage are the same as those of `c10::cuda::CUDAStream c10::cuda::getCurrentCUDAStream(c10::DeviceIndex _device_index_ = -1)`.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUStream.h
+torch_npu/csrc/core/npu/NPUStream.h
 
 ## Prototype
 
@@ -31,4 +31,4 @@ c10_npu::NPUStream c10_npu::getCurrentNPUStream(c10::DeviceIndex device_index = 
 
 ## Parameters
 
-**`device_index`** (`DeviceIndex`): NPU device ID whose stream is to be obtained.
+**`device_index`** (`DeviceIndex`): Get the NPU device ID of the stream. The default value is `-1`, which means using the current NPU device.

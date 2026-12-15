@@ -1,15 +1,15 @@
 # (beta) NPU Tensor
 
-TorchNPU provides some NPU tensor-related APIs, which are similar to those of CUDA.
+TorchNPU provides some APIs related to NPU tensors, and the usage is similar to CUDA.
 
-**Table 1** NPU tensor APIs (beta)
+**Table 1** NPU tensor API (beta)
 
 <a name="en-us_topic_0000001655204269_table896052319157"></a>
-<table><thead align="left"><tr id="row74720376177"><th class="cellrowborder" valign="top" width="26.75%" id="mcps1.2.5.1.1"><p id="p18161141918211"><a name="p18161141918211"></a><a name="p18161141918211"></a>PyTorch Native API</p>
+<table><thead align="left"><tr id="row74720376177"><th class="cellrowborder" valign="top" width="26.75%" id="mcps1.2.5.1.1"><p id="p18161141918211"><a name="p18161141918211"></a><a name="p18161141918211"></a>PyTorch Native API Name</p>
 </th>
-<th class="cellrowborder" valign="top" width="30.349999999999998%" id="mcps1.2.5.1.2"><p id="p3164023235"><a name="p3164023235"></a><a name="p3164023235"></a>NPU Counterpart</p>
+<th class="cellrowborder" valign="top" width="30.349999999999998%" id="mcps1.2.5.1.2"><p id="p3164023235"><a name="p3164023235"></a><a name="p3164023235"></a>NPU Form Name</p>
 </th>
-<th class="cellrowborder" valign="top" width="6.22%" id="mcps1.2.5.1.3"><p id="p216112194214"><a name="p216112194214"></a><a name="p216112194214"></a>Supported</p>
+<th class="cellrowborder" valign="top" width="6.22%" id="mcps1.2.5.1.3"><p id="p216112194214"><a name="p216112194214"></a><a name="p216112194214"></a>Whether Supported</p>
 </th>
 <th class="cellrowborder" valign="top" width="36.68%" id="mcps1.2.5.1.4"><p id="p151413620217"><a name="p151413620217"></a><a name="p151413620217"></a>Reference Link</p>
 </th>

@@ -30,7 +30,7 @@ torch.distributed.is_hccl_available()
 
 ## Return Values
 
-A `bool` value: `True` (available) or `False` (unavailable).
+`bool`: `True` means available, `False` means not available.
 
 ## Example
 
@@ -39,6 +39,10 @@ import torch
 import torch_npu
 
 print(torch.distributed.is_hccl_available())
+```
 
+The sample output is as follows.
+
+```text
 True
 ```

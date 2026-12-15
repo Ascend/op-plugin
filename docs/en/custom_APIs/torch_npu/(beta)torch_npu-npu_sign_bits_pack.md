@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_sign_bits_pack
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API is planned for deprecation. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,16 +20,16 @@
 
 ## Function
 
-- Packs `torch.float` type inputs into `torch.uint8` types. Every 8 floating-point numbers are packed into one `torch.uint8` value, `-1.0` is encoded as binary bit `0`, and `1.0` is encoded as binary bit `1`, and packed in little-endian order.
+- Description: Packs a one-dimensional `torch.float16` or `torch.float32` tensor into `torch.uint8` based on the sign bit. Every 8 floating-point numbers are packed into 1 byte, with negative numbers encoded as 0 and zero or positive numbers encoded as 1, written in order from the least significant bit to the most significant bit.
 
-- Equivalent computation logic:
-    
-     `sign_pack` can be used as an equivalent replacement for `torch_npu.npu_sign_bits_pack`. The computation logic of the two operators is identical.
-     
+- Equivalent computation logic: Map the sign of the input value to a binary bit, and pack every 8 bits into a uint8 element.
+
+     You can use `sign_pack` as an equivalent replacement for `torch_npu.npu_sign_bits_pack`, as the calculation logic of both is the same.
+
      ```python
     import torch
     import numpy as np
-    
+
     def sign_pack(in_data, size):
         sign_data = np.sign(in_data)
         sign_data = sign_data + 1
@@ -46,8 +46,8 @@ torch_npu.npu_sign_bits_pack(self, size) -> Tensor
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. 1D `torch.float` tensor. The data type can be `torch.float32` and `torch.float16`.
-- **`size`** (`int`): Required. Used to reshape the first dimension of the output tensor.
+- **`self`** (`Tensor`): Required. A one-dimensional tensor, supporting `torch.float16` and `torch.float32`.
+- **`size`** (`int`): Required. A positive integer that specifies the length of the first dimension of the output tensor, must meet the divisibility requirements mentioned in the constraints.
 
 ## Return Values
 
@@ -57,7 +57,7 @@ Packed tensor.
 
 ## Constraints
 
-`size` can be divided by the packed `torch.float` output. If the size of `self` is divisible by 8, the size of the output is $(\text{size of }self)/8$. Otherwise, the size of the output is $(\text{size of }self // 8) + 1$. A `-1` floating-point value will be added at the little-endian position to fill divisibility.
+`size` must be able to divide the length of the packed output (that is, the length of the packed output can be evenly divided by `size`). Let the number of packed bytes be `L = (self.numel() + 7) // 8`. `size` must divide `L`. When the last group has fewer than 8 elements, the remaining high bits of the last byte are padded with 0.
 
 ## Example
 

@@ -28,7 +28,7 @@ Computes the Softmax result after scaling the input tensor `x` and applying the 
   \mathrm{out}=\operatorname{Softmax}_{\mathrm{dim}=-1}\left(\operatorname{Mask}(\mathrm{scale}\cdot x,\mathrm{mask})\right)
   $$
 
-Here, `x` is the input logits, `scale` is the scaling coefficient, `mask` is a boolean mask, and `out` is the computation result.
+Here, `x` is the input logits, `scale` is the scaling factor, `mask` is the boolean mask, and `out` is the calculation result.
 
 ## Prototype
 
@@ -39,9 +39,9 @@ torch_npu.npu_scaled_masked_softmax(x, mask, scale=1.0, fixed_triu_mask=False) -
 ## Parameters
 
 - **`x`** (`Tensor`): Required. Input logits. The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`. The data layout can be ND or FRACTAL_NZ.
-- **`mask`** (`Tensor`): Required. Input mask. The data type must be `torch.bool`. The data layout can be ND or FRACTAL_NZ.
+- **`mask`** (`Tensor`): Required. Input mask; `True` means masking the corresponding element, `False` means retaining. Supported data type: `torch.bool`. Supported format: $[ND, FRACTAL\_NZ]$.
 - **`scale`** (`float`): Optional. Scaling factor of `x`. The default value is `1.0`. The supported data type is `torch.float32`.
-- **`fixed_triu_mask`** (`bool`): Reserved parameter. The corresponding feature is not implemented. Currently, only the default value `False` is supported. This parameter will support automatic generation of an upper-triangular `bool` mask after the feature is implemented.
+- **`fixed_triu_mask`** (`bool`): Reserved parameter, functionality not yet implemented, default value is `False`, currently only `False` is supported. Once completed, this feature will support automatically generating an upper-triangular `torch.bool` mask.
 
 ## Return Values
 
@@ -54,7 +54,7 @@ Output tensor, which is the Softmax result of the masked `x` on the last dimensi
 - Currently, when the shape of `x` is converted to the `NCHW` layout, the lengths of the H axis and W axis must be within the range [32, 4096] and must be divisible by 32.
 - The shape of `mask` must be broadcastable to that of `x`.
 
-## Examples
+## Example
 
 ```python
 >>> import torch

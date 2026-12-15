@@ -46,6 +46,7 @@ Nesting level of the range instrumentation recorded by the paired `torch_npu.npu
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 
 ```python
+# Push the data loading range onto the profiling stack, and use range_pop to end it after processing.
 torch_npu.npu.mstx.range_push("dataloader")
 dataloader()
 torch_npu.npu.mstx.range_pop()

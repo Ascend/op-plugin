@@ -17,86 +17,86 @@
 
 ## Function
 
-NPUEvent is an event class that implements NPU device event management functions. It can be used to monitor device progress, accurately measure timing, and synchronize NPU streams.
+`NPUEvent` is an event class that implements NPU device event management functions. It can monitor device progress, measure timing accurately, and synchronize NPU streams.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUEvent.h
+`torch_npu/csrc/core/npu/NPUEvent.h`
 
 ## Member Functions
 
 - **c10_npu::NPUEvent::NPUEvent()**
 
-    Default constructor for `NPUEvent`. This function is identical to `at::cuda::CUDAEvent::CUDAEvent()`.
+    Constructs an empty `NPUEvent`. The behavior is the same as that of `at::cuda::CUDAEvent::CUDAEvent()`.
 
 - **c10_npu::NPUEvent::NPUEvent(unsigned int flags)**
 
-    Constructs an `NPUEvent` with flags. This function is identical to `at::cuda::CUDAEvent::CUDAEvent(unsigned int flags)`.
+    Constructs an `NPUEvent` with the specified flags. The behavior is the same as that of `at::cuda::CUDAEvent::CUDAEvent(unsigned int _flags_)`.
 
-    **`flags`** (`unsigned int`): Event type to be constructed.
+    **`flags`** (`unsigned int`): Event type to construct.
 
 - **c10_npu::NPUEvent::\~NPUEvent()**
 
-    Destructor for `NPUEvent`. This function is identical to `at::cuda::CUDAEvent::~CUDAEvent()`.
+    Destroys the `NPUEvent` object. The behavior is the same as that of `at::cuda::CUDAEvent::~CUDAEvent()`.
 
 - **c10_npu::NPUEvent::NPUEvent(c10_npu::NPUEvent&& other)**
 
-    Move constructor for `NPUEvent`. This function is identical to `at::cuda::CUDAEvent::CUDAEvent(at::cuda::CUDAEvent&& other)`.
+    Move-constructs an `NPUEvent` from another event. The behavior is the same as that of `at::cuda::CUDAEvent::CUDAEvent(at::cuda::CUDAEvent&& _other_)`.
 
-    `other` (`NPUEvent`): Object used to move-construct a new `NPUEvent` object.
+    **`other`** (`NPUEvent`): Event to move.
 
 - **c10_npu::NPUEvent::operator aclrtEvent()**
 
-    Performs type conversion from `NPUEvent` to `aclrtEvent`. This function is identical to `at::cuda::CUDAEvent::operator cudaEvent_t()`.
+    Converts `NPUEvent` to `aclrtEvent`. The behavior is the same as that of `at::cuda::CUDAEvent::operator cudaEvent_t()`.
 
 - **c10::optional\<at::Device> c10_npu::NPUEvent::device()**
 
-    Obtains the device type for `NPUEvent`. This function is identical to `c10::optional<at::Device> at::cuda::CUDAEvent::device()`.
+    Obtains the device associated with `NPUEvent`. The return type is `c10::optional<at::Device>`. The behavior is the same as that of `c10::optional<at::Device> at::cuda::CUDAEvent::device()`.
 
 - **bool c10_npu::NPUEvent::isCreated()**
 
-    Queries whether the event is created for `NPUEvent`. The return type is `bool`. Valid values are `True` (the event is created) or `False` (the event is not created). This function is identical to `bool at::cuda::CUDAEvent::isCreated()`.
+    Queries whether `NPUEvent` has been created. The return type is `bool`. `true` indicates that the event has been created. The behavior is the same as that of `bool at::cuda::CUDAEvent::isCreated()`.
 
 - **c10::DeviceIndex c10_npu::NPUEvent::device_index()**
 
-    Obtains the device ID for `NPUEvent`. This function is identical to `c10::DeviceIndex at::cuda::CUDAEvent::device_index()`.
+    Obtains the device ID associated with `NPUEvent`. The return type is `c10::DeviceIndex`. The behavior is the same as that of `c10::DeviceIndex at::cuda::CUDAEvent::device_index()`.
 
 - **aclrtEvent c10_npu::NPUEvent::event()**
 
-    Queries the underlying ACL event for `NPUEvent`. The return type is `aclrtEvent`. This function is identical to `cudaEvent_t at::cuda::CUDAEvent::event()`.
+    Obtains the underlying ACL event for `NPUEvent`. The return type is `aclrtEvent`. The behavior is the same as that of `cudaEvent_t at::cuda::CUDAEvent::event()`.
 
 - **bool c10_npu::NPUEvent::query()**
 
-    Queries whether the event is complete for `NPUEvent`. The return type is `bool`. Valid values are `True` (all submitted work is complete) or `False` (the work is not complete). This function is identical to `bool at::cuda::CUDAEvent::query()`.
+    Queries whether all work submitted to `NPUEvent` has completed. The return type is `bool`. `true` indicates that all submitted work has completed. The behavior is the same as that of `bool at::cuda::CUDAEvent::query()`.
 
 - **void c10_npu::NPUEvent::record()**
 
-    Records the event for `NPUEvent`, which records the event on the current stream. This function is identical to `void at::cuda::CUDAEvent::record()`.
+    Records `NPUEvent` on the current stream. The behavior is the same as that of `void at::cuda::CUDAEvent::record()`.
 
 - **void c10_npu::NPUEvent::record(const c10_npu::NPUStream& stream)**
 
-    Records the event for `NPUEvent`, which records the event on a specified stream. This function is identical to `void at::cuda::CUDAEvent::record(const c10::cuda::CUDAStream& stream)`.
+    Records `NPUEvent` on the specified stream. The behavior is the same as that of `void at::cuda::CUDAEvent::record(const c10::cuda::CUDAStream& _stream_)`.
 
-    **`stream`** (`NPUStream`): Stream on which the event is recorded.
+    **`stream`** (`NPUStream`): Stream on which to record the event.
 
 - **void c10_npu::NPUEvent::recordOnce(const c10_npu::NPUStream& stream)**
 
-    Records the event for `NPUEvent`. Given a specified stream, the event is recorded once if it has not been recorded previously. This function is identical to `void at::cuda::CUDAEvent::recordOnce(const c10::cuda::CUDAStream& stream)`.
+    Records `NPUEvent` once on the specified stream if it has not been recorded before. The behavior is the same as that of `void at::cuda::CUDAEvent::recordOnce(const c10::cuda::CUDAStream& _stream_)`.
 
-    **`stream`** (`NPUStream`): Stream on which the event is recorded.
+    **`stream`** (`NPUStream`): Stream on which to record the event.
 
 - **void c10_npu::NPUEvent::block(const c10_npu::NPUStream& stream)**
 
-    Blocks a specified event for `NPUEvent`. This function is identical to `void at::cuda::CUDAEvent::block(const c10::cuda::CUDAStream& stream)`.
+    Makes the specified stream wait for `NPUEvent` to complete. The behavior is the same as that of `void at::cuda::CUDAEvent::block(const c10::cuda::CUDAStream& _stream_)`.
 
-    **`stream`** (`NPUStream`): Stream to block.
+    **`stream`** (`NPUStream`): Stream that waits for the event to complete.
 
 - **float c10_npu::NPUEvent::elapsed_time(const c10_npu::NPUEvent& other)**
 
-    Queries the elapsed time between `NPUEvent` events. The return type is `float`, which represents the elapsed time in milliseconds from the recorded event to the current event. This function is identical to `float at::cuda::CUDAEvent::elapsed_time(const at::cuda::CUDAEvent& other)`.
+    Returns the time elapsed from the recorded event to `other`, in milliseconds. The return type is `float`. The behavior is the same as that of `float at::cuda::CUDAEvent::elapsed_time(const at::cuda::CUDAEvent& _other_)`.
 
-    **`other`** (`NPUEvent`): Destination event used to compute the elapsed time.
+    **`other`** (`NPUEvent`): End event used to calculate the elapsed time.
 
 - **void c10_npu::NPUEvent::synchronize()**
 
-    Synchronizes the event for `NPUEvent`, which blocks execution until the event completes execution. This function is identical to `void at::cuda::CUDAEvent::synchronize()`.
+    Synchronizes `NPUEvent` and waits until the event completes. The behavior is the same as that of `void at::cuda::CUDAEvent::synchronize()`.

@@ -25,12 +25,12 @@ Configures `dump` parameters using a configuration file.
 ## Prototype
 
 ```python
-torch_npu.npu.set_dump(path_to_json)
+torch_npu.npu.set_dump(cfg_file)
 ```
 
 ## Parameters
 
- **`path_to_json`**: Path to the configuration file, including the file name. Configure this parameter as required. For details about the configuration, see the "<a href="https://gitcode.com/cann/runtime/blob/9.2.0/python/docs/en/api_ref/runtime/dump/function-set_dump.md">Function: set_dump</a>" section in the *CANN Runtime API Reference*.
+**`cfg_file`** (`str`): Required. Specifies the path of the Dump configuration file, including the file name. For configuration options, see [set_dump](https://gitcode.com/cann/runtime/blob/9.3.0/python/docs/en/api_ref/runtime/dump/function-set_dump.md) in the "CANN Runtime API".
 
 ## Example
 
@@ -38,15 +38,15 @@ torch_npu.npu.set_dump(path_to_json)
 >>> import torch
 >>> import torch_npu
 >>>
->>> # 1. Initialize the dump process
+>>> # 1. Initialize Dump
 >>> torch_npu.npu.init_dump()
 >>>
->>> # 2. Specify the dump configuration file path
+>>> # 2. Specify the path of the Dump configuration file
 >>> torch_npu.npu.set_dump("/home/HwHiAiUser/dump.json")
 >>>
->>> # 3. Run model inference (example)
+>>> # 3. Execute model inference (example)
 >>> # output = model(input_data)
 >>>
->>> # 4. Finalize the dump process
+>>> # 4. End Dump
 >>> torch_npu.npu.finalize_dump()
 ```

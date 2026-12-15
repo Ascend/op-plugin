@@ -15,7 +15,7 @@
 ## Function
 
 - Obtains the device resource limits of a specified stream.
-- If the `torch.npu.set_stream_limit` API is not called to set device resource limits, the device resource limits obtained using this API are determined based on the following priority: current process resource limits (set by calling the `torch.npu.set_device_limit` API) > hardware default resource limits.
+- If the `torch.npu.set_stream_limit` API is not called to set device resource limits, then the device resource limits obtained by calling this API have the following priority: the device resource limits of the current process (set by calling the `torch.npu.set_device_limit` API) > the hardware default resource limits.
 - Currently, the supported resource types are Cube Core and Vector Core.
 
 ## Prototype
@@ -32,7 +32,7 @@ torch.npu.get_stream_limit(stream) ->Dict
 
 `Dict`
 
-Number of Cube and Vector cores for the `stream`.
+Returns the number of Cube Core and Vector Core cores for `stream`.
 
 ## Constraints
 
@@ -41,10 +41,16 @@ None
 ## Example
 
  ```python
->>> import torch
->>> import torch_npu
+ # Set the computation core limits for the specified stream, then query the limits. In this example, 12 and 20 are the Cube and Vector core counts, respectively.
+ import torch
+ import torch_npu
 
->>> torch.npu.set_stream_limit(torch.npu.current_stream(),12,20)
->>> print(torch.npu.get_stream_limit(torch.npu.current_stream()))
-{"cube_core_num":12, "vector_core_num":20}
+ torch.npu.set_stream_limit(torch.npu.current_stream(),12,20)
+ print(torch.npu.get_stream_limit(torch.npu.current_stream()))
+ ```
+
+ The output example is as follows:
+
+ ```text
+ {"cube_core_num":12, "vector_core_num":20}
  ```

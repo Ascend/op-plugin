@@ -20,9 +20,9 @@
 
 ## Function
 
-Initializes the dump configuration as the entry point of the dump workflow.
+Initializes the dump configuration, which is the starting API of the dump process.
 
-The correct call sequence is: `init_dump()` → `set_dump(cfg_file)` → execute the model → `finalize_dump()`. If this API is not called first, `set_dump` and `finalize_dump` will report an error because the dump has not been initialized.
+Call in the order of `init_dump()` → `set_dump(cfg_file)` → execute the model → `finalize_dump()`. `init_dump()` initializes the model data dump.
 
 ## Prototype
 
@@ -36,15 +36,15 @@ torch_npu.npu.init_dump()
 >>> import torch
 >>> import torch_npu
 >>>
->>> # 1. Initialize dump.
+>>> # 1. Initialize Dump
 >>> torch_npu.npu.init_dump()
 >>>
->>> # 2. Specify the dump configuration file path. The actual path of dump.json is user-defined and is used here only as an example.
+>>> # 2. Specify the path of the Dump configuration file. The actual path of dump.json is specified by the user; this is just an example
 >>> torch_npu.npu.set_dump("/home/HwHiAiUser/dump.json")
 >>>
->>> # 3. Run model inference (example).
+>>> # 3. Execute model inference (example)
 >>> # output = model(input_data)
 >>>
->>> # 4. Finalize dump.
+>>> # 4. End Dump
 >>> torch_npu.npu.finalize_dump()
 ```

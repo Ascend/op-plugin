@@ -54,14 +54,14 @@ Represents the final computation result, $output$ in the formulas. The data type
 
 ## Constraints
 
-- This API can be used in training and inference scenarios.
+- This API supports training and inference scenarios.
 - This API supports single-operator mode.
 <!-- npu="950" id5 -->
 - On Ascend 950PR&950DT products, this API supports graph mode calls.
 <!-- end id5 -->
-- All input parameters except `x1` do not support empty tensors.
+- Empty tensors are not supported for any input parameter except `x1`.
 - The communication domain name `hcom` must not be an empty string. The length range is [1, 127].
-- Variables used in the shapes of the parameters are as follows:
+- Variables used in parameter tensor shapes:
     - BS: size of the first dimension of the input left matrix, indicating the number of input sequences. The value range of BS\*rankSize is [0, 2147483647].
     - H1: size of the second dimension of the input left matrix and size of the first dimension of the input right matrix, indicating the hidden layer dimension. The value range is [1, 65535].
     - H2: size of the second dimension of the input right matrix, indicating the length of the output sequence. The value range is [2, 2147483647], and it must be divisible by rankSize.
@@ -71,6 +71,7 @@ Represents the final computation result, $output$ in the formulas. The data type
 - Single-operator call
 
     ```python
+    # Each rank performs matrix multiplication on the input of this card, and then exchanges the resulting slices according to the HCCL communication domain.
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -98,7 +99,7 @@ Represents the final computation result, $output$ in the formulas. The data type
         print("output: ", output)
 
     if __name__ == "__main__":
-        worksize = 2
+        world_size = 2
         master_ip = "127.0.0.1"
         master_port = "50001"
         x1_shape = [1024, 256]
@@ -106,8 +107,8 @@ Represents the final computation result, $output$ in the formulas. The data type
 
         mp.spawn(
             run_matmul_all_to_all,
-            args=(worksize, master_ip, master_port, x1_shape, x2_shape),
-            nprocs=worksize,
+            args=(world_size, master_ip, master_port, x1_shape, x2_shape),
+            nprocs=world_size,
         )
     ```
 
@@ -127,7 +128,7 @@ Represents the final computation result, $output$ in the formulas. The data type
 
     config = CompilerConfig()
     config.debug.graph_dump.type = 'pbtxt'
-    npu_backend = tng.get_npu_backend(compiler_config=None)
+    npu_backend = tng.get_npu_backend(compiler_config=config)
 
     class Model(torch.nn.Module):
         def __init__(self):

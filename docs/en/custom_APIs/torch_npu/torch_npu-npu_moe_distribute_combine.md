@@ -12,11 +12,11 @@
 - <term>Atlas A2 products</term>: Supported
 <!-- end id3 -->
 
-## Function<a name="en-us_topic_0000002168254826_section14441124184110"></a>
+## Function
 
-- Fuses `reduce_scatterv` communication, `alltoallv` communication, and final data aggregation by multiplying the corresponding weights and summing the results. This API must be used together with [torch_npu.npu_moe_distribute_dispatch](torch_npu-npu_moe_distribute_dispatch.md), serving as the reverse data collection path of the `npu_moe_distribute_dispatch` operator.
+- **API function**: First perform ReduceScatterV communication, then perform AlltoAllv communication, and finally consolidate the received data (multiply by weight and then sum). It needs to be used in conjunction with [torch_npu.npu_moe_distribute_dispatch](torch_npu-npu_moe_distribute_dispatch.md), which is equivalent to returning the data collected by the `npu_moe_distribute_dispatch` operator along the original path.
 
-- Formulas:
+- **Formulas**:
 
     $$
     rs\_out = ReduceScatterV(expand\_x)
@@ -30,17 +30,17 @@
     x = Sum(expert\_scales * ata\_out + expert\_scales * shared\_expert\_x)
     $$
 
-## Prototype<a name="en-us_topic_0000002168254826_section45077510411"></a>
+## Prototype
 
 ```python
 torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_counts, expert_scales, group_ep, ep_world_size, ep_rank_id, moe_expert_num, *, tp_send_counts=None, x_active_mask=None, activation_scale=None, weight_scale=None, group_list=None, expand_scales=None, shared_expert_x=None, group_tp="", tp_world_size=0, tp_rank_id=0, expert_shard_type=0, shared_expert_num=1, shared_expert_rank_num=0, global_bs=0, out_dtype=0, comm_quant_mode=0, group_list_type=0) -> Tensor
 ```
 
-## Parameters<a name="en-us_topic_0000002168254826_section112637109429"></a>
+## Parameters
 
 - **`expand_x`** (`Tensor`): **Required**. Expanded token features generated based on `expert_ids`. This parameter must be 2D with shape `(max(tp_world_size, 1) * A, H)`. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. Non-contiguous tensors are supported.
     <!-- npu="910b" id53 -->
-    - Atlas A2 products do not support the shared expert scenario.
+    - The shared expert scenario is not supported on Atlas A2 products.
     <!-- end id53 -->
 
 - **`expert_ids`** (`Tensor`): **Required**. Top-K expert indices for each token. This parameter must be 2D with shape `(BS, K)`. The data type can be `torch.int32`. The data layout is ND. Non-contiguous tensors are supported. This parameter corresponds to the `expert_ids` input of [torch_npu.npu_moe_distribute_dispatch](torch_npu-npu_moe_distribute_dispatch.md). The value range of elements inside the tensor is `[0, moe_expert_num)`, and the top-K values within the same row must be unique.
@@ -51,7 +51,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     - Atlas A2 products: The shape must be `(moe_expert_num + 2 * global_bs * K * server_num,)`. The first `moe_expert_num` elements indicate the token counts received by each expert on the current rank from other ranks within the EP communication domain, represented as prefix sums. The remaining `2 * global_bs * K * server_num` elements are used to store the token counts that can be reduced in advance during the combine operation and the communication buffer offsets before executing inter-server and intra-server communication. When the value of `global_bs` is `0`, the value is calculated as `bs * ep_world_size`.
     <!-- end id4 -->
     <!-- npu="950,A3" id5 -->
-    - Atlas A3 products and Ascend 950DT products: The shape must be `(ep_world_size * max(tp_world_size, 1) * local_expert_num,)`.
+    - Atlas A3 products, Ascend 950DT products: The shape must be (ep_world_size*max(tp_world_size, 1)*local_expert_num,).
     <!-- end id5 -->
 
 - **`expert_scales`** (`Tensor`): **Required**. Weights of the top-K experts for each token. This parameter must be 2D with shape `(BS, K)`. Shared-expert configurations do not require a weight coefficient and are summed directly. The data type can be `torch.float`. The data layout is ND. Non-contiguous tensors are supported.
@@ -59,13 +59,13 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
 - **`ep_world_size`** (`int`): **Required**. Size of the EP communication domain.
 
     <!-- npu="910b" id6 -->
-    - Atlas A2 products: The supported values are 16, 32, and 64.
+    - Atlas A2 products: The supported values are `16`, `32`, and `64`.
     <!-- end id6 -->
     <!-- npu="A3" id7 -->
-    - Atlas A3 products: The supported values are 8, 16, 32, 64, 128, 144, 256, and 288.
+    - Atlas A3 products: The supported values are `8`, `16`, `32`, `64`, `128`, `144`, `256`, and `288`.
     <!-- end id7 -->
     <!-- npu="950" id8 -->
-    - Ascend 950DT products: The supported values are 2, 4, 8, 16, 32, 64, 128, 144, 256, and 288.
+    - Ascend 950DT products: The supported values are `2`, `4`, `8`, `16`, `32`, `64`, `128`, `144`, `256`, and `288`.
     <!-- end id8 -->
 
 - **`ep_rank_id`** (`int`): **Required**. Rank ID of the current rank within the EP communication domain. The value range is [0, `ep_world_size`). The `ep_rank_id` values of all ranks within the same EP communication domain must be unique.
@@ -75,7 +75,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     - Atlas A2 products: The following condition must also be met: `moe_expert_num/(ep_world_size - shared_expert_rank_num) <= 24`.
     <!-- end id9 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`tp_send_counts`** (`Tensor`): **Optional**. Data volume sent from each expert on the current rank to each rank within the Tensor Parallelism (TP) communication domain. This parameter corresponds to the `tp_recv_counts` output of [torch_npu.npu_moe_distribute_dispatch](torch_npu-npu_moe_distribute_dispatch.md).
 
     <!-- npu="950,910b" id10 -->
@@ -115,7 +115,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     - Atlas A3 products: This parameter must be a 2D or 3D tensor. For a 2D tensor, the shape is `(BS, H)`. For a 3D tensor, the product of the first two dimensions must be equal to BS, and the third dimension must be equal to H.
     <!-- end id17 -->
 
-- **`group_tp`** (`str`): **Optional**. TP communication domain name, that is, the communication domain for data parallelism. This parameter is required only when TP domain communication is involved.
+- **`group_tp`** (`str`): **Optional**. The name of the TP communication domain, the communication domain for tensor parallelism. This parameter only needs to be provided if there is TP domain communication.
 
     <!-- npu="950,910b" id18 -->
     - Atlas A2 products, Ascend 950DT products: TP domain communication is not supported. Use the default value.
@@ -145,7 +145,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     - Atlas A3 products: When TP domain communication is involved, the value range is [0, 1]. The `tp_rank_id` values of all ranks within the same TP communication domain must be unique. If there is no TP domain communication, pass `0`.
     <!-- end id24 -->
 
-- **`expert_shard_type`** (`int`): **Optional**. Layout type of shared-expert ranks. The default value is 0.
+- **`expert_shard_type`** (`int`): **Optional**. Layout type of shared-expert ranks. The default value is `0`.
 
     <!-- npu="910b" id25 -->
     - Atlas A2 products: This parameter is not supported currently. Use the default value.
@@ -154,7 +154,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     - Atlas A3 products and Ascend 950DT products: Currently, only `0` is supported, indicating that shared-expert ranks are placed before MoE expert ranks.
     <!-- end id26 -->
 
-- **`shared_expert_num`** (`int`): **Optional**. Number of shared experts, where a shared expert can be replicated and deployed across multiple ranks. The default value is 1.
+- **`shared_expert_num`** (`int`): **Optional**. Number of shared experts, where a shared expert can be replicated and deployed across multiple ranks. The default value is `1`.
 
     <!-- npu="910b" id27 -->
     - Atlas A2 products: This parameter is not supported currently. Use the default value.
@@ -216,14 +216,14 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
 - The values of the `group_ep`, `ep_world_size`, `moe_expert_num`, `group_tp`, `tp_world_size`, `expert_shard_type`, `shared_expert_num`, `shared_expert_rank_num`, and `global_bs` parameters must remain identical across all ranks during the API call process. In addition, the values of `group_ep`, `ep_world_size`, `group_tp`, `tp_world_size`, `expert_shard_type`, and `global_bs` must also remain identical across different layers in the network and must match the corresponding parameters in [torch_npu.npu_moe_distribute_dispatch](torch_npu-npu_moe_distribute_dispatch.md).
 
 <!-- npu="A3" id37 -->
-- Atlas A3 products: In this scenario a single device contains two DIE (also called a "chiplet" or "bare die"), so "the current device" in the parameter descriptions refers to a single DIE.
+- Atlas A3 products: In this scenario, a single rank contains dual dies. Therefore, "this rank" in the parameter description indicates a single die.
 <!-- end id37 -->
-- The variables used in the shapes in the parameter descriptions are as follows:
-    - A: Maximum number of tokens that can be received by the current rank. The value range is as follows:
+- Variables used in parameter tensor shapes:
+    - `A`: Maximum number of tokens that can be received by the current rank. The value range is as follows:
         - For shared experts, `A=global_bs*shared_expert_num/shared_expert_rank_num` must be satisfied.
-        - For MoE experts, when `global_bs` is `0`, `A>=BS*ep_world_size*min(local_expert_num, K)` must be satisfied; when `global_bs` is not `0`, `A>=global_bs*min(local_expert_num, K)` must be satisfied.
+        - For MoE experts, when `global_bs` is `0`, `A>=BS*ep_world_size*min(local_expert_num, K)` must be satisfied. When `global_bs` is not `0`, `A>=global_bs*min(local_expert_num, K)` must be satisfied.
 
-    - H: hidden size.
+    - `H`: Hidden layer size.
 
         <!-- npu="910b" id38 -->
         - Atlas A2 products: The value range is (0, 7168], and the value must be an integer multiple of 32.
@@ -235,7 +235,7 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
         - Ascend 950DT products: Only 7168 is supported.
         <!-- end id40 -->
 
-    - BS: Number of tokens to be sent.
+    - `BS`: Number of tokens to be sent.
 
         <!-- npu="910b" id41 -->
         - Atlas A2 products: The value range is 0 < BS <= 256.
@@ -256,13 +256,13 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
         - Ascend 950DT products: The value range is 0 < K <= 8 and less than moe_expert_num.
         <!-- end id45 -->
 
-    - server_num: number of server nodes. Only the values 2, 4, and 8 are supported.
+    - `server_num`: Number of server nodes. Valid values are `2`, `4`, or `8`.
 
         <!-- npu="910b" id46 -->
         - Atlas A2 products: This variable is used only in shapes for this scenario.
         <!-- end id46 -->
 
-    - local_expert_num: Number of experts on the current rank.
+    - `local_expert_num`: Number of experts on the current rank.
         - For shared-expert ranks, `local_expert_num = 1`.
         - For MoE expert ranks, `local_expert_num = moe_expert_num/(ep_world_size - shared_expert_rank_num)`. When `local_expert_num > 1`, communication in the TP domain is not supported.
 
@@ -271,10 +271,10 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
     Before calling this API, verify that the configured HCCL_BUFFSIZE environment variable is reasonable.
 
     > [!NOTE]
-    > CANN environment variable HCCL_BUFFSIZE: memory size occupied by a single communication domain, in MB. The default value is 200 MB if not configured.
+    > CANN environment variable HCCL_BUFFSIZE: memory size occupied by a single communication domain, in MB. The default value is `200` MB if not configured.
 
     <!-- npu="910b" id47 -->
-    - Atlas A2 products: The value must be >= 2*(BS*ep_world_size*min(local_expert_num, K)*H*sizeof(`torch.uint16`)+2MB).
+    - Atlas A2 products: The value must be >= 2*(BS*ep_world_size*min(local_expert_num, K)*H*sizeof(`torch.uint16`)+2 MB).
     <!-- end id47 -->
     <!-- npu="A3" id48 -->
     - Atlas A3 products: The value must be \>=2 and must satisfy \>=2\*(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512(Align32(2\*H)+64)+(K+shared\_expert\_num)\*max\_bs\*Align512(2\*H)), where local\_expert\_num must be the number of local experts on the MoE expert device.
@@ -284,9 +284,9 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
     <!-- end id49 -->
 
 <!-- npu="910b" id50 -->
-- Atlas A2 products: Configuring the environment variables `HCCL_INTRA_PCIE_ENABLE=1` and `HCCL_INTRA_ROCE_ENABLE=0` can reduce the cross-server communication data volume and improve operator performance. In this case, the condition `HCCL_BUFFSIZE >= moe_expert_num * bs * (H * sizeof(dtypeX) + 4 * ((K + 7) / 8 * 8) * sizeof(`torch.uint32`)) + 4MB + 100MB` must be satisfied. Furthermore, for the input parameter `moe_expert_num`, only the condition `moe_expert_num % (ep_world_size - shared_expert_rank_num) == 0` must be satisfied, and the condition `moe_expert_num / (ep_world_size - shared_expert_rank_num) <= 24` is not required.
+- Atlas A2 products: Configuring the environment variables `HCCL_INTRA_PCIE_ENABLE=1` and `HCCL_INTRA_ROCE_ENABLE=0` can reduce the cross-server communication data volume and improve operator performance. In this case, the condition `HCCL_BUFFSIZE >= moe_expert_num * bs * (H * sizeof(dtypeX) + 4 * ((K + 7) / 8 * 8) * sizeof(torch.uint32)) + 4 MB + 100 MB` must be satisfied. Furthermore, for the input parameter `moe_expert_num`, only the condition `moe_expert_num % (ep_world_size - shared_expert_rank_num) == 0` must be satisfied, and the condition `moe_expert_num / (ep_world_size - shared_expert_rank_num) <= 24` is not required.
 <!-- end id50 -->
-- In formulas in this document, the division sign (/) indicates integer division.
+- Communication domain usage constraints:
     - The `npu_moe_distribute_dispatch` and `npu_moe_distribute_combine` operators within a single model must operate in the same EP communication domain, which must not include other operators.
     - The `npu_moe_distribute_dispatch` and `npu_moe_distribute_combine` operators within a single model must either operate in the same TP communication domain or both operate without a TP communication domain. When a TP communication domain is involved, this domain must not include other operators.
 
@@ -302,9 +302,11 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
 
 - In the formula, "/" indicates integer division.
 
-## Examples<a name="en-us_topic_0000002168254826_section14459801435"></a>
+## Example
 
 - Single-operator call
+
+  The Dispatch in the example uses `quant_mode=2` for dynamic quantization. When `is_dispatch_scales=True`, optional `scales` can be passed in. `input_dtype` is set to `torch.bfloat16` for preparing the input tensor and converting the dequantized result back to this type.
 
     ```python
     import os
@@ -317,9 +319,9 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
     from torch.distributed import ReduceOp
 
     # Control mode
-    quant_mode = 2                       # 2 indicates dynamic quantization
-    is_dispatch_scales = True            # For dynamic quantization, you can choose whether to pass scales
-    input_dtype = torch.bfloat16         # Output data type
+    quant_mode = 2
+    is_dispatch_scales = True
+    input_dtype = torch.bfloat16
     server_num = 1
     server_index = 0
     port = 50001
@@ -375,7 +377,7 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
 
     def run_npu_process(rank):
         torch_npu.npu.set_device(rank)
-        rank = rank + 16 * server_index
+        rank = rank + dev_num * server_index
         dist.init_process_group(backend='hccl', rank=rank, world_size=world_size, init_method=f'tcp://{master_ip}:{port}')
         ep_group, tp_group = get_new_group(rank)
         ep_hcomm_info = get_hcomm_info(rank, ep_group)
@@ -481,9 +483,9 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
     from torch.distributed import ReduceOp
 
     # Control mode
-    quant_mode = 2                         # 2 indicates dynamic quantization
-    is_dispatch_scales = True              # For dynamic quantization, you can choose whether to pass scales
-    input_dtype = torch.bfloat16           # Output data type
+    quant_mode = 2
+    is_dispatch_scales = True
+    input_dtype = torch.bfloat16
     server_num = 1
     server_index = 0
     port = 50001
@@ -582,7 +584,7 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
 
     def run_npu_process(rank):
         torch_npu.npu.set_device(rank)
-        rank = rank + 16 * server_index
+        rank = rank + dev_num * server_index
         dist.init_process_group(backend='hccl', rank=rank, world_size=world_size, init_method=f'tcp://{master_ip}:{port}')
         ep_group, tp_group = get_new_group(rank)
         ep_hcomm_info = get_hcomm_info(rank, ep_group)

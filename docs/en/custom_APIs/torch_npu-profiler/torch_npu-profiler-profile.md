@@ -49,10 +49,10 @@ torch_npu.profiler.profile(activities=None, schedule=None, on_trace_ready=None, 
 
   The default value is `False`.
 
-  > [!NOTE]  
+  > [!NOTE]
   > Collecting profile data in environments where glibc is earlier than 2.34 can trigger a known glibc bug ([ID: 19329](https://sourceware.org/bugzilla/show_bug.cgi?id=19329)). Upgrading the environment glibc version resolves this issue.
 
-- **`with_stack`** (`bool`): Optional. Specifies whether to record call stack information. This includes call information of the framework layer or CPU operator layer. Valid values are:
+- **`with_stack`** (`bool`): Optional. Specifies whether to record the operator call stack, including call information from the framework layer and CPU operator layer. Valid values are:
 
   - `True`: enabled
   - `False`: disabled
@@ -79,7 +79,7 @@ torch_npu.profiler.profile(activities=None, schedule=None, on_trace_ready=None, 
 
   This parameter takes effect when `torch_npu.profiler.ProfilerActivity.CPU` is enabled.
 
-- **`experimental_config`**: Optional. Configures common collection items of the performance profiling tool through extended configurations. For details about the supported collection items, see [torch_npu.profiler._ExperimentalConfig](./torch_npu-profiler-_ExperimentalConfig.md).
+- **`experimental_config`**: Optional. Extended parameter, used to extend the common collection items of performance analysis tools through extended configuration. For supported collection items and detailed introduction, please refer to [torch_npu.profiler._ExperimentalConfig](./torch_npu-profiler-_ExperimentalConfig.md).
 
 - **`execution_trace_observer`** (`ExecutionTraceObserver`): Optional. PyTorch execution trace observer object. The PyTorch execution trace represents AI/ML workloads in the form of a graph and supports replay benchmarking, simulators, and emulators. When this parameter is included, the `start()` and `stop()` methods of the observer are called within the same time window as the PyTorch profiler, as shown in the example below.
 
@@ -89,27 +89,27 @@ torch_npu.profiler.profile(activities=None, schedule=None, on_trace_ready=None, 
 
 None
 
-## Examples
+## Example
 
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 
-torch_npu.profiler.profile automatically parses the collected profile data into the directory specified by torch_npu.profiler.tensorboard_trace_handler. For visual display and analysis, see *[MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/26.2.0/docs/en/user_guide/system_tuning.md)*.
+torch_npu.profiler.profile automatically parses the collected profile data into the directory specified by torch_npu.profiler.tensorboard_trace_handler. For visual display and analysis, see *[MindStudio Insight System Tuning](https://gitcode.com/Ascend/msinsight/blob/26.3.0/docs/en/user_guide/system_tuning/system_tuning_overview.md)*.
 
 - Basic example for collecting profile data
 
   ```python
   import torch
   import torch_npu
-  
+
   ...
-  
+
   # Add basic configuration parameters for profile data collection. For details about the parameters, see the parameter description below.
   experimental_config = torch_npu.profiler._ExperimentalConfig(
       export_type=torch_npu.profiler.ExportType.Text,
       profiler_level=torch_npu.profiler.ProfilerLevel.Level0,
       aic_metrics=torch_npu.profiler.AiCMetrics.AiCoreNone
   )
-  
+
   # Add basic configuration parameters for profile data collection. For details about the parameters, see the parameter description below.
   with torch_npu.profiler.profile(
       activities=[
@@ -121,11 +121,11 @@ torch_npu.profiler.profile automatically parses the collected profile data into 
       profile_memory=False,
       with_modules=False,
       experimental_config=experimental_config) as prof:
-  
+
       # Start collecting profile data
       for step in range(steps):    # Training function
           train_one_step()         # Training function
-          prof.step()              # Used together with schedule
+          prof.step()    # Used together with schedule.
   ```
 
 - Generate a trace_id to identify profiler data
@@ -134,32 +134,32 @@ torch_npu.profiler.profile automatically parses the collected profile data into 
   import torch
   import torch_npu
   ...
-  
-  # Custom trace_id generator
+
+  # Define a trace ID generator
   class RepeatTraceIdGenerator:
       def __init__(self):
-          self.repeat_count = 0    # Start counting from 0
+          self.repeat_count = 0    # Count from 0
 
       def __call__(self) -> str:
-          # Increment the count each time profiling is started
+          # The count increments by 1 each time profile data collection is started.
           current_id = self.repeat_count
           self.repeat_count += 1
           return str(current_id)
 
-  # Create a trace_id generator
+  # Create a trace ID generator
   trace_id_gen = RepeatTraceIdGenerator()
-  
+
   if __name__ == "__main__":
       device = torch.device('npu:1')
       torch.npu.set_device(device)
       x0 =torch.rand(3, 4).npu()
       x1 =torch.rand(3, 4).npu()
-  
-  
+
+
       stream = torch.npu.current_stream()
       stream.synchronize()
-  
-  # Add basic configuration parameters for profile data collection
+
+  # Add basic profiling configuration parameters
   with torch_npu.profiler.profile(
       activities=[
           torch_npu.profiler.ProfilerActivity.CPU,

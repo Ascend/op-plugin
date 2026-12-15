@@ -15,7 +15,7 @@ Creates a stream guard. This sets the current NPU device to the device associate
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUGuard.h
+torch_npu/csrc/core/npu/NPUGuard.h
 
 ## Prototype
 
@@ -33,4 +33,4 @@ None
 
 ## Constraints
 
-None
+The constructor requires an NPU stream; passing a stream of another device type will cause an error.

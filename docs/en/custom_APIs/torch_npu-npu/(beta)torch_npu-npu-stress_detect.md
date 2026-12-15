@@ -1,4 +1,4 @@
-# (beta) torch_npu.npu.stress_detect
+# (beta) torch\_npu.npu.stress\_detect
 
 ## Supported Products
 
@@ -14,7 +14,7 @@
 
 ## Function
 
-Provides online hardware precision detection APIs for use by models. This API is implemented through the `StressDetect` interface, which performs a hardware stress test to detect silent precision issues.
+Provides an online accuracy detection API for model invocation. It is mainly implemented through the `torch_npu.npu.stress_detect` API, which conducts stress tests on the hardware to check for silent accuracy issues.
 
 ## Prototype
 
@@ -24,33 +24,33 @@ torch_npu.npu.stress_detect(detect_type="aic")
 
 ## Parameters
 
-**`detect_type`** (`str`): Optional. Detection type. Valid values are `aic` or `hccs`, representing online hardware precision detection and online HCCS link precision detection, respectively. Configuring any other value blocks execution and returns `1`. The default value is `aic`.
+**`detect_type`** (`str`): Optional. Can be set to `aic` or `hccs`, representing hardware online accuracy detection and HCCS link online accuracy detection, respectively. If set to other values, it will directly return 1 (indicating execution failure). The default value is `aic`.
 
 > [!NOTE]  
-> When `detect_type` is set to `hccs`, sub-communicators for all local cards are first created based on the global communication domain, followed by an HCCS link stress test on these sub-communicators.
+> When `detect_type` is configured as `hccs`, a sub-communication domain for all native cards is first created based on the global communication domain, and then an HCCS link stress test is performed on this sub-communication domain.
 
 ## Return Values
 
-- The return value of this API is an `int` representing the error type. The meanings are as follows:
+- The return value of this API is an `int` that indicates the error type. The valid values are as follows:
 
-    - `0`: Online precision detection passed.
+    - 0: Online accuracy check passed.
 
-    - `1`: Online precision detection test case failed to execute.
+    - 1: Online accuracy detection test case execution failed.
 
-    - `2`: Online precision detection failed due to a hardware fault.
+    - 2: Online accuracy check failed, hardware malfunction.
 
-- The following error indicates a voltage recovery failure, which requires manual voltage restoration (by referring to the [Comprehensive Detection](https://gitcode.com/cann/oam-tools/blob/9.2.0/docs/en/asys/comprehensive_detection.md) section in *CANN Troubleshooting*) or a system reboot.
+- If the following exception occurs, it indicates a voltage recovery failure. See ["Comprehensive Detection"](https://gitcode.com/cann/oam-tools/blob/9.3.0/docs/en/user_guide/asys/comprehensive_detection.md) section in "CANN Fault Handling" to manually restore the voltage or reboot.
 
-    ```shell
+    ```text
     Stress detect error. Error code is 574007. Error message is Voltage recovery failed.
     ```
 
 ## Constraints
 
-- Online precision detection requires modifying the model training script. You are advised to call this API before training starts, after training ends, or between two steps. Reserve 10 GB of memory for the stress test interface.
-- HCCS link online detection (`detect_type="hccs"`) can be performed only after the global communication domain has been initialized.
-- Online precision detection is not supported when running multiple training jobs on a single node. The voltage scaling feature is not supported in computing power partitioning scenarios.
-- Running online precision detection in multi-threaded environments is not recommended.
+- Using the online accuracy testing API requires modifying the user's model training script. You are advised to call it at the start and end of training, as well as between two steps. At the same time, 10 GB of memory needs to be reserved for the pressure testing API.
+- HCCS link online detection (`detect_type="hccs"`) requires initializing the global communication domain before it can be called.
+- The online accuracy detection API use case is not supported in scenarios where multiple training jobs are run on the same node, and scenarios with computing power partitioning are not supported by the joint tuning feature.
+- Running online accuracy test cases using multithreading is not recommended.
 
 ## Example
 

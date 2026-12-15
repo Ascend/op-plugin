@@ -31,12 +31,12 @@ Blocks execution of a specified stream until the specified event completes. This
 ## Prototype
 
 ```python
-torch_npu.npu.ExternalEvent().wait(stream) -> None
+torch_npu.npu.ExternalEvent().wait(stream=None) -> None
 ```
 
 ## Parameters
 
-**`stream`** (`torch_npu.npu.Stream`): Required. Specifies the stream used to deliver the event wait task.
+**`stream`** (`torch_npu.npu.Stream`): Optional. Specifies the stream that needs to wait for this event. The default value `None` means using the current stream.
 
 ## Return Values
 
@@ -60,6 +60,8 @@ event = torch_npu.npu.ExternalEvent()
 default_stream = torch_npu.npu.current_stream()
 stream = torch.npu.Stream()
 
+# Register on the current stream and wait until another stream records this event.
 event.wait(default_stream)
+# Record events on another stream so that the waiting party can continue execution after the events arrive.
 event.record(stream)
 ```

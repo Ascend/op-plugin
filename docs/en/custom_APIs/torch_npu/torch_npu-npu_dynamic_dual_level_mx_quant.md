@@ -24,7 +24,7 @@
         temp_i = cast\_to\_x\_type(x_i / level0\_scale_i), \space i \space \text{ranges from} \space 1 \space \text{to} \space 512
         $$
 
-    2. The resulting `temp` is then divided into groups of `k_1 = 32` elements along the last axis. Each group contains `k_1` elements, represented as $temp_{i=1}^{k_1}$, and each data block undergoes second-level dynamic quantization. The quantization scale for each group is calculated as follows. These individual results are then combined to obtain the quantization scale `level1_scale`.
+    2. Then, group `temp` along the last dimension into groups of k<sub>1</sub> = 32 values. Perform second-level dynamic quantization on each group of k<sub>1</sub> values $temp_{i=1}^{k_1}$. The quantization scale for each group is as follows. Finally, combine the outputs to obtain the quantization scale `level1_scale`.
 
         $$
         shared\_exp_i = floor(log_2(max_i(|temp_i|))) - emax
@@ -57,36 +57,37 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
 ## Parameters
 
 - **`input`** (`Tensor`): Required. Data to be quantized, $x_i$ in the formulas. This parameter must be 1D to 7D, and the last dimension must be even. Non-contiguous tensors are supported. The data layout can be `ND`. The data type can be `torch.bfloat16` or `torch.float16`. Empty tensors are not supported.
-- **`*`**: Position delimiter indicating preceding variables are position-dependent arguments that must be entered in order, while succeeding variables are optional keyword arguments that must be assigned using key-value pairs in any order (omitted arguments will use default values).
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`smooth_scale`** (`Tensor`): Optional. Functionality currently not supported (default value can be passed).
-- **`round_mode`** (`str`): Optional. Data conversion mode, corresponding to $round\_mode$ in the formulas. Supported values are `"rint"`, `"round"`, and `"floor"` (default value: `"rint"`).
+- **`round_mode`** (`str`): Optional. Data conversion mode, $round\_mode$ in the formula. Valid values are "rint", "round", and "floor". Default value: "rint".
 
 ## Return Values
 
 - **`y`** (`Tensor`): Quantization result, $y_i$ in the formulas. The logical data type can be `torch_npu.float4_e2m1fn_x2`, but the actual returned data type is `torch.uint8`. The size of the last dimension is half that of the `input` (manual unpacking required to retrieve the actual values). The data layout can be `ND`.
 - **`level0_scale`** (`Tensor`): Scale for first-level quantization, $level0\_scale_i$ in the formulas. The data type can be `torch.float32`. The size of the last dimension equals the size of the last dimension of `input` divided by 512 and rounded up. The data layout can be `ND`.
 
-- **`level1_scale`** (`Tensor`): Scale for second-level quantization, $level1\_scale_i$ in the formulas. The logical data type can be `torch.float8_e8m0fnu`, but the actual returned data type is `torch.uint8` (manual conversion required to retrieve the actual values). The number of dimensions is equal to the number of dimensions of `input` plus 1. The sizes of the last two dimensions are `[((ceil(input.shape[-1] / 32) + 2 - 1) / 2), 2]`, with even padding applied using `0` as the padding value. The data layout can be `ND`.
+- **`level1_scale`** (`Tensor`): Second-level quantization scale, $level1\_scale_i$ in the formulas. The logical data type is `torch.float8_e8m0fnu`, and the actual returned data type is `torch.uint8`. To inspect the logical values, run `level1_scale.view(torch.float8_e8m0fnu)`. The rank is `input.dim() + 1`. The leading dimensions are unchanged, and the last two dimensions are `(ceil(ceil(input.shape[-1] / 32) / 2), 2)`. If the number of scales is odd, zero padding is applied. The data layout can be ND.
 
 ## Constraints
 
-- API supported in training and inference scenarios.
-- API supports single-operator mode and graph mode calls.
+- This API supports training and inference scenarios.
+- This API supports single-operator mode and graph mode.
 - Shape constraints between `input` and outputs `y`, `level0_scale`, and `level1_scale`:
   - rank\(level1\_scale\) = rank\(input\) + 1
   - level0\_scale.shape\[-1\] = ceil\(input.shape\[-1\] / 512\)
-  - level1\_scale.shape\[-2\] = \(ceil\(input.shape\[-1\] / 32\) + 2 - 1\) / 2
+  - level1\_scale.shape\[-2\] = ceil\(ceil\(input.shape\[-1\] / 32\) / 2\)
   - level1\_scale.shape\[-1\] = 2
   - Other dimensions are identical to those of `input`.
 
-## Examples
+## Example
 
 - Single-operator call
 
     ```python
+    # Perform two-level MX quantization on the input and observe the quantization result y and the two-level scaling factors.
     import torch
     import torch_npu
-    
+
     input = torch.randn((1, 512), dtype=torch.bfloat16).npu()
     y_tmp, level0_scale_tmp, level1_scale_tmp = torch_npu.npu_dynamic_dual_level_mx_quant(
         input,
@@ -103,7 +104,7 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
     import torch
     import torch_npu
     import torchair
-    
+
     class DynamicDualLevelMxQuantModel(torch.nn.Module):
         def __init__(self):
             super().__init__()
@@ -113,13 +114,13 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
         input = torch.randn((1, 512), dtype=torch.bfloat16).npu()
         model = DynamicDualLevelMxQuantModel()
         model.to('npu')
-    
+
         config = torchair.CompilerConfig()
         npu_backend = torchair.get_npu_backend(compiler_config=config)
         model = torch.compile(model, fullgraph=True, backend=npu_backend, dynamic=False)
-    
+
         y_tmp, level0_scale_tmp, level1_scale_tmp = model(input, smooth_scale=None)
-    
+
         y = y_tmp.cpu()
         level0_scale = level0_scale_tmp.cpu()
         level1_scale = level1_scale_tmp.cpu()

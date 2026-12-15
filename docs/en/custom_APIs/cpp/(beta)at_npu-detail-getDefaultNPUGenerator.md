@@ -17,18 +17,18 @@
 
 ## Function
 
-Obtains the default generator for an NPU device. The return value type is `Generator`, which is identical to `at::Generator& at::cuda::detail::getDefaultCUDAGenerator(c10::DeviceIndex device_index = -1)`.
+Obtains the default random number generator for the specified NPU device, and returns `const at::Generator&`.
 
 ## Definition File
 
-torch_npu\csrc\aten\NPUGeneratorImpl.h
+torch_npu/csrc/aten/NPUGeneratorImpl.h
 
 ## Prototype
 
 ```cpp
-at::Generator& at_npu::detail::getDefaultNPUGenerator(c10::DeviceIndex device_index = -1)
+const at::Generator& at_npu::detail::getDefaultNPUGenerator(c10::DeviceIndex device_index = -1)
 ```
 
 ## Parameters
 
-**`device_index`** (`DeviceIndex`): Required. NPU device ID whose generator is to be obtained.
+**`device_index`** (`c10::DeviceIndex`): Optional. Specifies the NPU device ID to obtain the generator. The default value `-1` indicates the current NPU device. If the device ID is explicitly specified, it must satisfy `0 <= device_index < c10_npu::device_count()`.

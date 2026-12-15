@@ -16,35 +16,32 @@
 - **Formulas**:
     - Load balancing: maps the logical device IDs of the topK experts of each token to physical device IDs in the redundant expert deployment scenario. The computation method is as follows:
 
-        Description of the symbols in the code: `F` indicates the number of columns of `eplb_table`; `ceil(a, b)` indicates the ceiling division, that is, $\lceil a/b \rceil$.
-
-        For the i-th row of `expert_ids`, that is, the topK expert indices of the i-th token, load balancing is performed as follows:
+        For each candidate expert of each token, map the logical expert index to the physical expert index. The 0th column stores the number of deployment instances of that logical expert, and the subsequent columns store the physical indices of these instances.
 
         ```python
-        new_expert_id = eplb_table[table_offset + 1]
-        expert_id = expert_ids[i]
-        table_offset = expert_id * F
-        place_num = eplb_table[table_offset]
-        if (eplb_table[table_offset] == 1):
-            new_expert_id = eplb_table[table_offset + 1]
-        else:
-            if (balance_mode == 0):
-                mode_value = ceil(world_size, place_num)
-                place_idx = local_rank_id / mode_value + 1
-            else:
-                place_idx = i % place_num
-        new_expert_id = eplb_table[table_offset + place_idx]
+        balanced_expert_ids = torch.empty_like(expert_ids)
+        for i in range(BS):
+            for j in range(K):
+                expert_id = expert_ids[i, j].item()
+                place_num = eplb_table[expert_id, 0].item()
+                if balance_mode == 0:
+                    ranks_per_place = (world_size + place_num - 1) // place_num
+                    place_idx = local_rank_id // ranks_per_place + 1
+                else:
+                    place_idx = i % place_num + 1
+                balanced_expert_ids[i, j] = eplb_table[expert_id, place_idx]
         ```
 
     - Expert pruning: supports pruning the topK experts to which a token is sent according to a threshold. The computation method is as follows:
 
-        Broadcast the `active_mask` with the shape $(BS,)$ to the active_mask_tensor with the shape $(BS,K)$. Tokens whose value in `active_mask` is False are pruned directly. For elements of `expert_scales` whose value in active_mask_tensor is True, those meeting the condition are also pruned.
+        For each token, calculate the sum of the expert weights for that row, and multiply the sum by each expert's pruning threshold. Retain experts whose weights are greater than or equal to the corresponding threshold. If `active_mask` is passed, all candidate experts for tokens marked as `False` are pruned.
 
         ```python
-        active_mask_tensor = broadcast(active_mask, (BS, K))
-        for i in range(BS):
-            expert_scales_vec[:] = sum(expert_scales[i, :]) * pruning_threshold[:]
-            balanced_active_mask[i, :] = (expert_scales_vec[i, :] < expert_scales[:]) & active_mask_tensor[i, :]
+        row_weight_sum = expert_scales.sum(dim=1, keepdim=True)
+        thresholds = row_weight_sum * pruning_threshold.reshape(1, K)
+        balanced_active_mask = expert_scales >= thresholds
+        if active_mask is not None:
+            balanced_active_mask = balanced_active_mask & active_mask[:, None]
         ```
 
 ## Prototype
@@ -59,15 +56,15 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
 - **`eplb_table`** (`Tensor`): **Required**. Mapping table from logical experts to physical experts. The caller must ensure that the values in the input tensor are valid. The first column of each row stores the number of deployed instances (denoted by `count`) for the corresponding logical expert, and the value must be greater than or equal to `1`. Columns `[1, count]` store the physical rank IDs of the corresponding instances, with values in the range `[0, moe_expert_num)`. The shape of this parameter is `(moe_expert_num, F)`. The data type can be `torch.int32`. The data layout must be ND. Non-contiguous tensors are supported.
     - `log_expert_num`: number of logical experts, that is, the number of rows of `eplb_table`. Each logical expert corresponds to one row in the mapping table. The value range is (0, 1024).
     - `F`: number of columns of the input mapping table. The value range is [2, `world_size`+1]. The first column is the number of instances deployed for the logical expert corresponding to each row number (value > 0), and the remaining F-1 columns are the physical device IDs deployed for that logical expert.
-    - `moe_expert_num`: total number of physical experts, that is, the sum of the numbers of replicas deployed for all logical experts (equal to the sum of count in the first column of `eplb_table`). The value range is (0, 1024].
+    - `moe_expert_num`: total number of physical experts, that is, the sum of the numbers of replicas deployed for all logical experts (equal to the sum of `count` in the first column of `eplb_table`). The value range is (0, 1024].
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`expert_scales`** (`Tensor`): **Optional**. Scale weights of the top-K experts for each token. Ensure that the scale weights are sorted in descending order within each token. You can provide a valid tensor or a null pointer. When a valid tensor is provided for this parameter, you must also provide a valid tensor for `pruning_threshold`. The shape of this parameter is `(BS, K)`. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout must be ND. Non-contiguous tensors are supported.
-- **`pruning_threshold`** (`Tensor`): **Optional**. Minimum threshold for expert scale weights. If the scale weight of a top-K expert for a token is smaller than the corresponding threshold, that expert is pruned for the token. That is, the token is not dispatched to that expert for processing. A valid tensor or a null pointer can be provided. When a valid tensor is provided for this parameter, a valid tensor must also be provided for `expert_scales`. The shape of this parameter is `(K,)` or `(1, K)`. The data type can be `torch.float`. The data layout must be ND. Non-contiguous tensors are supported.
+- **pruning\_threshold**(`Tensor`): **Optional**. The minimum threshold for the expert scale weight. When a token's corresponding topK expert scale is below the threshold, the token will prune that expert, meaning the token will not be sent to that expert for processing. It can pass valid data, with the default value being `None` (this threshold is disabled). When this parameter passes valid data, `expert_scales` also needs to pass valid data. The shape is \(K, \) or \(1, K\). The data type can be `torch.float`, with the format $ND$, supporting non-contiguous tensor.
 - **`active_mask`** (`Tensor`): **Optional**. Indicates whether a token participates in communication. A valid tensor or a null pointer can be provided. If a valid tensor is provided, a valid tensor must also be provided for `expert_scales` and `pruning_threshold`. The value `true` indicates that the corresponding token participates in communication. All `true` values must appear before any `false` values. For example, `{true, false, true}` is an invalid input. If a null pointer is provided, all tokens participate in communication. The shape of this parameter is `(BS,)`. The data type can be `torch.bool`. The data layout must be ND. Non-contiguous tensors are supported.
 - **`local_rank_id`** (`int`): **Optional**. ID of the current rank. The data type is `int64`. When `balance_mode` is set to `0`, the value range is [0, `world_size`).
 - **`world_size`** (`int`): **Optional**. Size of the communication domain. The data type can be `int64`. When `balance_mode` is set to `0`, the value range of this parameter is [2, 768].
-- **`balance_mode`** (`int`): **Optional**. Load-balancing mode. The data type can be `int64`. Valid values are `0` (load balancing based on `local_rank_id`) or `1` (load balancing based on token_id). When this parameter is set to `0`, a valid tensor must be provided for both `local_rank_id` and `world_size`.
+- **`balance_mode`** (`int`): **Optional**. Load-balancing mode. The data type can be `int64`. Valid values are `0` (load balancing based on `local_rank_id`) or `1` (load balancing based on `token_id`). When this parameter is set to `0`, a valid tensor must be provided for both `local_rank_id` and `world_size`.
 
 ## Return Values
 
@@ -80,19 +77,19 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
 - This API supports single-operator mode and TorchAir graph mode calls.
 
 <!-- npu="A3" id3 -->
-- Atlas A3 products: In this scenario, a single device contains two DIE (also referred to as dies or bare dies). Therefore, "this device" in the parameter description refers to a single DIE.
+- Atlas A3 products: In this scenario, a single rank contains dual dies. Therefore, "this rank" in the parameter description indicates a single die.
 <!-- end id3 -->
-- Description of the shape format in the parameter description:
+- Variables used in input parameter tensor shapes:
     - `BS`: batch sequence size, that is, the number of tokens finally output by this device. The value range is 0<BS<=512.
     - `K`: number of topK experts selected. The value range is 0<K<=16, and 0 < K <= log\_expert\_num must also be satisfied.
     - `log_expert_num`: number of logical experts, that is, the number of rows of `eplb_table`. Each logical expert corresponds to one row in the mapping table. The value range is (0, 1024).
     - `moe_expert_num`: number of physical experts. The value range is (0, 1024].
     - `F`: number of columns of the input mapping table `eplb_table`. The value range is [2, `world_size` + 1]. The first column is the number of instances deployed for the logical expert corresponding to each row number (value > 0), and the remaining F-1 columns are the physical device IDs deployed for that logical expert.
-    - The number of deployed replicas of each expert (that is, the count in the first column of `eplb_table`) is at least 1 and at most `world_size`.
-    - The sum of the numbers of deployed replicas of all experts (that is, the sum of count in the first column of `eplb_table`) must be less than or equal to 1024 and divisible by `world_size`.
+    - The number of deployment instances for each expert (that is, the count in the first column of `eplb_table`), minimum is 1, maximum is `world_size`.
+    - The total number of replicas deployed by all experts (that is, the sum of the `count` in the first column of the `eplb_table`) must be less than or equal to 1024 and divisible by `world_size`.
 
 - This API must be used together with the `torch_npu.npu_moe_distribute_dispatch` or `torch_npu.npu_moe_distribute_dispatch_v2` API.
-- The values of the `world_size` and `moe_expert_num` parameters used in the API call must be consistent on all devices and consistent across different layers in the network. The parameters in this API have the following correspondences with those of `torch_npu.npu_moe_distribute_dispatch` or `torch_npu.npu_moe_distribute_dispatch_v2`:
+- The values of the `world_size` and `moe_expert_num` parameters used in the API call must be consistent on all devices and consistent across different layers in the network. The parameters in this API have the following correspondences with those of `torch_npu.npu_moe_distribute_dispatch` or `torch_npu.npu_moe_distribute_dispatch_v2`.
 
     **Table 1** Parameter correspondence
 
@@ -107,6 +104,8 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
 ## Example
 
 - Single-operator call
+
+  In the example, Dispatch uses `quant_mode=2` for dynamic quantization. When `is_dispatch_scales=True`, optional `scales` can be passed in. `input_dtype` is set to `torch.bfloat16` and is used to prepare the input tensor and convert the dequantized result back to this type. `rank_per_dev` is the number of ranks per server, and `shared_expert_rank_num` is the number of ranks allocated to shared experts, and `h` represent the number of tokens and feature dimensions, respectively.
 
     ```python
     # Example single-operator call
@@ -124,19 +123,19 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
     local_moe_expert_num = 4
     is_pruning = 1
     balance_mode = 1
-    quant_mode = 2                       # 2 indicates dynamic quantization
-    is_dispatch_scales = True            # In dynamic quantization, whether to pass scales is optional
-    input_dtype = torch.bfloat16         # Output dtype
+    quant_mode = 2
+    is_dispatch_scales = True
+    input_dtype = torch.bfloat16
     server_num = 1
     server_index = 0
     port = 50001
     master_ip = '127.0.0.1'
     dev_num = 2
     world_size = server_num * dev_num
-    rank_per_dev = int(world_size / server_num)  # Number of dies on each host
-    shared_expert_rank_num = 0                      # Number of shared experts
-    BS = 8                                       # Number of tokens
-    h = 7168                                     # Length of each token
+    rank_per_dev = int(world_size / server_num)
+    shared_expert_rank_num = 0
+    BS = 8
+    h = 7168
     K = 2
     random_seed = 0
     tp_world_size = 1
@@ -180,7 +179,7 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
         ep_hcomm_info = get_hcomm_info(rank, ep_group)
         # tp_hcomm_info = get_hcomm_info(rank, tp_group)
 
-        # Create the input tensor
+        # Create input tensors
         x = torch.randn(BS, h, dtype=input_dtype).npu()
         eplb_table = np.zeros((log_ep_size, F - 1))
         count_column = np.random.randint(1, F, size=(log_ep_size, 1))
@@ -357,6 +356,7 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
                                                                                         balance_mode=balance_mode)
             output_dispatch_npu = torch_npu.npu_moe_distribute_dispatch_v2(x=x,
                                                     expert_ids=balanced_expert_ids,
+                                                    x_active_mask=balanced_active_mask if is_pruning else None,
                                                     group_ep=group_ep,
                                                     ep_world_size=ep_world_size,
                                                     tp_world_size=tp_world_size,
@@ -367,11 +367,12 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
                                                     scales=scales,
                                                     quant_mode=quant_mode,
                                                     global_bs=global_bs)
-            expand_x_npu, _, assist_info_for_combine_npu, _, ep_recv_counts_npu, tp_recv_counts_npu, expand_scales = output_dispatch_npu
+            expand_x_npu, _, assist_info_for_combine_npu, _, ep_recv_counts_npu, tp_recv_counts_npu = output_dispatch_npu
             if expand_x_npu.dtype == torch.int8:
                 expand_x_npu = expand_x_npu.to(input_dtype)
             output_combine_npu = torch_npu.npu_moe_distribute_combine_v2(expand_x=expand_x_npu,
-                                                                        expert_ids=expert_ids,
+                                                                        expert_ids=balanced_expert_ids,
+                                                                        x_active_mask=balanced_active_mask if is_pruning else None,
                                                                         assist_info_for_combine=assist_info_for_combine_npu,
                                                                         ep_send_counts=ep_recv_counts_npu,
                                                                         tp_send_counts=tp_recv_counts_npu,
@@ -426,7 +427,7 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
         ep_hcomm_info = get_hcomm_info(rank, ep_group)
         # tp_hcomm_info = get_hcomm_info(rank, tp_group)
 
-        # Create the input tensor
+        # Create input tensors
         x = torch.randn(bs, h, dtype=input_dtype).npu()
         expert_ids = gen_unique_topk_array(0, moe_expert_num, bs, k).astype(np.int32)
         expert_ids = torch.from_numpy(expert_ids).npu()

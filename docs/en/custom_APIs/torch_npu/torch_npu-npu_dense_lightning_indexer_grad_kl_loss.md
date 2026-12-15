@@ -14,8 +14,8 @@
 
 ## Function
 
-- Function: implements the backward gradient computation for the warmup phase training of the Lightning Indexer component and fuses the loss computation.
-     - Compared with the `npu_sparse_lightning_indexer_grad_kl_loss` API, this API applies to dense scenarios, and its inputs `key` and `key_index` do not need to be sparsified.
+- Description: Computes the backward gradients during the Lightning Indexer training warm-up phase and incorporates the calculation of KL divergence loss.
+     - Compared to the `npu_sparse_lightning_indexer_grad_kl_loss` API, this API is suitable for dense scenarios, and its inputs `key` and `key_index` do not need to be sparsified.
      - Used together with `npu_dense_lightning_indexer_softmax_lse`, the `softmax_max_index` and `softmax_sum_index` computed by `npu_dense_lightning_indexer_softmax_lse` serve as the inputs of this API. Using the two APIs together optimizes memory usage.
 
 - Formulas:
@@ -24,19 +24,19 @@
         $$
         I_{t,:}=W_{t,:}@ReLU(\tilde{q}_{t,:}@\tilde{K}_{:t,:}^\top)
         $$
-    
-        - $W_{t,:}$ is the `weights` corresponding to the t-th token in the $W$ matrix;
-        - $\tilde{q}_{t,:}$ is the result of merging the G query heads corresponding to the t-th token of the $\tilde{Q}$ matrix;
+
+        - $W_{t,:}$ is the $weights$ corresponding to the $t$-th token in the $W$ matrix.
+        - $\tilde{q}_{t,:}$ is the result of combining $N_{1\mathrm{index}}$ query headers corresponding to the $t$ token in the $\tilde{Q}$ matrix.
         - $\tilde{K}_{:t,:}$ is t rows of the $\tilde{K}$ matrix.
-  
+
     2. The formula corresponding to the forward Softmax:
 
         $$
         p_{t,:} = \text{Softmax}(q_{t,:} @ K_{:t,:}^\top/\sqrt{d})
         $$
-        
-        - $p_{t,:}$ is the Softmax result corresponding to the t-th token;
-        - $q_{t,:}$ is the result of merging the G query heads corresponding to the t-th token of the $Q$ matrix;
+
+        - $p_{t,:}$ is the Softmax result corresponding to the $t$-th token.
+        - $q_{t,:}$ is the result of concatenating the $G$ query heads for the $t$-th token of the $Q$ matrix.
         - $K_{:t,:}$ is t rows of the $K$ matrix.
 
     3. The Lightning Indexer is trained separately, and the corresponding loss function is:
@@ -44,7 +44,7 @@
         Loss{=}\sum_tD_{KL}(p_{t,:}||Softmax(I_{t,:}))
         $$
 
-        In the formula, $p_{t,:}$ is the target distribution, which is obtained by summing the main attention scores over all heads and then applying L1 regularization to the sum along the context direction. $D_{KL}$ is the KL divergence, and its expression is:
+        Here, $p_{t,:}$ is the target distribution, obtained by summing the main attention scores across all heads, and then applying L1 normalization along the context direction to the summed result. $D_{KL}$ is the KL divergence, and its expression is:
 
         $$
         D_{KL}(a||b){=}\sum_ia_i\mathrm{log}{\left(\frac{a_i}{b_i}\right)}
@@ -59,11 +59,11 @@
         $$
         dW\mathop{{}}\nolimits_{{t,:}}=dI\mathop{{}}\nolimits_{{t,:}}\text{@} \left( ReLU \left( S\mathop{{}}\nolimits_{{t,:}} \left) \left) \mathop{{}}\nolimits^{\top}\right. \right. \right. \right.
         $$
-    
+
         $$
         d\mathop{{\tilde{q}}}\nolimits_{{t,:}}=dS\mathop{{}}\nolimits_{{t,:}}@\tilde{K}\mathop{{}}\nolimits_{{:t,:}}
         $$
-    
+
         $$
         d\tilde{K}\mathop{{}}\nolimits_{{:t,:}}=\left(dS\mathop{{}}\nolimits_{{t,:}} \left) \mathop{{}}\nolimits^{\top}@\tilde{q}\mathop{{}}\nolimits_{{:t, :}}\right. \right.
         $$
@@ -73,7 +73,7 @@
 ## Prototype
 
 ```python
-npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, weights, softmax_max, softmax_sum, softmax_max_index, softmax_sum_index, scale_value, *, query_rope=None, key_rope=None, actual_seq_qlen=None, actual_seq_klen=None, layout='BSND', sparse_mode=3, pre_tokens=2^63-1, next_tokens=2^63-1) -> (Tensor, Tensor, Tensor, Tensor)
+npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, weights, softmax_max, softmax_sum, softmax_max_index, softmax_sum_index, scale_value, *, query_rope=None, key_rope=None, actual_seq_qlen=None, actual_seq_klen=None, layout='BSND', sparse_mode=3, pre_tokens=2**63-1, next_tokens=2**63-1) -> (Tensor, Tensor, Tensor, Tensor)
 ```
 
 ## Parameters
@@ -96,11 +96,11 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 
 - **`softmax_sum_index`** (`Tensor`): Required. Sum of the index attention Softmax results. The data layout can be ND. The data type can be `torch.float32`. The shape can be `(B, N2index, S1)` or `(N2index, T1)`.
 
-- **`scale_value`** (`float`): Required. Scaling coefficient. The data type can be `float32`.
+- **`scale_value`** (`float`): Required. Scaling factor, pass a Python float.
 
-- **`query_rope`** (`Tensor`): Optional. RoPE information of the query in the MLA structure. The data layout can be ND. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be `(B, S1, N1, Dr)` or `(T1, N1, Dr)`.
+- **`query_rope`** (`Tensor`): Optional. RoPE information of the query in the MLA structure. The data layout can be $ND$, and the data type can be `torch.bfloat16` or `torch.float16`. The shape supports $(B, S1, N1, Dr)$ and $(T1, N1, Dr)$.
 
-- **`key_rope`** (`Tensor`): Optional. RoPE information of the key in the MLA structure. The data layout can be ND. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be `(B, S2, N2, Dr)` or `(T2, N2, Dr)`.
+- **`key_rope`** (`Tensor`): Optional. RoPE information of the key in the MLA structure. The data layout can be $ND$, and the data type can be `torch.bfloat16` or `torch.float16`. The shape supports $(B, S2, N2, Dr)$ and $(T2, N2, Dr)$.
 
 - **`actual_seq_qlen`** (`list[int]`): Optional. Accumulated sum of sequence lengths for each $S$ in the query tensor. This parameter is required in the `TND` scenario. The data type can be `torch.int64`. The data layout can be ND. The default value is `None`.
 
@@ -129,7 +129,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 
 | Item | Specification | Description |
 |-----------|------------|-----------------|
-| B         | 1~256      | -               |
+| B         | 1–256      | -               |
 | S1, S2 | 1 to 128K | S1 and S2 can have different lengths |
 | N1 | 32, 64, 128 | - |
 | N1index | 8, 16, 32, 64 | - |
@@ -143,6 +143,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 - Single-operator call
 
     ```python
+    # Construct tensors required for the indexer and attention calculation, and call the API to obtain the KL divergence and indexer backward gradients.
     import torch
     import torch_npu
 
@@ -159,7 +160,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
         output_dtype = torch.float16
         q = torch.randn(B, S1, N1, D, dtype=output_dtype, device=torch.device('npu'))
         k = torch.randn(B, S2, N2, D, dtype=output_dtype, device=torch.device('npu'))
-    
+
         q_index = torch.randn(B, S1, N1_index, D, dtype=output_dtype, device=torch.device('npu'))
         k_index = torch.randn(B, S2, N2_index, D, dtype=output_dtype, device=torch.device('npu'))
         if Dr != 0:
@@ -181,7 +182,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
                 q_rope_tnd = None
                 k_rope_tnd = None
             weights_tnd = weights.squeeze(dim=0)
-            
+
             softmax_max = (torch.randn(N2, S1, 1, dtype=torch.float32, device=torch.device('npu')).abs() + 0.4) * D
             softmax_sum = torch.ones(N2, S1, 1, dtype=torch.float32, device=torch.device('npu'))
             actual_seq_qlen = [S1]
@@ -204,7 +205,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
             actual_seq_klen=actual_seq_klen,
             layout=input_layout,
             sparse_mode=sparse_mode)
-    
+
     torch_npu.npu_dense_lightning_indexer_grad_kl_loss(
             q, k, q_index, k_index, weights, softmax_max, softmax_sum, softmax_max_index, softmax_sum_index, scale,
             query_rope=q_rope, key_rope=k_rope, actual_seq_qlen=actual_seq_qlen,

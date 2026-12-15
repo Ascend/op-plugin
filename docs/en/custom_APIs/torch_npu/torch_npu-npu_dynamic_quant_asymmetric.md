@@ -14,12 +14,12 @@
 
 ## Function
 
-- Function:
+- Description:
 
-    Performs dynamic asymmetric quantization on the input tensor. The pertoken, pertensor, perchannel, and MoE (mixture of experts) scenarios are supported.
+    Performs dynamic asymmetric quantization on the input tensor, supporting per-token, per-tensor, per-channel, and Mixture of Experts (MoE) scenarios.
 
 - Formulas:
-    
+
     rowMax and rowMin indicate the modes of obtaining the maximum and minimum values: In the `pertoken` mode, the maximum and minimum values are obtained by row (a row here corresponds to the data of the last dimension of `input`, that is, one token); in the `pertensor` mode, the maximum and minimum values of the entire tensor are obtained; in the `perchannel` mode, the maximum and minimum values are obtained by column. DST_MAX and DST_MIN respectively correspond to the maximum and minimum values of the dtype after quantization. The formulas are as follows:
 
     $$
@@ -39,12 +39,12 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
 ## Parameters
 
 - **`input`** (`Tensor`): Required. Source data tensor to be quantized. The data type can be `torch.float16` or `torch.bfloat16`, the data layout can be $ND$, and non-contiguous tensors are supported. The number of dimensions of the input `input` must be greater than 1. When `torch_npu.int4` quantization is performed, the last dimension of the `input` shape must be a multiple of 8.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`smooth_scales`** (`Tensor`): Optional. A tensor that provides scaling factors (`scales`). The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND. Non-contiguous tensors are supported.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`smooth_scales`** (`Tensor`): Optional. Provides a tensor of scaling factors (scales). The data type can be `torch.float16` or `torch.bfloat16`, the data layout can be $ND$, and non-contiguous tensors are supported.
     - In the non-MoE scenario, the shape must be 1D and equal to the last dimension of `input`.
-    - In the MoE scenario, the shape is 2D [E, H]. E is the number of experts, and its value range is [1, 1024] and is the same as the first dimension of group_index. H is the last dimension of x.
+    - In the MoE scenario, the shape is 2-dimensional [E, H]. Here, E is the number of experts, ranging from [1, 1024] and the same as the first dimension of group_index; H is the last dimension of `input`.
     - In single-operator mode, the dtype of `smooth_scales` must be the same as that of `input`; in graph mode, they can be different.
-- **`group_index`** (`Tensor`): Optional. Group index tensor for `smooth_scales` (representing the row index of `x`), valid only in MoE scenarios. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. The shape must be `[E,]`, where `E` ranges from 1 to 1024 and matches the first dimension of `smooth_scales`. The tensor values must be strictly incrementing within the range [1, S], and the last value must equal `S` (`S` indicates the number of rows in the input `x`, which is the product of the dimensions of `x` except the last dimension).
+- **`group_index`** (`Tensor`): Optional. An index tensor used to group `smooth_scales` (representing row indices of `input`), only effective in MoE scenarios. The data type can be `torch.int32`, the data layout can be $ND$, and non-contiguous tensors are supported. The shape of `group_index` is [E,], with E ranging from [1, 1024] and the same as the first dimension of `smooth_scales`. The values of the tensor must be strictly increasing and within the range [1, S], with the last value equal to S (S represents the number of rows in the input `input`, which is the product of the `input`'s shape excluding the last dimension).
 - **`dst_type`** (`ScalarType`): Optional. Data type of the quantization output. Processed as `torch.int8` if `None` is provided.
 
     <!-- npu="A3,910b" id4 -->
@@ -63,13 +63,13 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - Ascend 950PR&950DT products: the supported values are `"pertoken"` (token granularity), `"perchannel"` (channel granularity), and `"pertensor"` (one scale shared by the entire tensor).
     <!-- end id8 -->
 
-- **`dst_type_max`** (`float`): Optional. Maximum representable value of the target data type. The default value is 0.0.
+- **`dst_type_max`** (`float`): Optional. Maximum representable value of the target data type. The default value is `0.0`.
 
     <!-- npu="A3,910b" id9 -->
     - Atlas A2 products and Atlas A3 products: this parameter is not supported currently.
     <!-- end id9 -->
     <!-- npu="950" id10 -->
-    - Ascend 950PR&950DT products: it takes effect only when `dst_type` is `torch_npu.hifloat8`, and the supported values are 0.0 to 32768.0. When the value is 0.0, the maximum value representable by the target precision is used; when the value is not 0.0, the passed value is used as the maximum value of the target data type.
+    - Ascend 950PR&950DT products: it takes effect only when `dst_type` is `torch_npu.hifloat8`, and the supported values are 0.0 to 32768.0. When the value is 0.0, the maximum value representable by the target precision is used. When the value is not 0.0, the passed value is used as the maximum value of the target data type.
     <!-- end id10 -->
 
 ## Return Values
@@ -78,14 +78,14 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     <!-- npu="950" id5 -->
     - On Ascend 950PR&950DT products, when `dst_type` is `torch_npu.hifloat8`, the data type of `y` is `torch.uint8` (which actually carries the `torch_npu.hifloat8` type).
     <!-- end id5 -->
-- **`scale`** (`Tensor`): Scaling factors calculated during the asymmetric dynamic quantization process. The data type is `torch.float32`. When `quant_mode` is `"pertoken"`, the shape is the shape of `input` with the last dimension removed. When `quant_mode` is `"perchannel"`, the shape is the shape of `input` with the second-to-last dimension removed and the last dimension kept identical to that of `input`. When `quant_mode` is `"pertensor"`, the shape is `(1,)`.
+- **`scale`** (`Tensor`): The scaling coefficient calculated during dynamic asymmetric quantization, with data type `torch.float32`. When `quant_mode` is 'pertoken', the shape with `input` removes the last dimension. When `quant_mode` is 'perchannel', the shape with `input` removes the second-to-last dimension, keeping the last dimension consistent with `input`. When `quant_mode` is 'pertensor', shape is `(1,)`.
 - **`offset`** (`Tensor`): Offset factor calculated during the asymmetric dynamic quantization process. The data type can be `torch.float32`, and its shape must match that of `scale`.
 
 ## Constraints
 
 - This API can be used in inference scenarios.
 - This API supports single-operator mode and TorchAir graph mode.
-- When the optional parameters `smooth_scales`, `group_index`, and `dst_type` are used, they must be passed by keyword.
+- When using the parameters after `*` in a function prototype, you must use keyword arguments.
 
 ## Example
 
@@ -136,6 +136,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
 - Graph mode call
 
     ```python
+    # Compile a dynamic asymmetric quantization model, and after calling it, read the quantization results, scale, and zero-point respectively.
     import torch
     import torch_npu
     import torchair as tng
@@ -143,19 +144,19 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     torch_npu.npu.set_compile_mode(jit_compile=True)
     config = CompilerConfig()
     npu_backend = tng.get_npu_backend(compiler_config=config)
-    
+
     device=torch.device(f'npu:0')
-    
+
     torch_npu.npu.set_device(device)
-    
+
     class DynamicQuantModel(torch.nn.Module):
         def __init__(self):
             super().__init__()
-    
+
         def forward(self, input_tensor, smooth_scales=None, group_index=None, dst_type=None):
             out, scale, offset = torch_npu.npu_dynamic_quant_asymmetric(input_tensor, smooth_scales=smooth_scales, group_index=group_index, dst_type=dst_type)
             return out, scale, offset
-    
+
     x = torch.randn((2, 4, 6),device='npu',dtype=torch.float16).npu()
     smooth_scales = torch.randn((6),device='npu',dtype=torch.float16).npu()
     dynamic_quant_model = DynamicQuantModel().npu()

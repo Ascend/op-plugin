@@ -20,8 +20,8 @@
 
 ## Function
 
-- The dropout result is counted without using a seed.
-- This API performs the dropout operation during training: it randomly sets elements in the input tensor to zero with probability p, and scales the elements that are not set to zero by 1/(1-p) to keep the expected value unchanged.
+- This API generates a dropout mask based on the seed and offset of the default NPU random number generator, and there is no need to pass in a seed when calling it.
+- This API performs the dropout operation during the training process: it randomly sets elements in the input tensor to zero with probability p, and scales the elements that are not set to zero by 1/(1-p) to keep the expected value unchanged.
 
 ## Prototype
 
@@ -31,17 +31,17 @@ torch_npu._npu_dropout(self, p) -> (Tensor, Tensor)
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Input tensor. The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`. The shape supports 0 to 8 dimensions.
-- **`p`** (`float`): Required. Dropout discard probability. The value range is [0, 1].
+- **`self`** (`Tensor`): Required. Input tensor. Supported data types are `torch.float16`, `torch.float32`, and `torch.bfloat16`. Shapes from 0 to 8 dimensions are supported.
+- **`p`** (`float`): Required. Drop probability, value range \[0, 1\].
 
 ## Return Values
 
-- **`out`** (`Tensor`): Output result of the dropout. The shape and dtype are the same as those of the input `self`.
-- **`mask`** (`Tensor`): Randomly generated mask tensor. The dtype is `torch.uint8`. It is used for backward propagation.
+- **`out`** (`Tensor`): The output result after dropout, with the same shape and dtype as the input `self`.
+- **`mask`** (`Tensor`): A randomly generated mask tensor with dtype `torch.uint8`, used for backpropagation.
 
 ## Constraints
 
-- This API can be used in inference and training scenarios.
+- This API supports inference and training scenarios.
 - This API supports single-operator mode.
 
 <!-- npu="950" id6 -->
@@ -50,7 +50,9 @@ torch_npu._npu_dropout(self, p) -> (Tensor, Tensor)
 
 ## Example
 
-- Single-operator call:
+Example applies dropout on NPU tensors, and the API returns the computation result and the corresponding mask.
+
+- Single-operator call
 
     ```python
     import torch
@@ -61,35 +63,22 @@ torch_npu._npu_dropout(self, p) -> (Tensor, Tensor)
     ```
 
 <!-- npu="950" id7 -->
-- Graph mode call: (only for Ascend 950PR&950DT products)
+- Graph mode invocation: (Only applicable to Ascend 950PR&950DT products)
 
     ```python
     import torch
     import torch_npu
     import torchair
-    from torchair import patch_for_hcom, get_npu_backend
 
-    # Patch to support Hcom
-    patch_for_hcom()
 
-    # Obtain the NPU backend
-    npu_backend = torchair.get_npu_backend()
-
-    # Define a simple model
     class Model(torch.nn.Module):
-        def forward(self):
-            x = torch.randn(4, 8, 16, device='npu')
-            m = torch.nn.Dropout(p=0.9)
-            return m(x)
+        def forward(self, x):
+            return torch_npu._npu_dropout(x, 0.9)
 
-    # Instantiate the model and move it to the NPU
-    model = Model().npu()
 
-    # Compile the model with TorchAir
-    opt_model = torch.compile(model, backend=npu_backend)
-
-    # Execute the model
-    output = opt_model()
-    print("Output shape:", output.shape)
+    model = torch.compile(Model().npu(), backend=torchair.get_npu_backend())
+    x = torch.randn(4, 8, 16, device="npu")
+    output, mask = model(x)
+    print(output.shape, mask.shape)
     ```
 <!-- end id7 -->

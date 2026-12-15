@@ -20,41 +20,36 @@
 
 ## Function
 
-Converts the format of an NPU tensor. The return value type is `Tensor`, which represents the converted Tensor.
+Converts the format of an NPU tensor. The return value type is `Tensor`, which represents the converted tensor.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUFormat.h
+torch_npu/csrc/core/npu/NPUFormat.h
 
 ## Prototype
 
 ```cpp
-at::Tensor at_npu::native::npu_format_cast(const at::Tensor& self, int64_t acl_format, c10::optional<int64_t> customize_dtype = c10::nullopt)
+at::Tensor at_npu::native::npu_format_cast(const at::Tensor& self, int64_t acl_format);
 ```
 
 ## Parameters
 
-**`self`** (`Tensor`): Tensor whose format is to be converted.
+**`self`** (`Tensor`): The tensor to be converted.
 
-**`acl_format`** (`int64_t`): Destination format for conversion.
+**`acl_format`** (`int64_t`): Required. The value is an ACL format enumeration. For example, ND is `ACL_FORMAT_ND` (`2`), FRACTAL_NZ is `ACL_FORMAT_FRACTAL_NZ` (`29`). The available format combinations depend on the chip and input tensor.
 
-**`customize_dtype`** (`int64_t`): Optional. Specifies the destination data type for the format conversion. This parameter can control the C0 value. The default value is `c10::nullopt`.
-
-- If no value is passed, the default value is `c10::nullopt`; the default C0 value is 16 for the `torch.float32` and `torch.int32` data types, and 32 for the `torch.int8` data type;
-- If `3` (corresponding to int(`torch.int32`)) is passed, the C0 value in the FRACTAL_NZ format is 8.
+For specifying the data type of the target layout, please refer to the `customize_dtype` parameter of [Python npu_format_cast](../torch_npu/(beta)torch_npu-npu_format_cast.md)
 
 ## Constraints
 
-The `customize_dtype` parameter is supported only for Atlas A2 training products/Atlas A3 training products with CANN 9.1.0 or later. For other products or CANN versions earlier than 9.1.0, passing this parameter causes an exception.
-
 <!-- npu="950" id6 -->
-For Ascend 950DT products, the behavior of converting a tensor to a private format (such as FRACTAL_NZ) by this API is not restricted by `allow_internal_format = False`.
+In the context of the Ascend 950DT products, the behavior of this API converting to a private format (such as FRACTAL_NZ) is not constrained by `allow_internal_format = False`.
 <!-- end id6 -->
 
 <!-- npu="950" id7 -->
-For Ascend 950DT products, the following special scenarios are currently not supported when converting a tensor to the FRACTAL_NZ format:
+In the context of Ascend 950DT products, when converting a tensor to FRACTAL_NZ data layout, the following special scenarios are currently not supported:
 
-- If the `dtype` of `self` is the same as that of `customize_dtype` and the data type is `torch.float16` or `torch.bfloat16`, and the dimensions of `self` are expressed as [k, n], the case where k is 1 is not supported.
-- After this API is called to convert a tensor to the FRACTAL_NZ format, operations that modify the Tensor are not supported, including `contiguous`, `pad`, `view`, `slice`, and so on.
-- If either of the last two dimensions of the shape of `self` is 1, `transpose` is not supported after the conversion to the FRACTAL_NZ format.
+- When the data type of `self` is `torch.float16` or `torch.bfloat16`, if the dimensions of `self` are represented as [k, n], the scenario where k is 1 is not currently supported.
+- After this API is called to convert a tensor to the FRACTAL_NZ data layout, operations that modify the tensor are not supported, including `contiguous`, `pad`, `view`, and `slice`.
+- In scenarios where either of the last two dimensions of `self`'s shape equals 1, transposing after converting to FRACTAL_NZ is not allowed.
 <!-- end id7 -->

@@ -34,8 +34,9 @@ torch_npu.npu.is_autocast_enabled()
 
 ## Example
 
-``` python
+```python
 import torch
 import torch_npu
+# Check whether the current NPU autocast is enabled, and return a boolean value.
 torch_npu.npu.is_autocast_enabled()
 ```

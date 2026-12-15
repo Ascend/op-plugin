@@ -44,20 +44,26 @@ None
 
 ## Constraints
 
-This API takes effect only when the mode of the environment variable `CPU_AFFINITY_CONF` is set to `1` or `2`. This API is generally used after a sub-thread is started to restore the CPU pinning range for the current thread to the main thread range. Use this API together with [torch_npu.utils.set_thread_affinity](torch_npu-utils.set_thread_affinity.md).
+Set `CPU_AFFINITY_CONF=1` or `CPU_AFFINITY_CONF=2` before running the script to enable the CPU affinity feature. It is generally used after launching child threads, and the CPU affinity interval of the current thread is restored to the main thread interval. You are advised to use it together with [torch_npu.utils.set_thread_affinity](torch_npu-utils.set_thread_affinity.md).
 
 ## Example
 
+Run the saved example script using `CPU_AFFINITY_CONF=1 python affinity_example.py`.
+
+The following example first sets the CPU binding range and starts a child thread, and then restores the current thread's CPU binding range to the main thread's range.
+
 ```python
->>> import torch_npu
->>> import threading
->>>
->>> def run_thread():
-...   print("This is a child thread.")
->>>
->>> torch_npu.utils.set_thread_affinity([12, 19])
->>> child_thread = threading.Thread(target=run_thread)
->>> child_thread.start()
->>> torch_npu.utils.reset_thread_affinity()
->>> child_thread.join()
+import torch_npu
+import threading
+
+def run_thread():
+    print("This is a child thread.")
+
+torch_npu.utils.set_thread_affinity([12, 19])
+child_thread = threading.Thread(target=run_thread)
+child_thread.start()
+torch_npu.utils.reset_thread_affinity()
+child_thread.join()
 ```
+
+When the child thread runs, it prints `This is a child thread.`.

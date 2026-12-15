@@ -20,12 +20,12 @@
 
 ## Function
 
-Controls whether private formats are used. When set to True, private formats are allowed. When set to False, no tensor in a private format can be requested, preventing private formats from circulating in the adaptation layer.
+Controls whether to use private formats. When set to `True`, private formats are allowed. When set to `False`, applying any private format tensors is not allowed, preventing the circulation of private formats in adapter layers.
 
 This configuration directly affects the behavior of the following APIs:
 
-- `torch_npu.npu_format_cast`/`torch_npu.npu_format_cast_`/`at_npu::native::npu_format_cast`: when set to `False`, conversion to a private format is not supported and the target private format is automatically degraded to the corresponding base format, with the data and shape unchanged. When set to `True`, the conversion to the private format is performed.
-- Convolution operators (mainly affecting `torch.nn.Conv1d` and `torch.nn.Conv2d`; `torch.nn.Conv3d` is not affected): affects the implementation path of convolution operators. When set to `False` and JIT compilation is disabled, convolution operators are implemented through aclnn operators; otherwise, they are implemented through aclop operators. In most cases, setting this parameter to `False` is recommended to avoid triggering online compilation.
+- `torch_npu.npu_format_cast`/`torch_npu.npu_format_cast_`/`at_npu::native::npu_format_cast`: When set to `False`, conversion to private formats is not supported, and the target private format will automatically downgrade to the corresponding base format, with data and shape remaining unchanged. When set to `True`, it truly converts to the private format.
+- Convolutional operators (mainly affecting `torch.nn.Conv1d` and `torch.nn.Conv2d`, `torch.nn.Conv3d` is not affected): This affects the implementation path of convolutional operators. When set to `False` and JIT compilation is disabled, convolutional operators are implemented via aclnn operators. Otherwise, they are implemented via aclop operators. You are advised to set it to `False` in most cases to avoid triggering online compilation.
 
 ## Prototype
 
@@ -35,26 +35,26 @@ torch_npu.npu.config.allow_internal_format = bool
 
 ## Parameters
 
-Input `bool` value.
+Enter a `bool` value.
 
 <!-- npu="A3,910b" id6 -->
-- Atlas A2 training products/Atlas A3 training products: the default value is `False`.
+- Atlas A2 Training products/Atlas A3 Training products default value is `False`.
 <!-- end id6 -->
 <!-- npu="910,310p" id7 -->
-- Atlas inference products/Atlas training products: the default value is `True`.
+- The default value for Atlas inference products/Atlas training products is `True`.
 <!-- end id7 -->
 <!-- npu="950" id8 -->
-- Ascend 950DT products: the default value is `False`, and only `False` is supported.
+- Ascend 950DT products default value is `False`, and only `False` is supported.
 <!-- end id8 -->
 
 ## Constraints
 
-After the setting, only tensors created subsequently follow the configuration. Tensors that have already been created are not affected.
+After setting, only tensors created afterward will follow this configuration; tensors that have already been created will not be affected.
 
 ## Example
 
 ```python
->>> import torch
->>> import torch_npu
->>> torch_npu.npu.config.allow_internal_format = False
+import torch
+import torch_npu
+torch_npu.npu.config.allow_internal_format = False
 ```

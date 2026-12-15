@@ -16,7 +16,7 @@
 
 - API function: In TP splitting scenarios, this API performs AllGather collective communication on the left MM matrix x1, performs MatMul on the result and the right matrix x2, supports dequantization in quantization scenarios, and can output both the AllGather result gatherOut and the maximum value of the MatMul result amaxOut. This API is a functional extension of `torch_npu.npu_all_gather_base_mm`:
   <!-- npu="950" id4 -->
-  - Ascend 950DT products added support for the low-precision data types `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2` (pertensor, perblock, and MX quantization are supported, and MX quantization supports mxfp8 and mxfp4 scenarios).
+  - Ascend 950DT products have added support for low-precision data types `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2` (supporting pertensor, perblock, and MX quantization methods, with MX quantization supporting mxfp8 and mxfp4 scenarios).
   <!-- end id4 -->
   <!-- npu="A3,910b" id21 -->
   - Atlas A2 products and Atlas A3 products add support for `torch.int8` (pertoken and perchannel quantization are supported).
@@ -34,7 +34,7 @@
     gatherOut=AllGather(x1)
     $$
 
-  - Scenario 2: When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8` in the pertensor scenario, or the data types of x1 and x2 are `torch.int8`/`torch_npu.int4` in the perchannel and pertoken scenarios, and amaxOut is not output, AllGather is performed on the input x1, MatMul is performed on x1 and x2, and then dequantization is performed:
+  - Scenario 2: When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8` in a pertensor scenario, or when the data types of x1 and x2 are `torch.int8`/`torch_npu.int4` in perchannel or pertoken scenarios, and amaxOut is not output, perform an AllGather on the input parameter x1, then compute MatMul on x1 and x2, followed by a dequantization operation:
 
     $$
     output=(x1Scale*x2Scale)*(AllGather(x1)@x2 + bias)
@@ -44,7 +44,7 @@
     gatherOut=AllGather(x1)
     $$
 
-  - Scenario 3: When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8` in the perblock scenario, and amaxOut is not output, when x1 is (m, k), x2 is (k, n), x1Scale is (ceilDiv(m, 128), ceilDiv(k, 128)), and x2Scale is (ceilDiv(k, 128), ceilDiv(n, 128)), AllGather is performed on the input x1 and x1Scale, perblock quantized MatMul is performed on x1 and x2, and then dequantization is performed:
+  - Scenario 3: When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8` in a per-block scenario, and amaxOut is not output, when x1 is of shape (m, k), x2 is of shape (k, n), x1Scale is of shape (ceilDiv(m, 128), ceilDiv(k, 128)), and x2Scale is of shape (ceilDiv(k, 128), ceilDiv(n, 128)), perform AllGather on the input parameters x1 and x1Scale, then perform per-block quantized MatMul on x1 and x2, followed by dequantization:
 
     $$
     output=\sum_{0}^{\left \lfloor \frac{k}{blockSize=128} \right \rfloor} (AllGather(x1)_{pr}@x2_{rq}*(AllGather(x1Scale)_{pr}*x2Scale_{rq}))
@@ -54,7 +54,7 @@
     gatherOut=AllGather(x1)
     $$
 
-  - Scenario 4: When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2` in the MX quantization scenario, x1 is (m, k), x2 is (k, n) in the non-transposed scenario and (n, k) in the transposed scenario, x1Scale is (m, ceilDiv(k, 64), 2), and x2Scale is (ceilDiv(k, 64), n, 2) in the non-transposed scenario and (n, ceilDiv(k, 64), 2) in the transposed scenario, AllGather is performed on the input x1 and x1Scale, MatMul is performed on x1 and x2, and then dequantization is performed:
+  - Scenario 4: When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2` in the mx quantization scenario, x1 has shape (m, k), and x2 has shape (k, n) in the non-transpose scenario and (n, k) in the transpose scenario. Additionally, x1Scale has shape (m, ceilDiv(k, 64), 2), x2Scale has shape (ceilDiv(k, 64), n, 2) in the non-transpose scenario, and (n, ceilDiv(k, 64), 2) in the transpose scenario. After AllGather is performed on input parameters `x1` and `x1Scale`, MatMul computation is performed on `x1` and `x2`, followed by dequantization:
 
     $$
     output=\sum_{0}^{\left \lfloor \frac{k}{blockSize=32} \right \rfloor} (AllGather(x1)_{pr}@x2_{rq}*(AllGather(x1Scale)_{pr}*x2Scale_{rq}))
@@ -73,7 +73,7 @@
 > <!-- npu="A3,910b" id23 -->
 > - Atlas A3 products and Atlas A2 products: pertoken and perchannel quantization are supported.
 > <!-- end id23 -->
-> - For data types not natively supported by PyTorch (`torch_npu.int4`, `torch_npu.hifloat8`, `torch_npu.float4_e2m1fn_x2`, and so on), the actual data types must be specified by using the x1_dtype, x2_dtype, x1_scale_dtype, and x2_scale_dtype parameters.
+> - For data types not natively supported by PyTorch (`torch_npu.int4`, `torch_npu.hifloat8`, and `torch_npu.float4_e2m1fn_x2`), the actual data types must be specified by using the x1_dtype, x2_dtype, x1_scale_dtype, and x2_scale_dtype parameters.
 
 ## Prototype
 
@@ -92,8 +92,8 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
   - Atlas A3 products and Atlas A2 products: The data type can be `torch.float16`, `torch.bfloat16`, `torch.int8`, or `torch_npu.int4`.
   <!-- end id6 -->
 
-- **`x2`** (`Tensor`): Required. Right MM matrix, $x2$ in the formula. The shape is 2D, `(n, k)` when transposed and `(k, n)` when not transposed. Both transposed and non-transposed scenarios are supported, and non-contiguous Tensors are supported only in the transposed scenario. The data layout can be ND. The supported data type range is the same as that of `self`, and the data types of x1 and x2 must be the same (`torch.float8_e4m3fn` and `torch.float8_e5m2` can be mixed).
-- **`hcom`** (`str`): Required. Communication domain name. It can be obtained by using `group._get_backend(torch.device('npu')).get_hccl_comm_name(rank)`, where `group` is a process group of `torch.distributed`.
+- **`x2`** (`Tensor`): Required. Right MM matrix, $x2$ in the formula. The shape is 2D, `(n, k)` when transposed and `(k, n)` when not transposed. Both transposed and non-transposed scenarios are supported, and non-contiguous tensors are supported only in the transposed scenario. The data layout can be ND. The supported data type range is the same as that of `self`, and the data types of x1 and x2 must be the same (`torch.float8_e4m3fn` and `torch.float8_e5m2` can be mixed).
+- **`hcom`** (`str`): Required. The name of the communication domain, which can be obtained via `group._get_backend(torch.device('npu')).get_hccl_comm_name(rank)`, where `group` is the process group of `torch.distributed`.
 - **`world_size`** (`int`): Required. Total number of ranks in the communication domain. It must be a power of 2.
 
   <!-- npu="950" id7 -->
@@ -103,7 +103,7 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
   - Atlas A3 products and Atlas A2 products: 2, 4, and 8 NPUs are supported.
   <!-- end id8 -->
 
-- **`*`**: Position delimiter for positional and keyword parameters. Parameters before it are positional and must be passed in order. Parameters after it are keyword parameters and must be passed by using key-value pairs; if not assigned, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`bias`** (`Tensor`): Optional. Bias, $bias$ in the formula. The shape is 1D `(n,)`. The data layout can be ND. The default value is `None`.
 
   <!-- npu="950" id9 -->
@@ -132,9 +132,9 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
   <!-- end id14 -->
 
 - **`quant_scale`** (`Tensor`): Optional. Quantization parameter. The default value is `None`. In the current version, only `None` is supported.
-- **`block_size`** (`int`): Optional. Indicates how many values on the M and N axes of the MM output matrix can be quantized for the corresponding direction. The default value is `0`. block_size is formed by concatenating blockSizeM, blockSizeN, and blockSizeK. Each value occupies 16 bits. The formula is block_size = blockSizeK | blockSizeN << 16 | blockSizeM << 32. The K axis is not involved in the MM output matrix, and blockSizeK is fixed to 0. In the current version, only blockSizeM=blockSizeN=0 is supported, that is, only 0 can be passed.
+- **`block_size`** (`int`): Optional. Number of values quantized together along the M and N axes of the MM output matrix. The default value is `0`. `block_size` is a packed integer composed of three 16-bit fields: `blockSizeM`, `blockSizeN`, and `blockSizeK`. The calculation formula is `block_size = blockSizeK | blockSizeN << 16 | blockSizeM << 32`. Since the MM output matrix does not involve the K axis, `blockSizeK` is fixed at `0`. The current version supports only `blockSizeM = blockSizeN = 0`, which means only `0` can be passed.
 - **`gather_index`** (`int`): Optional. Identifies the gather target. The default value is `0`. `0` indicates that the target is x1, and `1` indicates that the target is x2. In the current version, only `0` is supported.
-- **`gather_output`** (`bool`): Optional. Whether to output the AllGather result gatherOut. The default value is `True`. When it is `True`, gatherOut is output. When it is `False`, an empty Tensor is returned.
+- **`gather_output`** (`bool`): Optional. Specifies whether to output the AllGather result gatherOut. Default value: `True`. When it is `True`, gatherOut is output. When it is `False`, an empty tensor is returned.
 - **`comm_turn`** (`int`): Optional. Number of communication splits, that is, total data volume/single communication volume. The default value is `0`. In the current version, only `0` is supported.
 - **`group_sizes`** (`List[int]`): Optional. Dequantization group size. The default value is `None`. The list length must be 3, and the elements are groupSizeM, groupSizeN, and groupSizeK in order. Each element ranges from `[0, 65535]`. The concatenation formula is group_size = groupSizeK | groupSizeN << 16 | groupSizeM << 32. When group_sizes is `None` or an empty list, group_size is 0.
 
@@ -145,9 +145,9 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
   - Ascend 950DT products: The group_size value is valid only when both x1_scale and x2_scale are 2D or higher. In other scenarios, pass 0. When one or more of groupSizeM, groupSizeN, and groupSizeK are 0, the API derives them again based on the shapes of x1, x2, x1_scale, and x2_scale: groupSizeM = m / scaleM (must be divisible, where m is the first dimension of x1 and scaleM is the first dimension of x1Scale), groupSizeK = k / scaleK, and groupSizeN = n / scaleN. Common value combinations: when x1_scale and x2_scale are 2D `torch.float32`, the derived values are [128, 128, 128], and the corresponding group_size is 549764202624. When x1_scale and x2_scale are 3D `torch.float8_e8m0fnu`, the derived values are [1, 1, 32], and the corresponding group_size is 4295032864.
   <!-- end id16 -->
 
-- **`amax_output`** (`bool`): Optional. Whether to output the maximum value amaxOut of the MatMul result. The default value is `False`. In the current version, only `False` is supported. In this case, an empty Tensor is returned for amax.
+- **`amax_output`** (`bool`): Optional. Specifies whether to output the maximum value amaxOut of the MatMul result. Default value: `False`. In the current version, only `False` is supported. In this case, an empty tensor is returned for amax.
 - **`y_dtype`** (`int`): Optional. Data type of the output y (for example, `torch.float16`). The default value is `None`. When x1 is `torch.float16`/`torch.bfloat16`, the data type of y is the same as that of x1. If y_dtype is specified, it must be the same as x1. When x1 is a low-precision type such as `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`/`torch.int8`/`torch_npu.int4`, y_dtype must be specified. The supported data types are `torch.float16`, `torch.bfloat16`, and `torch.float32`.
-- **`x1_dtype`** (`int`): Optional. Data type of x1 (self) that actually participates in the computation. The default value is `None`. When x1 is a data type not natively supported by PyTorch (such as `torch_npu.int4`, `torch_npu.hifloat8`, or `torch_npu.float4_e2m1fn_x2`), this parameter must be specified, and the itemsize of the data type must be the same as the itemsize of the x1 Tensor.
+- **`x1_dtype`** (`int`): Optional. Data type of x1 (self) that actually participates in the computation. The default value is `None`. When x1 is a data type not natively supported by PyTorch (such as `torch_npu.int4`, `torch_npu.hifloat8`, or `torch_npu.float4_e2m1fn_x2`), this parameter must be specified, and the itemsize of the data type must be the same as the itemsize of the x1 tensor.
 - **`x2_dtype`** (`int`): Optional. Data type of x2 that actually participates in the computation. The default value is `None`. The value rules are the same as those of x1_dtype.
 - **`x1_scale_dtype`** (`int`): Optional. Actual data type of x1_scale. The default value is `None`. When x1_dtype is `torch_npu.float4_e2m1fn_x2`, it must be `torch.float8_e8m0fnu`.
 - **`x2_scale_dtype`** (`int`): Optional. Actual data type of x2_scale. The default value is `None`. When x2_dtype is `torch_npu.float4_e2m1fn_x2`, it must be `torch.float8_e8m0fnu`.
@@ -163,8 +163,8 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
 ## Return Values
 
 - **`y`** (`Tensor`): Result of AllGather communication and MatMul, $output$ in the formula. The shape is 2D `(m*world_size, n)`, where world_size is the number of NPUs. When x1 is `torch.float16`/`torch.bfloat16`, the data type is the same as that of x1. When x1 is a low-precision data type, the data type is specified by y_dtype and can be `torch.float16`, `torch.bfloat16`, or `torch.float32`.
-- **`gather_out`** (`Tensor`): Result of AllGather communication, $gatherOut$ in the formula. When gather_output is `True`, the shape is 2D `(m*world_size, k)` and the data type is the same as that of x1. When gather_output is `False`, an empty Tensor is returned.
-- **`amax`** (`Tensor`): Maximum value of the MatMul result, $amaxOut$ in the formula. When amax_output is `True`, the shape is `[1]` and the data type is `torch.float32`. When amax_output is `False` (the only supported scenario in the current version), an empty Tensor is returned.
+- **`gather_out`** (`Tensor`): Result of AllGather communication, $gatherOut$ in the formula. When gather_output is `True`, the shape is 2D `(m*world_size, k)` and the data type is the same as that of x1. When gather_output is `False`, an empty tensor is returned.
+- **`amax`** (`Tensor`): Maximum value of the MatMul result, $amaxOut$ in the formula. When amax_output is `True`, the shape is `[1]` and the data type is `torch.float32`. When amax_output is `False` (the only supported scenario in the current version), an empty tensor is returned.
 
 ## Constraints
 
@@ -178,26 +178,27 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
 <!-- npu="950" id19 -->
 - Ascend 950DT products:
   - 2, 4, 8, 16, 32, and 64 NPUs are supported.
-  - Empty Tensor scenarios are supported: m and n can be empty, but k cannot be empty, and the following conditions must be met: m is empty, k is not empty, and n is not empty; m is not empty, k is not empty, and n is empty; m is empty, k is not empty, and n is empty.
+  - Empty tensor scenarios are supported: m and n can be empty, but k cannot be empty, and the following conditions must be met: m is empty, k is not empty, and n is not empty; m is not empty, k is not empty, and n is empty; m is empty, k is not empty, and n is empty.
   - When x1 and x2 are `torch_npu.float4_e2m1fn_x2`, x2 supports transposed and non-transposed scenarios, while x1 supports only the non-transposed scenario. The k axis must be even, and when x2 is not transposed, the n axis must also be even.
   - When group_size is 549764202624, bias must be `None`.
-  - When comm_mode is `"ccu"`, only intra-node UB-domain interconnection is supported. `"ai_cpu"` supports inter-node UB-domain interconnection. When the `"ccu"` communication engine is used, the total AllGather(x1) collective communication data volume in a single communication domain must not exceed 63*256MB. The total collective communication data volume is calculated as m \* k \* sizeof(x1_dtype) \* number of NPUs. Because shapes differ, the internal implementation of the operator may vary, and the actual supported total communication volume may be slightly smaller than this value.
+  - When comm_mode is `"ccu"`, only intra-node UB-domain interconnection is supported. `"ai_cpu"` supports inter-node UB-domain interconnection. When the `"ccu"` communication engine is used, the total AllGather(x1) collective communication data volume in a single communication domain must not exceed 63*256 MB. The total collective communication data volume is calculated as m \* k \* sizeof(x1_dtype) \* number of NPUs. Because shapes differ, the internal implementation of the operator may vary, and the actual supported total communication volume may be slightly smaller than this value.
 <!-- end id19 -->
 <!-- npu="A3,910b" id20 -->
 - Atlas A3 products and Atlas A2 products:
   - 2, 4, and 8 NPUs are supported.
   - Only `None` is supported for bias.
-  - Empty Tensors are not supported.
+  - Empty tensors are not supported.
   - When x1 and x2 are `torch_npu.int4`, k and n must be even.
   - comm_mode supports only `"aiv"`.
-  - The communication buffer must be greater than or equal to 200MB.
+  - The communication buffer must be greater than or equal to 200 MB.
 <!-- end id20 -->
 
-## Examples
+## Example
 
 - Single-operator call
 
     ```python
+    # Initialize the HCCL communication domain according to rank; AllGather aggregates each card's x1, and then performs matrix multiplication with this card's x2.
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -255,6 +256,8 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
 
 - Single-operator call (MX quantization)
 
+  The two scaling tensors in the MX quantization example use `torch.float8_e8m0fnu`. The shape of `x1_scale` is `(m_rank, ceilDiv(k, 64), 2)`, where `m_rank` is the number of rows on this card. The shape of `x2_scale` is `(ceilDiv(k, 64), n, 2)`.
+
     ```python
     import torch
     import torch_npu
@@ -277,7 +280,6 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
         n = x2_shape[1]
         self_t = torch.randn(single_shape).to(dtype).npu()
         x2 = torch.randn(x2_shape).to(dtype).npu()
-        # MX scenario: The scale data type is float8_e8m0fnu, and the shapes are (m, ceilDiv(k, 64), 2) and (ceilDiv(k, 64), n, 2).
         x1_scale = torch.rand((m_rank, math.ceil(k / 64), 2)).to(torch.float8_e8m0fnu).npu()
         x2_scale = torch.rand((math.ceil(k / 64), n, 2)).to(torch.float8_e8m0fnu).npu()
         y, gather_out, amax = torch_npu.npu_all_gather_quant_mm(

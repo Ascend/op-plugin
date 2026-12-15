@@ -20,7 +20,7 @@
 
 ## Function
 
-- Function: implements Rotary Position Embedding (RoPE), which injects position information by performing a 2D planar rotation on the input features. FakeTensor mode is supported.
+- Description: implements Rotary Position Embedding (RoPE), which injects position information by performing a 2D planar rotation on the input features. FakeTensor mode is supported.
 - Formulas:
      $$
     output = x * cos + rotate(x) * sin
@@ -67,24 +67,24 @@
      <!-- end id7 -->
 
 - Equivalent computation logic:
-    
-     `fused_rotary_position_embedding` can be used as an equivalent replacement of `torch_npu.npu_rotary_mul`, and the computation logic of the two is the same.
-     
+
+     When `mode` is `half` or `interleave`, the above `fused_rotary_position_embedding` can be used to reproduce the rotary calculation of this API.
+
      ```python
      import torch
      from einops import rearrange
-     
-     # mode = 0
+
+     # mode = 0: Rotate the front and back halves along the last dimension.
      def rotate_half(x):
          x1, x2 = torch.chunk(x, 2, dim=-1)
          return torch.cat((-x2, x1), dim=-1)
-     
-     # mode = 1
+
+     # mode = 1: Rotate alternately according to the parity positions of the last dimension.
      def rotate_interleaved(x):
         x1 = x[..., ::2]
         x2 = x[..., 1::2]
         return rearrange(torch.stack((-x2, x1), dim=-1), "... d two -> ...(d two)", two=2)
-     
+
      def fused_rotary_position_embedding(x, cos, sin, interleaved=False):
          if not interleaved:
              return x * cos + rotate_half(x) * sin
@@ -99,7 +99,7 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
 ```
 
 > [!NOTE]  
-> In model training scenarios, the input `input` of the forward operator is retained for use in the backward computation. When the backward gradient of `r1` and `r2` does not need to be computed (`requires_grad=False`), using this API increases the device memory usage compared with the small operators before fusion. Backward propagation is not supported when the `rotate` parameter is passed.
+> In the model training scenario, the input `input` of the forward operator will be retained for use in backward computation. In scenarios where `r1` and `r2` do not require gradient computation (`requires_grad=False`), using this API will increase device memory usage compared to the smaller operators used before fusion. Backpropagation is not supported when the `rotate` parameter is input.
 
 ## Parameters
 
@@ -110,7 +110,7 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
   <!-- npu="950" id8 -->
   - Ascend 950PR&950DT products also support the `quarter` and `interleave-half` modes.
   <!-- end id8 -->
-- **`rotate`** (`Tensor`): Optional. Equivalent transformation matrix used to apply positional transformations to `input`. The shape must have 2 dimensions. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. For construction details, see the examples.
+- **`rotate`** (`Tensor`): Optional. Equivalent transformation matrix used to apply positional transformations to `input`. For construction details, see the examples. The default value is `None`.
 
     <!-- npu="A3,910b" id9 -->
     - Atlas A2 training products and Atlas A3 training products: 2D inputs are supported, and the data types can be `torch.float16`, `torch.bfloat16`, and `torch.float32`.
@@ -131,7 +131,7 @@ Output computation result. The shape and dtype must be the same as those of `inp
 - **`jit_compile=False` scenario** (applicable to Atlas A2 training products and Atlas A3 training products):
     - half mode:
 
-        `input`: supported layouts: $BNSD, BSND, SBND, TND; D < 896$ and D is a multiple of 2; $B, N < 1000$; when the backward gradient of $cos/sin$ must be computed, $B*N <= 1024$.
+        `input`: supported layouts: $BNSD, BSND, SBND, TND; D < 896$ and D is a multiple of 2; $B, N < 1000$. When the backward gradient of $cos/sin$ must be computed, $B*N <= 1024$.
 
         `r1, r2`: data range: [-1, 1]. Support of the corresponding `input` layouts:
 
@@ -141,11 +141,11 @@ Output computation result. The shape and dtype must be the same as those of `inp
         - x is $TND$: $T1D, TND$.
 
             > [!NOTICE]  
-            > In half mode, when the input layout is $BNSD$ and $D$ is not 32-byte aligned, using this fusion operator is not recommended (do not enable the `--use-fused-rotary-pos-emb` option in the model startup script); otherwise, the performance may decrease.
+            > In half mode, when the input layout is $BNSD$ and $D$ is not 32-byte aligned, it is recommended not to use this fused operator (do not enable the `--use-fused-rotary-pos-emb` option in the model startup script), otherwise performance may degrade.
 
     - interleave mode:
 
-        `input`: supported layouts: $BNSD, BSND, SBND, TND; B*N < 1000; D < 896$ and $D$ is a multiple of 2;
+        `input`: Layout supports: $BNSD, BSND, SBND, TND$; B*N < 1000; D < 896$, and $D$ is a multiple of 2.
 
         `r1, r2`: data range: [-1, 1]. Support of the corresponding `input` layouts:
 
@@ -164,14 +164,14 @@ Output computation result. The shape and dtype must be the same as those of `inp
      In broadcast scenarios, the total data volume of the broadcast axes must not exceed 1024.
 <!-- end id12 -->
 <!-- npu="950" id13 -->
-- Ascend 950PR&950DT products: \(B, S, N, D\) is used to represent the shape of the 4D input `input`. The detailed constraints of each parameter are as follows.
+- Ascend 950PR&950DT products: Use $B, S, N, D$ to represent the shape of the four-dimensional input `input`, with detailed constraints for each parameter as follows:
     - The size of the D dimension of the input tensors `input`, `r1`, and `r2` and the output tensor must be the same and must be less than or equal to 1024. In half, interleave, and interleave-half modes, D must be divisible by 2; in quarter mode, D must be divisible by 4.
     - The shapes of the input tensors `r1` and `r2` must be exactly the same and must satisfy one of the following conditions:
-        - the shape is (1, 1, 1, D);
-        - the shape is (B, S, N, D);
-        - the shape is (B, 1, N, D) or (B, S, 1, D);
-        - the shape is (1, 1, N, D), (1, S, 1, D), or (B, 1, 1, D).
-    - When `input` is an empty Tensor, the output is also an empty Tensor and is not subject to the preceding shape constraints.
+        - shape is $1, 1, 1, D$;
+        - shape is $B, S, N, D$;
+        - shape is $B, 1, N, D$ or $B, S, 1, D$;
+        - The shape is $1, 1, N, D$, $1, S, 1, D$, or $B, 1, 1, D$.
+    - When `input` is an empty tensor, the output is also an empty tensor and is not subject to the preceding shape constraints.
 <!-- end id13 -->
 <!-- npu="A3,910b" id14 -->
 - Recommended scenarios for rotate (applicable to Atlas A2 training products and Atlas A3 training products):
@@ -274,7 +274,7 @@ Output computation result. The shape and dtype must be the same as those of `inp
         matrix = torch.zeros(n, n, dtype=torch.bfloat16)
         for i in range(0, n, 2):
             matrix[i + 0, i + 1] = 1
-            matrix[i + 1, i + 0] = 1
+            matrix[i + 1, i + 0] = -1
         return matrix
 
     def get_half_matrix(n):
@@ -284,23 +284,10 @@ Output computation result. The shape and dtype must be the same as those of `inp
         matrix[half:, :half] = -torch.eye(half)
         return matrix
 
-    def compose_2matrix(A, B):
-        total_rows = A.size(0) + B.size(0)
-        total_cols = A.size(1) + B.size(1)
-        result = torch.zeros(total_rows, total_cols, dtype=torch.bfloat16)
-        result[:A.size(0), :A.size(1)] = A
-        b_row_start = A.size(0)
-        b_col_start = A.size(1)
-        result[b_row_start:b_row_start + B.size(0), 
-            b_col_start:b_col_start + B.size(1)] = B
-        return result
-
     def main():
         # interleave
         inter_mat_128 = get_interleave_matrix(128)
-        inter_mat_64 = get_interleave_matrix(64)
         # interleave 2D
-        inter_mat_128_64 = compose_2matrix(inter_mat_128, inter_mat_64)
 
         x = torch.rand(2, 2, 5, 128).npu()
         r1 = torch.rand(1, 2, 1, 128).npu()
@@ -309,7 +296,7 @@ Output computation result. The shape and dtype must be the same as those of `inp
     ```
 <!-- end id16 -->
 <!-- npu="950" id17 -->
-- Graph mode call: Only applicable to Ascend 950PR&950DT products.
+- Graph mode call: Applicable only to Ascend 950PR&950DT products.
 
     ```python
     import torch

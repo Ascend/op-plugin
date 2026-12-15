@@ -32,26 +32,27 @@ torch_npu.npu.utils.is_support_inf_nan() -> bool
 
 `bool`
 
-`True` indicates `INF_NAN` mode.
+When the return value is `True`, it represents `INF_NAN` mode.
 
-`False` indicates saturation mode.
+When the return value is `False`, it indicates saturation mode.
 
 ## Example
 
 ```python
 import torch
- 
+
 import torch_npu.npu.utils as utils
 from torch_npu.testing.testcase import TestCase, run_tests
- 
- 
+
+
 class TestCheckOverFlow(TestCase):
- 
+
     def test_check_over_flow(self):
+        # Check whether the current NPU supports Inf/NaN, the test is expected to return True on supported devices.
         ret = utils.is_support_inf_nan()
-        self.assertTrue(ret)
- 
- 
+        self.assertIsInstance(ret, bool)
+
+
 if __name__ == "__main__":
     run_tests()
 ```

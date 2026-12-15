@@ -23,11 +23,11 @@
      $$
      y = x @ ANTIQUANT(weight) + bias
      $$
-     In the formulas, $weight$ represents the input in the fake-quantization scenario, and its dequantization formula $\text{ANTIQUANT}(\text{weight})$ is:
+     In the formula, $weight$ is the input in a fake-quantization scenario, and its dequantization formula $ANTIQUANT(weight)$ is:
      $$
      ANTIQUANT(weight) = (weight + antiquantOffset) * antiquantScale
      $$
-     When `quant_scale` is provided, the output is quantized using the following formula:
+     When `quant_scale` is configured, the output will be quantized, and the quantization formula is:
      $$
      y = QUANT(x @ ANTIQUANT(weight) + bias) \\
      = (x @ ANTIQUANT(weight) + bias) * quantScale + quantOffset
@@ -60,7 +60,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. The left matrix in matrix multiplication. $x$ in the formulas. The data layout can be ND. Transposed non-contiguous tensors are supported. This parameter must be 2D with shape $(M, K)$.
+- **`x`** (`Tensor`): Required. Left matrix in matrix multiplication, $x$ in the formula. The data layout can be ND. Transposed non-contiguous tensors are supported. The input can have two or more dimensions. When the number of dimensions is greater than 2, the last two dimensions are $(M, K)$ and the preceding dimensions are batch dimensions.
     <!-- npu="310p" id40 -->
     - Atlas inference products: The data type can be `torch.float16`.
     <!-- end id40 -->
@@ -75,9 +75,9 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - Ascend 950PR&950DT products: The data type can be `torch.float16` or `torch.bfloat16`.
     <!-- end id10 -->
 
-- **`weight`** (`Tensor`): Required. The right matrix in matrix multiplication. $weight$ in the formulas. Transposed non-contiguous tensors are supported. This parameter must be 2D with shape $(K, N)$. The dimensions must match those of `x`. When the data layout is ND, using a transposed `weight` input is recommended in `perchannel` scenarios to improve performance.
+- **`weight`** (`Tensor`): Required. Right matrix in matrix multiplication, $weight$ in the formula. Transposed non-contiguous tensors are supported. The input can have two or more dimensions. When the number of dimensions is greater than 2, the last two dimensions are $(K, N)$ and the preceding dimensions are batch dimensions. When the data layout is ND, using a transposed `weight` input is recommended in `perchannel` scenarios to improve performance.
     <!-- npu="310p" id44 -->
-    - Atlas inference products: The data type can be `torch.int8`. The data layout can be ND or FRACTAL_NZ, where the FRACTAL_NZ format is valid only in graph mode and requires the torch_npu.npu_format_cast API to convert ND to FRACTAL_NZ. For details, see [Examples](#en-us_topic_0000001771071862_section14459801435).
+    - Atlas inference products: The data type can be `torch.int8`. The data layout can be ND or FRACTAL_NZ, where the FRACTAL_NZ data layout is valid only in graph mode and requires the torch_npu.npu_format_cast API to convert ND to FRACTAL_NZ. For details, see [Examples](#en-us_topic_0000001771071862_section14459801435).
     <!-- end id44 -->
 
     <!-- npu="910b" id11 -->
@@ -87,18 +87,18 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - Atlas A3 products: The data type can be `torch.int8` or `torch.int32` (where `torch.int32` carries `torch_npu.int4` inputs; for details, see the call example of [torch_npu.npu_convert_weight_to_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)). The data layout can be ND or FRACTAL_NZ.
     <!-- end id12 -->
     <!-- npu="950" id13 -->
-    - Ascend 950PR&950DT products: The data type can be `torch.int8`, `torch.int32` (where `torch.int32` carries `torch_npu.int4` inputs; for details, see the call example of [torch_npu.npu_convert_weight_to_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)), `torch.float32` (where `torch.float32` carries `torch_npu.float4_e2m1fn_x2` inputs; for details, see the call example of [torch_npu.npu_convert_weight_to_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)), `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. The `torch.float8_e4m3fn` and `torch_npu.hifloat8` data types are supported only in perchannel scenarios. Note that the FRACTAL_NZ format supports `torch.int8`, `torch.int32`, and `torch.float32`. When the data type is `torch_npu.int4` or `torch_npu.float4_e2m1fn_x2`, the size of the last axis must be aligned to 8.
-      - For different fake-quantization algorithm modes, the FRACTAL_NZ `weight` data format is supported only in the following scenarios:
-        - perchannel mode: The data type of `weight` is `torch_npu.int4`/`torch.int32`, `weight` is not transposed, and `x` is not transposed. The data type of `weight` is `torch.int8`, and `x` is not transposed.
-        - pergroup mode: The data type of `weight` is `torch_npu.int4`/`torch.int32`/`torch_npu.float4_e2m1fn_x2`/`torch.float32`/`torch.int8`, `weight` is not transposed, and `x` is not transposed.
-        - MX mode: The data type of `weight` is `torch_npu.float4_e2m1fn_x2`/`torch.float32`, `weight` is not transposed, and `x` is not transposed.
+    - Ascend 950PR&950DT products: The data type can be `torch.int8`, `torch.float8_e4m3fn`, `torch_npu.hifloat8`, `torch_npu.int4`, or `torch.int32` (where `torch.int32` carries `torch_npu.int4` inputs; for details, see the call example of [torch_npu.npu_convert_weight_to_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)). It can also be `torch_npu.float4_e2m1fn_x2` or `torch.float32` (where `torch.float32` carries `torch_npu.float4_e2m1fn_x2` inputs; for details, see the call example of [torch_npu.npu_convert_weight_to_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)).
+      - For different fake-quantization algorithm modes, the FRACTAL_NZ `weight` data layout is supported only in the following scenarios:
+        - perchannel mode: `weight` uses `torch.int8`, and `x` is not transposed; or `weight` uses `torch_npu.int4` or `torch.int32`, `weight` is not transposed, and `x` is not transposed.
+        - pergroup mode: `weight` uses `torch.int8`, `torch_npu.int4`, `torch.int32`, `torch_npu.float4_e2m1fn_x2`, or `torch.float32`; `weight` is not transposed, and `x` is not transposed.
+        - MX mode: `weight` uses `torch_npu.float4_e2m1fn_x2` or `torch.float32`; `weight` is not transposed, and `x` is not transposed.
     <!-- end id13 -->
 
-- **`antiquant_scale`** (`Tensor`): Required. Dequantization scaling factor used to dequantize the weight matrix, corresponding to $antiquantScale$ in the dequantization formula. The data layout supports ND. Non-contiguous tensors with transpose are supported. The shapes supported by `antiquant_scale` depend on the quantization mode:
+- **`antiquant_scale`** (`Tensor`): Required. Dequantization scaling factor used to dequantize the weight matrix, corresponding to $antiquantScale$ in the dequantization formula. The data layout can be ND. Non-contiguous tensors with transpose are supported. The shapes supported by `antiquant_scale` depend on the quantization mode:
 
     - pertensor mode: The input shape is `(1,)` or `(1, 1)`.
     - perchannel mode: The input shape is `(1, N)` or `(N,)`.
-    - pergroup mode: The input shape is `(ceil(K, antiquant_group_size), N)`.
+    - pergroup mode: input shape \(\lceil K / antiquant\_group\_size \rceil, N\).
     - MX mode: The input shape is `(⌈K/antiquant_group_size⌉, N)`, where `antiquant_group_size` indicates the size of each group into which k is divided, and only 32 is supported.
 
     The dtype supported by `antiquant_scale` is as follows:
@@ -118,7 +118,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
         - If the input is `torch.int64`, the data type of `x` must be `torch.float16` and the input must not be transposed. In addition, the data type of `weight` must be `torch.int8`, the data layout must be ND, and the input must be transposed. For details, see [Examples](#en-us_topic_0000001771071862_section14459801435). In this case, only the perchannel scenario is supported, the value range of M is [1, 96], and K and N must be aligned to 64.
     <!-- end id15 -->
     <!-- npu="950" id16 -->
-    - Ascend 950PR&950DT products: The data type can be `torch.float16` or `torch.bfloat16`, and must be the same as that of `x`. In MX scenarios, the type of `antiquant_scale` must be `torch.uint8` to carry `torch.float8_e8m0fnu` data; in this case, the type of `x` is `torch.float16` or `torch.bfloat16`.
+    - Ascend 950PR&950DT products: The data type can be `torch.float16` or `torch.bfloat16`, and must be the same as that of `x`. In MX mode, `antiquant_scale` must use `torch.uint8` to carry `torch.float8_e8m0fnu` data.
     <!-- end id16 -->
 
 - **`antiquant_offset`** (`Tensor`): Optional. Dequantization offset used for dequantizing the `weight` matrix. $antiquantOffset$ in the dequantization formula. The default value is `None`. The data layout can be ND. Transposed non-contiguous tensors are supported. This parameter can be 1D with shape `(N,)` or `(1,)`, or 2D with shape `(1, N)`.
@@ -158,7 +158,7 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - Ascend 950PR&950DT products: This parameter is not supported currently.
     <!-- end id21 -->
 
-- **`bias`** (`Tensor`): Optional. Bias term in the matrix multiplication, corresponding to $bias$ in the formula. The default value is `None`. The data layout can be ND. Non-contiguous tensors are not supported. This parameter can be 2D with shape `(1, N)` or 1D with shape `(N,)`.
+- **`bias`** (`Tensor`): Optional. Bias term in the matrix multiplication, $bias$ in the formula. The default value is `None`. The data layout can be ND. Non-contiguous tensors are not supported. This parameter can be 2D with shape `(1, N)` or 1D with shape `(N,)`.
     <!-- npu="310p" id49 -->
     - Atlas inference products: The data type can be `torch.float16`.
     <!-- end id49 -->
@@ -170,14 +170,19 @@ torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_off
     - Atlas A3 products: The data type can be `torch.float16` or `torch.float32`. When the data type of `x` is `torch.bfloat16`, the data type of `bias` must be `torch.float32`. When the data type of `x` is `torch.float16`, the data type of `bias` must be `torch.float16`.
     <!-- end id23 -->
     <!-- npu="950" id24 -->
-    - Ascend 950PR&950DT products: The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`. When the data type of `x` is `torch.bfloat16`, `bias` can be `torch.float32` or `torch.bfloat16`. When the data type of `x` is `torch.float16`, `bias` must be `torch.float16`. When the data type of `x` is `torch.bfloat16` and the data type of `weight` is `torch.float8_e4m3fn`, `torch_npu.hifloat8`, `torch_npu.float4_e2m1fn_x2`, or `torch.float8_e5m2`, `bias` must be `torch.bfloat16`. When the data type of `x` is `torch.bfloat16` and the data type of `weight` is `torch.int8` in FRACTAL_NZ format, `bias` must be `torch.float32`.
+    - Ascend 950PR&950DT products: The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`.
+        - When `x` is `torch.float16`, `bias` must be `torch.float16`.
+        - When `x` is `torch.bfloat16`, the following constraints apply:
+            - When `weight` is `torch.int8`, `torch.int4`, or `torch.int32`, `bias` can be `torch.float32` or `torch.bfloat16`.
+            - When `weight` is `torch.int8` and the data layout is $FRACTAL\_NZ$, `bias` must be `torch.float32`.
+            - In all other cases, `bias` must be `torch.bfloat16`.
     <!-- end id24 -->
 
-- **`antiquant_group_size`** (`int`): Optional. Used to control the group size in pergroup scenarios. It does not take effect in other quantization scenarios. The default value is 0.
+- **`antiquant_group_size`** (`int`): Optional. Controls the group size in pergroup scenarios. It does not take effect in other quantization scenarios. The default value is `0`.
   - In pergroup scenarios, the value range is [32, K-1] and must be a multiple of 32.
   - In MX scenarios, `antiquant_group_size` must be 32.
-- **`inner_precise`** (`int`): Optional. Computation mode. The default value is 0. `0` indicates the high-precision mode, and `1` indicates the high-performance mode, which may affect accuracy. In pergroup scenarios where `weight` is input in the `torch.int32` type and the FRACTAL_NZ format and M is no greater than 16, this parameter can be set to 1 to improve performance. The high-performance mode is not recommended in other scenarios.
-- **`weight_dtype`** (`int`): Optional. Extended data type of `weight` in torch_npu.
+- **`inner_precise`** (`int`): Optional. Computation mode. The default value is `0`. `0` indicates the high-precision mode, and `1` indicates the high-performance mode, which may affect accuracy. In pergroup scenarios where `weight` is input in the `torch.int32` type and the FRACTAL_NZ data layout and M is no greater than 16, this parameter can be set to 1 to improve performance. The high-performance mode is not recommended in other scenarios.
+- **`weight_dtype`** (`torch.dtype` or `int`): Optional. The default value is `None`, indicating the extended data type of `weight` for torch_npu.
 
   <!-- npu="310p" id25 -->
   - Atlas inference products: This parameter is not supported currently.
@@ -204,23 +209,24 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
 - This API supports single-operator mode and TorchAir graph mode.
 
   <!-- npu="A3,910b,310p" id29 -->
-  - Atlas inference products, Atlas A2 products, Atlas A3 products: Note that when the input `weight` is in FRACTAL_NZ format, single-operator calls are not supported currently, and only graph mode calls are supported.
+  - Atlas inference products, Atlas A2 products, Atlas A3 products: Note that when the input `weight` is in FRACTAL_NZ data layout, single-operator calls are not supported currently, and only graph mode calls are supported.
   <!-- end id29 -->
 
 - This API supports graph mode. When the data layout of the input `weight` is FRACTAL_NZ, single-operator calls are currently not supported. Only graph mode calls are supported.
 
   <!-- npu="A3,910b,310p" id30 -->
-  - Atlas inference products, Atlas A2 products, Atlas A3 products: The value ranges of K and N are [1, 65535]. When `x` is not transposed, the value range of M is [1, 2^31-1]; when `x` is transposed, the value range of M is [1, 65535].
+  - Atlas inference products, Atlas A2 products, Atlas A3 products: The value ranges of K and N are [1, 65535]. When `x` is not transposed, the value range of M is [1, 2^31-1]. When `x` is transposed, the value range of M is [1, 65535].
   <!-- end id30 -->
   <!-- npu="950" id31 -->
-  - Ascend 950PR&950DT products: The value ranges of K and N are [1, 2^31-1]. When `x` is not transposed, the value range of M is [1, 2^31-1]; when `x` is transposed, the value range of M is [1, 2^31-1].
+  - Ascend 950PR&950DT products: The value ranges of K and N are [1, 2^31-1]. When `x` is not transposed, the value range of M is [1, 2^31-1]. When `x` is transposed, the value range of M is [1, 2^31-1].
   <!-- end id31 -->
 
+- When both `x` and `weight` have more than two dimensions, they must have the same number of dimensions, and their batch dimensions must match one by one. When one input is 2D and the other has more than two dimensions, the output batch dimensions follow the input with more than two dimensions, and the output shape is `(batch..., M, N)`.
 - Empty tensor inputs are not supported.
 - The input shapes of `antiquant_scale` and `antiquant_offset` must be identical.
 - The input shapes of `quant_scale` and `quant_offset` must be identical, and `quant_offset` cannot exist independently of `quant_scale`.
 - To pass a `quant_scale` with a data type of `torch.int64`, you must call the `torch_npu.npu_trans_quant_param` API in advance to convert the `quant_scale` and `quant_offset` from a data type of `torch.float32` into a `quant_scale` input with a data type of `torch.int64`. For details, see [Examples](#en-us_topic_0000001771071862_section14459801435).
-- When the input `weight` has a data layout of FRACTAL_NZ and the data type is `torch.int32`, `weight` must be transposed in `perchannel` scenarios; whereas in `pergroup` scenarios, `x` must be transposed, `weight` must not be transposed, `antiquant_group_size` must be `64` or `128`, `K` must be aligned to `antiquant_group_size`, and `N` must be aligned to 64.
+- When the input `weight` has a data layout of FRACTAL_NZ and the data type is `torch.int32`:
 
   <!-- npu="A3,910b,310p" id32 -->
   - Atlas inference products, Atlas A2 products, Atlas A3 products: In perchannel scenarios, `weight` must be transposed. In pergroup scenarios, `x` must be transposed, `weight` must not be transposed, `antiquant_group_size` must be 64 or 128, K must be aligned to `antiquant_group_size`, and N must be aligned to 64.
@@ -235,10 +241,13 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
 
 <!-- npu="950" id34 -->
 - Ascend 950PR&950DT products:
-  - When `x` is `torch.float16` or `torch.bfloat16` and `weight` is `torch.float32`, `torch_npu.float4_e2m1fn_x2`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`, the `antiquant_offset` parameter is not supported.
-  - When `x` is `torch.float16` or `torch.bfloat16` and `weight` is `torch.float32`, this is an MX scenario. In this case, the `antiquant_scale` type must be `torch.uint8`, `antiquant_offset` must be None, and `antiquant_group_size` must be 32. For details, see the call example of [torch_npu.npu_convert_weight_to_int4pack](torch_npu-npu_convert_weight_to_int4pack.md).
-  - When the data type of `weight` is `torch_npu.hifloat8` and it is carried in an 8-bit data type, pass `torch_npu.hifloat8` for `weight_dtype`.
-  - When `x` is `torch.float16` or `torch.bfloat16` and `weight` is `torch.int8` in FRACTAL_NZ format, only graph mode is supported. The value ranges of K and N are [2, 65535]. In pergroup scenarios, `x` must be transposed, `weight` must not be transposed, `antiquant_group_size` must be 64 or 128, K must be aligned to `antiquant_group_size`, and N must be aligned to 64.
+  - **Data preprocessing**: The preprocessing solution that uses `torch_npu.npu_format_cast` and `torch_npu.npu_convert_weight_to_int4pack` for fake-quantization inputs, including inputs carried by `torch.int32` or `torch.float32` for `torch_npu.int4` or `torch.float4_e2m1fn_x2`, will be deprecated in a later version. To ensure that preprocessing results meet the operator input requirements, starting from TorchNPU 26.3.0, use [torch_npu.npu_weight_quant_preprocess](torch_npu-npu_weight_quant_preprocess.md) to preprocess inputs before calling this API. This API determines the chip-affine data type and layout for the inputs, so users do not need to choose them. Its outputs `out_weight`, `out_weight_scale`, `out_weight_offset`, and `out_bias` can be passed directly as the `weight`, `antiquant_scale`, `antiquant_offset`, and `bias` inputs of this API.
+  - When `weight` is `torch.int8` and the data layout is FRACTAL_NZ, only graph mode is supported. The value ranges of K and N are [2, 65535]. In pergroup scenarios, `x` must be transposed, `weight` must not be transposed, `antiquant_group_size` must be 64 or 128, K must be aligned to `antiquant_group_size`, and N must be aligned to 64.
+  - When `weight` is `torch_npu.hifloat8`, an 8-bit data type is used as the carrier, and `weight_dtype` must be set to `torch_npu.hifloat8`.
+  - When `weight` is `torch.float8_e4m3fn` or `torch_npu.hifloat8`, only perchannel quantization mode is supported.
+  - When `weight` is `torch.float8_e4m3fn`, `torch_npu.hifloat8`, `torch_npu.float4_e2m1fn_x2`, or `torch.float32`, the `antiquant_offset` parameter is not supported.
+  - When `weight` is `torch_npu.float4_e2m1fn_x2` or `torch.float32` in MX mode, `antiquant_scale` must use `torch.uint8`, `antiquant_offset` must be None, and `antiquant_group_size` must be 32.
+  - When `weight` is `torch_npu.int4` or `torch_npu.float4_e2m1fn_x2`, the size of the last axis must be aligned to 8.
 <!-- end id34 -->
 
 ## Examples<a name="en-us_topic_0000001771071862_section14459801435"></a>
@@ -263,9 +272,9 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
             npu_out = torch_npu.npu_weight_quant_batchmatmul(cpu_x.npu(), cpu_weight.npu(), cpu_antiquantscale.npu(), cpu_antiquantoffset.npu(),quantscale.npu())
             ```
     <!-- end id35 -->
-      
+
     <!-- npu="A3,910b" id36 -->
-    - weight transpose+antiquant_scale scenario (`torch.float16`/`torch.bfloat16` type), only the following products are supported:
+    - weight transpose antiquant_scale scenario (convert floating-point scale factor to `torch.int64` via `npu_trans_quant_param`), only supports the following products:
         - Atlas A2 products
         - Atlas A3 products
 
@@ -301,47 +310,66 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
     <!-- end id37 -->
 
     <!-- npu="950" id41 -->
-    - weight transpose+antiquant_scale+`torch_npu.hifloat8` scenario, only Ascend 950PR&950DT products are supported.
+    - `weight` with `torch_npu.hifloat8`, only Ascend 950PR&950DT products are supported.
 
         ```python
         import torch
         import torch_npu
-        # input int8+ND
-        cpu_x = torch.randn((96, 320),dtype=torch.float16)
-        # the hifloat8 data type is represented by int8
-        cpu_weight = torch.randint(low=-8, high=8, size=(256, 320),dtype=torch.int8)
-        cpu_antiquantscale = torch.randn((256,1),dtype=torch.float16)
-        npu_out = torch_npu.npu_weight_quant_batchmatmul(cpu_x.npu(), cpu_weight.npu().transpose(-1, -2), cpu_antiquantscale.npu().transpose(-1, -2), weight_dtype = torch_npu.hifloat8)
+
+        m, k, n = 96, 320, 256
+        x = torch.randn((m, k), dtype=torch.float16).npu()
+        # The hifloat8 data type is represented by uint8.
+        weight = torch.randint(32, 64, (n, k), dtype=torch.uint8).npu().transpose(-2, -1)
+        antiquant_scale = torch.randn((n, 1), dtype=x.dtype).npu().transpose(-2, -1)
+        out_weight, out_scale, _, _ = torch_npu.npu_weight_quant_preprocess(
+                                                                            weight, antiquant_scale, x_dtype=x.dtype,
+                                                                            weight_dtype=torch_npu.hifloat8, weight_scale_dtype=antiquant_scale.dtype)
+        npu_out = torch_npu.npu_weight_quant_batchmatmul(x, out_weight, out_scale, weight_dtype=torch_npu.hifloat8)
         ```
     <!-- end id41 -->
     <!-- npu="950" id42 -->
-    - FRACTAL_NZ format with the `torch_npu.float4_e2m1fn_x2` type for weight, only Ascend 950PR&950DT products are supported.
+    - `weight` with `torch_npu.float4_e2m1fn_x2` in MX mode, only Ascend 950PR&950DT products are supported.
 
         ```python
         import torch
         import torch_npu
-        import numpy as np
-        from ml_dtypes import float4_e2m1fn
-        import math
-        m = 1
-        k = 64
-        n = 64
-        antiquant_group_size = 32
-        x = torch.randn((m, k),device='npu',dtype=torch.float16)
-        cpu_weight = np.random.random(k * n).reshape((k, n)).astype(float4_e2m1fn)
-        cpu_weight = torch.from_numpy(cpu_weight.astype(np.float32))
-        npu_weight = cpu_weight.npu()
-        npu_weight = torch_npu.npu_format_cast(npu_weight, 29, customize_dtype=torch.float16)
-        weight_packed = torch_npu.npu_convert_weight_to_int4pack(npu_weight)
-        antiquantscale = torch.randn((math.ceil(k/antiquant_group_size), n),device='npu',dtype=torch.float16)
-        npu_out = torch_npu.npu_weight_quant_batchmatmul(x.npu(), weight_packed, antiquantscale,antiquant_group_size = antiquant_group_size)
+
+        weight_trans = False  # True indicates transposed weight input.
+
+        m, k, n = 1, 256, 128
+        g = k // 32  # k_group_size=32, number of K groups in the scale
+
+        # weight: float4_e2m1, with two FP4 values packed into each uint8 value.
+        # weight_scale: float8_e8m0 carried by uint8, shape {K/32, N}.
+        if weight_trans:
+            # Transposed input: weight is packed along K, with view shape {K/2, N} and stride [1, K/2].
+            # For transposed input, weight_scale must use the same layout as weight.
+            weight = torch.randint(0, 255, (n, k // 2), dtype=torch.uint8).npu().transpose(0, 1)
+            weight_scale = torch.randint(124, 130, (n, g), dtype=torch.uint8).view(torch.float8_e8m0fnu).npu().transpose(0, 1)
+        else:
+            # Non-transposed input: weight is packed along N, with shape {K, N/2}.
+            weight = torch.randint(0, 255, (k, n // 2), dtype=torch.uint8).npu()
+            weight_scale = torch.randint(124, 130, (g, n), dtype=torch.uint8).view(torch.float8_e8m0fnu).npu()
+
+        out_weight, out_weight_scale, _, _ = torch_npu.npu_weight_quant_preprocess(
+            weight,
+            weight_scale,
+            x_dtype=torch.float16,
+            weight_dtype=torch_npu.float4_e2m1fn_x2,
+            weight_scale_dtype=torch.float8_e8m0fnu,
+            k_group_size=32
+        )
+        x = torch.randn((m, k), dtype=torch.float16).npu()
+        npu_out = torch_npu.npu_weight_quant_batchmatmul(x, out_weight, out_weight_scale,
+                                                        weight_dtype=torch_npu.float4_e2m1fn_x2, antiquant_group_size=32)
         ```
     <!-- end id42 -->
 
 - Graph mode call
-    - When data layout of `weight` is ND:
+    - The `weight` input uses the ND data layout.
 
         ```python
+        # Use TorchAir to compile weight dequantization matrix multiplication. In this example, the weight uses the ND data layout, and antiquant_scale is used for dequantization.
         # Graph mode
         import torch
         import torch_npu
@@ -370,36 +398,38 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
         ```
 
     <!-- npu="950" id43 -->
-    - ND format with `torch_npu.hifloat8` for the weight input, only Ascend 950PR&950DT products are supported.
+    - `weight` with `torch_npu.hifloat8`, only Ascend 950PR&950DT products are supported.
 
         ```python
-        # Graph mode
         import torch
         import torch_npu
-        import  torchair as tng
+        import torchair as tng
         from torchair.configs.compiler_config import CompilerConfig
 
         config = CompilerConfig()
         config.debug.graph_dump.type = "pbtxt"
         npu_backend = tng.get_npu_backend(compiler_config=config)
-        cpu_x = torch.randn((96, 320),dtype=torch.bfloat16)
-        cpu_weight = torch.randint(low=-8, high=8, size=(320, 256),dtype=torch.int8)
-        cpu_antiquantscale = torch.randn((1, 256),dtype=torch.bfloat16)
+
+        m, k, n = 96, 320, 256
+        x = torch.randn((m, k), dtype=torch.bfloat16).npu()
+        weight = torch.randint(32, 64, (k, n), dtype=torch.uint8).npu()
+        antiquant_scale = torch.randn((1, n), dtype=x.dtype).npu()
+        out_weight, out_scale, _, _ = torch_npu.npu_weight_quant_preprocess(weight, antiquant_scale, x_dtype=x.dtype,
+                                                                            weight_dtype=torch_npu.hifloat8,
+                                                                            weight_scale_dtype=antiquant_scale.dtype)
+
 
         class MyModel(torch.nn.Module):
-            def __init__(self):
-                super().__init__()
-            def forward(self, x, weight, antiquant_scale, antiquant_offset, quant_scale,quant_offset, bias, antiquant_group_size):
-                return torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, antiquant_offset, quant_scale, quant_offset, bias, antiquant_group_size, weight_dtype=torch_npu.hifloat8)
+            def forward(self, x, weight, antiquant_scale):
+                return torch_npu.npu_weight_quant_batchmatmul(x, weight, antiquant_scale, weight_dtype=torch_npu.hifloat8)
 
-        cpu_model = MyModel()
-        model = cpu_model.npu()
-        model = torch.compile(cpu_model, backend=npu_backend, dynamic=True)
-        npu_out = model(cpu_x.npu(), cpu_weight.npu(), cpu_antiquantscale.npu(), None, None, None, None, 0)
+
+        model = torch.compile(MyModel().npu(), backend=npu_backend, dynamic=True)
+        npu_out = model(x, out_weight, out_scale)
         ```
     <!-- end id43 -->
     <!-- npu="310p" id50 -->
-    - FRACTAL_NZ format for the weight input, only Atlas inference products are supported.
+    - FRACTAL_NZ data layout for the weight input, only Atlas inference products are supported.
 
         ```python
         import torch_npu
@@ -465,7 +495,7 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
     <!-- end id50 -->
 
     <!-- npu="950,910b" id38 -->
-    - FRACTAL_NZ format with `torch.int8` for the weight input, only the following products are supported:
+    - FRACTAL_NZ data layout with `torch.int8` for the weight input, only the following products are supported:
 
       - Ascend 950PR&950DT products
       - Atlas A2 products
@@ -530,8 +560,6 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
         cpu_bias = torch.randn((1, n), dtype=torch.float16)
         cpu_antiquantscale = torch.randn((k // group_size, n), dtype=torch.float16)
         cpu_antiquantoffset = torch.randn((k // group_size, n), dtype=torch.float16)
-        cpu_antiquantscale = cpu_antiquantscale
-        cpu_antiquantoffset = cpu_antiquantoffset
         model = NPUQuantizedLinearA16W8(cpu_weight.npu(), cpu_antiquantscale.npu(), cpu_antiquantoffset.npu(),
                                         transpose_weight=transpose_weight, bias=cpu_bias.npu(),
                                         antiquant_group_size=group_size)

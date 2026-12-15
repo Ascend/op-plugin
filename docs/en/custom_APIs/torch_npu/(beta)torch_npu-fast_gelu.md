@@ -1,4 +1,4 @@
-# (beta) torch_npu.fast_gelu
+# (beta) torch\_npu.fast\_gelu
 
 ## Supported Products
 
@@ -27,31 +27,41 @@ torch_npu.fast_gelu(self) -> Tensor
 
 ## Parameters
 
-**`self`** (`Tensor`): The data type can be `torch.float16` or `torch.float32`.
+**`self`** (`Tensor`): The input tensor for FastGelu calculation, with data types supported as `torch.float16` and `torch.float32`. The output shape is the same as the input.
 
-## Examples
+## Example
 
 Example 1:
 
 ```python
->>> import torch
->>> import torch_npu
->>> x = torch.rand(2).npu()
->>> print(x)
+import torch
+import torch_npu
+x = torch.rand(2).npu()
+print(x)
+print(torch_npu.fast_gelu(x))
+```
+
+Output of one run:
+
+```text
 tensor([0.5991, 0.4094], device='npu:0')
->>> print(torch_npu.fast_gelu(x))
 tensor([0.4403, 0.2733], device='npu:0')
 ```
 
 Example 2:
 
 ```python
->>> import torch
->>> import torch_npu
-# FakeTensor mode
->>> from torch._subclasses.fake_tensor import FakeTensorMode
->>> with FakeTensorMode():
-...     x = torch.rand(2).npu()
-...     torch_npu.fast_gelu(x)
->>> FakeTensor(..., device='npu:0', size=(2,))
+import torch
+import torch_npu
+from torch._subclasses.fake_tensor import FakeTensorMode
+with FakeTensorMode():
+    x = torch.rand(2).npu()
+    torch_npu.fast_gelu(x)
+```
+
+Output of one run:
+
+```text
+# FakeTensor Mode
+FakeTensor(..., device='npu:0', size=(2,))
 ```
