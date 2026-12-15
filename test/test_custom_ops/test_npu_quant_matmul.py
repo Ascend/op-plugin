@@ -582,6 +582,22 @@ class TestQuantMatmul(TestCase):
         except RuntimeError as e:
             self.assertTrue("transpose are not same, please check input" in str(e))
 
+    @SupportedDevices(['Ascend950'])
+    def test_npu_quant_matmul_block_scale_rejects_singleton_transpose_mismatch(self):
+        m, k, n = 256, 128, 512
+        x1 = torch.ones((k, m)).to(torch.float8_e4m3fn).npu().t()
+        x2 = torch.ones((k, n)).to(torch.float8_e4m3fn).npu()
+        scale = torch.ones((1, n // 128), dtype=torch.float32).npu()
+        self.assertEqual(x1.stride(), (1, m))
+        for group_m in (1, 128):
+            with self.subTest(group_m=group_m):
+                pertoken = torch.ones((m // group_m, 1), dtype=torch.float32).npu()
+                self.assertEqual(pertoken.stride(), (1, 1))
+                with self.assertRaisesRegex(RuntimeError, "Input x1 tensor and pertoken_scale tensor's transpose"):
+                    torch_npu.npu_quant_matmul(
+                        x1, x2, scale, pertoken_scale=pertoken, output_dtype=torch.float32,
+                        group_sizes=[group_m, 128, 128])
+
     # pylint:disable = huawei-too-many-arguments
     def a8w4_quant_golden(self, x, weight, scale, perTokenScale, groupList, bias, output_dtype):
         m, k = x.shape
@@ -952,8 +968,10 @@ class TestQuantMatmul(TestCase):
 class TestQuantMatmulScaleNz(TestCase):
     @staticmethod
     def make_case(fp4=False, transpose_a=False, transpose_b=False, byte_scale=False,
-                  weight_nz=True, scale_nz=True, equal_axes=False, bad_scale=False):
-        m, k, n = (6, 194, 4) if equal_axes else (6, 130, 46)
+                  weight_nz=True, scale_nz=True, equal_axes=False, bad_scale=False, gemm_shape=None):
+        if gemm_shape is None:
+            gemm_shape = (6, 194, 4) if equal_axes else (6, 130, 46)
+        m, k, n = gemm_shape
         kg = (k + 63) // 64
         b_shape = (2, k, n) if transpose_b else (k, n)
 
@@ -984,6 +1002,9 @@ class TestQuantMatmulScaleNz(TestCase):
         a, b = values((m, k), 3), values(b_shape, 7)
         sa = scales((m, kg, 2), 1, 2, 1)
         sb = scales(b_shape[:-2] + (kg, n, 2), 2, 1, 2)
+        if k == 32:
+            sa[..., 1] = 0
+            sb[..., 1] = 0
         sa_float = torch.pow(2.0, sa.float() - 127).flatten(-2).repeat_interleave(32, -1)[..., :k]
         sb_float = (torch.pow(2.0, sb.float() - 127).transpose(-1, -2).flatten(-3, -2)
                     .repeat_interleave(32, -2)[..., :k, :])
@@ -1033,6 +1054,19 @@ class TestQuantMatmulScaleNz(TestCase):
                             self.assertEqual(torch_npu.get_npu_format(scale), 29)
                             actual = torch_npu.npu_quant_matmul(x1, x2, scale, pertoken_scale=pertoken, **kwargs)
                             torch.testing.assert_close(actual.cpu(), golden, rtol=0, atol=1e-3)
+
+    @unittest.skip(
+        "aclnnQuantMatmulWeightNz requires ND x2Scale on tested CANN 9.2.0-beta.2 and 9.3.0-beta.1"
+    )
+    @SupportedDevices(['Ascend950'])
+    def test_npu_quant_matmul_scalenz_singleton_k_group(self):
+        x1, x2, scale, pertoken, kwargs, golden = self.make_case(
+            byte_scale=True, gemm_shape=(16, 32, 512))
+        self.assertEqual(scale.shape, (1, 512, 2))
+        self.assertEqual(torch_npu.get_npu_format(x2), 29)
+        self.assertEqual(torch_npu.get_npu_format(scale), 29)
+        actual = torch_npu.npu_quant_matmul(x1, x2, scale, pertoken_scale=pertoken, **kwargs)
+        torch.testing.assert_close(actual.cpu(), golden, rtol=0, atol=1e-3)
 
     @SupportedDevices(['Ascend950'])
     def test_npu_quant_matmul_scalenz_equal_axes(self):
@@ -1088,6 +1122,88 @@ class TestQuantMatmulScaleNz(TestCase):
                             with self.assertRaisesRegex(RuntimeError, "Input x2 tensor and scale tensor's transpose"):
                                 torch_npu.npu_quant_matmul(
                                     x1, x2, bad_scale, pertoken_scale=pertoken, **kwargs)
+
+
+class TestQuantMatmulSingletonScale(TestCase):
+    @staticmethod
+    def make_case(m, n, k, weight_nz, transpose_b=False):
+        kg = (k + 63) // 64
+        x1_cpu = (torch.arange(m * k).reshape(m, k) % 5 - 2).float()
+        x2_cpu = (torch.arange(k * n).reshape(k, n) % 7 - 3).float()
+        sa = (126 + torch.arange(kg * m * 2).reshape(kg, m, 2) % 3).to(torch.uint8)
+        sb = (126 + torch.arange(n * kg * 2).reshape(n, kg, 2) % 3).to(torch.uint8)
+        if ((k + 31) // 32) % 2:
+            sa[-1, :, 1] = 0
+            sb[:, -1, 1] = 0
+        sa_float = torch.pow(2.0, sa.float() - 127).transpose(0, 1)
+        sa_float = sa_float.flatten(-2).repeat_interleave(32, -1)[:, :k]
+        sb_float = torch.pow(2.0, sb.float() - 127).flatten(-2)
+        sb_float = sb_float.repeat_interleave(32, -1)[:, :k].t()
+        golden = (x1_cpu * sa_float) @ (x2_cpu * sb_float)
+
+        x1 = x1_cpu.to(torch.float8_e4m3fn).npu()
+        x2_storage = x2_cpu.t().contiguous() if transpose_b else x2_cpu
+        x2 = x2_storage.to(torch.float8_e4m3fn).npu()
+        if weight_nz:
+            x2 = torch_npu.npu_format_cast(x2, 29)
+        # Transpose on device: a CPU-to-NPU copy must not normalize the view's strides.
+        pertoken = sa.npu().transpose(0, 1).contiguous()
+        if transpose_b:
+            x2 = x2.t()
+            # Give the weight scale dense strides so it needs normalization for the transposed weight.
+            scale = sb.transpose(0, 1).clone(memory_format=torch.contiguous_format).npu()
+        else:
+            scale = sb.npu().transpose(0, 1).contiguous()
+        kwargs = {
+            "output_dtype": torch.float32,
+            "group_sizes": [1, 1, 32],
+            "scale_dtype": torch_npu.float8_e8m0fnu,
+            "pertoken_scale_dtype": torch_npu.float8_e8m0fnu,
+        }
+        return x1, x2, scale, pertoken, kwargs, golden
+
+    @SupportedDevices(['Ascend950'])
+    def test_mxfp8_singleton_weight_scale(self):
+        for k in (32, 64, 128):
+            for weight_nz in (False, True):
+                with self.subTest(k=k, weight_nz=weight_nz):
+                    x1, x2, scale, pertoken, kwargs, golden = self.make_case(16, 512, k, weight_nz)
+                    self.assertTrue(scale.is_contiguous())
+                    expected_stride = (2, 2, 1) if k <= 64 else (1024, 2, 1)
+                    self.assertEqual(scale.stride(), expected_stride)
+                    actual = torch_npu.npu_quant_matmul(x1, x2, scale, pertoken_scale=pertoken, **kwargs)
+                    torch.testing.assert_close(actual.cpu(), golden, rtol=0, atol=1e-3)
+
+    @SupportedDevices(['Ascend950'])
+    def test_mxfp8_singleton_scale_with_transposed_weight(self):
+        x1, x2, scale, pertoken, kwargs, golden = self.make_case(16, 512, 32, False, transpose_b=True)
+        self.assertEqual(x2.stride(), (1, 32))
+        self.assertEqual(scale.shape, (1, 512, 2))
+        self.assertEqual(scale.stride(), (1024, 2, 1))
+        actual = torch_npu.npu_quant_matmul(x1, x2, scale, pertoken_scale=pertoken, **kwargs)
+        torch.testing.assert_close(actual.cpu(), golden, rtol=0, atol=1e-3)
+
+    @SupportedDevices(['Ascend950'])
+    def test_mxfp8_singleton_activation_scale(self):
+        for weight_nz in (False, True):
+            with self.subTest(weight_nz=weight_nz):
+                x1, x2, scale, pertoken, kwargs, golden = self.make_case(1, 512, 128, weight_nz)
+                self.assertTrue(pertoken.is_contiguous())
+                self.assertEqual(pertoken.stride(), (2, 2, 1))
+                actual = torch_npu.npu_quant_matmul(x1, x2, scale, pertoken_scale=pertoken, **kwargs)
+                torch.testing.assert_close(actual.cpu(), golden, rtol=0, atol=1e-3)
+
+    @SupportedDevices(['Ascend950'])
+    def test_mxfp8_non_singleton_transpose_mismatch(self):
+        for weight_nz in (False, True):
+            with self.subTest(weight_nz=weight_nz):
+                x1, x2, scale, pertoken, kwargs, _ = self.make_case(16, 512, 128, weight_nz)
+                bad_scale = scale.transpose(0, 1).contiguous().transpose(0, 1)
+                with self.assertRaisesRegex(RuntimeError, "Input x2 tensor and scale tensor's transpose"):
+                    torch_npu.npu_quant_matmul(x1, x2, bad_scale, pertoken_scale=pertoken, **kwargs)
+                bad_pertoken = pertoken.transpose(0, 1).contiguous().transpose(0, 1)
+                with self.assertRaisesRegex(RuntimeError, "Input x1 tensor and pertoken_scale tensor's transpose"):
+                    torch_npu.npu_quant_matmul(x1, x2, scale, pertoken_scale=bad_pertoken, **kwargs)
 
 
 if __name__ == "__main__":

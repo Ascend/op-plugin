@@ -15,6 +15,7 @@
 // limitations under the License.
 #include <vector>
 #include "op_plugin/OpApiInterface.h"
+#include "op_plugin/utils/MxScaleUtils.h"
 #include "op_plugin/utils/op_api_common.h"
 #include "torch_npu/csrc/framework/utils/InternalFormatOpAdapter.h"
 
@@ -53,14 +54,19 @@ static bool is_transpose_certain_two_dims(const at::Tensor& tensor, int64_t dim)
   return tensor.stride(dim + 1) == tensor.stride(dim) * tensor.size(dim);
 }
 
-static bool is_x_scale_same_transpose(const at::Tensor& x, const at::Tensor& scale, int64_t dim_x, int64_t dim_scale) {
+static bool is_x_scale_same_transpose(
+    const at::Tensor& x, const at::Tensor& scale, int64_t dim_x, int64_t dim_scale, bool is_mx) {
   if (x.dim() < dim_x + 2 || scale.dim() < dim_scale + 2) { // make sure dims after the start dim are no less than 2
     return true;
   }
-  if (x.size(dim_x) == 1 && x.size(dim_x + 1) == 1) {
+  // In MX, a singleton axis makes transpose inference ambiguous because
+  // contiguous() may retain that axis's stride from a transposed view.
+  if (is_mx && (x.size(dim_x) == 1 || x.size(dim_x + 1) == 1 ||
+                scale.size(dim_scale) == 1 || scale.size(dim_scale + 1) == 1)) {
     return true;
   }
-  if (scale.size(dim_scale) == 1 && scale.size(dim_scale + 1) == 1) {
+  if ((x.size(dim_x) == 1 && x.size(dim_x + 1) == 1) ||
+      (scale.size(dim_scale) == 1 && scale.size(dim_scale + 1) == 1)) {
     return true;
   }
   bool x_trans = is_transpose_certain_two_dims(x, dim_x);
@@ -475,8 +481,6 @@ at::Tensor _scaled_mm(
 
   TensorWrapper x1_wrapper = make_wrapper(x1, x1_dtype);
   TensorWrapper x2_wrapper = make_wrapper(x2, x2_dtype);
-  TensorWrapper x1_scale_wrapper = make_wrapper(pertoken_scale_real, pertoken_scale_dtype);
-  TensorWrapper x2_scale_wrapper = make_wrapper(scale, scale_dtype);
   TensorWrapper result_wrapper = make_wrapper(result, output_dtype);
   at::Tensor x1_offset = at::empty({0}, options);
   at::Tensor x2_offset = at::Tensor();
@@ -494,29 +498,43 @@ at::Tensor _scaled_mm(
       ? c10_npu::GetAclDataType(pertoken_scale_dtype.value())
       : (pertoken_scale.has_value() ? c10_npu::GetAclDataType(static_cast<int64_t>(pertoken_scale_real.scalar_type()))
                                     : aclDataType::ACL_INT8);
+  const bool is_mx = pertoken_scale_dtype_real == aclDataType::ACL_FLOAT8_E8M0;
   bool need_check_trans = pertoken_scale.has_value() &&
-      (((pertoken_scale_real.dim() == x1.dim() && scale.dim() == x2.dim()) ||
-        pertoken_scale_dtype_real == aclDataType::ACL_FLOAT8_E8M0) &&
-       (pertoken_scale_real.dim() >= 2 && scale.dim() >= 2)) &&
+      (is_mx || (pertoken_scale_real.dim() == x1.dim() && scale.dim() == x2.dim())) &&
+      pertoken_scale_real.dim() >= 2 && scale.dim() >= 2 &&
       !(is_a8W4_float || is_a8W4_int);
   if (need_check_trans) {
     int64_t dim_x1 = x1.dim() - 2; //  check the last 2 dim
     int64_t dim_x2 = x2.dim() - 2; //  check the last 2 dim
     int64_t dim_x1_scale = 0;
     int64_t dim_x2_scale = 0;
-    if (pertoken_scale_dtype_real != aclDataType::ACL_FLOAT8_E8M0) {
+    if (!is_mx) {
       dim_x1_scale = pertoken_scale_real.dim() - 2; // check the last 2 dim in GB/BB
       dim_x2_scale = scale.dim() - 2; // check the last 2 dim in GB/BB
     }
     TORCH_CHECK(
-        is_x_scale_same_transpose(x1, pertoken_scale_real, dim_x1, dim_x1_scale),
+        is_x_scale_same_transpose(x1, pertoken_scale_real, dim_x1, dim_x1_scale, is_mx),
         "Input x1 tensor and pertoken_scale tensor's transpose are not same, please check input.",
         OPS_ERROR(ErrCode::PARAM));
     TORCH_CHECK(
-        is_x_scale_same_transpose(x2, scale, dim_x2, dim_x2_scale),
+        is_x_scale_same_transpose(x2, scale, dim_x2, dim_x2_scale, is_mx),
         "Input x2 tensor and scale tensor's transpose are not same, please check input.",
         OPS_ERROR(ErrCode::PARAM));
   }
+
+  at::Tensor backend_pertoken_scale = pertoken_scale_real;
+  at::Tensor backend_scale = scale;
+  if (is_mx) {
+    backend_pertoken_scale = op_plugin::utils::normalize_mx_scale_stride(pertoken_scale_real, trans_x1);
+    if (!is_nz_format(scale)) {
+      backend_scale = op_plugin::utils::normalize_mx_scale_stride(scale, trans_x2);
+    }
+    // MX pairs contain two 32-element groups; an unused lane at K=32
+    // must not make CANN infer a group size of 16 from tensor shapes.
+    group_size = static_cast<int64_t>((uint64_t{1} << 32) | (uint64_t{1} << 16) | uint64_t{32});
+  }
+  TensorWrapper x1_scale_wrapper = make_wrapper(backend_pertoken_scale, pertoken_scale_dtype);
+  TensorWrapper x2_scale_wrapper = make_wrapper(backend_scale, scale_dtype);
 
   bool use_trans_quant_param = scale.dtype() == at::kFloat && !pertoken_scale.has_value() &&
       (output_acltype != ACL_BF16 || use_aclnn_v5) && output_acltype != ACL_INT32;
