@@ -7294,7 +7294,15 @@ def npu_dropout_with_add_softmax_meta(x1, x2, alpha, prod, axis):
 
 @impl(m, "l1_loss_backward")
 def npu_l1_loss_backward_meta(grad_output, input, target, reduction):
-    return torch.empty_like(input)
+    # Match op_api::l1_loss_backward (gen_opapi -> aclnnL1LossBackward):
+    # broadcast(broadcast(self, target), grad_output) with
+    # promoteTypes(grad_output.scalar_type(), at::native::result_type(target, self))
+    # and contiguous output layout.
+    output_size = torch.broadcast_shapes(input.shape, target.shape, grad_output.shape)
+    output_dtype = torch.promote_types(
+        grad_output.dtype, torch.result_type(target, input)
+    )
+    return input.new_empty(output_size, dtype=output_dtype)
 
 
 @impl(m, "npu_linear_backward")
