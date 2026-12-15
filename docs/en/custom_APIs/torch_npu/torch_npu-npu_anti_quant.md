@@ -35,12 +35,12 @@ torch_npu.npu_anti_quant(x, scale, *, offset=None, dst_dtype=None, src_dtype=Non
   - Atlas A2 training products/Atlas A2 inference products: The data type can be `int8` or `int32` (where each `int32` element is a packed combination of eight `int4` values).
   - Atlas A3 training products/Atlas A3 inference products: The data type can be `int8` or `int32` (where each `int32` element is a packed combination of eight `int4` values).
 
-- **`scale`** (`Tensor`): Required. Scaling value used in dequantization. This parameter must be 1D with shape `(n,)`, where `n` can be 1. If `n` is not 1, when `x` is of type `int8`, `n` must match the size of the last dimension of `x`; when `x` is of type `int32`, `n` must be exactly 8 times the size of the last dimension of `x`. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are supported.
+- **`scale`** (`Tensor`): Required. Scaling value used in dequantization. This parameter must be 1D with shape `(n,)`, where `n` can be 1. If `n` is not 1, when `x` is of type `int8`, `n` must match the size of the last dimension of `x`. When `x` is of type `int32`, `n` must be exactly 8 times the size of the last dimension of `x`. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are supported.
   - Atlas inference products: The data type can be `float32`.
   - Atlas A2 training products/Atlas A2 inference products: The data type can be `float32` or `bfloat16`.
   - Atlas A3 training products/Atlas A3 inference products: The data type can be `float32` or `bfloat16`.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`offset`** (`Tensor`): Optional. Offset value used in dequantization. This parameter must be a 1D tensor. The data type and shape must be identical to those of `scale`. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are supported.
 

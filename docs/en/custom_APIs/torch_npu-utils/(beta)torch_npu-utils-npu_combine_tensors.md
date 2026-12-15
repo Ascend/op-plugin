@@ -22,7 +22,7 @@ torch_npu.utils.npu_combine_tensors(list_of_tensor, require_copy_value=True) -> 
 ## Parameters
 
 - **`list_of_tensor`** (`List[Tensor]`): List of tensors to be fused.
-- **`require_copy_value`** (`bool`): Specifies whether to copy the values of the original tensors to the corresponding offset addresses of the fused tensor. The default value is `True`.
+- **`require_copy_value`** (`bool`): Specifies whether to copy the original tensor values to the corresponding offsets in the fused tensor. The default value is `True`.
 
 ## Return Values
 

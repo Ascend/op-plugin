@@ -35,7 +35,7 @@ Special `Tensor` generated.
 
 ## Constraints
 
-- This API does not support graph mode.
+- Graph mode is not supported by this API.
 
 - Currently, the special `Tensor` allocated by this API supports only the following operators:<br>
 `aten::fill_`<br>
@@ -46,7 +46,7 @@ Special `Tensor` generated.
 `npu_hans_decode`<br>
 
 - When the installed CANN version is 8.5.0 or later and the Ascend HDK version is 26.0.rc1 or later, the special tensor allocated by this API supports direct printing.
-- When the installed CANN version is earlier than 8.5.0 or the Ascend HDK version is earlier than 26.0.rc1, the special tensor allocated by this API does not support direct printing. In this case, a warning log is printed. To view the values, create a regular NPU tensor with the same shape, dtype, and device, fill it with 1, call mul_ on it with the special tensor as the operand, and print the regular tensor.
+- When the installed CANN version is earlier than 8.5.0 or the Ascend HDK version is earlier than 26.0.rc1, direct printing is not supported for the special tensor allocated by this API. In this case, a warning log is printed. To view the values, create a regular NPU tensor with the same shape, dtype, and device, fill it with 1, call `mul_` on it with the special tensor as the operand, and print the regular tensor.
 
 ## Example
 
@@ -60,7 +60,7 @@ int main() {
     at::Tensor tensor = at_npu::native::empty_with_swapped_memory({2, 3}, at::kFloat, c10::nullopt);
     tensor.fill_(3.14);
 
-    // Create a regular NPU tensor with the same shape and dtype as the special tensor, and fill it with 1
+    // Create a regular NPU tensor with the same shape and dtype as the special tensor, and set all of its elements to 1
     auto out = at::empty(tensor.sizes(), tensor.options());
     out.fill_(1.0);
 

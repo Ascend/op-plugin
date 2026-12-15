@@ -23,7 +23,7 @@ torch_npu.contrib.function.npu_bbox_coder_encode_xyxy2xywh(bboxes,gt_bboxes, mea
 
 - **`bboxes`** (`Tensor`): Bounding boxes to be converted. This parameter must be 2D with shape (N, 4). The data type can be `float` or `half`.
 - **`gt_bboxes`** (`Tensor`): Ground truth bounding boxes used as a reference. This parameter must be 2D with shape (N, 4). The data type can be `float` or `half`.
-- **`means`** (`List[float]`): Optional. Mean used to denormalize the target delta coordinates. The default value is `None`.
+- **`means`** (`List[float]`): Mean used to denormalize the target delta coordinates. The default value is `None`.
 - **`stds`** (`List[float]`): Standard deviations used to denormalize delta coordinates. The default value is `None`.
 - **`is_normalized`** (`bool`): Indicates whether the coordinate values have been normalized. The default value is `False`.
 - **`normalized_scale`** (`float`): Normalization scale used to restore coordinates. The default value is `10000`.

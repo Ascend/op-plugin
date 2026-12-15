@@ -62,7 +62,7 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
 
 - **`local_rank_id`** (`int`): ID of the current rank. The data type is `int64`. When `balance_mode` is set to `0`, the value range is [0, `world_size`).
 - **`world_size`** (`int`): Size of the communication domain. The data type can be `int64`. When `balance_mode` is set to `0`, the value range of this parameter is [2, 768].
-- **`balance_mode`** (`int`): Load-balancing mode. The data type can be `int64`. Valid values are `0` (load balancing based on `local_rank_id`) or `1` (load balancing based on token_id). When this parameter is set to `0`, a valid tensor must be provided for both `local_rank_id` and `world_size`.
+- **`balance_mode`** (`int`): Load-balancing mode. The data type can be `int64`. Valid values are `0` (load balancing based on `local_rank_id`) or `1` (load balancing based on `token_id`). When this parameter is set to `0`, a valid tensor must be provided for both `local_rank_id` and `world_size`.
 
 ## Return Values
 

@@ -32,15 +32,15 @@ torch_npu.npu_recurrent_gated_delta_rule(query, key, value, state, *, beta=None,
 
 ## Parameters
 
-- **`query`** (`Tensor`): Required. $q$ in the formula. The data type can be `bfloat16`, the data format can be `ND`, and the shape is ($T$, $N_k$, $D_k$).
+- **`query`** (`Tensor`): Required. $q$ in the formula. The data type can be `bfloat16`, the data layout can be `ND`, and the shape is ($T$, $N_k$, $D_k$).
 
-- **`key`** (`Tensor`): Required. $k$ in the formula. The data type can be `bfloat16`, the data format can be `ND`, and the shape is ($T$, $N_k$, $D_k$).
+- **`key`** (`Tensor`): Required. $k$ in the formula. The data type can be `bfloat16`, the data layout can be `ND`, and the shape is ($T$, $N_k$, $D_k$).
 
-- **`value`** (`Tensor`): Required. $v$ in the formula. The data type can be `bfloat16`, the data format can be `ND`, and the shape is ($T$, $N_v$, $D_v$).
+- **`value`** (`Tensor`): Required. $v$ in the formula. The data type can be `bfloat16`, the data layout can be `ND`, and the shape is ($T$, $N_v$, $D_v$).
 
-- **`state`** (`Tensor`): Required. Input and output parameter corresponding to the state matrix $S$ in the formula. The data type can be `bfloat16`. The data layout can be ND. The shape of this parameter is `(BlockNum, N_v, D_v, D_k)`. 
+- **`state`** (`Tensor`): Required. Input and output state matrix, $S$ in the formula. The data type can be `bfloat16`. The data layout can be ND. The shape of this parameter is `(BlockNum, N_v, D_v, D_k)`. 
 
-- **`beta`** (`Tensor`): Optional. $β$ in the formula. The data type can be `bfloat16`, the data format can be `ND`, and the shape is ($T$, $N_v$).
+- **`beta`** (`Tensor`): Optional. $β$ in the formula. The data type can be `bfloat16`, the data layout can be `ND`, and the shape is ($T$, $N_v$).
 
 - **`scale`** (`float`): Optional. Scaling factor of `query`, $1/\sqrt{D_k}$ in the formula. The data type can be `float32`.
 

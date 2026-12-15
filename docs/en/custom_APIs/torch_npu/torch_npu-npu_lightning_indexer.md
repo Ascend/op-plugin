@@ -40,7 +40,7 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     
 - **`weights`** (`Tensor`): Required. Non-contiguous tensors are not supported. The data layout can be ND. The data type can be `bfloat16`, `float16`, or `float32`. The shape of this parameter can be `[B, S1, N1]` or `[T, N1]`.
     
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`actual_seq_lengths_query`** (`Tensor`): Optional. Valid token count of `query` in different batches. The data type can be `int32`. If not specified, this parameter can be set to `None`, indicating that its length is identical to the size of the S dimension in the shape of `query`.
     - The valid token count for each batch must not exceed the size of the S dimension in `query` and must be greater than or equal to 0. This parameter must be a 1D tensor of length `B`. When `layout_query` is `TND`, this parameter must be provided, where its element count determines the batch size `B`, and each element indicates the cumulative token count of the current batch and all preceding batches, representing a prefix sum. Therefore, the value of each element must be greater than or equal to that of the preceding element.
@@ -66,13 +66,13 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
 
 - **`next_tokens`** (`int`): Optional. Number of subsequent tokens to associate in attention computation for sparse computation. The data type can be `int64`. Only the default value `2^63-1` is supported.
 
-- **`return_value`** (`bool`): Optional. Specifies whether to output `sparse_values`. Valid values are `True` (enables the output but does not support graph capture mode) or `False` (disables the output). The default value is `False`. This parameter is supported only during training and when `layout_key` is not set to `PA_BSND`.
+- **`return_value`** (`bool`): Optional. Specifies whether to output `sparse_values`. Valid values are `True` (enables the output; graph capture mode is not supported) or `False` (disables the output). The default value is `False`. This parameter is supported only during training and when `layout_key` is not set to `PA_BSND`.
 
 ## Return Values
 
 - **`sparse_indices`** (`Tensor`): Output $Indices$ in the formula. The data type can be `int32`. The data layout can be ND. When `layout_query` is `"BSND"`, the shape of this parameter is `[B, S1, N2, sparse_count]`. When `layout_query` is `"TND"`, the shape of this parameter is `[T1, N2, sparse_count]`.
 
-- **`sparse_values`** (`Tensor`): Value data corresponding to the $Indices$ output in the formula. The data type can be `bfloat16` or `float16`. The data layout can be ND. The shape of this parameter is identical to that of `sparse_indices`.
+- **`sparse_values`** (`Tensor`): Value data for the $Indices$ output in the formula. The data type can be `bfloat16` or `float16`. The data layout can be ND. The shape of this parameter is identical to that of `sparse_indices`.
 
 ## Constraints
 
@@ -84,7 +84,7 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
 - `return_value` supports graph mode only on Ascend 950PR/Ascend 950DT.
 - Ascend 950PR/Ascend 950DT:
     - `N` in `query` supports only 8, 16, 24, 32, and 64.
-    - The `weights` parameter does not support the `float32` data type.
+    - The `float32` data type is not supported for the `weights` parameter.
 
 ## Examples
 

@@ -44,7 +44,7 @@ torch_npu.npu_quantize(input, scales, zero_points, dtype, axis=1, div_mode=True)
         - Atlas inference products: The data type can be `float` or `float16`.
         - Atlas A2 training products/Atlas A2 inference products and Atlas A3 training products/Atlas A3 inference products: The data type can be `float`, `float16`, or `bfloat16`. When the data layout is NZ, all elements in `scales` must be identical to `1`.
 
-- **`zero_points`** (`Tensor`): Required. Offset tensor for `input`, $zero_points$ in the formulas. This parameter can be set to `None`. Empty tensors are supported. Non-contiguous tensors are supported.
+- **`zero_points`** (`Tensor`): Required. Offset tensor for `input`, $zero\_points$ in the formulas. This parameter can be set to `None`. Empty tensors are supported. Non-contiguous tensors are supported.
     - When `div_mode` is `True`:
         - Atlas inference products: The data type can be `int8`, `uint8`, or `int32`.
         - Atlas A2 training products/Atlas A2 inference products and Atlas A3 training products/Atlas A3 inference products: The data type can be `int8`, `uint8`, `int32`, or `bfloat16`.
@@ -64,7 +64,7 @@ torch_npu.npu_quantize(input, scales, zero_points, dtype, axis=1, div_mode=True)
 
     When `div_mode` is `False`, the value range of `axis` is [-2, +∞), and the specified axis must be less than or equal to the dimension count of `input`. If `axis` is `-2`, the quantized element-wise axis is the second-to-last axis of `input`. If `axis` is greater than `-2`, the quantized element-wise axis is the last axis of `input`.
 
-- **`div_mode`** (`bool`): Optional. Computation mode for `scales`, `div_mode` in the formulas. Valid values are `True` (`scales` is computed through division) or `False` (`scales` is computed through multiplication). The default value is `True`.
+- **`div_mode`** (`bool`): Optional. Computation mode for `scales`, $div\_mode$ in the formulas. Valid values are `True` (`scales` is computed through division) or `False` (`scales` is computed through multiplication). The default value is `True`.
 
 ## Return Values
 

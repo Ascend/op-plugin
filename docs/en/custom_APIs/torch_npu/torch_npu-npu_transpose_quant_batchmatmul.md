@@ -31,7 +31,7 @@ torch_npu.npu_transpose_quant_batchmatmul(x1, x2, dtype, *, bias=None, x1_scale=
 - **`x1`** (`Tensor`): Required. First matrix in the matrix multiplication. The data layout can be `ND`. Only 3D input is supported, with shape `(m, b, k)`. The data type can be `float8_e5m2`, `float8_e4m3fn`, or `hifloat8`.
 - **`x2`** (`Tensor`): Required. Second matrix in the matrix multiplication. The data layout can be `ND` or `NZ`. Only 3D input is supported, with shape `(b, k, n)` or `(b, n, k)`. The size of the `k` dimension of `x2` must be the same as that of `x1`. The data type can be `float8_e5m2`, `float8_e4m3fn`, or `hifloat8`.
 - **`dtype`** (`int`): Required. Data type of the output. Supported values are `torch.float16`, `torch.bfloat16`, and `torch_npu.hifloat8`.
-- **`*`**: Position delimiter. Variables before this delimiter are position-dependent and must be passed in order. Variables after this delimiter are optional keyword arguments and must be assigned using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`bias`** (`Tensor`): Optional. Bias matrix for the matrix multiplication. This parameter is not supported in the current version. Use the default value.
 - **`x1_scale`** (`Tensor`): Optional. Quantization scale for the left matrix. The data layout can be `ND`. The data type can be `float32`, `float8_e8m0fnu`, or `int64`. The shape can be 1D or 4D.
 - **`x2_scale`** (`Tensor`): Optional. Quantization scale for the right matrix. The data layout can be `ND`. The data type can be `float32`, `float8_e8m0fnu`, or `int64`. The shape can be 1D or 4D.
@@ -57,18 +57,18 @@ torch_npu.npu_transpose_quant_batchmatmul(x1, x2, dtype, *, bias=None, x1_scale=
 - This API supports only single-operator mode calls.
 - In K-C quantization scenarios:
   - `x1_scale` and `x2_scale` support only 1D input. `x1_scale` must have shape `(m,)`, and `x2_scale` must have shape `(n,)`.
-  - `x2` supports only `ND` format.
+  - `x2` supports only the ND data layout.
   - `k` supports only `512`, and `n` supports only `128`.
   - `perm_x2` supports only `[0, 1, 2]`.
 
 - In MX quantization scenarios:
   - `x1` and `x2` support only `float8_e4m3fn` input. `k` must be a multiple of `64`.
-  - `x1_scale` and `x2_scale` support only 4D input. `x1_scale` must have shape `(m, b, k/64, 2)`. When `perm_x2` is `[0, 1, 2]`, `x2_scale` must have shape `(b, k/64, n, 2)`; when `perm_x2` is `[0, 2, 1]`, `x2_scale` must have shape `(b, n, k/64, 2)`.
+  - `x1_scale` and `x2_scale` support only 4D input. `x1_scale` must have shape `(m, b, k/64, 2)`. When `perm_x2` is `[0, 1, 2]`, `x2_scale` must have shape `(b, k/64, n, 2)`. When `perm_x2` is `[0, 2, 1]`, `x2_scale` must have shape `(b, n, k/64, 2)`.
 
 - In T-C quantization scenarios:
   - `x1` and `x2` support only `torch_npu.hifloat8` input.
-  - `x2` supports only `ND` format.
-  - `x1_scale` and `x2_scale` support only 1D input. `x1_scale` can be empty; when non-empty, it must have shape `(1,)`. `x2_scale` must have shape `(n,)`.
+  - `x2` supports only the ND data layout.
+  - `x1_scale` and `x2_scale` support only 1D input. `x1_scale` can be empty. When non-empty, it must have shape `(1,)`. `x2_scale` must have shape `(n,)`.
 
 ## Example
 

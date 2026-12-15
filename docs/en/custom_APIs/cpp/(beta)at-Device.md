@@ -8,7 +8,7 @@ at::Device(const std::string &device_string)
 
 ## Function
 
-After TorchNPU is installed, the `NPU` field is supported for the Device type, allowing a device to be specified using a string description.
+Adds support for the NPU field to the Device type after TorchNPU is installed, allowing a device to be specified using a string description.
 
 ## Parameters
 

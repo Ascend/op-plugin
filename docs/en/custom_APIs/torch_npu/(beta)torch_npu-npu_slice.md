@@ -23,7 +23,7 @@ torch_npu.npu_slice(self, offsets, size) -> Tensor
 ```
 
 > [!CAUTION]  
-> This API does not support backward computation.
+> Backward computation is not supported by this API.
 
 ## Parameters
 

@@ -102,7 +102,7 @@ The final computation result of `trans_quant_param`, $out$ in the formulas. The 
 
 - Graph mode call
 
-    In graph mode, the result tensor computed by `npu_trans_quant_param` is of the `uint64` data type. PyTorch does not support this data type. This API must be used together with other APIs, such as `npu_quant_matmul` in the following code sample.
+    In graph mode, the result tensor computed by `npu_trans_quant_param` is of the `uint64` data type. This data type is not supported by PyTorch. This API must be used together with other APIs, such as `npu_quant_matmul` in the following code sample.
 
     ```python
     import torch

@@ -23,14 +23,14 @@ torch_npu.npu_format_cast(input, acl_format) -> Tensor
 ## Parameters
 
 - **`input`** (`Tensor`): Required. Input tensor to be processed.
-- **`acl_format`** (`int`/`Format`): Required. Target format. An integer or a `torch_npu.Format` type can be provided. The `torch_npu.Format` type will be automatically converted to the corresponding integer value. For example, when modifying the data layout format of `input` to the ND layout format, provide either `2` or `torch_npu.Format.ND`. `torch_npu.Format` indicates the data layout format of TorchNPU. The following table describes the data formats supported by TorchNPU.
+- **`acl_format`** (`int`/`Format`): Required. Target format. An integer or a `torch_npu.Format` type can be provided. The `torch_npu.Format` type will be automatically converted to the corresponding integer value. For example, when modifying the data layout format of `input` to the ND layout format, provide either `2` or `torch_npu.Format.ND`. `torch_npu.Format` indicates the data layout format of TorchNPU. The following table describes the data layouts supported by TorchNPU.
 
     |torch_npu.Format Type|Integer Value|Description|
     | ------| ------|:------: |
     |torch_npu.Format.UNDEFINED|-1|Unknown data type. The corresponding Ascend CL data layout format is `ACL_FORMAT_UNDEFINED`.|
     |torch_npu.Format.NCHW|0|NCHW layout format. The corresponding Ascend CL data layout format is `ACL_FORMAT_NCHW`.|
     |torch_npu.Format.NHWC|1|NHWC layout format. The corresponding Ascend CL data layout format is `ACL_FORMAT_NHWC`.|
-    |torch_npu.Format.ND|2|Indicates that any format is supported. Except for operators that process a single input on itself such as `Square` and `Tanh`, other operators must be used with caution. The corresponding Ascend CL data layout format is `ACL_FORMAT_ND`.|
+    |torch_npu.Format.ND|2| Indicates support for any format. Apart from operators like `Square` and `Tanh`, which process a single input by themselves, exercise caution when using this format with other operators. The corresponding Ascend CL data layout format is `ACL_FORMAT_ND`.|
     |torch_npu.Format.NC1HWC0|3|5D data layout format. `C0` is strongly related to the microarchitecture. This value is identical to the size of the cube unit, for example, 16. `C1` is obtained by slicing the C dimension based on `C0`: `C1=C/C0`. If the result is not divisible, the last part of the data must be padded to `C0`. The corresponding Ascend CL data layout format is `ACL_FORMAT_NC1HWC0`.|
     |torch_npu.Format.FRACTAL_Z|4|Layout format of convolution weights. The corresponding Ascend CL data layout format is `ACL_FORMAT_FRACTAL_Z`.|
     |torch_npu.Format.NC1HWC0_C04|12|5D data layout format. `C0` is fixed to 4. `C1` is obtained by slicing the C dimension based on `C0`: `C1=C/C0`. If the result is not divisible, the last part of the data must be padded to `C0`. It is not supported by the current version. The corresponding Ascend CL data layout format is `ACL_FORMAT_NC1HWC0_C04`.|

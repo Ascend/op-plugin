@@ -106,7 +106,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - **`moe_expert_num`** (`int`): Required. Number of MoE experts. The condition `moe_expert_num % (ep_world_size - shared_expert_rank_num) == 0` must be satisfied.
     - Atlas A2 training products/Atlas A2 inference products: The value range is [1, 1024].
     - Atlas A3 training products/Atlas A3 inference products: The value range is [1, 1024]. When `comm_alg` is set to `"hierarchy"`, the value range is [1, 512].
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`scales`** (`Tensor`): Optional. Weight of each expert. This parameter is currently not used in non-quantization scenarios. In dynamic quantization scenarios, it can be provided or omitted. If provided, it must be a 2D tensor. When shared experts are present, the shape is `(shared_expert_num + moe_expert_num, H)`. When no shared experts are present, the shape is `(moe_expert_num, H)`. The data type can be `float32`. The data layout is ND. Non-contiguous tensors are not supported.
 - **`x_active_mask`** (`Tensor`): Optional. Controls whether tokens participate in communication.
     - Atlas A2 training products/Atlas A2 inference products:
@@ -118,7 +118,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     - Atlas A2 training products/Atlas A2 inference products: This parameter must be 2D with shape `(BS, K)`. The data type can be `float32`. The data layout is ND. Non-contiguous tensors are supported.
     - Atlas A3 training products/Atlas A3 inference products: When `comm_alg` is set to `"hierarchy"`, this parameter must be 2D with shape `(BS, K)`. The data type can be `float32`. The data layout is ND. Non-contiguous tensors are supported. When `comm_alg` is set to `""`, `"fullmesh_v1"`, or `"fullmesh_v2"`, this parameter is not supported. Use the default value.
 
-- **`elastic_info`** (`Tensor`): Optional. Reserved parameter, currently not used. Retain the default value `None`.
+- **`elastic_info`** (`Tensor`): Reserved parameter, currently not used. Retain the default value `None`.
 
 - **`performance_info`** (`Tensor`): Optional. Communication wait time of the current rank for data from other ranks, in microseconds (us). The communication time incurred by each operator call is accumulated into this tensor. The operator does not clear the tensor automatically. Therefore, before enabling this tensor to record communication time, you must clear it manually. Passing `None` disables communication-time recording. When a valid tensor is provided, this parameter must be 1D with shape `(ep_world_size,)`. The data type can be `int64`. The data layout must be ND. Non-contiguous tensors are supported.
 
@@ -160,7 +160,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - `""`: (default value) enables the `fullmesh_v1` template.
         - `"fullmesh_v1"`: enables the `fullmesh_v1` template.
         - `"fullmesh_v2"`: enables the `fullmesh_v2` template. In this configuration, the `fullmesh_v2` template takes effect only when `tp_world_size` is `1`.
-        - `"hierarchy"`: Token data is transmitted in two stages: intra-server and inter-server. The same token data is first aggregated and summed within a server, and then transmitted across servers to reduce the data volume of inter-server communication. This template supports only scenarios where `tp_world_size` is 1 and the number of shared experts is 0, and does not support 2D masks, special experts, dynamic scale-in, or performance profiling.
+        - `"hierarchy"`: Token data is transmitted in two stages: intra-server and inter-server. The same token data is first aggregated and summed within a server, and then transmitted across servers to reduce the data volume of inter-server communication. This template supports only scenarios where `tp_world_size` is `1` and the number of shared experts is `0`; 2D masks, special experts, dynamic scale-in, and performance profiling are not supported.
 
 - **`zero_expert_num`** (`int`): Optional. Number of zero experts.
     - Atlas A2 training products/Atlas A2 inference products:
@@ -180,7 +180,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 
 ## Outputs<a name="en-us_topic_0000002203575833_section22231435517"></a>
 
-- **`expand_x`** (`Tensor`): Token data received by the current rank. It must be 2D with shape `(max(tp_world_size, 1) * A, H)`. `A` represents the maximum number of tokens that can be received in the EP communication domain. The data type can be `bfloat16`, `float16`, or `int8`. The data type must be `int8` during quantization. The data type must be identical to that of `x` in non-quantization scenarios. The data format is ND. Non-contiguous tensors are supported. The data layout is ND. Non-contiguous tensors are supported.
+- **`expand_x`** (`Tensor`): Token data received by the current rank. It must be 2D with shape `(max(tp_world_size, 1) * A, H)`. `A` represents the maximum number of tokens that can be received in the EP communication domain. The data type can be `bfloat16`, `float16`, or `int8`. The data type must be `int8` during quantization. The data type must be identical to that of `x` in non-quantization scenarios. The data layout is ND. Non-contiguous tensors are supported. The data layout is ND. Non-contiguous tensors are supported.
 - **`dynamic_scales`** (`Tensor`): Dynamically quantized parameters obtained through computation. This output is available only when `quant_mode` is not `0`. It must be 1D with shape `(A,)`. The data type can be `float32`. The data layout can be ND. Non-contiguous tensors are supported.
 - **`assist_info_for_combine`** (`Tensor`): Number of tokens dispatched to the same expert. This parameter must be 1D with shape `(A * 128,)`. The data type can be `int32`. The data layout is ND. Non-contiguous tensors are supported. This parameter corresponds to the `assist_info_for_combine` input of [torch_npu.npu_moe_distribute_combine_v2](torch_npu-npu_moe_distribute_combine_v2.md).
 

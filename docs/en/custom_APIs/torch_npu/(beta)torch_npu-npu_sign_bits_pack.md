@@ -40,7 +40,7 @@ torch_npu.npu_sign_bits_pack(self, size) -> Tensor
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. 1D float tensor. The data type can be `float32` and `float16`.
+- **`self`** (`Tensor`): Required. 1D float tensor. The data type can be `float32` or `float16`.
 - **`size`** (`int`): Required. Used to reshape the first dimension of the output tensor.
 
 ## Return Values

@@ -41,8 +41,8 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
 
 ## Constraints
 
-- Atlas inference products: The tail axis length of the `self` and `gamma` inputs must be greater than or equal to 32 bytes.
-- The supported data types and their mappings for each product are as follows:
+- Atlas inference products: The size of the last dimension of the `self` and `gamma` inputs must be greater than or equal to 32 bytes.
+- The supported data types and their mappings for each product are as follows.
   - Atlas A3 training products/Atlas A3 inference products and Atlas A2 training products/Atlas A2 inference products
 
     | self| gamma|

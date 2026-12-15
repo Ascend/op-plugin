@@ -125,7 +125,7 @@
 
          $S_{i}=Swish(C_{i,act})\odot gate_{i}$, where $Swish(x)=\frac{x}{1+e^{-x}}$
 
-      2. Quantize the output:
+      2. Quantize the output
 
          $shared\_exp = \left\lfloor \log_2(max_i(|S_i|)) \right\rceil - emax$
 
@@ -176,19 +176,19 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 
 - **`x`** (`Tensor`): Required. Left matrix for matrix multiplication, $X$ in the formulas. This parameter must be 2D with shape `[m, k]`. The data layout can be ND. Non-contiguous tensors are supported.
   - Atlas A3 training products/Atlas A3 inference products and Atlas A2 training products/Atlas A2 inference products: The data type can be `int4`, `int8`, or `int32`.
-  - Ascend 950PR/Ascend 950DT: The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, `torch.int8`, or `torch_npu.hifloat8`. For `torch_npu.hifloat8` and the `float4` series, the optional parameter `x_dtype` must be set to the corresponding data type. In this case, the data type of `x` itself is ignored, but `x` must still have an 8-bit data type to ensure the shape is correct. For the `float4` series, the inner dimension `k` must be even so that 8 bits can be converted into two `float4` values. The data layout is `ND`.
+  - Ascend 950PR/Ascend 950DT: The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, `torch.int8`, or `torch_npu.hifloat8`. For `torch_npu.hifloat8` and the `float4` series, `x_dtype` must be set to the corresponding data type. In this case, the data type of `x` itself is ignored, but `x` must still have an 8-bit data type to ensure the shape is correct. For the `float4` series, the inner dimension `k` must be even so that 8 bits can be converted into two `float4` values. The data layout is `ND`.
 
 - **`weight`** (`TensorList`): Required. Weight matrix (the right matrix for matrix multiplication), $W$ in the formulas. Currently, only a `TensorList` of length `1` is supported. This parameter must be 3D with shape `[e, k, n]` (in ND layout), or a 5D tensor in NZ layout. The data layout can be ND or FRACTAL_NZ, which can be converted using `npu_format_cast`. Non-contiguous tensors are supported. 
   - Atlas A3 training products/Atlas A3 inference products and Atlas A2 training products/Atlas A2 inference products:
     - The data type can be `int4`, `int8`, or `int32`. `int32` is used for adaptation in A8W4 and A4W4 scenarios. In practice, a single `int32` value is interpreted as eight `int4` elements.
-    - In A8W8 scenarios, `weight` supports only the `FRACTAL_NZ` layout and does not support the `ND` layout.
+    - In A8W8 scenarios, `weight` supports only the `FRACTAL_NZ` layout. The `ND` layout is not supported.
   - Ascend 950PR/Ascend 950DT:
-    - When the data layout is `ND`, 3D shapes are supported: non-transposed shape `(e, k, n)` and transposed shape `(e, n, k)`. Supported data types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, `torch.int8`, and `torch_npu.hifloat8`. For `torch_npu.hifloat8` and the `float4` series, the optional parameter `weight_dtype` must be set to the corresponding data type. In this case, the data type of `weight` itself is ignored, but `weight` must still have an 8-bit data type to ensure the shape is correct. For the `float4` series, the inner dimension must be even so that 8 bits can be converted into two `float4` values.
+    - When the data layout is `ND`, 3D shapes are supported: non-transposed shape `(e, k, n)` and transposed shape `(e, n, k)`. Supported data types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, `torch.int8`, and `torch_npu.hifloat8`. For `torch_npu.hifloat8` and the `float4` series, `weight_dtype` must be set to the corresponding data type. In this case, the data type of `weight` itself is ignored, but `weight` must still have an 8-bit data type to ensure the shape is correct. For the `float4` series, the inner dimension must be even so that 8 bits can be converted into two `float4` values.
     - When the data layout is `FRACTAL_NZ` (conversion can be performed using `npu_format_cast`), 5D shapes are supported: non-transposed shape `(e, n/32, k/16, 16, 32)` and transposed shape `(e, k/32, n/16, 16, 32)`. Only `torch.float8_e4m3fn` is supported.
 
 - **`weight_scale`** (`TensorList`): Required. Quantization factor for the weight matrix,  $w_{scale}$ in the formulas. Currently, only a `TensorList` of length `1` is supported. The data layout can be ND. Non-contiguous tensors are supported.
   - Atlas A3 training products/Atlas A3 inference products and Atlas A2 training products/Atlas A2 inference products: When the data type of `weight` is `int8`, the shape of `weight_scale` can have 2 dimensions. When the data type of `weight` is `int32`, the shape of `weight_scale` can have 2 or 3 dimensions. The data type can be `float32`, `float16`, `bfloat16`, or `uint64`.
-  - Ascend 950PR/Ascend 950DT: In MX quantization scenarios, this parameter can be 4D with shape `(e, ceil(k / 64), n, 2)` (non-transposed) or `(e, n, ceil(k / 64), 2)` (transposed); and the data type can be `torch_npu.float8_e8m0fnu`. In `pertoken` quantization scenarios, this parameter can be 2D with shape `(e, n)`. When `x` is `torch.int8`, the data type of `weight_scale` can be `torch.bfloat16`, `torch.float32`, or `torch.float16`. When `x` is `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.hifloat8`, the data type of `weight_scale` can be `torch.bfloat16` or `torch.float32`.
+  - Ascend 950PR/Ascend 950DT: In MX quantization scenarios, this parameter can be 4D with shape `(e, ceil(k / 64), n, 2)` (non-transposed) or `(e, n, ceil(k / 64), 2)` (transposed), and the data type can be `torch_npu.float8_e8m0fnu`. In `pertoken` quantization scenarios, this parameter can be 2D with shape `(e, n)`. When `x` is `torch.int8`, the data type of `weight_scale` can be `torch.bfloat16`, `torch.float32`, or `torch.float16`. When `x` is `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.hifloat8`, the data type of `weight_scale` can be `torch.bfloat16` or `torch.float32`.
 
 - **`x_scale`** (`Tensor`): Required. Quantization factor for the activation matrix, $x\_scale$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported.
   - Atlas A3 training products/Atlas A3 inference products and Atlas A2 training products/Atlas A2 inference products: This parameter must be 1D with shape `(m)`. The data type can be `float32`.
@@ -253,13 +253,13 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - In MX quantization scenarios, `n` must be aligned to 128.
 - In MXFP4 scenarios, `k = 2` is not supported, and `k` must be even.
 - The first dimension of `group_list` supports a maximum of 1024, meaning that up to 1024 groups are supported.
-- Variables used in tensor shapes in the parameter descriptions:
+- Variables used in tensor shapes in the parameter descriptions
   - `e`: Number of groups, ranging from 1 to 1024.
   - `m`: Size of the second-to-last dimension of the output matrix `output`, ranging from 1 to 2147483647.
   - `n`: Twice the size of the last dimension of the output matrix `output`, ranging from 1 to 2147483647. In MX quantization scenarios on Ascend 950PR/Ascend 950DT, `n` must be aligned to 128.
   - `k`: Size of the reduction axis for matrix multiplication, ranging from 1 to 2147483647.
 
-- Atlas A3 training products/Atlas A3 inference products and Atlas A2 training products/Atlas A2 inference products:
+- Atlas A3 training products/Atlas A3 inference products and Atlas A2 training products/Atlas A2 inference products
     - The A8W8, A8W4 and A4W4 quantization scenarios are supported. The following table describes the data type configurations supported by the input and output tensors.
 
         |Quantization Scenario|x|weight|weight\_scale|x\_scale|smooth\_scale|output|output\_scale|
@@ -272,15 +272,15 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 
         |Quantization Scenario|x|weight|weight\_scale|x\_scale|smooth\_scale|output|output\_scale|
         |--------|--------|--------|--------|--------|--------|--------|--------|
-        |A8W8|(M, K)|The shape in NZ format is `{(E, N/32, K/16, 16, 32)}`.|{(E, N)}|(M,)|-|(M, N/2)|(M,)|
+        |A8W8|(M, K)|The shape in NZ data layout is `{(E, N/32, K/16, 16, 32)}`.|{(E, N)}|(M,)|-|(M, N/2)|(M,)|
         |A8W4|(M, K)|The shape in ND layout `{(E, K, N)}` or the shape in NZ layout.|`perchannel`:{(E, N)}; `pergroup`:{(E, K\_group\_num, N)}|(M,)|-|(M, N/2)|(M,)|
         |A4W4|(M, K)|The shape in ND layout `{(E, K, N)}` or the shape in NZ layout.|{(E, N)}|(M,)|`(E, N/2)` or `(E,)`|(M, N/2)|(M,)|
 
     - In A8W8 scenarios, the size of the N axis must not exceed 10240, and the size of the last axis of `x` must be less than 65536.
     - In A8W4 scenarios, the size of the N axis must not exceed 10240, and the size of the last axis of `x` must be less than 20000.
     - In A4W4 scenarios, the size of the N axis must not exceed 10240, and the size of the last axis of `x` must be less than 20000.
-- Ascend 950PR/Ascend 950DT:
-    - Supported data type combinations for input and output tensors are as follows:
+- Ascend 950PR/Ascend 950DT
+    - Supported data type combinations for input and output tensors are as follows.
 
       - MX quantization scenarios
 

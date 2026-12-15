@@ -81,7 +81,7 @@ npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, antiquant_s
     - The maximum list length is `128`.
     - Each input tensor can be 2D or 3D.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`bias`** (`List[Tensor]`): Optional. Independent bias term for each grouped MatMul output.
     - Valid data types:
         - Atlas A2 training products/Atlas A2 inference products and Atlas A3 training products/Atlas A3 inference products: `float16`, `float32`, or `int32`.
@@ -189,7 +189,7 @@ npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, antiquant_s
 - Atlas A2 training products/Atlas A2 inference products and Atlas A3 training products/Atlas A3 inference products: The inner dimension limit `InnerLimit` is fixed at `65536`.
 - For each tensor group in `x` and `weight`, the size of the last dimension must be less than `InnerLimit`. The last dimension of <code>x<sub>i</sub></code> indicates the K-axis of <code>x<sub>i</sub></code> when `x` is not transposed, or the M-axis of <code>x<sub>i</sub></code> when `x` is transposed. The last dimension of <code>weight<sub>i</sub></code> indicates the $N$ axis of <code>weight<sub>i</sub></code> when `weight` is not transposed, or the $K$ axis of <code>weight<sub>i</sub></code> when `weight` is transposed.
 
-- Usage scenario constraints for `tuning_config`:
+- Usage scenario constraints for `tuning_config`
 
     This parameter can be used only in quantization scenarios (where the inputs are `int8`, the outputs can be `int32`, `bfloat16`, `float16`, or `int8`) and only in single-tensor single-expert configurations.
 
@@ -200,7 +200,7 @@ npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, antiquant_s
     |`int8`|`int8`|`float16`|`float16`|
     |`int8`|`int8`|`int32`|`int32`|
 
-- Constraints on the input and output data types in different scenarios:
+- Constraints on the input and output data types in different scenarios
     - **When `group_list` is of type `List[int]`**: Data type constraints for Atlas A2 training products/Atlas A2 inference products and Atlas A3 training products/Atlas A3 inference products apply.
 
         **Table 1** Data type constraints
@@ -214,7 +214,7 @@ npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, antiquant_s
         |Fake-quantization|`float16`|`int8`|`float16`|Not required|`float16`|`float16`|`float16`|`float16`|
         |Fake-quantization|`bfloat16`|`int8`|`float32`|Not required|`bfloat16`|`bfloat16`|`bfloat16`|`bfloat16`|
 
-    - **When `group_list` is of type `Tensor`**: Data type constraints for the following products apply:
+    - **When `group_list` is of type `Tensor`**: Data type constraints for the following products apply
         - Atlas A2 training products/Atlas A2 inference products and Atlas A3 training products/Atlas A3 inference products
 
             **Table 2** Data type constraints
@@ -239,7 +239,7 @@ npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, antiquant_s
             > - In fake-quantization scenarios, if the data type of `weight` is `int4`, the size of the last dimension for each tensor group in `weight` must be an even number. The last dimension of <code>weight<sub>i</sub></code> indicates the $N$ axis of <code>weight<sub>i</sub></code> when `weight` is not transposed, or the $K$ axis of <code>weight<sub>i</sub></code> when `weight` is transposed. In `pergroup` mode, when `weight` is transposed, the `pergroup` length $s_i$ must be an even number. A transposed tensor refers to a configuration where a tensor with shape `[M, K]` has a stride of `[1, M]` and a data layout of `[K, M]`. That is, it indicates a non-contiguous tensor.
             > - PyTorch does not natively support the `int4` data type. To use `int4`, you can represent it using `int32` data through the [torch_npu.npu_quantize](torch_npu-npu_quantize.md) API.
 
-        - Atlas inference products:
+        - Atlas inference products
 
             **Table 3** Data type constraints
 
@@ -266,10 +266,10 @@ npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, antiquant_s
 
             |group_type|Supported Scenario|Description|Constraints|
             |--------|--------|--------|--------|
-            |-1|Multiple-Multiple-Multiple|`x`, `weight`, and `y` are lists of tensors. The tensors of each data group are independent.|1. `split_item` must be `0` or `1`.<br>2. The tensors in `x` must be identical in dimension and can be 2D to 6D. The tensors in `weight` must be 2D. The tensor dimensions in `y` must be identical to those of `x`.<br>3. `group_list` must be omitted.<br>4. Transposition of `weight` is supported, but the transpose configuration of each tensor in `weight` must be identical.<br>5. `x` does not support transposition.|
-            |0|Single–Single–Single|`x`, `weight`, and `y` are all single tensors.|1. `split_item` must be `2` or `3`.<br>2. The tensors in `weight` must be 3D, and the tensors in `x` and `y` must be 2D.<br>3. `group_list` must be provided. When `group_list_type` is set to `0`, its last value must be identical to the first dimension of the tensor in `x`. When `group_list_type` is set to `1`, the sum of its values must be identical to the first dimension of the tensor in `x`. When `group_list_type` is set to `2`, the sum of the values in its second column must be identical to the first dimension of the tensor in `x`.<br>4. The maximum size of the first dimension of `group_list` is `1024`. That is, a maximum of `1024` groups are supported.<br>5. Transposition of `weight` is supported.<br>6. `x` does not support transposition.|
-            |0|Single-Multiple-Single|`x` and `y` are single tensors, and `weight` is a list of tensors.|1. `split_item` must be `2` or `3`.<br>2. `group_list` must be provided. When `group_list_type` is set to `0`, its last value must be identical to the first dimension of the tensor in `x`. When `group_list_type` is set to `1`, the sum of its values must be identical to the first dimension of the tensor in `x`, and the maximum length is `128`. When `group_list_type` is set to `2`, the sum of the values in its second column must be identical to the first dimension of the tensor in `x`, and the maximum length is `128`.<br>3. The tensors in `x`, `weight`, and `y` must be 2D.<br>4. The N-axis size of each tensor in `weight` must be identical.<br>5. Transposition of `weight` is supported, but the transpose configuration of each tensor in `weight` must be identical.<br>6. `x` does not support transposition.|
-            |0|Multiple–Multiple–Single|`x` and `weight` are lists of tensors, and `y` is a single tensor. The results of each matrix multiplication group are stored sequentially within the same continuous tensor.|1. `split_item` must be `2` or `3`.<br>2. The tensors in `x`, `weight`, and `y` must be 2D.<br>3. The N-axis size of each tensor in `weight` must be identical.<br>4. If `group_list` is provided, when `group_list_type` is set to `0`, the differences between adjacent elements in `group_list` must correspond one-to-one to the first dimension of each tensor in `x`. When `group_list_type` is set to `1`, the values of `group_list` must correspond one-to-one to the first dimension of each tensor in `x`, and the maximum length is `128`. When `group_list_type` is set to `2`, the values in the second column of `group_list` must correspond one-to-one to the first dimension of each tensor in `x`, and the maximum length is `128`.<br>5. Transposition of `weight` is supported, but the transpose configuration of each tensor in `weight` must be identical.<br>6. `x` does not support transposition.|
+            |-1|Multiple-Multiple-Multiple|`x`, `weight`, and `y` are lists of tensors. The tensors of each data group are independent.|1. `split_item` must be `0` or `1`.<br>2. The tensors in `x` must be identical in dimension and can be 2D to 6D. The tensors in `weight` must be 2D. The tensor dimensions in `y` must be identical to those of `x`.<br>3. `group_list` must be omitted.<br>4. Transposition of `weight` is supported, but the transpose configuration of each tensor in `weight` must be identical.<br>5. Transposition of `x` is not supported.|
+            |0|Single–Single–Single|`x`, `weight`, and `y` are all single tensors.|1. `split_item` must be `2` or `3`.<br>2. The tensors in `weight` must be 3D, and the tensors in `x` and `y` must be 2D.<br>3. `group_list` must be provided. When `group_list_type` is set to `0`, its last value must be identical to the first dimension of the tensor in `x`. When `group_list_type` is set to `1`, the sum of its values must be identical to the first dimension of the tensor in `x`. When `group_list_type` is set to `2`, the sum of the values in its second column must be identical to the first dimension of the tensor in `x`.<br>4. The maximum size of the first dimension of `group_list` is `1024`. That is, a maximum of `1024` groups are supported.<br>5. Transposition of `weight` is supported.<br>6. Transposition of `x` is not supported.|
+            |0|Single-Multiple-Single|`x` and `y` are single tensors, and `weight` is a list of tensors.|1. `split_item` must be `2` or `3`.<br>2. `group_list` must be provided. When `group_list_type` is set to `0`, its last value must be identical to the first dimension of the tensor in `x`. When `group_list_type` is set to `1`, the sum of its values must be identical to the first dimension of the tensor in `x`, and the maximum length is `128`. When `group_list_type` is set to `2`, the sum of the values in its second column must be identical to the first dimension of the tensor in `x`, and the maximum length is `128`.<br>3. The tensors in `x`, `weight`, and `y` must be 2D.<br>4. The N-axis size of each tensor in `weight` must be identical.<br>5. Transposition of `weight` is supported, but the transpose configuration of each tensor in `weight` must be identical.<br>6. Transposition of `x` is not supported.|
+            |0|Multiple–Multiple–Single|`x` and `weight` are lists of tensors, and `y` is a single tensor. The results of each matrix multiplication group are stored sequentially within the same continuous tensor.|1. `split_item` must be `2` or `3`.<br>2. The tensors in `x`, `weight`, and `y` must be 2D.<br>3. The N-axis size of each tensor in `weight` must be identical.<br>4. If `group_list` is provided, when `group_list_type` is set to `0`, the differences between adjacent elements in `group_list` must correspond one-to-one to the first dimension of each tensor in `x`. When `group_list_type` is set to `1`, the values of `group_list` must correspond one-to-one to the first dimension of each tensor in `x`, and the maximum length is `128`. When `group_list_type` is set to `2`, the values in the second column of `group_list` must correspond one-to-one to the first dimension of each tensor in `x`, and the maximum length is `128`.<br>5. Transposition of `weight` is supported, but the transpose configuration of each tensor in `weight` must be identical.<br>6. Transposition of `x` is not supported.|
 
         - Atlas inference products
 
@@ -277,7 +277,7 @@ npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, antiquant_s
 
             |group_type|Supported Scenario|Description|Constraints|
             |--------|--------|--------|--------|
-            |0|Single-Single-Single|`x`, `weight`, and `y` are all single tensors.|1. `split_item` must be `2` or `3`.<br>2. The tensors in `weight` must be 3D, and the tensors in `x` and `y` must be 2D.<br>3. `group_list` must be provided. When `group_list_type` is set to `0`, its last value must be identical to the first dimension of the tensor in `x`. When `group_list_type` is set to `1`, the sum of its values must be identical to the first dimension of the tensor in `x`.<br>4. The maximum size of the first dimension of `group_list` is `1024`. That is, a maximum of `1024` groups are supported.<br>5. Transposition of `weight` is supported, but `x` does not support transposition.|
+            |0|Single-Single-Single|`x`, `weight`, and `y` are all single tensors.|1. `split_item` must be `2` or `3`.<br>2. The tensors in `weight` must be 3D, and the tensors in `x` and `y` must be 2D.<br>3. `group_list` must be provided. When `group_list_type` is set to `0`, its last value must be identical to the first dimension of the tensor in `x`. When `group_list_type` is set to `1`, the sum of its values must be identical to the first dimension of the tensor in `x`.<br>4. The maximum size of the first dimension of `group_list` is `1024`. That is, a maximum of `1024` groups are supported.<br>5. Transposition of `weight` is supported, but transposition of `x` is not supported.|
 
 ## Examples<a name="en-us_topic_0000002262888689_section1566973054111"></a>
 

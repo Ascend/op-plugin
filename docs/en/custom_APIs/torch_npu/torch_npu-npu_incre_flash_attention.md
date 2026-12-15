@@ -23,7 +23,7 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 
 ## Parameters
 
-- **`query`** (`Tensor`): Required. Query input of the attention mechanism. The data layout can be ND, where ND stands for N-Dimensional Tensor (a tensor with any number of dimensions).
+- **`query`** (`Tensor`): Required. Query input of the attention mechanism. The data layout can be ND, where ND stands for N-Dimensional tensor (a tensor with any number of dimensions).
     - Atlas inference accelerator cards: The data type can be `float16`.
     - Atlas A2 training products/Atlas A2 inference products: The data type can be `float16` or `bfloat16`.
 
@@ -35,7 +35,7 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
     - Atlas inference accelerator cards: The data type can be `float16` or `int8`.
     - Atlas A2 training products/Atlas A2 inference products: The data type can be `float16`, `bfloat16`, or `int8`.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`padding_mask`** (`Tensor`): Reserved parameter, currently not used. The default value is `None`.
 - **`pse_shift`** (`Tensor`): Optional. Position embedding parameter used within the attention mechanism. The data layout can be ND. This parameter can be omitted or set to `None` if this feature is not used.
     - Atlas inference accelerator cards: Only `None` is supported.
@@ -65,9 +65,9 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 
     > [!NOTE]  
     > `query`, `key`, and `value` support multiple data layouts, where $B$ (Batch Size) represents the batch size of the input samples, $S$ (Seq-Length) represents the sequence length of the input samples, $H$ (Hidden Size) represents the total hidden dimension, $N$ (Head-Num) represents the number of attention heads, and $D$ (Head-Dim) represents the hidden dimension of each head.
-    > When `input_layout` is `BSH`, the shape of `query`, `key`, and `value` must be `[B, S, H]`; when it is `BNSD`, the shape must be `[B, N, S, D]`; when it is `BSND`, the shape must be `[B, S, N, D]`.
+    > When `input_layout` is `BSH`, the shape of `query`, `key`, and `value` must be `[B, S, H]`. When it is `BNSD`, the shape must be `[B, N, S, D]`. When it is `BSND`, the shape must be `[B, S, N, D]`.
 
-- **`num_key_value_heads`** (`int`): Optional. Specifies the number of heads used by `key` and `value` to support GQA (Grouped-Query Attention) scenarios. The default value is `0`, indicating that `key` and `value` have the same number of heads as `query`; otherwise, the number of heads for `key` and `value` is `num_key_value_heads`. In GQA, multiple query heads share the same group of key/value heads to reduce KV cache footprint and computational overhead. In this scenario, `query` has `num_heads` heads, while `key` and `value` have `num_key_value_heads` heads, where `num_heads` must be divisible by `num_key_value_heads`. In addition, the ratio of `num_heads` to `num_key_value_heads` must not exceed `64`. This parameter is of type `int64`.
+- **`num_key_value_heads`** (`int`): Optional. Specifies the number of heads used by `key` and `value` to support GQA (Grouped-Query Attention) scenarios. The default value is `0`, indicating that `key` and `value` have the same number of heads as `query`. Otherwise, the number of heads for `key` and `value` is `num_key_value_heads`. In GQA, multiple query heads share the same group of key/value heads to reduce KV cache footprint and computational overhead. In this scenario, `query` has `num_heads` heads, while `key` and `value` have `num_key_value_heads` heads, where `num_heads` must be divisible by `num_key_value_heads`. In addition, the ratio of `num_heads` to `num_key_value_heads` must not exceed `64`. This parameter is of type `int64`.
 - **`block_size`** (`int`): Optional. Maximum head count of tokens inside each block for KV storage in Paged Attention. The data type can be `int64`. The default value is `0`, which is typically set to values such as `128` or `256`.
 - **`inner_precise`** (`int`): Optional. Enables high-precision or high-performance mode. Valid values: `0` (high precision) or `1` (high performance) (default). The data type can be `int64`.
 
@@ -110,7 +110,7 @@ Final computation result, $atten\_out$ in the formula. The shape of this paramet
     - In Paged Attention scenarios, `block_table` must be a 2D `Tensor` with shape `[B, maxBlockNumPerSeq]`, where `B` represents the batch size and `maxBlockNumPerSeq` represents the maximum number of blocks required among all batches. `block_table[i][j]` indicates the physical block index in the KV cache to which the `j`-th logical block of the `i`-th batch is mapped.
     - In Paged Attention scenarios, the length of the first dimension of `block_table` must equal the batch size, and the length of the second dimension must not be less than `maxBlockNumPerSeq` (`maxBlockNumPerSeq` is the number of blocks required for the maximum `actual_seq_lengths` across all batches). For example, if the batch size is 2, the `block_size` attribute is `128`, and the `actual_seq_length` of each batch is 512, each batch requires at least 4 blocks. Therefore, the data layout of `block_table` can be `[2, 4]`.
     - In Paged Attention scenarios, valid values in `block_table` represent physical block indices and must fall within the range `[0, blocknum - 1]`.
-    - In Paged Attention scenarios, `block_size` is a user-defined parameter that affects Paged Attention performance and is typically set to 128 or 256. When the input data types of `key` and `value` are `float16` or `bfloat16`, `block_size` must be 16-aligned; when the input data types of `key` and `value` are `int8`, `block_size` must be 32-aligned. Generally, Paged Attention improves throughput but may increase the decoding latency of individual tokens.
+    - In Paged Attention scenarios, `block_size` is a user-defined parameter that affects Paged Attention performance and is typically set to 128 or 256. When the input data types of `key` and `value` are `float16` or `bfloat16`, `block_size` must be 16-aligned. When the input data types of `key` and `value` are `int8`, `block_size` must be 32-aligned. Generally, Paged Attention improves throughput but may increase the decoding latency of individual tokens.
 
 - `quant_scale2` and `quant_offset2` form a parameter group, where `quant_offset2` is optional. After this parameter group is provided, the operator output data type is inferred as `int8`. If an `int8` output is not desired, do not provide this parameter group.
 - Constraints for KV left padding scenarios:

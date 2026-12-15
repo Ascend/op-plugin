@@ -9,12 +9,12 @@
 
 ## Function
 
-- Fuses matrix multiplication (MatMul) and reduce_scatter collective communication operations in tensor parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication. The following quantization modes are supported:
+- Fuses matrix multiplication (MatMul) and reduce_scatter collective communication operations in Tensor Parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication. The following quantization modes are supported:
     - `perchannel` quantization: For weight tensors, an independent scale factor and zero point are maintained for each channel along the output channel dimension (`Output Channel`).
     - `pertoken` quantization: For activation tensors, independent quantization parameters are maintained for each token along the sequence length dimension (`Sequence Length / Token`).
 
 - Calculation formulas:  
-    $x_1$ represents the input `input`. The scenario is determined jointly by `comm_mode` and the data type of `x1`: when `comm_mode` is `ai_cpu`, the basic scenario always applies; when `comm_mode` is `aiv`, the basic scenario applies if `x1` is `float16` or `bfloat16`, and the quantization scenario applies if `x1` is `int8`.
+    $x_1$ represents the input `input`. The scenario is determined jointly by `comm_mode` and the data type of `x1`: when `comm_mode` is `ai_cpu`, the basic scenario always applies. When `comm_mode` is `aiv`, the basic scenario applies if `x1` is `float16` or `bfloat16`, and the quantization scenario applies if `x1` is `int8`.
 
     - Basic scenario:
         $$
@@ -54,7 +54,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
     - Atlas A2 training products: Configurations of 2, 4, and 8 ranks are supported. All-mesh networking over HCCS links is supported, where each rank connects to all other ranks.
     - Atlas A3 training products/Atlas A3 inference products: Configurations of 2, 4, 8, 16, and 32 ranks are supported. Double-ring networking over HCCS links is supported, where multiple ranks form a ring sequentially and each rank connects only to its adjacent left and right ranks.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`reduce_op`** (`str`): Optional. Type of the reduce operation. Only the default value `'sum'` is supported.
 - **`bias`** (`Tensor`): Optional. The data type can be `float16` or `bfloat16`. The data layout can be ND. The data type must be identical to that of `input`. This parameter must be a 1D tensor, where the size must be identical to that of the 1st dimension of `output`. In the current version, non-zero `bias` inputs are not supported.
 - **`x1_scale`** (`Tensor`): Optional. Dequantization parameter for the left matrix of the MatMul operation. The data type can be `float32`. The data layout can be ND. The shape of this parameter is `(m, 1)`. `pertoken` quantization is supported.
@@ -73,10 +73,10 @@ In quantization scenarios, if the data type of `x2_scale` is `int64`, the output
 
 ## Constraints
 
-- `input` does not support transposed input. If `x2` is transposed, the size of its first dimension must match the last dimension of `input`, satisfying the requirements of the MatMul operation.
+- Transposed input is not supported for `input`. If `x2` is transposed, the size of its first dimension must match the last dimension of `input`, satisfying the requirements of the MatMul operation.
 - `world_size` must equal the total number of ranks in the actual communication domain, and the `m` dimension of `input` must be divisible by `world_size`.
 - **Communication Mode Constraints**
-  - When `comm_mode` is `ai_cpu`:
+  - When `comm_mode` is `ai_cpu`
        - This API is supported only in training scenarios.
        - This API supports graph mode.
        - Atlas A2 training products: The communication domains of the communication-compute fusion operators (AllGatherMatmul, MatmulReduceScatter, and MatmulAllReduce) within a model must be the same.

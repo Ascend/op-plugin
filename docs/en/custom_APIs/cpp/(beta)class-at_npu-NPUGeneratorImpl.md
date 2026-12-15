@@ -58,7 +58,7 @@ Acts as a random number generator class that implements NPU device random number
 
     Sets the Philox offset value for each thread for `NPUGeneratorImpl`, which is used for `curandStatePhilox4_32_10`. This function is identical to `void at::CUDAGeneratorImpl::set_philox_offset_per_thread(uint64_t offset)`.
 
-    **`offset`** (`uint64_t`): Required. Philox offset value to be set.
+    **`offset`** (`uint64_t`): Philox offset value to be set.
 
 - **uint64_t at_npu::NPUGeneratorImpl::philox_offset_per_thread()**
 
@@ -68,13 +68,13 @@ Acts as a random number generator class that implements NPU device random number
 
     Captures the Philox NPU state for `NPUGeneratorImpl`. The return type is `PhiloxNpuState`. This function is identical to `at::PhiloxCudaState at::CUDAGeneratorImpl::philox_cuda_state(uint64_t increment)`.
 
-    **`increment`** (`uint64_t`): Required. Philox offset increment.
+    **`increment`** (`uint64_t`): Philox offset increment.
 
 - **std::pair<uint64_t, uint64_t> at_npu::NPUGeneratorImpl::philox_engine_inputs(uint64_t increment)**
 
     Obtains the Philox engine inputs for `NPUGeneratorImpl`. The return type is `std::pair<uint64_t, uint64_t>`, which contains the random number seed and the Philox offset value. This function is identical to `std::pair<uint64_t, uint64_t> at::CUDAGeneratorImpl::philox_engine_inputs(uint64_t increment)`.
 
-    **`increment`** (`uint64_t`): Required. Philox offset increment.
+    **`increment`** (`uint64_t`): Philox offset increment.
 
 - **c10::DeviceType at_npu::NPUGeneratorImpl::device_type()**
 

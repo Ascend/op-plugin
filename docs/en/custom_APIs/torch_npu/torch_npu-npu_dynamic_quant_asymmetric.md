@@ -34,7 +34,7 @@ torch_npu.npu_dynamic_quant_asymmetric(x, *, smooth_scales=None, group_index=Non
 ## Parameters
 
 - **`x`** (`Tensor`): Required. Source data tensor to be quantized. The data type can be `float16` or `bfloat16`. The data layout can be ND. Non-contiguous tensors are supported. The dimension of input `x` must be greater than 1. During int4 quantization, the last dimension of `x` must be a multiple of 8.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`smooth_scales`** (`Tensor`): Optional. A tensor that provides scaling factors (`scales`). The data type can be `float16` or `bfloat16`. The data layout can be ND. Non-contiguous tensors are supported.
     - In non-MoE scenarios, this parameter must be 1D and match the last dimension of `x`.
     - In MoE scenarios, this parameter must be 2D with shape `[E, H]`, where `E` indicates the number of experts ranging from 1 to 1024 (matching the first dimension of `group_index`), and `H` indicates the last dimension of `x`.

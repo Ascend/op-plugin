@@ -45,7 +45,7 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
 
 - **`value_quant_mode`** (`int`): Required. Quantization mode for `value`. The data type can be `int64`. Only the value `2` is supported, indicating the `per_tile` quantization mode.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`key_dequant_scale`** (`Tensor`): Optional. Reserved parameter. Currently, only the default value is supported.
 
@@ -90,7 +90,7 @@ Output attention tensor in the formula. The data layout can be ND. The data type
 - This API can be used in inference scenarios.
 - This API supports graph mode.
 - The size of the D dimension in `query` must be `576` ($nope + rope = 512 + 64$).
-- The size of the D dimension in `key` and `value` must be `656` ($nope + rope * 2 + dequant_scale * 4 = 512 + 64 * 2 + 4 * 4$).
+- The size of the D dimension in `key` and `value` must be `656` ($nope + rope * 2 + dequant\_scale * 4 = 512 + 64 * 2 + 4 * 4$).
 - The parameter `sparse_block_size` must evenly divide `block_size`.
 - In non-Paged Attention scenarios, `layout_query` and `layout_kv` must be identical.
 

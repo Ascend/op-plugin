@@ -21,7 +21,7 @@ torch_npu.npu.aclnn.version(): -> None
 
 ## Constraints
 
-Currently, ACLNN operators do not support version queries. The default value is `None`. Correct version information will be provided once ACLNN support is available.
+Version queries are not currently supported by ACLNN operators. The default value is `None`. Correct version information will be provided once ACLNN support is available.
 
 ## Example
 

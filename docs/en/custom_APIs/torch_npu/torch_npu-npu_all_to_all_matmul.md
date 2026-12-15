@@ -42,7 +42,7 @@ torch_npu.npu_all_to_all_matmul(x1, x2, hcom, world_size, bias=None, all2all_axe
 ## Constraints
 
 - This API can be used in training and inference scenarios.
-- In A3 scenarios, this API supports single-operator execution mode and does not support graph mode.
+- In A3 scenarios, this API supports single-operator execution mode; graph mode is not supported.
 - Except for `x1`, empty tensors are not supported for all input parameters.
 - Empty strings are not supported for the communication domain name `hcom`, and its length must be in the range [1, 127].
 - Variables used in input parameter tensor shapes:

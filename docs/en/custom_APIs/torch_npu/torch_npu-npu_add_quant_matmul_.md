@@ -11,11 +11,11 @@
 
 ## Function
 
-- Description:
+- Description
 
     In micro-batch training scenarios requiring gradient accumulation across micro-batches, numerous cases exist where a `QuantBatchMatmul` operation is followed by an `InplaceAdd` operation. This operator (`QuantBatchMatmulInplaceAdd`) fuses these operations to improve network performance.
 
-- Formulas:
+- Formulas
 
     The formula for the MX quantization scenario is as follows. For more information about quantization techniques, see "Basic Concepts > Introduction to Quantization Mode" in [CANN Operator Library](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/910/API/aolapi/context/common/quant_mode_introduction.md).
 
@@ -39,7 +39,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
 - **`x1`** (`Tensor`): Required. Left matrix in matrix multiplication. The data type can be `float8_e5m2`, `float8_e4m3fn`, or `hifloat8`. This parameter must be a 2D tensor with shape `[K, M]`. The data layout can be `ND`.
 - **`x2`** (`Tensor`): Required. Right matrix in matrix multiplication. The data type can be `float8_e5m2`, `float8_e4m3fn`, or `hifloat8`. This parameter must be a 2D tensor with shape `[K, N]`. The data layout can be `ND`.
 - **`x2_scale`** (`Tensor`): Required. Scaling factor for the right matrix in matrix multiplication. The data type can be `float8_e8m0fnu` or `float32`. This parameter must be a 3D tensor. When the data type is `float8_e8m0fnu`, the optional parameter `x2_scale_dtype` must be configured to the corresponding type. In this case, the dtype of `x2_scale` itself is ignored, but its underlying type must remain an 8-bit data type to ensure the correct shape. The data layout can be `ND`.
-- **`*`**: Position delimiter. Variables before this delimiter are position-dependent and must be passed in order. Variables after this delimiter are optional keyword arguments and must be assigned using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`x1_scale`** (`Tensor`): Optional. Scaling factor for the left matrix in matrix multiplication. The data type can be `float8_e8m0fnu` or `float32`. This parameter must be a 3D tensor. When the data type is `float8_e8m0fnu`, the optional parameter `x1_scale_dtype` must be configured to the corresponding type. In this case, the dtype of `x1_scale` itself is ignored, but its underlying type must remain an 8-bit data type to ensure the correct shape. The data layout can be `ND`.
 - **`group_sizes`** (`List[int]`): Optional. Default value is `None`.
   - When set to a non-`None` value, only a 3-element list in the form `[group_m, group_n, group_k]` is supported, representing the quantization grouping along the `m`, `n`, and `k` dimensions, respectively. For example, `group_m` indicates that every `group_m` elements along the `m` dimension correspond to one quantization parameter.

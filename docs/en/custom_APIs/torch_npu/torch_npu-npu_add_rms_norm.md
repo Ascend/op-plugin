@@ -54,7 +54,7 @@ torch_npu.npu_add_rms_norm(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor, Ten
   - When the input is `Inf`, the output is `Inf`.
   - When the input is `NaN`, the output is `NaN`.
 - Atlas inference products:
-  - The input parameters `x1`, `x2`, and `gamma` do not support the `bfloat16` data type.
+  - The `bfloat16` data type is not supported for the input parameters `x1`, `x2`, and `gamma`.
   - The parameter `rstdOut` is invalid in current product usage scenarios.
 
 ## Example

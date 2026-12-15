@@ -16,7 +16,7 @@ Obtains the default generator for an NPU device. The return value type is `Gener
 
 ## Parameters
 
-**`device_index`** (`DeviceIndex`): Required. NPU device ID whose generator is to be obtained.
+**`device_index`** (`DeviceIndex`): NPU device ID whose generator is to be obtained.
 
 ## Supported Products
 

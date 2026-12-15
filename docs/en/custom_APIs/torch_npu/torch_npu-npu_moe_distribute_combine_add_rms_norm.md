@@ -80,7 +80,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
 - **`shared_expert_x`** (`Tensor`): Optional. The data type must be identical to that of `expand_x`. This parameter is the shared-expert token data that must be added during the combine operation. Use it only when the number of shared-expert devices `shared_expert_rank_num` is `0`.
     - Atlas A3 training products/Atlas A3 inference products: The data type must match that of `expand_x`, and the shape of this parameter is `(BS, H)`.
 
-- **`elastic_info`** (`Tensor`): Optional. Reserved parameter, currently not used. Retain the default value `None`.
+- **`elastic_info`** (`Tensor`): Reserved parameter, currently not used. Retain the default value `None`.
 
 - **`ori_x`** (`Tensor`): Optional. Token data before FFN processing. This parameter is required when `copy_expert` or `const_expert` is enabled. You can choose to pass a valid tensor or a null pointer. When `copy_expert_num` or `const_expert_num` is not 0, a valid tensor must be provided. This parameter must be 2D with shape `(BS, H)`. The data type must be identical to that of `expand_x`. The data layout must be ND. Non-contiguous tensors are supported.
 

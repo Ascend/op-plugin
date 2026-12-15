@@ -28,11 +28,11 @@ torch_npu.npu_fused_floyd_attention(query_ik, key_ij, value_ij, key_jk, value_jk
 
 ## Parameters
 
-- **`query_ik`** (`Tensor`): Required. Input tensor, corresponding to `query` in the formula. The data type can be `bfloat16` or `float16`. The data layout can be ND. The input shape can be [B,H,N,M,D].
+- **`query_ik`** (`Tensor`): Required. Input tensor, $query$ in the formula. The data type can be `bfloat16` or `float16`. The data layout can be ND. The input shape can be [B,H,N,M,D].
 - **`key_ij`** (`Tensor`): Required. Input tensor, $key_1$ in the formula, representing the relationship or feature from node i to its direct neighbor j. The data type can be `bfloat16` or `float16`. The data layout can be ND. The input shape can be [B,H,N,K,D].
 - **`value_ij`** (`Tensor`): Required. Input tensor, $value_1$ in the formula, representing the information content from node i to its direct neighbor j. The data type can be `bfloat16` or `float16`. The data layout can be ND. The input shape can be [B,H,N,K,D].
 - **`key_jk`** (`Tensor`): Required. Input tensor, $key_2$ in the formula, representing the relationship or feature from the direct neighbor j to pivot k. The data type can be `bfloat16` or `float16`. The data layout can be ND. The input shape can be [B,H,K,M,D].
-- **`value_jk`** (`Tensor`): (required) input tensor, $value_2$ in the formula, indicating the information from node j to its direct neighbor k. The data type can be `bfloat16`, `float16` or `float32`. The data layout can be ND. The input shape can be [B,H,K,M,D].
+- **`value_jk`** (`Tensor`): (required) input tensor, $value_2$ in the formula, indicating the information from node j to its direct neighbor k. The data type can be `bfloat16`, `float16`, or `float32`. The data layout can be ND. The input shape can be [B,H,K,M,D].
 - **`atten_mask`** (`Tensor`): Optional. Input tensor, $atten\_mask$ in the formula. The data type can be `bool` or `uint8`. The data layout can be ND. The input shape must be [B,1,N,1,K]. A value of `1` indicates that the bit is excluded from computation. A value of `0` indicates that the bit is included in computation. The default value is `None`.
 - **`scale_value`** (`float`): Optional. Scaling factor, $scale\_value$ in the formula. The data type can be `float`. The default value is `1`.
 
@@ -64,7 +64,7 @@ torch_npu.npu_fused_floyd_attention(query_ik, key_ij, value_ij, key_jk, value_jk
 - The shapes of `softmax_max_out` and `softmax_sum_out` must be identical.
 - The data types of `query_ik`, `key_ij`, `value_ij`, `key_jk`, and `value_jk` must be identical.
 - PyTorch 2.6.0 or later is supported.
-- Backward computation for this API does not support determinism.
+- Determinism is not supported for backward computation of this API.
 
 ## Examples
 

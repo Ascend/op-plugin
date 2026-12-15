@@ -41,7 +41,7 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     - Atlas A2 training products/Atlas A2 inference products: The data type can be `float16`, `bfloat16`, or `int8`.
     - Atlas A3 training products/Atlas A3 inference products: The data type can be `float16`, `bfloat16`, or `int8`.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`pse_shift`** (`Tensor`): Optional. Non-contiguous tensors are not supported. The data layout can be ND. The input shape must be `(B, N, Q_S, KV_S)` or `(1, N, Q_S, KV_S)`, where `Q_S` represents `S` in the shape of `query`, and `KV_S` represents `S` in the shapes of `key` and `value`. If `KV_S` of `pse_shift` is not 32-byte aligned, padding to 32 bytes is recommended to improve performance. There are no specific requirements for the padding values of the padded portion. This parameter can be set to `None` if this feature is not used. For details about the overall constraints, see [Constraints](#section12345537164214).
     - Atlas inference accelerator cards: This parameter is not supported currently.
@@ -96,7 +96,7 @@ Final computation result, $atten\_out$ in the formula. When `input_layout` is `"
 - This API supports graph mode.
 - When this API is used together with PyTorch, ensure that the CANN package versions match the PyTorch package versions.
 - Empty input handling: The operator checks whether `query` is empty internally. If `query` is empty, an empty value is returned. When `query` is a non-empty tensor and `key` and `value` are empty tensors (that is, `S2` is `0`), an output tensor with the corresponding shape is filled with zeros (`atten_out`). When `atten_out` is an empty tensor, it is handled by the framework.
-- Usage constraints for `query`, `key`, and `value` inputs:
+- Usage constraints for `query`, `key`, and `value` inputs
 
     <a name="en-us_topic_0000001798619409_table382212695610"></a>
     <table><thead align="left"><tr id="en-us_topic_0000001798619409_row1882282685619"><th class="cellrowborder" valign="top" width="30.570000000000004%" id="mcps1.1.3.1.1"><p id="en-us_topic_0000001798619409_p182262616569"><a name="en-us_topic_0000001798619409_p182262616569"></a><a name="en-us_topic_0000001798619409_p182262616569"></a>Product Model</p>
@@ -130,7 +130,7 @@ Final computation result, $atten\_out$ in the formula. When `input_layout` is `"
     - When the input is `int8` and the output is `float16`, the input parameters `deq_scale1`, `quant_scale1`, and `deq_scale2` must all be provided. If `quant_offset2` or `quant_scale2` is provided, an error is raised and returned.
     - When the input is `float16` or `bfloat16` and the output is `int8`, the input parameter `quant_scale2` must be provided. `quant_offset2` is optional. If omitted, the default value `0` is used. If `deq_scale1`, `quant_scale1`, or `deq_scale2` is provided (not set to `None`), an error is raised and returned.
     - The input parameters `quant_offset2` and `quant_scale2` support the `pertensor` and `perchannel` modes. The data type can be `float32` or `bfloat16`. If `quant_offset2` is provided, its data type and shape must be identical to those of `quant_scale2`. When the input data type is `bfloat16`, both `float32` and `bfloat16` are supported. Otherwise, only `float32` is supported. In `perchannel` mode, when the output layout is `BSH`, the product of all dimensions of `quant_scale2` must be identical to `H`. For other layouts, the product must be identical to `N * D`. The recommended shape is `(1, 1, H)` or `(H,)` for the `BSH` layout, `(1, N, 1, D)` or `(N, D)` for the `BNSD` layout, and `(1, 1, N, D)` or `(N, D)` for the `BSND` layout. In `pertensor` mode, alignment of the D-axis to 32 bytes is recommended.
-    - In `perchannel` mode, the input parameters `quant_scale2` and `quant_offset2` do not support left padding, Ring Attention, or scenarios where the $D$ dimension is not 32-byte aligned. Ring Attention is a distributed attention computation approach for ultra-long sequences that partitions the KV sequence across multiple devices and completes attention computation by passing KV blocks between devices in a ring.
+    - In `perchannel` mode, left padding, Ring Attention, and scenarios where the $D$ dimension is not 32-byte aligned are not supported for the input parameters `quant_scale2` and `quant_offset2`. Ring Attention is a distributed attention computation approach for ultra-long sequences that partitions the KV sequence across multiple devices and completes attention computation by passing KV blocks between devices in a ring.
     - When the output is `int8`, the scenario where the sparse mode is `"band"` and `pre_tokens` or `next_tokens` is negative is not supported.
 
 - Usage constraints for the `pse_shift` feature:

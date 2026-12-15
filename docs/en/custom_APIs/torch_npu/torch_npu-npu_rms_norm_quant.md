@@ -75,7 +75,7 @@ torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, epsilon=1e-06, dst_d
 
 - Atlas inference products: The tail-axis lengths of `x`, `y`, and `gamma` must be greater than or equal to 32 bytes.
 - Atlas A2 training products/Atlas A2 inference products: When `dst_dtype` is `"quint4x2"`, the last dimension of `x`, `gamma`, and `beta` must be an even number, and the last dimension of `x` must be divisible by 8.
-- Description of data types supported by different product models:
+- Description of data types supported by different product models
   
   - Atlas A2 training products/Atlas A2 inference products and Atlas A3 training products/Atlas A3 inference products
 

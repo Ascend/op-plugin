@@ -55,7 +55,7 @@ In A8W8 quantization scenarios, the Ascend-optimized NZ layout is supported. You
     - In A4W4 quantization scenarios, this parameter must be 1D with shape `(n,)`, where `n` must match the n dimension of `x2`.
     - In A8W8 quantization scenarios, this parameter must be 1D with shape `(n,)` or 3D with shape `(batch, 1, n)`, where `n` must match the n dimension of `x2`. In addition, the `batch` value must be equal to the `batch` value derived after broadcasting `x1` and `x2`.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`bias`** (`Tensor`): Optional. Bias item. The data layout can be ND. The data type can be `int32`, `float32`, `bfloat16`, or `float16`.
 
@@ -90,7 +90,7 @@ Output tensor representing the result of the fused quantized matrix multiplicati
     - The inner axis (`k` axis) of `x1` and `x2` must be an even number.
     - When the data type of `x2` is `int32`, its shape must be `(k, n // 8)`, where `n` must be a multiple of `8`.
     - When the data type of `x2` is `int4`, its shape must be `(k, n)`, where `n` must be a multiple of `8`.
-    - A4W4 quantization supports only the ND layout and does not support the NZ layout.
+    - A4W4 quantization supports only the ND layout. The NZ layout is not supported.
     - Transposition information is automatically deduced by the operator based on the tensor stride and does not need to be specified manually.
 
 - **Constraints for A8W8 quantization**

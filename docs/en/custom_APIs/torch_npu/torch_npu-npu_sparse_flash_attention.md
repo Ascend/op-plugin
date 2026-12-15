@@ -72,7 +72,7 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
 
 - **`scale_value`** (`double`): Required. Scaling factor applied as a scalar value after the matrix multiplication of query and key. The data type must be `double`.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`block_table`** (`Tensor`): Optional. Block mapping table used for kvCache storage in Paged Attention. The data layout can be ND. The data type can be `int32`. The shape of this parameter is 2D. The length of the first dimension must be identical to the batch size `B`, and the length of the second dimension must not be less than the block count corresponding to the maximum `S2` across all batches, computed through dividing `S2_max` by `block_size` and rounding the result up.
 
@@ -102,7 +102,7 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
 
 - **`attention_mode`**: Optional. Indicates the attention mode. The data type can be `int64`. Only the value `2` is supported, indicating the MLA-absorb mode. In this mode, computations concatenate the `nope` portion of the query or key with the rope portion of `query_rope` or `key_rope` along the head dimension `D`. This merges them to form the final query or key for subsequent computations. The key or value shares the identical underlying tensor data.
 
-- **`return_softmax_lse`** (`bool`): Optional. Specifies whether to return `softmax_max` or `softmax_sum`. Valid values are `True` (enables the return but does not support graph capture mode) or `False` (disables the return). The default value is `False`. This parameter is supported only during training when `layout_kv` is not `PA_BSND`.
+- **`return_softmax_lse`** (`bool`): Optional. Specifies whether to return `softmax_max` or `softmax_sum`. Valid values are `True` (enables the return; graph capture mode is not supported) or `False` (disables the return). The default value is `False`. This parameter is supported only during training when `layout_kv` is not `PA_BSND`.
 
 ## Return Values
 

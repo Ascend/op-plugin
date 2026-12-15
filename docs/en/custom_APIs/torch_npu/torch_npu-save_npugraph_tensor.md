@@ -51,7 +51,7 @@ None.
 
 - Input tensors in proprietary formats are not supported.
 
-- The actual file path includes the device ID to distinguish files in multi-device scenarios. When `overwrite=False`, each file has a counter appended to the file name to distinguish multiple files with the same name. For example, when `"tensor.pt"` is written multiple times, multiple files are generated, such as `"tensor_device_0_0.pt"`, `"tensor_device_0_1.pt"`, and so on. When `overwrite=True`, the file is directly overwritten as `"tensor_device_0.pt"`.
+- The actual file path includes the device ID to distinguish files in multi-device scenarios. When `overwrite=False`, each file has a counter appended to the file name to distinguish multiple files with the same name. For example, when `"tensor.pt"` is written multiple times, multiple files are generated, such as `"tensor_device_0_0.pt"` and `"tensor_device_0_1.pt"`. When `overwrite=True`, the file is directly overwritten as `"tensor_device_0.pt"`.
 
 ## Examples
 

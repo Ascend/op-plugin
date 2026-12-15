@@ -9,7 +9,7 @@
 
 ## Function
 
-- Description:
+- Description
   Performs top-K, top-P, and min-P sampling computations based on the input logit tensor `logits`, sampling parameters (`top_k`, `top_p`, `min_ps`), and random sampling weight distribution `q`. It outputs the index of the maximum logit value for each batch (`logits_select_idx`) and the logit distribution after top-K and top-P sampling (`logits_top_kp_select`).
 
   The operator provides four sampling algorithms that can be enabled independently while preserving the same processing pipeline (from raw input to final output): top-K sampling, top-P sampling, min-P saliency sampling, and no sampling/exponential sampling/multinomial random sampling. The following table describes the currently supported 12 computation scenarios.
@@ -38,7 +38,7 @@
   1. A segmented top-K merge sort is performed based on the segment length `v`. The top-K results of block `{s-1}` are used to pre-filter the input of block `{s}`, progressively updating the top-K results for each batch and reducing redundant data and computation.
   2. `top_k[batch]` specifies the `k` value used for sampling the current batch. The valid range is $1 \le top\_k[batch] \le \min(voc\_size[batch], 1024)$. If `top_k[batch]` falls outside this range, the top-K sampling stage is skipped for that batch. Sorting is also skipped, and the input `logits[batch]` is passed directly to the next stage.<br>
 
-  * The detailed computation process is as follows:
+  * The detailed computation process is as follows.
 
   * Determine whether to perform top-K sampling based on the relationship between the input `top_k[b]` and `ks_max`.
 
@@ -313,8 +313,8 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
         - The 1st column corresponds to the `aclnnMultinomial.seed` parameter, representing the random seed for the current batch.
         - The 2nd column corresponds to the `aclnnMultinomial.offset` parameter, representing the offset of the random number generator, which affects the starting position of the generated random number sequence. After the offset is set, the generated random number sequence starts from the specified position.
         - If `q_row < batch`, the sampling parameters of the last row are used by default as the multiNomial sampling parameters for all subsequent batches.
-- **`eps`** (`float`): Optional. Prevents division by zero during softmax and weighted sampling. The default is `1e-8`.
-- **`is_need_logits`** (`bool`): Optional. Controls the output conditions for `logits_top_kp_select`. The default is `False`.
+- **`eps`** (`float`): Optional. Prevents division by zero during softmax and weighted sampling. The default value is `1e-8`.
+- **`is_need_logits`** (`bool`): Optional. Controls the output conditions for `logits_top_kp_select`. The default value is `False`.
 - **`top_k_guess`** (`int`): Optional. Enabled only when `top_k` is an invalid value for the current batch. It is applicable for accelerated top-P sampling that skips the top-K stage (`top_k_guess` top-P accelerated sampling). The value range is `top_k_guess > 0` with a default value of `32`, which is used for direct index filtering based on `top_k_guess` during accelerated top-P sampling. If a non-positive value is passed, the `top_k_guess` stage is skipped, and the standard cumsum-based top-P implementation is used directly to perform full-sorting top-P sampling for the current batch, maintaining baseline performance.
 - **`ks_max`** (`int`): Optional. Constrains the upper limit of valid `top_k[batch]` values allowed in top-K sampling, which affects the conditions for skipping top-K sampling. Any non-zero positive integer can be provided. The valid values are integers in the range [1, 1024]. Providing a value greater than `1024` automatically sets it to `1024`.
 - **`input_is_logits`** (`bool`): Optional. Controls whether the input `logits` undergo normalization before top-P and subsequent steps, and determines the default invalid logit type for the optional output `logits_top_kp_select`. `logits` represents unnormalized raw values, whereas normalized values are defined as `probs`. The effects of this parameter value are as follows:
@@ -329,12 +329,12 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
 ## Return Values
 
 - **`logits_select_idx`** (`Tensor`): Indicates the position index in the input `logits` of the element with the maximum logit value, `max(probs_opt[batch, :])`, for each batch after the top-K-top-P sampling computation process. The data type can be `int64`. The data layout can be ND.
-- **`logits_top_kp_select`** (`Tensor`): Filtering result for high-frequency tokens in the original input `logits`, obtained by applying the mask generated through top-K-top-P-min-P sampling. This output is computed and transferred only when `is_need_logits` is set to `True`; otherwise, an empty tensor of the corresponding size is returned. The data type can be `float32`. The data layout can be `ND`.
+- **`logits_top_kp_select`** (`Tensor`): Filtering result for high-frequency tokens in the original input `logits`, obtained by applying the mask generated through top-K-top-P-min-P sampling. This output is computed and transferred only when `is_need_logits` is set to `True`. Otherwise, an empty tensor of the corresponding size is returned. The data type can be `float32`. The data layout can be `ND`.
 
 ## Constraints
 
 - This API can be used in inference scenarios.
-- Currently, this API does not support graph mode.
+- Graph mode is not currently supported by this API.
 - The shapes and dimensions of `logits`, `q`, and `logits_top_kp_select` must be identical.
 - All dimensions except the last dimension of `logits`, `top_k`, `top_p`, and `logits_select_idx` must match exactly in size and order. Currently, `logits` must be a 2D tensor, and `top_k`, `top_p`, and `logits_select_idx` must be non-empty 1D tensors. Empty tensors are not allowed for `logits`, `top_k`, or `top_p`. To skip a corresponding module, configure the input according to the specified rules.
 - To skip only the top-K module, provide a tensor with shape `[batch, 1]`, with all elements set to invalid values.

@@ -8,7 +8,7 @@
 
 ## Function
 
-- Fuses matrix multiplication (MatMul) and all_reduce collective communication operations in tensor parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.
+- Fuses matrix multiplication (MatMul) and all_reduce collective communication operations in Tensor Parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.
 
 - Formula:
     $$
@@ -29,7 +29,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 - **`x1`** (`Tensor`): Required. The data type can be `int8`, `float16`, or `bfloat16`. The data layout can be ND. This parameter must be a 2D or 3D tensor.
 - **`x2`** (`Tensor`): Required. The data type can be `float16`, `int8`, or `bfloat16`. The data layout can be NZ (Ascend-optimized layout) or ND. In non-quantization scenarios, the data type must be identical to that of `x1`. The size of the 0th dimension must be identical to that of the last dimension of `x1`.
 - **`hcom`** (`str`): Required. Communicator handle name obtained by calling the `get_hccl_comm_name` API.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`reduce_op`** (`str`): Optional. Type of the reduce operation. Currently, only the default value `sum` is supported.
 - **`bias`** (`Tensor`): Optional. The data type can be `int32`, `float16`, or `bfloat16`. The data layout can be ND. This parameter must be a 1D tensor, where the size must match the last dimension of `output` or `x2`.
 - **`antiquant_scale`** (`Tensor`): Optional. Dequantization scale for `x2` in fake-quantization scenarios, $antiquantScale$ in the formula. The data type can be `float16` or `bfloat16`. The data layout can be ND. In fake-quantization scenarios, the data type must be identical to that of `x1`.
@@ -66,7 +66,7 @@ In non-quantization and fake-quantization scenarios, the data type is identical 
 - This fused operator is disabled in incremental quantization scenarios and enabled in full quantization scenarios.
 - This API supports graph mode.
 - The input `x1` can be 2D or 3D with shape `(m, k)` or `(b, s, k)`, and `x2` must be 2D with shape `(k, n)`. The $k$ dimension must match and meet the requirements of the mm operator. The parameter `bias` supports only 1D tensors, where the size must be identical to that of the last dimension of `output`. The shape of `x3` must be identical to that of `output`.
-- `x1` does not support transposed input. If `x2` is transposed, the size of its first dimension must match the last dimension of `x1`, satisfying the requirements of the MatMul operation.
+- Transposed input is not supported for `x1`. If `x2` is transposed, the size of its first dimension must match the last dimension of `x1`, satisfying the requirements of the MatMul operation.
 - The value range of $k$ in `antiquant_group_size` is identical to that in the MatMul operation, `[1, 65535]`. `INT_MAX` must be greater than $(k-1)$.
 - Atlas A2 training products/Atlas A2 inference products:
     - The data type can be `bfloat16`.

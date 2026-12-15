@@ -19,8 +19,8 @@ torch_npu.npu_convert_weight_to_int4pack(weight,inner_k_tiles=0) -> Tensor
 
 ## Parameters
 
-- **`weight`** (`Tensor`): Required. Input weight. The data layout can be ND or FRACTAL_NZ. The data type can be `int32`. Non-contiguous tensors are not supported. This parameter must be 2D with shape `(k, n)` or `(n, k)`. The size of the last dimension must be a multiple of 8. Individual element values must be within the `int4` representation range of [-8, 7].
-- **`inner_k_tiles`** (`int`): Optional. Number of K-tiles that are packed together in the internal packing format. The default value is `0`. **Reserved parameter, currently not used.**
+- **`weight`** (`Tensor`): Input weight. The data layout can be ND or FRACTAL_NZ. The data type can be `int32`. Non-contiguous tensors are not supported. This parameter must be 2D with shape `(k, n)` or `(n, k)`. The size of the last dimension must be a multiple of 8. Individual element values must be within the `int4` representation range of [-8, 7].
+- **`inner_k_tiles`** (`int`): Number of K-tiles that are packed together in the internal packing format. The default value is `0`. **Reserved parameter, currently not used.**
 
 ## Return Values
 

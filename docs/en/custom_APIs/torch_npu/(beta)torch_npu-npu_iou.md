@@ -32,7 +32,7 @@ torch_npu.npu_iou(bboxes, gtboxes, mode=0) -> Tensor
 
 ## Constraints
 
-Ascend 950DT: Currently, this API does not support backward computation.
+Ascend 950DT: Backward computation is not currently supported by this API.
 
 ## Example
 

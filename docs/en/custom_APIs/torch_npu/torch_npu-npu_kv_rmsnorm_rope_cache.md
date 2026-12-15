@@ -10,16 +10,16 @@
 ## Function<a name="en-us_topic_0000002236535552_section1023311522369"></a>
 
 - Fuses Root Mean Square Normalization (RMSNorm), Rotary Position Embedding (RoPE), and KV cache update operations (ScatterUpdate) within the Multi-Head Latent Attention (MLA) structure.
-    - **Multi-Head Latent Attention (MLA)**:
+    - **MLA**:
       An efficient attention mechanism proposed in DeepSeek-V2. It compresses Key/Value states into low-rank latent representations to reduce KV cache footprint and computational overhead while maintaining long-sequence modeling capabilities.
 
-    - **Rotary Position Embedding (RoPE)**:
+    - **RoPE**
       A positional encoding method that injects positional information by applying a rotational transformation to vectors. It can model relative positional relationships and is suitable for long-context scenarios, with vector rotation implemented via the `RotateHalf` operation.
 
-    - **Root Mean Square Normalization (RMSNorm)**:
+    - **Root Mean Square Normalization (RMSNorm)**
       A normalization method that scales the input using the root mean square. It is computationally simple with low overhead and is commonly used in large language model training.
 
-- Formulas:
+- Formulas
     - **Input tensor `kv` splitting**: The input tensor `kv` is split into two parts, where `B` indicates the batch size and `T` indicates the sequence length.
 
         ![](../../figures/en-us_formulaimage_0000002239561238.png)
@@ -74,10 +74,10 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
 - **`index`** (`Tensor`): Required. Cache index tensor used to locate the write positions in `k_cache` and `ckv_cache`. The data type can be `int64`. The data layout can be ND. The shape depends on `cache_mode`.
 - **`k_cache`** (`Tensor`): Required. Storage tensor for quantized or non-quantized key vectors. The data type can be `bfloat16`, `float16`, or `int8`. The data layout can be ND. The shape depends on `cache_mode`.
 - **`ckv_cache`** (`Tensor`): Required. Storage tensor for quantized or non-quantized compressed KV vectors. The data type can be `bfloat16`, `float16`, or `int8`. The data layout can be ND. The shape depends on `cache_mode`.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`k_rope_scale`** (`Tensor`): Optional. Quantization scaling factor for `key` RoPE. The default value is `None`. The data type can be `float32`. The data layout can be ND. This parameter must be 1D with shape `[rope_size]`. This parameter must be provided in quantization mode.
 - **`c_kv_scale`** (`Tensor`): Optional. Quantization scaling factor for compressed KV. The default value is `None`. The data type can be `float32`. The data layout can be ND. This parameter must be 1D with shape `[rms_size]`. This parameter must be provided in quantization mode.
-- **`k_rope_offset`** (`Tensor`): Optional. Quantization offset for the key Rotary Position Embedding (RoPE). The default value is `None`. The data type can be `float32`. The data layout can be ND. This parameter must be 1D with shape `[rope_size]`. This parameter must be provided in quantization mode.
+- **`k_rope_offset`** (`Tensor`): Optional. Quantization offset for the key RoPE. The default value is `None`. The data type can be `float32`. The data layout can be ND. This parameter must be 1D with shape `[rope_size]`. This parameter must be provided in quantization mode.
 - **`c_kv_offset`** (`Tensor`): Optional. Quantization offset for compressed KV. The default value is `None`. The data type can be `float32`. The data layout can be ND. This parameter must be 1D with shape `[rms_size]`. This parameter must be provided in quantization mode.
 - **`epsilon`** (`float`): Optional. Small constant used in Root Mean Square Normalization (RMSNorm) to prevent division by zero. The default value is `1e-5`.
 - **`cache_mode`** (`str`): Optional. Cache mode. The supported modes are described in the following table. The default value is `'Norm'`.

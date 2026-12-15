@@ -76,7 +76,7 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 >- `groupNum`: Length of the `group_index` input. The value is greater than 0.
 
 - **`x`** (`Tensor`): Required. Target input tensor. This parameter must be 2D with shape `[TokensNum, 2H]`, and the last dimension must be an even number. The data type can be `int32`, `float16`, or `bfloat16`. The data layout can be ND.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`weight_scale`** (`Tensor`): Optional. Dequantization coefficient corresponding to weight quantization. This parameter must be 2D with shape `[groupNum, 2H]`. The data type can be `float32`. The data layout can be ND. When `x` is `int32`, provide `weight_scale` for dequantization.
 - **`activation_scale`** (`Tensor`): Optional. Dequantization coefficient corresponding to `pertoken` activation quantization. This parameter must be 2D with shape `[TokensNum, 1]`, where the last dimension is `1` and the remaining dimensions match those of `x`. The data type can be `float32`. The data layout can be ND. When `x` is `int32`, provide this parameter for dequantization.
 - **`bias`** (`Tensor`): Optional. Bias tensor for `x`. The data type can be `int32`. The data layout can be ND. When `group_index` is provided, `bias` must be `None`.
@@ -108,7 +108,7 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
     - `H-axis size constraint`: $H \le 10496$ and must be aligned to 64. Configurations failing to meet these specifications will trigger an input validation error.
     - The portions of the output tensors `out` and `scale` that exceed the total sum of `group_index` are not cleared. These memory regions contain garbage data and may exhibit `inf` or `nan` anomalies. The network logic must account for this impact during deployment.
 - If `x` is of type `int32`, provide `weight_scale` for dequantization.
-- If `x` is of type `float16` or `bfloat16`, `weight_scale` is optional (usually `None`, can be provided); `activation_scale` and `bias` must be set to `None`.
+- If `x` is of type `float16` or `bfloat16`, `weight_scale` is optional (usually `None`, but can be provided). `activation_scale` and `bias` must be set to `None`.
 - The last dimension size of `x` must be an even number.
 - When the activation dimension is not the last dimension of `x`, `group_index` must be `None`.
 - If `group_index` is not `None`, only dynamic quantization (`quant_mode=1`) is supported, and `bias` and `quant_offset` must be `None`.

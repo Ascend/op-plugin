@@ -22,7 +22,7 @@ Acts as a class encapsulating low-level operator calls and implements underlying
 
     Name of the operator to be executed. The return value type is `OpCommand&`.
 
-    **`name`** (`string`): Required. Name of the operator to be executed.
+    **`name`** (`string`): Name of the operator to be executed.
 
 - **at_npu::native::OpCommand& at_npu::native::OpCommand::SetCustomHandler(PROC_FUNC func)**
 

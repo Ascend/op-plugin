@@ -39,7 +39,7 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 - **`block_shape`** (`list[int]`): Required. Block shape for sparse computation. It must contain at least two elements, such as `[blockShapeX, blockShapeY]`, and all values must be greater than 0. `blockShapeX` represents the block size along the Q dimension, and `blockShapeY` represents the block size along the KV dimension. **`blockShapeY` must be a multiple of 128.**
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`q_input_layout`** (`str`): Optional. Layout of `query`. The default value is `"TND"`. Currently, only `"TND"` and `"BNSD"` are supported.
 
@@ -53,11 +53,11 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 - **`actual_seq_lengths`** (`list[int]`): Optional. Actual sequence lengths of `query` per batch, used in variable-length sequence scenarios.
   - **Required when `q_input_layout` is `"TND"`**: In `TND` layout, the `query` shape is `[totalQTokens, headNum, headDim]`. Without the batch dimension, the operator cannot infer the sequence length of each batch from the shape alone.
-  - **Optional when `q_input_layout` is `"BNSD"`**: In `BNSD` layout, if this parameter is omitted, `maxQSeqLength` from the shape of `query` `[batch, headNum, maxQSeqLength, headDim]` is used as the sequence length; if provided, execution follows the actual lengths specified by this parameter.
+  - **Optional when `q_input_layout` is `"BNSD"`**: In `BNSD` layout, if this parameter is omitted, `maxQSeqLength` from the shape of `query` `[batch, headNum, maxQSeqLength, headDim]` is used as the sequence length. If provided, execution follows the actual lengths specified by this parameter.
 
 - **`actual_seq_lengths_kv`** (`list[int]`): Optional. Actual sequence lengths of `key` and `value` per batch, used in variable-length sequence scenarios.
   - **Required when `kv_input_layout` is `"TND"`**: In `TND` layout, the `key`/`value` shape is `[totalKvTokens, numKeyValueHeads, headDim]`. Without the batch dimension, the operator cannot infer the sequence length of each batch from the shape alone.
-  - **Optional when `kv_input_layout` is `"BNSD"`**: In BNSD layout, if this parameter is omitted, `maxKvSeqLength` from the shape of `key`/`value` is used as the sequence length; if provided, execution follows the actual lengths specified by this parameter.
+  - **Optional when `kv_input_layout` is `"BNSD"`**: In BNSD layout, if this parameter is omitted, `maxKvSeqLength` from the shape of `key`/`value` is used as the sequence length. If provided, execution follows the actual lengths specified by this parameter.
 
 - **`softmax_lse_flag`** (`int`): Optional. Specifies whether to output the `softmax_lse` tensor. The default value is `0`. Valid values are `0` (does not output `softmax_lse`) or `1` (outputs `softmax_lse`, which may cause performance degradation).
 
@@ -75,7 +75,7 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 - `actual_seq_lengths` and `actual_seq_lengths_kv` must be either both provided or both omitted. If only one of them is provided, the operator will reject the input.
 - The sequence length does not need to be divisible by `block_shape`. The total number of blocks is calculated using ceiling division.
 - For the forward path, `headDim` can be `64` or `128`. The backward path supports `headDim=128` only.
-- The backward path supports both "BNSD" and "TND" layouts for `q_input_layout` and `kv_input_layout`, and supports both MHA and GQA scenarios. In MHA scenarios, $N1 = N2$. In GQA scenarios, $N1 > N2$ and $N1 \% N2 = 0$, where $N1$ denotes the number of heads in `query`, and $N2$ denotes the number of heads in `key`/`value`.
+- The backward path supports both `BNSD` and `TND` layouts for `q_input_layout` and `kv_input_layout`, and supports both MHA and GQA scenarios. In MHA scenarios, $N1 = N2$. In GQA scenarios, $N1 > N2$ and $N1 \% N2 = 0$, where $N1$ denotes the number of heads in `query`, and $N2$ denotes the number of heads in `key`/`value`.
 
 ## Examples
 

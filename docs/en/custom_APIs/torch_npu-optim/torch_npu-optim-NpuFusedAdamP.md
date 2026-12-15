@@ -25,9 +25,9 @@ class torch_npu.optim.NpuFusedAdamP(params, lr=1e-3, betas=(0.9, 0.999), eps=1e-
 - **`betas`** (`Tuple[float, float]`): Optional. Coefficients used to compute the running averages of gradients and squared gradients. This parameter must be a tuple containing two values. The default value is `(0.9, 0.999)`.
 - **`eps`** (`float`): Optional. Value added to the denominator to prevent division by zero and improve numerical stability. The default value is `1e-8`.
 - **`weight_decay`** (`float`): Optional. Weight decay. The default value is `0`.
-- **`delta`** (`float`): Optional. Cosine similarity threshold. The default value is `0.1`.
-- **`wd_ratio`** (`float`): Optional. Dynamic adjustment rate for weight decay. The default value is `0.1`.
-- **`nesterov`** (`bool`): Optional. Specifies whether to use Nesterov momentum. The default value is `False`.
+- **`delta`** (`float`): Cosine similarity threshold. The default value is `0.1`.
+- **`wd_ratio`** (`float`): Dynamic adjustment rate for weight decay. The default value is `0.1`.
+- **`nesterov`** (`bool`): Specifies whether to use Nesterov momentum. The default value is `False`.
 
 ## Return Values
 

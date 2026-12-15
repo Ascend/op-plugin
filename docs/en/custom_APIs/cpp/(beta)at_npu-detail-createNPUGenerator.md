@@ -2,7 +2,7 @@
 
 ## Definition File
 
-torch_npu\csrc\aten\NPUGeneratorImpl.h
+`torch_npu\csrc\aten\NPUGeneratorImpl.h`
 
 ## Prototype
 

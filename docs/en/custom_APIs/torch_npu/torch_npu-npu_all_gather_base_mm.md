@@ -48,7 +48,7 @@ torch_npu.npu_all_gather_base_mm(x1, x2, hcom, world_size, bias=None, x1_scale=N
 - **`world_size`** (`int`): Required. Total number of ranks within the communication domain.
     - Atlas A2 training products: Configurations of 2, 4, and 8 ranks are supported. All-mesh networking over HCCS links is supported, where each rank connects to all other ranks.
     - Atlas A3 training products/Atlas A3 inference products: Configurations of 2, 4, 8, 16, and 32 ranks are supported. Double-ring networking over HCCS links is supported, where multiple ranks form a ring sequentially and each rank connects only to its adjacent left and right ranks.
-- **`bias`** (`Tensor`): Optional. The data type can be `float16` or `bfloat16`. The data layout can be ND. The data type must be identical to `x1`. This parameter must be a 1D tensor, where the size must be identical to that of the 1st dimension of `output`. **The current version does not support non-zero bias inputs.**
+- **`bias`** (`Tensor`): Optional. The data type can be `float16` or `bfloat16`. The data layout can be ND. The data type must be identical to `x1`. This parameter must be a 1D tensor, where the size must be identical to that of the 1st dimension of `output`. **Non-zero bias inputs are not supported in the current version.**
 - **`x1_scale`** (`Tensor`): Optional. Dequantization parameter for the left matrix. The data type can be `float32`. The data layout is ND. The shape of this parameter is `(m, 1)`. `pertoken` quantization is supported.
 - **`x2_scale`** (`Tensor`): Optional. Dequantization parameter for the right matrix. The data type can be `float32` or `int64`. The data layout is ND. The shape of this parameter is `(1, n)`. `perchannel` quantization is supported. If an `int64` input is required, call `torch_npu.npu_trans_quant_param` in advance to obtain the `int64` `x2_scale`.
 - **`gather_index`** (`int`): Optional. Target operand for the gather operation, where `0` indicates gathering `x1` and `1` indicates gathering `x2`. The default value is `0`. **The current version only supports an input value of 0.**
@@ -66,7 +66,7 @@ In quantization scenarios, if the data type of `x2_scale` is `int64`, the output
 
 ## Constraints
 
-- `x1` does not support transposed input. If `x2` is transposed, the size of its first dimension must match the last dimension of `x1`, satisfying the requirements of the MatMul operation.
+- Transposed input is not supported for `x1`. If `x2` is transposed, the size of its first dimension must match the last dimension of `x1`, satisfying the requirements of the MatMul operation.
 - When `comm_mode` is `ai_cpu`:
      - This API can be used in training scenarios.
      - This API supports graph mode. 

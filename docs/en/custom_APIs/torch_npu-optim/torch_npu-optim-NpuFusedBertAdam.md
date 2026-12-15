@@ -22,14 +22,14 @@ class torch_npu.optim.NpuFusedBertAdam(params, lr=1e-3, warmup=-1, t_total=-1, s
 
 - **`params`** (`iterable`): Required. Model parameters or parameter groups.
 - **`lr`** (`float`): Optional. Learning rate. The default value is `1e-3`. A `ValueError` will be raised if this parameter is less than `0`.
-- **`warmup`** (`float`): Optional. Warmup ratio of `t_total`. The default value is `-1`, indicating that warmup is disabled. A `ValueError` will be raised if this parameter is less than `0` and not equal to `-1`, or if it is greater than or equal to `1`.
-- **`t_total`** (`float`): Optional. Number of steps for learning rate scheduling. The default value is `-1`, indicating that a fixed learning rate is used.
-- **`schedule`** (`str`): Optional. Learning rate warmup strategy. The default value is `"warmup_linear"`. `schedule` is a string. Valid values are `"warmup_cosine"`, `"warmup_constant"`, `"warmup_linear"`, or `"warmup_poly"`.
-- **`b1`** (`float`): Optional. Adam coefficient `b1`. The default value is `0.9`. A `ValueError` will be raised if this parameter is less than `0` or greater than or equal to `1`.
-- **`b2`** (`float`): Optional. Adam coefficient `b2`. The default value is `0.999`. A `ValueError` will be raised if this parameter is less than `0` or greater than or equal to `1`.
-- **`e`** (`float`): Optional. Adam epsilon value. The default value is `1e-6`. A `ValueError` will be raised if this parameter is less than `0`.
+- **`warmup`** (`float`): Warmup ratio of `t_total`. The default value is `-1`, indicating that warmup is disabled. A `ValueError` will be raised if this parameter is less than `0` and not equal to `-1`, or if it is greater than or equal to `1`.
+- **`t_total`** (`float`): Number of steps for learning rate scheduling. The default value is `-1`, indicating that a fixed learning rate is used.
+- **`schedule`** (`str`): Learning rate warmup strategy. The default value is `"warmup_linear"`. `schedule` is a string. Valid values are `"warmup_cosine"`, `"warmup_constant"`, `"warmup_linear"`, or `"warmup_poly"`.
+- **`b1`** (`float`): Adam coefficient `b1`. The default value is `0.9`. A `ValueError` will be raised if this parameter is less than `0` or greater than or equal to `1`.
+- **`b2`** (`float`): Adam coefficient `b2`. The default value is `0.999`. A `ValueError` will be raised if this parameter is less than `0` or greater than or equal to `1`.
+- **`e`** (`float`): Adam epsilon value. The default value is `1e-6`. A `ValueError` will be raised if this parameter is less than `0`.
 - **`weight_decay`** (`float`): Optional. Weight decay. The default value is `0.01`.
-- **`max_grad_norm`** (`float`): Optional. Maximum gradient norm. The default value is `1.0`. A value of `-1` indicates that gradient clipping is disabled.
+- **`max_grad_norm`** (`float`): Maximum gradient norm. The default value is `1.0`. A value of `-1` indicates that gradient clipping is disabled.
 
 ## Return Values
 

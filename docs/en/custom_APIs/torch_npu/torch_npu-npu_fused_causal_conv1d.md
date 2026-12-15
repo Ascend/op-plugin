@@ -166,7 +166,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
 - **`x`** (`Tensor`): Required. Input sequence, $x$ in the formulas. The data type can be `float16` or `bfloat16`. The data layout must be `ND`. Non-contiguous tensors are supported. Empty tensors are not supported.
 - **`weight`** (`Tensor`): Required. Causal 1D convolution kernel, $weight$ in the formulas. The data type and data layout are the same as those of `x`. Non-contiguous tensors are not supported. Empty tensors are not supported.
 - **`conv_states`** (`Tensor`): Required. Cache state tensor for storing historical token data of each sequence, updated in place after computation for each sequence, $conv\_states$ in the formulas. The data type and data layout are the same as those of `x`. Non-contiguous tensors are supported. Empty tensors are not supported.
-- **`*`**: Position delimiter. Variables before this delimiter are position-dependent and must be passed in order. Variables after this delimiter are optional keyword arguments and must be assigned using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`query_start_loc`** (`Tensor`): Optional. Sequence start position indices recording the starting positions of sequences in concatenated tensor `x`. The data type can be `int32`. The data layout must be `ND`. Non-contiguous tensors are not supported. This parameter cannot be omitted when `x` is a 2D tensor. The default value is `None`.
 - **`cache_indices`** (`Tensor`): Optional. Cache indices specifying the index of the cache state for each sequence in `conv_states`. The data type can be `int32`. The data layout must be `ND`. Non-contiguous tensors are not supported. The default value is `None`.
 - **`initial_state_mode`** (`Tensor`): Optional. Legacy parameter with no effect in the current API. The data type can be `int32`. The data layout must be `ND`. Non-contiguous tensors are not supported. The default value is `None`.
@@ -199,14 +199,14 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight`: `[K, dim]`, where `K = 3`
     - `conv_states`: `[-1, K-1, dim]`
     - `query_start_loc`: `[batch+1]`
-    - `cache_indices`: `[batch]` or `None` when APC is disabled; `[batch, maxNumBlocks]` when APC is enabled
+    - `cache_indices`: `[batch]` or `None` when APC is disabled. When APC is enabled, the shape is `[batch, maxNumBlocks]`.
     - `initial_state_mode`: `[batch]` (no effect)
     - `bias`: `[dim]` (no effect)
     - `num_accepted_tokens`: `[batch]` (no effect)
     - `num_computed_tokens`: `[batch]`
-    - `block_idx_first_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `block_idx_last_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `initial_state_idx`: `None` when APC is disabled; `[batch]` when APC is enabled
+    - `block_idx_first_scheduled_token`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
+    - `block_idx_last_scheduled_token`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
+    - `initial_state_idx`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
@@ -231,14 +231,14 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight`: `[K, dim]`, where `K = 3`
     - `conv_states`: `[-1, K-1+m, dim]`
     - `query_start_loc`: `[batch+1]`
-    - `cache_indices`: `[batch]` or `None` when APC is disabled; `[batch, maxNumBlocks]` when APC is enabled
+    - `cache_indices`: `[batch]` or `None` when APC is disabled. When APC is enabled, the shape is `[batch, maxNumBlocks]`.
     - `initial_state_mode`: `[batch]` (no effect)
     - `bias`: `[dim]` (no effect)
     - `num_accepted_tokens`: `[batch]`
     - `num_computed_tokens`: `[batch]`
-    - `block_idx_first_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `block_idx_last_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `initial_state_idx`: `None` when APC is disabled; `[batch]` when APC is enabled
+    - `block_idx_first_scheduled_token`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
+    - `block_idx_last_scheduled_token`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
+    - `initial_state_idx`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
@@ -263,14 +263,14 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight`: `[K, dim]`, where `K = 3`
     - `conv_states`: `[-1, K-1+m, dim]`
     - `query_start_loc`: `[batch+1]`
-    - `cache_indices`: `[batch]` or `None` when APC is disabled; `[batch, maxNumBlocks]` when APC is enabled
+    - `cache_indices`: `[batch]` or `None` when APC is disabled. When APC is enabled, the shape is `[batch, maxNumBlocks]`.
     - `initial_state_mode`: `[batch]` (no effect)
     - `bias`: `[dim]` (no effect)
     - `num_accepted_tokens`: `[batch]`
     - `num_computed_tokens`: `[batch]`
-    - `block_idx_first_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `block_idx_last_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `initial_state_idx`: `None` when APC is disabled; `[batch]` when APC is enabled
+    - `block_idx_first_scheduled_token`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
+    - `block_idx_last_scheduled_token`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
+    - `initial_state_idx`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
@@ -295,14 +295,14 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `weight`: `[K, dim]`, where `K = 3`
     - `conv_states`: `[-1, K-1+m, dim]`
     - `query_start_loc`: `[batch+1]`
-    - `cache_indices`: `[batch]` or `None` when APC is disabled; `[batch, maxNumBlocks]` when APC is enabled
+    - `cache_indices`: `[batch]` or `None` when APC is disabled. When APC is enabled, the shape is `[batch, maxNumBlocks]`.
     - `initial_state_mode`: `[batch]` (no effect)
     - `bias`: `[dim]` (no effect)
     - `num_accepted_tokens`: `[batch]`
     - `num_computed_tokens`: `[batch]`
-    - `block_idx_first_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `block_idx_last_scheduled_token`: `None` when APC is disabled; `[batch]` when APC is enabled
-    - `initial_state_idx`: `None` when APC is disabled; `[batch]` when APC is enabled
+    - `block_idx_first_scheduled_token`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
+    - `block_idx_last_scheduled_token`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
+    - `initial_state_idx`: `None` when APC is disabled. When APC is enabled, the shape is `[batch]`.
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
