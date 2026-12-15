@@ -64,7 +64,7 @@ jobs:
           ref: refs/merge-requests/${{ inputs.pr_id }}/merge
           fetch-depth: 1
           path: ./CODE
-          allow-unsafe-pr-checkout: true
+
 
       - name: UT op-plugin
         run: |
