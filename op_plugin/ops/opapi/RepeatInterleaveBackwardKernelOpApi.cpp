@@ -24,6 +24,13 @@ at::Tensor repeat_interleave_backward_one_repeat(
     const at::Tensor& self,
     int64_t repeats,
     c10::optional<int64_t> dim) {
+  if (repeats == 0) {
+    // A zero repeat yields an empty output in the forward pass, so the
+    // corresponding gradient is all zeros. CPU/CUDA both handle this case and
+    // return a zero gradient. Returning early also avoids the 0/0 integer
+    // division and the view() over a zero-sized dimension below.
+    return at::zeros_like(self);
+  }
   int64_t dim_pos = dim.value_or(-1);
   int64_t grad_dim = input_grad.dim();
   if (dim_pos < 0) {
@@ -34,7 +41,6 @@ at::Tensor repeat_interleave_backward_one_repeat(
     if (dim_index != dim_pos) {
       input_grad_new_shape.emplace_back(input_grad.size(dim_index));
     } else {
-      TORCH_CHECK(repeats != 0, "repeats must be not zero", OPS_ERROR(ErrCode::VALUE));
       input_grad_new_shape.emplace_back(input_grad.size(dim_index) / repeats);
       input_grad_new_shape.emplace_back(repeats);
     }

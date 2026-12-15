@@ -52,6 +52,54 @@ class TestRepeatInterleaveBackward(TestCase):
         y.backward(y_grad)
         return inputs_data, repeats_data, y_grad
 
+    def test_repeat_interleave_backward_zero_int(self):
+        # Regression: the int repeats path (repeat_interleave_backward_int_symint)
+        # routes to the same one_repeat function and also raised
+        # "repeats must be not zero" for a zero repeat on NPU.
+        x = torch.randn(2, 3, device="npu", requires_grad=True)
+        y = torch.repeat_interleave(x, 0, dim=1, output_size=0)
+        self.assertEqual(y.shape, (2, 0))
+        y.sum().backward()
+        self.assertEqual(x.grad, torch.zeros_like(x))
+
+    def test_repeat_interleave_backward_zero_repeats(self, device="npu"):
+        # Regression: a single-element repeats tensor with value 0 used to raise
+        # "repeats must be not zero" in repeat_interleave_backward_one_repeat,
+        # while CPU/CUDA return an all-zero gradient for this case.
+        data_type_all = (torch.half, torch.bfloat16, torch.float)
+        cases = (
+            ((1, 8), [0], 0),
+            ((1, 8), [0], None),
+            ((3, 1), [0], 1),
+            ((1, 8), [5], 0),
+            ((2, 3, 4), [2], 1),
+        )
+        for data_type in data_type_all:
+            for input_shape, repeats_values, dim in cases:
+                cpu_input = torch.rand(input_shape, dtype=data_type)
+                cpu_repeats = torch.tensor(repeats_values, dtype=torch.int64)
+
+                cpu_input_grad = cpu_input.clone().requires_grad_(True)
+                if dim is None:
+                    cpu_out = torch.repeat_interleave(cpu_input_grad, cpu_repeats, dim=None)
+                else:
+                    cpu_out = torch.repeat_interleave(cpu_input_grad, cpu_repeats, dim=dim)
+                cpu_out_grad = torch.rand_like(cpu_out)
+                cpu_out.backward(cpu_out_grad)
+                cpu_grad = cpu_input_grad.grad.float().detach().numpy()
+
+                npu_input = cpu_input.npu().requires_grad_(True)
+                npu_repeats = cpu_repeats.npu()
+                npu_out_grad = cpu_out_grad.npu()
+                if dim is None:
+                    npu_out = torch.repeat_interleave(npu_input, npu_repeats, dim=None)
+                else:
+                    npu_out = torch.repeat_interleave(npu_input, npu_repeats, dim=dim)
+                npu_out.backward(npu_out_grad)
+                npu_grad = npu_input.grad.cpu().float().detach().numpy()
+
+                self.assertRtolEqual(cpu_grad, npu_grad)
+
     def test_rms_norm(self, device="npu"):
         data_type_all = (torch.half, torch.bfloat16, torch.float)
         repeats_type_all = (
