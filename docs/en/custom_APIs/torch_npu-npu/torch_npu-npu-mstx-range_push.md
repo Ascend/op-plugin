@@ -46,7 +46,7 @@ torch_npu.npu.mstx.range_push(message: str, stream=None, domain: str='default') 
   - If set to `None` or not specified, only instantaneous events on the host are marked.
   - If set to a valid stream, the instantaneous events on the host and device are marked.
   
-- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is 'default', indicating the default domain. If omitted, the default domain is used.
+- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is `'default'`, indicating the default domain. If omitted, the default domain is used.
 
 ## Return Values
 

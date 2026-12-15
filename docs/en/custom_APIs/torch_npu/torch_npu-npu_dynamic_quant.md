@@ -17,9 +17,9 @@
 
 ## Function
 
-- **Function**: performs dynamic quantization on the input tensor. The pertoken, pertensor, perchannel, and MoE (mixture of experts) scenarios are supported.
+- **Function**: performs dynamic quantization on the input tensor. The pertoken, pertensor, perchannel, and mixture of experts (MoE) scenarios are supported.
 
-    In the MoE (mixture of experts) scenario, `group_index` is introduced. `smooth_scales` contains multiple groups of smooth vectors, which are applied to different rows of `input` according to the values in `group_index`. Specifically, if `input` contains m tokens and `smooth_scales` has n rows, `smooth_scales[0]` is applied to `input[0:group_index[0]]`, and `smooth_scales[i]` is applied to `input[group_index[i-1]: group_index[i]]`, where `i=1, 2, ..., n-1`.
+    In the MoE scenario, `group_index` is introduced. `smooth_scales` contains multiple groups of smooth vectors, which are applied to different rows of `input` according to the values in `group_index`. Specifically, if `input` contains m tokens and `smooth_scales` has n rows, `smooth_scales[0]` is applied to `input[0:group_index[0]]`, and `smooth_scales[i]` is applied to `input[group_index[i-1]: group_index[i]]`, where `i=1, 2, ..., n-1`.
 
     The quantization mode can be specified through `quant_mode`. The `pertoken` (default), `perchannel`, and `pertensor` modes are supported. `pertoken` indicates quantization at token granularity, `perchannel` indicates quantization by channel, and `pertensor` indicates that the same scale is used to quantize the entire tensor.
     
@@ -51,7 +51,7 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 ## Parameters
 
 - **`input`** (`Tensor`): Required. Source data tensor to be quantized. The data type can be `torch.float16` or `torch.bfloat16`, the data layout can be $ND$, and non-contiguous tensors are supported. The number of dimensions of the input `input` must be greater than 1. When `torch_npu.int4` quantization is performed, the last dimension of the `input` shape must be a multiple of 8.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`smooth_scales`** (`Tensor`): Optional. Scaling tensor for `x`. The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND. Non-contiguous tensors are supported. For shape constraints, see the Constraints section.
 - **`group_index`** (`Tensor`): Optional. Group index tensor for `smooth_scales`, valid only in MoE scenarios. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. `group_index` is a 1D tensor whose number of elements is the same as the first dimension of `smooth_scales`. When `group_index` is not `None`, `smooth_scales` must not be `None`.
 - **`dst_type`** (`ScalarType`): Optional. Data type of the quantization output. Processed as `torch.int8` if `None` is provided.
@@ -71,13 +71,13 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
     - Ascend 950PR&950DT products: the supported values are `"pertoken"` (token granularity), `"perchannel"` (channel granularity), and `"pertensor"` (one scale shared by the entire tensor).
     <!-- end id8 -->
 
-- **`dst_type_max`** (`float`): Optional. Maximum representable value of the target data type. The default value is 0.0.
+- **`dst_type_max`** (`float`): Optional. Maximum representable value of the target data type. The default value is `0.0`.
 
     <!-- npu="A3,910b" id9 -->
     - Atlas A2 products and Atlas A3 products: this parameter is not supported currently.
     <!-- end id9 -->
     <!-- npu="950" id10 -->
-    - Ascend 950PR&950DT products: it takes effect only when `dst_type` is `torch_npu.hifloat8`, and the supported values are 0.0 to 32768.0. When the value is 0.0, the maximum value representable by the target precision is used; when the value is not 0.0, the passed value is used as the maximum value of the target data type.
+    - Ascend 950PR&950DT products: it takes effect only when `dst_type` is `torch_npu.hifloat8`, and the supported values are 0.0 to 32768.0. When the value is 0.0, the maximum value representable by the target precision is used. When the value is not 0.0, the passed value is used as the maximum value of the target data type.
     <!-- end id10 -->
 
 ## Return Values
@@ -98,9 +98,9 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 - This API supports the MoE scenario.
 
 - When `smooth_scales` is used:
-    - In the `pertoken`/`pertensor` mode without `group_index`, `smooth_scales` must be a 1D Tensor, and the number of elements must be the same as the size of the last dimension of `input`.
-    - In the `perchannel` mode, `smooth_scales` must be a 1D Tensor, and the number of elements must be the same as the size of the second-to-last dimension of `input`.
-    - If `group_index` is used, `smooth_scales` must be a 2D Tensor. The value range of the first dimension (number of experts) is `[1, 1024]`, and the number of elements of the second dimension must be the same as the size of the last dimension of `input`. `group_index` must be a 1D array, and its number of elements must be the same as the first dimension of `smooth_scales`. The elements in `group_index` must be monotonically increasing, and the value of its last element must be equal to the number of elements of `input` divided by the last dimension of `input`.
+    - In the `pertoken`/`pertensor` mode without `group_index`, `smooth_scales` must be a 1D tensor, and the number of elements must be the same as the size of the last dimension of `input`.
+    - In the `perchannel` mode, `smooth_scales` must be a 1D tensor, and the number of elements must be the same as the size of the second-to-last dimension of `input`.
+    - If `group_index` is used, `smooth_scales` must be a 2D tensor. The value range of the first dimension (number of experts) is `[1, 1024]`, and the number of elements of the second dimension must be the same as the size of the last dimension of `input`. `group_index` must be a 1D array, and its number of elements must be the same as the first dimension of `smooth_scales`. The elements in `group_index` must be monotonically increasing, and the value of its last element must be equal to the number of elements of `input` divided by the last dimension of `input`.
     - In single-operator mode, the data type of `smooth_scales` must be the same as that of `input`; in graph mode, they can be different.
 
 ## Example

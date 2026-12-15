@@ -17,7 +17,7 @@
 
 ## Function
 
-Sets the NPU device. This function is identical to `void c10::cuda::set_device(c10::DeviceIndex device)` in PyTorch 1.11.0. The main difference from `c10_npu::SetDevice` is that this function includes additional error checking.
+Sets the NPU device. This API is identical to `void c10::cuda::set_device(c10::DeviceIndex device)` in PyTorch 1.11.0. The main difference from `c10_npu::SetDevice` is that this API includes additional error checking.
 
 ## Definition File
 

@@ -21,7 +21,7 @@ Creates the default generator for an NPU device. The return value type is `Gener
 
 ## Definition File
 
-torch_npu\csrc\aten\NPUGeneratorImpl.h
+`torch_npu\csrc\aten\NPUGeneratorImpl.h`
 
 ## Prototype
 

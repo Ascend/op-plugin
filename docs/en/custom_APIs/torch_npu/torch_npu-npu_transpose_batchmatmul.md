@@ -17,7 +17,7 @@
 
 ## Function
 
-- **Function**: performs the matrix multiplication of the tensor `input` and the tensor `weight`. Only 3D Tensors are supported. The Tensors support transposition, and the transposition sequence changes according to the passed sequence. `perm_x1` indicates the transposition sequence of the tensor `input`, and `perm_x2` indicates the transposition sequence of the tensor `weight`. The dimension with the sequence value 0 is the batch dimension, and the matrix multiplication is performed on the other two dimensions.
+- **Function**: performs the matrix multiplication of the tensor `input` and the tensor `weight`. Only 3D tensors are supported. The tensors support transposition, and the transposition sequence changes according to the passed sequence. `perm_x1` indicates the transposition sequence of the tensor `input`, and `perm_x2` indicates the transposition sequence of the tensor `weight`. The dimension with the sequence value 0 is the batch dimension, and the matrix multiplication is performed on the other two dimensions.
 
 - **Formulas**:
 
@@ -61,9 +61,9 @@ torch_npu.npu_transpose_batchmatmul(input, weight, *, bias=None, scale=None, per
   - Ascend 950PR&950DT products: the shape can be 3D (B, K, N) or (B, N, K).
   <!-- end id7 -->
 
-- \*: Variables before it support positional input or key-value assignment; variables after it support only key-value assignment. A variable with a default value uses the default value if not assigned, and a variable without a default value must be assigned.
+- \*: Variables before it support positional input or key-value assignment. Variables after it support only key-value assignment. A variable with a default value uses the default value if not assigned, and a variable without a default value must be assigned.
 - **`bias`** (`Tensor`): **Optional**. The bias matrix for matrix multiplication. This parameter is currently not supported. Use its default value.
-- **`scale`** (`Tensor`): **Optional**. Quantization scale factor. The data type can be `torch.int64` and `torch.uint64`. The data layout can be ND. This parameter must be 1D with shape `(B*N,)`, where the value range of `B*N` is [1, 65536). Non-contiguous tensors are supported.
+- **`scale`** (`Tensor`): **Optional**. Quantization scale factor. The data type can be `torch.int64` or `torch.uint64`. The data layout can be ND. This parameter must be 1D with shape `(B*N,)`, where the value range of `B*N` is [1, 65536). Non-contiguous tensors are supported.
 
   <!-- npu="A3,910b" id8 -->
   - Atlas A2 products and Atlas A3 products: the value range of B*N is [1, 65536).
@@ -86,7 +86,7 @@ torch_npu.npu_transpose_batchmatmul(input, weight, *, bias=None, scale=None, per
 
 - **`y`**(`Tensor`): final computation result. The data layout can be $ND$, and the shape can be 3D.
 
-  - When the input `scale` has a value, the data type can only be `torch.int8`, and the shape is (M, 1, B*N); otherwise, the data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`.
+  - When the input `scale` has a value, the data type can only be `torch.int8`, and the shape is (M, 1, B*N). Otherwise, the data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`.
   - When `batch_split_factor`>1, the shape size is calculated as [batch_split_factor, M, B*N/batch_split_factor].
 
 ## Constraints
@@ -96,7 +96,7 @@ torch_npu.npu_transpose_batchmatmul(input, weight, *, bias=None, scale=None, per
 
 <!-- npu="A3,910b" id11 -->
 - Atlas A2 products and Atlas A3 products:
-  - When `perm_x1` is [1, 0, 2], that is, when the `input` matrix must be transposed, the value range of K*B is [1, 65536); when `perm_x1` is [0, 1, 2], K must be less than 65536.
+  - When `perm_x1` is [1, 0, 2], that is, when the `input` matrix must be transposed, the value range of K*B is [1, 65536). When `perm_x1` is [0, 1, 2], K must be less than 65536.
   - K and N must be divisible by 16.
 <!-- end id11 -->
 

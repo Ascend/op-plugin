@@ -23,7 +23,7 @@
 
 ## Function
 
-- Function: implements Rotary Position Embedding (RoPE), which injects position information by performing a 2D planar rotation on the input features. FakeTensor mode is supported.
+- Description: implements Rotary Position Embedding (RoPE), which injects position information by performing a 2D planar rotation on the input features. FakeTensor mode is supported.
 - Formulas:
      $$
     output = x * cos + rotate(x) * sin
@@ -134,7 +134,7 @@ Output computation result. The shape and dtype must be the same as those of `inp
 - **`jit_compile=False` scenario** (applicable to Atlas A2 training products and Atlas A3 training products):
     - half mode:
 
-        `input`: supported layouts: $BNSD, BSND, SBND, TND; D < 896$ and D is a multiple of 2; $B, N < 1000$; when the backward gradient of $cos/sin$ must be computed, $B*N <= 1024$.
+        `input`: supported layouts: $BNSD, BSND, SBND, TND; D < 896$ and D is a multiple of 2; $B, N < 1000$. When the backward gradient of $cos/sin$ must be computed, $B*N <= 1024$.
 
         `r1, r2`: data range: [-1, 1]. Support of the corresponding `input` layouts:
 
@@ -144,7 +144,7 @@ Output computation result. The shape and dtype must be the same as those of `inp
         - x is $TND$: $T1D, TND$.
 
             > [!NOTICE]  
-            > In half mode, when the input layout is $BNSD$ and $D$ is not 32-byte aligned, using this fusion operator is not recommended (do not enable the `--use-fused-rotary-pos-emb` option in the model startup script); otherwise, the performance may decrease.
+            > In half mode, when the input layout is $BNSD$ and $D$ is not 32-byte aligned, using this fusion operator is not recommended (do not enable the `--use-fused-rotary-pos-emb` option in the model startup script). Otherwise, the performance may decrease.
 
     - interleave mode:
 
@@ -174,7 +174,7 @@ Output computation result. The shape and dtype must be the same as those of `inp
         - the shape is (B, S, N, D);
         - the shape is (B, 1, N, D) or (B, S, 1, D);
         - the shape is (1, 1, N, D), (1, S, 1, D), or (B, 1, 1, D).
-    - When `input` is an empty Tensor, the output is also an empty Tensor and is not subject to the preceding shape constraints.
+    - When `input` is an empty tensor, the output is also an empty tensor and is not subject to the preceding shape constraints.
 <!-- end id13 -->
 <!-- npu="A3,910b" id14 -->
 - Recommended scenarios for rotate (applicable to Atlas A2 training products and Atlas A3 training products):

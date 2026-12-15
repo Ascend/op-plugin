@@ -17,7 +17,7 @@
 
 ## Function
 
-- **Function**: in the TP (Tensor Parallelism) scenario, fuses allgather and matmul to implement pipelined communication and computation.
+- **Function**: in the Tensor Parallelism (TP) scenario, fuses allgather and matmul to implement pipelined communication and computation.
 
 - **Formulas**:
     `x1` (that is, `input`) indicates the left matrix of the Matmul computation, `x2` indicates the right matrix of the Matmul computation, and `bias` indicates the bias of the Matmul computation.
@@ -60,7 +60,7 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
     - Atlas A2 products and Atlas A3 products: the data layout can be $ND$ or $NZ$. $NZ$ is supported only when `comm_mode` is `aiv`.
     <!-- end id4 -->
     <!-- npu="950" id5 -->
-    - Ascend 950PR&950DT products: The data layout supports $ND$.
+    - Ascend 950PR&950DT products: The data layout can be $ND$.
     <!-- end id5 -->
 
 - **`hcom`** (`string`): **Required**. Name of the communication domain handle, which is obtained by calling the `get_hccl_comm_name` API.
@@ -76,7 +76,7 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
     - Ascend 950PR&950DT products: 2, 4, 8, 16, 32, and 64 devices are supported. CCU supports only intra-node UB domain interconnection, while the AICPU supports inter-node UB domain interconnection.
     <!-- end id8 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`bias`** (`Tensor`): **Optional**. Bias for the Matmul computation. The data type can be `torch.float16` or `torch.bfloat16`, and must be the same as that of `input`. The data layout can be ND. This parameter must be a 1D tensor, and its size must be identical to that of the 1st dimension of `output`.
 
     <!-- npu="A3,910b" id9 -->
@@ -127,7 +127,7 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
 - **`output`** (`Tensor`): The first output tensor, representing the result of `allgather` + `matmul`.
 
     <!-- npu="A3,910b" id18 -->
-    - Atlas A2 products and Atlas A3 products: in the basic scenario, the data type is the same as that of `input`. In the quantization scenario, when `x2_scale` is of the `torch.int64` data type, the output data type is `torch.float16`; when both `x1_scale` and `x2_scale` are `torch.float32`, the output data type is specified by `output_dtype` and defaults to `torch.bfloat16`.
+    - Atlas A2 products and Atlas A3 products: in the basic scenario, the data type is the same as that of `input`. In the quantization scenario, when `x2_scale` is of the `torch.int64` data type, the output data type is `torch.float16`. When both `x1_scale` and `x2_scale` are `torch.float32`, the output data type is specified by `output_dtype` and defaults to `torch.bfloat16`.
     <!-- end id18 -->
     <!-- npu="950" id19 -->
     - Ascend 950PR&950DT products: only the basic scenario is supported, and the output data type is the same as that of `input`.
@@ -151,7 +151,7 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
   - When `comm_mode` is `aiv`, both training and inference scenarios can be used.
 
 <!-- npu="950" id21 -->
-- Ascend 950PR&950DT products: the total amount of allgather\(x1\) collective communication data must not exceed 63\*256MB. The total amount of collective communication data is calculated as: m \* k \* sizeof\(x1\_dtype\) \* number of devices. Because the shapes differ, the internal implementation of the operator may differ, and the actually supported total communication volume may be slightly less than this value.
+- Ascend 950PR&950DT products: the total amount of allgather\(x1\) collective communication data must not exceed 63\*256 MB. The total amount of collective communication data is calculated as: m \* k \* sizeof\(x1\_dtype\) \* number of devices. Because the shapes differ, the internal implementation of the operator may differ, and the actually supported total communication volume may be slightly less than this value.
 <!-- end id21 -->
 
 ## Example

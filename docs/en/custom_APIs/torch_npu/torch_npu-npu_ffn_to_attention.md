@@ -52,7 +52,7 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
 
     - `K`: Number of top-K experts selected. The value range is 0 < `K` ≤ 16.
 
-    - `ffnRankNum` (`int`): Optional. Number of ranks selected as FFN workers. The value range is 0 < `ffnRankNum` < `world_size`.
+    - `ffnRankNum` (`int`): Number of ranks selected as FFN workers. The value range is 0 < `ffnRankNum` < `world_size`.
 
     - `attnRankNum`: Number of ranks selected as AttnWorkers. The value range is 0 < `attnRankNum` < `world_size`.
 

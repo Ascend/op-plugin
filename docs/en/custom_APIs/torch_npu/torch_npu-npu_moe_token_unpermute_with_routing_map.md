@@ -109,15 +109,15 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
 
 ## Parameters
 
-- **`permuted_tokens`** (`Tensor`): Required. Input tokens after the permute computation. A 2D Tensor: when drop_and_pad is `False`, the shape is (tokens_num \* topK_num, hidden_size); when drop_and_pad is `True`, the shape is (experts_num \* capacity, hidden_size), where capacity is the number of tokens that each expert can process. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Non-contiguous Tensors are supported.
-- **`sorted_indices`** (`Tensor`): Required. Mapping between the input and output gradients. A 1D Tensor: when drop_and_pad is `False`, the shape is (tokens_num \* topK_num), the index range is [0, tokens_num \* topK_num - 1], and `-1` can be used to indicate an invalid slot, which is skipped during computation; when drop_and_pad is `True`, the shape is (experts_num \* capacity), and the index range is [0, tokens_num - 1]. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous Tensors are supported.
+- **`permuted_tokens`** (`Tensor`): Required. Input tokens after the permute computation. A 2D tensor: when drop_and_pad is `False`, the shape is (tokens_num \* topK_num, hidden_size). When drop_and_pad is `True`, the shape is (experts_num \* capacity, hidden_size), where capacity is the number of tokens that each expert can process. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Non-contiguous tensors are supported.
+- **`sorted_indices`** (`Tensor`): Required. Mapping between the input and output gradients. A 1D tensor: when drop_and_pad is `False`, the shape is (tokens_num \* topK_num), the index range is [0, tokens_num \* topK_num - 1], and `-1` can be used to indicate an invalid slot, which is skipped during computation. When drop_and_pad is `True`, the shape is (experts_num \* capacity), and the index range is [0, tokens_num - 1]. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported.
 - **`restore_shape`** (`int[]`): Required. Shape of the output unpermuted_tokens. The size is 2, that is, (tokens_num, hidden_size).
 
-- **`*`**: Syntax separator used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
-- **`probs`** (`Tensor`): Optional. Weight of the result obtained after the token at the corresponding position is processed by the corresponding expert in the final result. The default value is `None`. A 2D Tensor with the same shape as routing_map, that is, (tokens_num, experts_num). The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`: the data type is the same as that of permuted_tokens, and when the data type of permuted_tokens is `torch.bfloat16`, probs also supports `torch.float32`. The data layout can be ND. Non-contiguous Tensors are supported. When probs is `None`, routing_map does not need to be passed.
-- **`routing_map`** (`Tensor`): Optional. Whether the token at the corresponding position is processed by the corresponding expert. The default value is `None`. A 2D Tensor with shape (tokens_num, experts_num). The data type can be `torch.int8` or `torch.bool`: when the data type is `torch.int8`, the values can be 0 or 1; when the data type is `torch.bool`, the values can be true or false. The data layout can be ND. Non-contiguous Tensors are supported. When probs is `None`, this parameter does not need to be passed.
-- **`drop_and_pad`** (`bool`): Optional. Whether to enable padded mode. The default value is `False`.
+- **`probs`** (`Tensor`): Optional. Weight of the result obtained after the token at the corresponding position is processed by the corresponding expert in the final result. The default value is `None`. A 2D tensor with the same shape as routing_map, that is, (tokens_num, experts_num). The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`: the data type is the same as that of permuted_tokens, and when the data type of permuted_tokens is `torch.bfloat16`, probs also supports `torch.float32`. The data layout can be ND. Non-contiguous tensors are supported. When probs is `None`, routing_map does not need to be passed.
+- **`routing_map`** (`Tensor`): Optional. Whether the token at the corresponding position is processed by the corresponding expert. The default value is `None`. A 2D tensor with shape (tokens_num, experts_num). The data type can be `torch.int8` or `torch.bool`: when the data type is `torch.int8`, the values can be 0 or 1. When the data type is `torch.bool`, the values can be true or false. The data layout can be ND. Non-contiguous tensors are supported. When probs is `None`, this parameter does not need to be passed.
+- **`drop_and_pad`** (`bool`): Optional. Specifies whether to enable padded mode. Default value: `False`.
   - `False`: Padded mode is disabled.
   - `True`: Padded mode is enabled.
 
@@ -125,7 +125,7 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
 
  `Tensor`
 
- Forward output result after the unpermute computation. A 2D Tensor with shape restore_shape, that is, (tokens_num, hidden_size). The data type is the same as that of permuted_tokens. The data layout can be ND.
+ Forward output result after the unpermute computation. A 2D tensor with shape restore_shape, that is, (tokens_num, hidden_size). The data type is the same as that of permuted_tokens. The data layout can be ND.
 
 ## Constraints
 
@@ -137,7 +137,7 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
   - drop_and_pad is `True` and topK_num is greater than experts_num.
   - drop_and_pad is `True` and capacity is greater than tokens_num.
   - The data type or shape of routing_map does not meet the requirements.
-  - The data layout of the input Tensor is not ND.
+  - The data layout of the input tensor is not ND.
 
 ## Examples
 

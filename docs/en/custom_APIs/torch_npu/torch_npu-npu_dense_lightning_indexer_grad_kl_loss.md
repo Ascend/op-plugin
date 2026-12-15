@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: implements the backward gradient computation for the warmup phase training of the Lightning Indexer component and fuses the loss computation.
+- Description: implements the backward gradient computation for the warmup phase training of the Lightning Indexer component and fuses the loss computation.
      - Compared with the `npu_sparse_lightning_indexer_grad_kl_loss` API, this API applies to dense scenarios, and its inputs `key` and `key_index` do not need to be sparsified.
      - Used together with `npu_dense_lightning_indexer_softmax_lse`, the `softmax_max_index` and `softmax_sum_index` computed by `npu_dense_lightning_indexer_softmax_lse` serve as the inputs of this API. Using the two APIs together optimizes memory usage.
 
@@ -132,7 +132,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 
 | Item | Specification | Description |
 |-----------|------------|-----------------|
-| B         | 1~256      | -               |
+| B         | 1–256      | -               |
 | S1, S2 | 1 to 128K | S1 and S2 can have different lengths |
 | N1 | 32, 64, 128 | - |
 | N1index | 8, 16, 32, 64 | - |

@@ -67,7 +67,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 
 - **`send_counts`** (`List[int]`): **Required**. Number of tokens sent to other devices. The data type can be int. The value size is e\*`ep_world_size` and the maximum is 256. The input type must be list.
 - **`recv_counts`** (`List[int]`): **Required**. Number of tokens received from other devices. The data type can be int. The value size is e\*`ep_world_size` and the maximum is 256. The input type must be list.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`send_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`, the shape is (e\*ep\_world\_size,), and the data layout can be $ND$. **This parameter is not supported in the current version.** Use the default value.
 - **`recv_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`, the shape is (e\*ep\_world\_size,), and the data layout can be $ND$. **This parameter is not supported in the current version.** Use the default value.
 - **`mm_x`** (`Tensor`): **Optional**. Left matrix in the shared-expert MatMul computation. When the shared-expert matrix computation must be fused, this parameter is required. Two dimensions are supported, and the shape is (BS, H2).
@@ -101,7 +101,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
   - Ascend 950DT products: there is no constraint on the single-device communication volume.
   <!-- end id8 -->
 
-- Description of the variables used in the shapes of the input parameter Tensors:
+- Description of the variables used in the shapes of the input parameter tensors:
   - BSK: number of tokens received by the current device (BS\*K=BSK), which is the accumulated sum of the recv\_counts parameters. The value range is (0, 52428800).
   - H1: hidden layer size of routed experts. The value range is (0, 65536).
   - H2: hidden layer size of shared experts. The value range is (0, 12288].

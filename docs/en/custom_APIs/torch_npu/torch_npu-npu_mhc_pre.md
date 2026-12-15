@@ -8,7 +8,7 @@
 
 ## Function
 
-- Function: obtains, through a series of computations, the $H^{res}$ and $H^{post}$ projection matrices of the hidden layer and the input matrix h<sup>in</sup> of the Atten or MLP layer in the mHC (Manifold-Constrained Hyper-Connections) architecture.
+- Description: obtains, through a series of computations, the $H^{res}$ and $H^{post}$ projection matrices of the hidden layer and the input matrix h<sup>in</sup> of the Atten or MLP layer in the mHC (Manifold-Constrained Hyper-Connections) architecture.
 - Formulas:
 
 $$
@@ -39,12 +39,12 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
 - **`phi`** (`Tensor`): Required. Parameter matrix of mHC, in the order of `W_pre` `(n, nD)`, `W_post` `(n, nD)`, and `W_res` `(n<sup>2</sup>, nD)`. The data type is `torch.float32`. The shape is `(n<sup>2</sup>+2n, nD)`. The data layout can be `ND`. Non-contiguous tensors are supported. Empty tensors are not supported.
 - **`alpha`** (`Tensor`): Required. Scaling parameters of mHC, in the order of `alpha_pre`, `alpha_post`, and `alpha_res`. The data type is `torch.float32`. The shape is `(3)`. Empty tensors are not supported.
 - **`bias`** (`Tensor`): Required. Bias parameter of the mHC layer. The data type is `torch.float32`. The shape is `(n<sup>2</sup>+2n)`. Empty tensors are not supported.
-- \*: Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- \*: Variables before it are position-dependent and must be passed in order. Variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`gamma`** (`Tensor`): Optional. Scaling factor for RmsNorm. The data type is `torch.float32`. The shape is `(n, D)`. The data layout can be `ND`. Non-contiguous tensors are supported.
-- **`norm_eps`** (`float`): Optional. RmsNorm division-by-zero prevention parameter. The default value is 1e-6 and the data type is `float32`.
-- **`hc_eps`** (`float`): Optional. Eps parameter after the sigmoid of H<sub>pre</sub>. The default value is 1e-6 and the data type can be `float32`.
+- **`norm_eps`** (`float`): Optional. RmsNorm division-by-zero prevention parameter. The default value is `1e-6` and the data type is `float32`.
+- **`hc_eps`** (`float`): Optional. Eps parameter after the sigmoid of H<sub>pre</sub>. The default value is `1e-6` and the data type can be `float32`.
 - **`out_flag`** (`int`): Optional. Specifies whether to output h_mix/inv_rms/h_pre. The default value 0 indicates no output, and 1 indicates that all are output.
-- **`inner_precise`** (`int`): Optional. Computation mode of the MhcPre operator. The default value is 0. 0 indicates that the computation is performed in the Cube using the `torch.float32` mode; 1 indicates that the computation is performed in the Cube using the HF32 mode.
+- **`inner_precise`** (`int`): Optional. Computation mode of the MhcPre operator. The default value is `0`. 0 indicates that the computation is performed in the Cube using the `torch.float32` mode; 1 indicates that the computation is performed in the Cube using the HF32 mode.
 
 ## Return Values
 

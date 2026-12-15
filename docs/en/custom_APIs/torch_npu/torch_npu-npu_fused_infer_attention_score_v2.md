@@ -72,11 +72,11 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 | input_layout | No | str | "BSH" | Input data layout |
 | sparse_mode | No | int | 0 | Sparse mode |
 | block_size | No | int | 0 | Maximum number of tokens per block for Paged Attention |
-| query_quant_mode | No | int | 0 | Pseudo-quantization mode for `query` |
-| key_quant_mode | No | int | 0 | Pseudo-quantization mode for `key` |
-| value_quant_mode | No | int | 0 | Pseudo-quantization mode for `value` |
+| query_quant_mode | No | int | 0 | Fake-quantization mode for `query` |
+| key_quant_mode | No | int | 0 | Fake-quantization mode for `key` |
+| value_quant_mode | No | int | 0 | Fake-quantization mode for `value` |
 | inner_precise | No | int | 0 | Precision mode |
-| return_softmax_lse | No | bool | False | Whether to output `softmax_lse` |
+| return_softmax_lse | No | bool | False | Specifies whether to output `softmax_lse` |
 | query_dtype | No | int | None | Reserved parameter, currently not used |
 | key_dtype | No | int | None | Data type of `key` |
 | value_dtype | No | int | None | Data type of `value` |
@@ -90,7 +90,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 | dequant_scale_key_rope_dtype | No | int | None | Reserved parameter, currently not used |
 | out_dtype | No | int | None | Output data type |
 
-- **`query`** (`Tensor`): Required. Query input of the attention structure, `Q` in the formula. Non-contiguous tensors are not supported. The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND.
+- **`query`** (`Tensor`): Required. Query input of the attention structure, $Q$ in the formula. Non-contiguous tensors are not supported. The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND.
 
   <!-- npu="A3,910b" id6 -->
   - Atlas A2 products, Atlas A3 products: The data type can be `torch.float16` or `torch.bfloat16`.
@@ -99,31 +99,31 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
   - Ascend 950PR&950DT products: The data type can be `torch.float16`, `torch.bfloat16`, `torch.int8`, `torch_npu.hifloat8`, or `torch.float8_e4m3fn`.
   <!-- end id7 -->
 
-- **`key`** (`Tensor`): Required. Key input of the attention structure, corresponding to `K` in the formula. Except in MXFP8 single-operator direct-call scenarios, non-contiguous Tensors are not supported. The data layout supports ND.
+- **`key`** (`Tensor`): Required. Key input of the attention structure, $K$ in the formula. Except in MXFP8 single-operator direct-call scenarios, non-contiguous tensors are not supported. The data layout can be ND.
 
   <!-- npu="A3,910b" id8 -->
   - Atlas A2 products, Atlas A3 products: The data type can be `torch.float16`, `torch.bfloat16`, `torch.int8`, or `torch_npu.int4` (`torch.int32`).
   <!-- end id8 -->
   <!-- npu="950" id9 -->
-  - Ascend 950PR&950DT products: The data type can be `torch.float16`, `torch.bfloat16`, `torch.int8`, `torch_npu.int4` (`torch.int32`), `torch_npu.hifloat8`, `torch.float8_e4m3fn`, or `torch.float4_e2m1fn_x2`.
+  - Ascend 950PR&950DT products: The data type can be `torch.float16`, `torch.bfloat16`, `torch.int8`, or `torch_npu.int4` (`torch.int32`), `torch_npu.hifloat8`, `torch.float8_e4m3fn`, or `torch.float4_e2m1fn_x2`.
   <!-- end id9 -->
 
-- **`value`** (`Tensor`): Required. Value input of the attention structure, corresponding to `V` in the formula. Except in MXFP8 single-operator direct-call scenarios, non-contiguous Tensors are not supported. The data layout supports ND.
+- **`value`** (`Tensor`): Required. Value input of the attention structure, $V$ in the formula. Except in MXFP8 single-operator direct-call scenarios, non-contiguous tensors are not supported. The data layout can be ND.
 
   <!-- npu="A3,910b" id10 -->
   - Atlas A2 products, Atlas A3 products: The data type can be `torch.float16`, `torch.bfloat16`, `torch.int8`, or `torch_npu.int4` (`torch.int32`).
   <!-- end id10 -->
   <!-- npu="950" id11 -->
-  - Ascend 950PR&950DT products: The data type can be `torch.float16`, `torch.bfloat16`, `torch.int8`, `torch_npu.int4` (`torch.int32`), `torch_npu.hifloat8`, `torch.float8_e4m3fn`, or `torch.float4_e2m1fn_x2`.
+  - Ascend 950PR&950DT products: The data type can be `torch.float16`, `torch.bfloat16`, `torch.int8`, or `torch_npu.int4` (`torch.int32`), `torch_npu.hifloat8`, `torch.float8_e4m3fn`, or `torch.float4_e2m1fn_x2`.
   <!-- end id11 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`query_rope`** (`Tensor`): Optional. RoPE information of the query in the Multi-Head Latent Attention (MLA) structure. The data type can be `torch.float16` or `torch.bfloat16`. Non-contiguous tensors are not supported. The data layout can be ND.
-- **`key_rope`** (`Tensor`): Optional. RoPE information of the key in the Multi-Head Latent Attention (MLA) structure. The data type can be `torch.float16` or `torch.bfloat16`. Non-contiguous tensors are not supported. The data layout can be ND.
+- **`key_rope`** (`Tensor`): Optional. RoPE information of the key in the MLA structure. The data type can be `torch.float16` or `torch.bfloat16`. Non-contiguous tensors are not supported. The data layout can be ND.
 - **`pse_shift`** (`Tensor`): Optional. Position embedding parameter within the attention structure. The data type can be `torch.float16` or `torch.bfloat16`. The data type of this parameter and that of `query` must comply with type promotion rules. Non-contiguous tensors are not supported. The data layout can be ND. This parameter can be set to `None` if this feature is not used.
 
-    - When `Q_S` is greater than 1: if `pse_shift` is `torch.float16`, `query` must be `torch.float16` or `torch.int8`; if `pse_shift` is `torch.bfloat16`, `query` must be `torch.bfloat16`. The input shape must be `(B, Q_N, Q_S, KV_S)` or `(1, Q_N, Q_S, KV_S)`. If `KV_S` of `pse_shift` is not 32-byte aligned, padding to 32 bytes is recommended to improve performance. There are no specific requirements for the padding values of the padded portion.
-    - When `Q_S` is equal to 1: if `pse_shift` is `torch.float16`, `query` must be `torch.float16`; if `pse_shift` is `torch.bfloat16`, `query` must be `torch.bfloat16`. The input shape must be (B, Q_N, 1, KV_S) or (1, Q_N, 1, KV_S). If `KV_S` of `pse_shift` is not 32-byte aligned, padding to 32 bytes is recommended to improve performance. There are no specific requirements for the padding values of the padded portion.
+    - When `Q_S` is greater than 1: if `pse_shift` is `torch.float16`, `query` must be `torch.float16` or `torch.int8`. If `pse_shift` is `torch.bfloat16`, `query` must be `torch.bfloat16`. The input shape must be `(B, Q_N, Q_S, KV_S)` or `(1, Q_N, Q_S, KV_S)`. If `KV_S` of `pse_shift` is not 32-byte aligned, padding to 32 bytes is recommended to improve performance. There are no specific requirements for the padding values of the padded portion.
+    - When `Q_S` is equal to 1: if `pse_shift` is `torch.float16`, `query` must be `torch.float16`. If `pse_shift` is `torch.bfloat16`, `query` must be `torch.bfloat16`. The input shape must be (B, Q_N, 1, KV_S) or (1, Q_N, 1, KV_S). If `KV_S` of `pse_shift` is not 32-byte aligned, padding to 32 bytes is recommended to improve performance. There are no specific requirements for the padding values of the padded portion.
 
 - **`atten_mask`** (`Tensor`): Optional. Masks the QK product to indicate whether correlation between tokens is computed. The data type can be `torch.bool`, `torch.int8`, or `torch.uint8`. Non-contiguous tensors are not supported. The data layout can be ND. This parameter can be set to `None` if this feature is not used.
 
@@ -154,7 +154,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
 - **`actual_seq_kvlen`** (`List[int]`): Optional. Valid sequence length of `key` and `value` across different batches. The data type can be `torch.int64`. The default value is `None`, indicating that the value is identical to the sequence length `S` in the `key` and `value` shapes. Constraints vary across different `Q_S` values. For details, see [Constraints for Q_S>1](#en-us_topic_0000001832267082_section_qs_gt1_constraint) and [Constraints for Q_S=1](#en-us_topic_0000001832267082_section_qs_eq1_constraint).
 - **`block_table`** (`Tensor`): Optional. Block mapping table used for KV storage in Paged Attention. The data type can be `torch.int32`. The data layout can be ND. This parameter can be set to `None` if this feature is not used.
-- **`dequant_scale_query`** (`Tensor`): Optional. Dequantization parameter of `query`, supporting only `pertoken + perhead` mode. The data type can be `torch.float32`. The data format can be $ND$. Pass `None` if this feature is not used. For details about the overall constraints, see [MLA Constraints](#en-us_topic_0000001832267082_section_mla_constraint).
+- **`dequant_scale_query`** (`Tensor`): Optional. Dequantization parameter of `query`, supporting only `pertoken + perhead` mode. The data type can be `torch.float32`. The data layout can be $ND$. Pass `None` if this feature is not used. For details about the overall constraints, see [MLA Constraints](#en-us_topic_0000001832267082_section_mla_constraint).
 
   <!-- npu="A3,910b" id15 -->
   - Atlas A2 products, Atlas A3 products: Only pertoken combined with perhead is supported. The data type can be `torch.float32`.
@@ -184,7 +184,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
 - **`dequant_offset_value`** (`Tensor`): Optional. Dequantization offset of `value` when the KV fake-quantization parameters are separated. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. The following modes are supported: `perchannel`, `pertensor`, `pertoken`, `pertensor` + `perhead`, `pertoken` + `perhead`, `pertoken` with offset managed by Paged Attention, and `pertoken` + `perhead` with offset managed by Paged Attention. Pass `None` if this feature is not used. For details about the overall constraints, see [Constraints for Q_S>1](#en-us_topic_0000001832267082_section_qs_gt1_constraint), [Constraints for Q_S=1](#en-us_topic_0000001832267082_section_qs_eq1_constraint), [GQA Fake Quantization + KV NZ Layout Constraints](#en-us_topic_0000001832267082_section_gqa_nz_constraint), and [MLA Constraints](#en-us_topic_0000001832267082_section_mla_constraint).
 - **`dequant_scale_key_rope`** (`Tensor`): Optional. **Reserved parameter, currently not used. Retain the default value.**
-- **`quant_scale_out`** (`Tensor`): Optional. Quantization factor for the output. The data type can be `torch.float32` or `torch.bfloat16`. The data layout can be ND. `pertensor` and `perchannel` modes are supported. When the input data type is `torch.bfloat16`, both `torch.float32` and `torch.bfloat16` are supported. Otherwise, only `torch.float32` is supported. In `perchannel` mode, if the output layout is `BSH`, the product of all dimensions of `quant_scale_out` must be identical to `H`. For other layouts, the product must equal `Q_N * D`. (You are advised to pass a shape of `(1, 1, H)` or `(H,)` when the output layout is `BSH`; `(1, Q_N, 1, D)` or `(Q_N, D)` when the output layout is `BNSD`; and `(1, 1, Q_N, D)` or `(Q_N, D)` when the output layout is `BSND`). Pass `None` if this feature is not used. For details about the overall constraints, see [General Constraints](#en-us_topic_0000001832267082_section_general_constraint).
+- **`quant_scale_out`** (`Tensor`): Optional. Quantization factor for the output. The data type can be `torch.float32` or `torch.bfloat16`. The data layout can be ND. `pertensor` and `perchannel` modes are supported. When the input data type is `torch.bfloat16`, both `torch.float32` and `torch.bfloat16` are supported. Otherwise, only `torch.float32` is supported. In `perchannel` mode, if the output layout is `BSH`, the product of all dimensions of `quant_scale_out` must be identical to `H`. For other layouts, the product must equal `Q_N * D`. (You are advised to pass a shape of `(1, 1, H)` or `(H,)` when the output layout is `BSH`, `(1, Q_N, 1, D)` or `(Q_N, D)` when the output layout is `BNSD`, and `(1, 1, Q_N, D)` or `(Q_N, D)` when the output layout is `BSND`). Pass `None` if this feature is not used. For details about the overall constraints, see [General Constraints](#en-us_topic_0000001832267082_section_general_constraint).
 - **`quant_offset_out`** (`Tensor`): Optional. Quantization offset for the output. The data type can be `torch.float32` or `torch.bfloat16`. The data layout can be ND. `pertensor` and `perchannel` modes are supported. If `quant_offset_out` is provided, its data type and shape must be identical to those of `quant_scale_out`. Pass `None` if this feature is not used. For details about the overall constraints, see [General Constraints](#en-us_topic_0000001832267082_section_general_constraint).
 - **`quant_scale_p`** (`Tensor`): Optional. **Reserved parameter, currently not used. Retain the default value.**
 
@@ -192,17 +192,17 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
   - Atlas A2 products, Atlas A3 products: Reserved parameter, not used currently. Use the default value.
   <!-- end id21 -->
   <!-- npu="950" id22 -->
-  - Ascend 950PR&950DT products: The data type can be `torch.float32`. The data layout supports ND. Per-tensor is supported, and the shape must be (1). If this function is not used, None can be passed.
+  - Ascend 950PR&950DT products: The data type can be `torch.float32`. The data layout can be ND. Per-tensor is supported, and the shape must be (1). If this function is not used, None can be passed.
   <!-- end id22 -->
 
 - **`learnable_sink`** (`Tensor`): Optional. Learnable sink token used to absorb attention scores. The data type can be `torch.bfloat16`. The data layout can be ND, and the shape must be `(Q_N,)`. The default value is `None`. For details about the overall constraints, see [learnable_sink Constraints](#en-us_topic_0000001832267082_section_learnable_sink_constraint).
 
 - **`num_query_heads`** (`int`): Optional. Number of heads for `query`. Pass this value as a Python `int`. In `BNSD` scenarios, this value must be identical to the shape of the N axis of `query`. Otherwise, an execution exception occurs. For details about the overall constraints, see [GQA Fake Quantization + KV NZ Layout Constraints](#en-us_topic_0000001832267082_section_gqa_nz_constraint).
 - **`num_key_value_heads`** (`int`): Optional. Number of heads for `key` and `value`, used to support Grouped-Query Attention (GQA) scenarios. Pass this value as a Python `int`. The default value is `0`, indicating that the number of heads for `key`, `value`, and `query` are identical. The value of `num_query_heads` must be divisible by `num_key_value_heads`, and the ratio of `num_query_heads` to `num_key_value_heads` cannot exceed 64. In `BSND`, `BNSD`, and `BNSD_BSND` (supported only when `Q_S` is greater than 1) scenarios, this value must also be identical to the shape of the N axis of `key` and `value`. Otherwise, an execution exception occurs. For details about the overall constraints, see [GQA Fake Quantization + KV NZ Layout Constraints](#en-us_topic_0000001832267082_section_gqa_nz_constraint).
-- **`softmax_scale`** (`float`): Optional. Scaling factor, the reciprocal of the square root of `d` in the formula, used as a scalar value for Muls in the computation flow. The data type can be `float32`. Its data type and the data type of `query` must meet the type deduction rules. The default value is `1.0`, which means no scaling is applied. **Passing `1/√D` (where D is the Head Dim) is recommended**. For example, when `D` is `128`, pass `1/math.sqrt(128.0)` to obtain correct attention calculation results.
+- **`softmax_scale`** (`float`): Optional. Scaling factor, the reciprocal of the square root of $d$ in the formula, used as a scalar value for Muls in the computation flow. The data type can be `float32`. Its data type and the data type of `query` must meet the type deduction rules. The default value is `1.0`, which means no scaling is applied. **Passing `1/√D` (where D is the Head Dim) is recommended**. For example, when `D` is `128`, pass `1/math.sqrt(128.0)` to obtain correct attention calculation results.
 - **`pre_tokens`** (`int`): Optional. Number of preceding tokens to associate in attention computation for sparse computation. The data type can be `int64`. The default value is `2147483647`. This parameter is invalid when `Q_S` is `1`.
 - **`next_tokens`** (`int`): Optional. Number of subsequent tokens to associate in attention computation for sparse computation. The data type can be `int64`. The default value is `2147483647`. This parameter is invalid when `Q_S` is `1`.
-- **`input_layout`** (`str`): Optional. Data layout of the input `query`, `key`, and `value`. The default value is "BSH".
+- **`input_layout`** (`str`): Optional. Data layout of the input `query`, `key`, and `value`. The default value is `"BSH"`.
 
     > [!NOTE]
     > When a layout format contains an underscore (_), the portion to the left of the underscore represents the layout of the input `query`, and the portion to the right represents the layout of the output. The operator performs layout conversion internally.
@@ -231,11 +231,11 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 - **`sparse_mode`** (`int`): Optional. Sparse mode. The default value is `0`. The data type can be `int64`. This parameter is invalid when `Q_S` is `1` and no RoPE input is provided. For details about the overall constraints when `input_layout` is `TND`, `TND_NTD`, or `NTD_TND`, see [MLA Constraints](#en-us_topic_0000001832267082_section_mla_constraint). For details about the overall constraints in GQA fake-quantization scenarios, see [GQA Fake Quantization + KV NZ Layout Constraints](#en-us_topic_0000001832267082_section_gqa_nz_constraint). Currently, only the values 0, 1, 2, 3, 4, and 9 are supported. The values 5, 6, 7, and 8 (representing `prefix`, `global`, `dilated`, and `block_local`, respectively) are not yet implemented and should not be used.
 
     <!-- npu="A3,910b" id25 -->
-    - Atlas A2 products, Atlas A3 products:
+    - Atlas A2 products, Atlas A3 products
         - Currently only the values 0, 1, 2, 3, 4, and 9 are supported.
     <!-- end id25 -->
     <!-- npu="950" id26 -->
-    - Ascend 950PR&950DT products:
+    - Ascend 950PR&950DT products
         - Currently only the values 0, 1, 2, 3, and 4 are supported.
     <!-- end id26 -->
 
@@ -246,9 +246,9 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     | 2 | leftUpCausal | Mask for the upper-left causal mode | Optimized `atten_mask` matrix `(2048 * 2048)` |
     | 3 | rightDownCausal | Mask for the lower-right causal mode, corresponding to the lower-triangular scenario with the top-right vertex as the partition point | Optimized `atten_mask` matrix `(2048 * 2048)` |
     | 4 | band | Mask for the band mode | Optimized `atten_mask` matrix `(2048 * 2048)` |
-    | 9 | treeMask | Tree attention mask for speculative decoding scenarios. Supported only in MLA scenarios (where `query_rope` and `key_rope` are not `None`). Left padding, `pse_shift`, and `sharedPrefix` are not supported. The output `dtype` does not support `torch.int8`. Each batch must satisfy $Q\_S \le KV\_S$. | Required (custom tree mask) |
+    | 9 | treeMask | Tree attention mask for speculative decoding scenarios. Supported only in MLA scenarios (where `query_rope` and `key_rope` are not `None`). Left padding, `pse_shift`, and `sharedPrefix` are not supported. `torch.int8` is not supported for the output `dtype`. Each batch must satisfy $Q\_S \le KV\_S$. | Required (custom tree mask) |
 
-- **`block_size`** (`int`): Optional. Maximum number of tokens in each block of KV storage in Paged Attention. The data type can be `int64`. The default value is 0.
+- **`block_size`** (`int`): Optional. Maximum number of tokens in each block of KV storage in Paged Attention. The data type can be `int64`. The default value is `0`.
 - **`query_quant_mode`** (`int`): Optional. Fake-quantization mode for `query`. Only 3 can be passed, indicating mode 3: `pertoken` + `perhead` mode.
 
   <!-- npu="A3,910b" id27 -->
@@ -258,10 +258,10 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
   - Ascend 950PR&950DT products: Represents mode 3: per-token combined with per-head mode. Represents mode 6: per-token-group full quantization mode. Represents mode 7: FP8 per-block full quantization mode.
   <!-- end id28 -->
 
-- **`key_quant_mode`** (`int`): Optional. Fake-quantization mode for `key`. The default value is 0. Except for scenarios where `key_quant_mode` is `0` and `value_quant_mode` is `1`, this value must be identical to `value_quant_mode`. For details about the overall constraints, see [Constraints for Q_S>1](#en-us_topic_0000001832267082_section_qs_gt1_constraint) and [Constraints for Q_S=1](#en-us_topic_0000001832267082_section_qs_eq1_constraint).
+- **`key_quant_mode`** (`int`): Optional. Fake-quantization mode for `key`. The default value is `0`. Except for scenarios where `key_quant_mode` is `0` and `value_quant_mode` is `1`, this value must be identical to `value_quant_mode`. For details about the overall constraints, see [Constraints for Q_S>1](#en-us_topic_0000001832267082_section_qs_gt1_constraint) and [Constraints for Q_S=1](#en-us_topic_0000001832267082_section_qs_eq1_constraint).
 
     <!-- npu="A3,910b" id29 -->
-    - Atlas A2 products, Atlas A3 products: When Q_S>=2, only the values 0 and 1 are supported; when Q_S=1, the values 0, 1, 2, 3, 4, and 5 are supported.
+    - Atlas A2 products, Atlas A3 products: When Q_S>=2, only the values 0 and 1 are supported. When Q_S=1, the values 0, 1, 2, 3, 4, and 5 are supported.
     <!-- end id29 -->
     <!-- npu="950" id30 -->
     - Ascend 950PR&950DT products: The values 0, 1, 2, 3, 4, 5, 6, and 7 are supported.
@@ -273,8 +273,8 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     | 1 | pertoken mode |
     | 2 | pertensor combined with perhead mode |
     | 3 | pertoken combined with perhead mode |
-    | 4 | pertoken combined with the page attention mode for managing scale/offset |
-    | 5 | pertoken combined with perhead and using the page attention mode for managing scale/offset |
+    | 4 | pertoken combined with the Paged Attention mode for managing scale/offset |
+    | 5 | pertoken combined with perhead and using the Paged Attention mode for managing scale/offset |
     | 6 | per-token-group mode |
     | 7 | FP8 per-block full quantization mode |
     | 8 | per-channel-group full quantization mode |
@@ -282,7 +282,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 - **`value_quant_mode`** (`int`): Optional. Fake-quantization mode for `value`. Mode numbering is identical to that of `key_quant_mode`. The default value is `0`. Except for scenarios where `key_quant_mode` is `0` and `value_quant_mode` is `1`, this value must be identical to `key_quant_mode`. For details about the overall constraints, see [Constraints for Q_S>1](#en-us_topic_0000001832267082_section_qs_gt1_constraint), [Constraints for Q_S=1](#en-us_topic_0000001832267082_section_qs_eq1_constraint), and [GQA Fake Quantization + KV NZ Layout Constraints](#en-us_topic_0000001832267082_section_gqa_nz_constraint).
 
     <!-- npu="A3,910b" id31 -->
-    - Atlas A2 products, Atlas A3 products: When Q_S>=2, only the values 0 and 1 are supported; when Q_S=1, the values 0, 1, 2, 3, 4, and 5 are supported.
+    - Atlas A2 products, Atlas A3 products: When Q_S>=2, only the values 0 and 1 are supported. When Q_S=1, the values 0, 1, 2, 3, 4, and 5 are supported.
     <!-- end id31 -->
     <!-- npu="950" id32 -->
     - Ascend 950PR&950DT products: The values 0, 1, 2, 3, 4, 5, 6, 7, and 8 are supported.
@@ -358,7 +358,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 > - [**MLA Scenario Constraints**](#en-us_topic_0000001832267082_section_mla_constraint) (when `query_rope` and `key_rope` are provided): Constraints on D=512, constraints on D=128, and TND scenario constraints.
 > - [**GQA Fake Quantization + KV NZ Layout Constraints**](#en-us_topic_0000001832267082_section_gqa_nz_constraint): KV NZ input layout, `dequant_scale` constraints, `sparse_mode` constraints, and constraints on `num_query_heads`/`num_key_value_heads` combinations.
 > - [**`learnable_sink` Constraints**](#en-us_topic_0000001832267082_section_learnable_sink_constraint): Scenario-specific constraints when the `learnable_sink` parameter is used.
-> - [** Constraints for Q_S>1 (Full Inference)**](#en-us_topic_0000001832267082_section_qs_gt1_constraint): Input shape constraints, `sparse_mode` constraints, Paged Attention constraints, quantization constraints, `pse_shift` constraints, and separation of KV fake-quantization parameters.
+> - [**Constraints for Q_S>1 (Full Inference)**](#en-us_topic_0000001832267082_section_qs_gt1_constraint): Input shape constraints, `sparse_mode` constraints, Paged Attention constraints, quantization constraints, `pse_shift` constraints, and separation of KV fake-quantization parameters.
 > - [**Constraints for Q_S=1 (Incremental Inference)**](#en-us_topic_0000001832267082_section_qs_eq1_constraint): Input shape constraints, Paged Attention constraints, and separation of KV fake-quantization parameters.
 
 ### General constraints<a name="en-us_topic_0000001832267082_section_general_constraint"></a>
@@ -404,7 +404,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             <!-- end id42 -->
             <!-- npu="950" id43 -->
             - Ascend 950PR&950DT products:
-                - sparse: When Q_S equals 1, only sparse=0 without mask is supported; when Q_S is greater than 1, only sparse=3 with mask passed is supported.
+                - sparse: When Q_S equals 1, only sparse=0 without mask is supported. When Q_S is greater than 1, only sparse=3 with mask passed is supported.
                 - When `query_rope` is configured, the s of `query` must be 1-16. In fp8 full quantization scenarios, n supports 32, 64, and 128; in `torch.int8` scenarios, n supports 1, 2, 4, 8, 16, 32, 64, and 128, and d is 512. In the shape of `query_rope`, b, n, and s are consistent with those of `query`, and d is 64.
                 - When `key_rope` is configured, the n of `key` must be 1 and d must be 512. In the shape of `key_rope`, b, n, and s are consistent with those of `key`, and d is 64.
                 - sparse: sparse=0 without mask and sparse=3 with mask passed are supported.
@@ -431,7 +431,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
                 - When `key_rope` is configured: The `D` dimension of `key_rope` must be `64`, and all other dimensions must match those of `key`. 
                 - `input_layout`: BSH, BSND, BNSD, BNSD\_BSND, TND, NTD, NTD\_TND.
                 - PSE, prefix, fake quantization, full quantization, and post-quantization are not supported.
-                - When kv is a tensorlist, b in the shape of `key_rope` must be consistent with the tensorlist length; n and s must be equal to the n and s of each tensor in the tensorlist; and d is 64.
+                - When kv is a tensorlist, b in the shape of `key_rope` must be consistent with the tensorlist length; n and s must be equal to the n and s of each tensor in the tensorlist, and d is 64.
             <!-- end id45 -->
 
     <!-- npu="A3,910b" id46 -->
@@ -446,7 +446,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             - Left padding, tensorlist, PSE, prefix, fake-quantization, full quantization, post-quantization, and empty tensors are not supported.
 
         - When `D` of `query` is not `512`:
-            - When `query_rope` and `key_rope` are omitted: in `TND` layouts, `Q_D` (`D` dimension of `query`), `K_D` (`D` dimension of `key`), and `V_D` (`D` dimension of `value`) must all be `128`, or `Q_D` and `K_D` must be `192` with `V_D` equal to `128` or `192`; in `NTD` layouts, `V_D` must not be `192`; and in `NTD_TND` layouts, `Q_D` and `K_D` must be `128` or `192`, and `V_D` must be `128`. When `query_rope` and `key_rope` are provided, `Q_D`, `K_D`, and `V_D` must all be `128`. In GQA and Paged Attention scenarios, `V_D` must not be `192`. In MHA scenarios, `Q_D`, `K_D`, and `V_D` must all be `64` or all be `128`, or when `Q_D` and `K_D` are `192`, `V_D` must be `128`.
+            - When `query_rope` and `key_rope` are omitted: in `TND` layouts, `Q_D` (`D` dimension of `query`), `K_D` (`D` dimension of `key`), and `V_D` (`D` dimension of `value`) must all be `128`, or `Q_D` and `K_D` must be `192` with `V_D` equal to `128` or `192`; in `NTD` layouts, `V_D` must not be `192`, and in `NTD_TND` layouts, `Q_D` and `K_D` must be `128` or `192`, and `V_D` must be `128`. When `query_rope` and `key_rope` are provided, `Q_D`, `K_D`, and `V_D` must all be `128`. In GQA and Paged Attention scenarios, `V_D` must not be `192`. In MHA scenarios, `Q_D`, `K_D`, and `V_D` must all be `64` or all be `128`, or when `Q_D` and `K_D` are `192`, `V_D` must be `128`.
             - `TND`, `NTD`, and `NTD_TND` layouts are supported.
             - In Paged Attention scenarios, `block_size` must be a multiple of 16 and less than or equal to 1024.
             - In MHA scenarios, only `torch.float16` and `torch.bfloat16` data types are supported. When the data type is `torch.float16`, `inner_precise` supports only values of `0` and `1`. When the data type is `torch.bfloat16`, `inner_precise` supports only a value of `0`. When `sparse_mode` is `0`, `atten_mask` must not be provided. When `sparse_mode` is `3` or `4`, an optimized `atten_mask` matrix must be provided. Paged Attention supports only the `BnBsH` format, where the KV cache layout is `(blockNum, blocksize, H)`, with `blockNum` indicating the number of blocks, `blocksize` the number of tokens per block, and `H` the hidden layer size.
@@ -458,9 +458,9 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         - Left padding, tensorlist, pse, and prefix are not supported.
     <!-- end id47 -->
 
-### GQA fake-quantization + KV NZ format constraints<a name="en-us_topic_0000001832267082_section_gqa_nz_constraint"></a>
+### GQA fake-quantization + KV NZ data layout constraints<a name="en-us_topic_0000001832267082_section_gqa_nz_constraint"></a>
 
-- The parameter constraints when KV is in $NZ$ format in GQA fake-quantization scenarios are as follows:
+- The parameter constraints when KV is in NZ data layout in GQA fake-quantization scenarios are as follows:
     - `input_layout` supports only `BSH`, `BSND`, or `BNSD`.
     - `key` and `value` support only `NZ` layout inputs with shape `[blockNum, KV_N, D/32, blockSize, 32]`.
     - Only KV separation is supported.
@@ -473,7 +473,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         - Only page_attention scenarios are supported, and `block_size` supports only 128 or 512;
         - The perchannel and pertoken modes are supported. The `query` data type is fixed to `torch.bfloat16`, and `key` and `value` are fixed to `torch.int8`. The D of `query`, `key`, and `value` supports only 128. The `query` Sequence Length supports only 1-16;
         - dtype of `dequant_scale_key` and `dequant_scale_value`: in perchannel mode, only the `torch.bfloat16` type is supported; in pertoken mode, only the `torch.float32` type is supported;
-        - shape of `dequant_scale_key` and `dequant_scale_value`: in perchannel mode, when the layout is BSH, [H] must be passed; when the layout is BNSD, [KV_N,1,D] must be passed; when the output is BSND, [KV_N, D] must be passed. In pertoken mode, [B,KV_S] must be passed, and S must be greater than or equal to the second dimension of `block_table` multiplied by `block_size`;
+        - shape of `dequant_scale_key` and `dequant_scale_value`: in perchannel mode, when the layout is BSH, [H] must be passed. When the layout is BNSD, [KV_N,1,D] must be passed. When the output is BSND, [KV_N, D] must be passed. In pertoken mode, [B,KV_S] must be passed, and S must be greater than or equal to the second dimension of `block_table` multiplied by `block_size`;
         - When MTP is `0`, `sparse_mode` can be `0`, and `atten_mask` must not be provided. When MTP is greater than 0 and less than 16, `sparse_mode` can be `3`, and an optimized `atten_mask` matrix must be provided with shape `(2048, 2048)`, or `sparse_mode` can be `9`, requiring a tree mask where the recommended shape is `(B, Q_S, Q_S)` for the `BSH`, `BSND`, or `BNSD` layouts, and a 1D tensor shape `(∑Q_Si²,)` for the `TND` layout where the total length equals the sum of the squared query sequence lengths of all batches.
         - Configuring `dequant_offset_key` and `dequant_offset_value` is not supported.
         - Left padding, tensorlist, PSE, prefix, and post-quantization are not supported.
@@ -481,9 +481,9 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     <!-- npu="950" id49 -->
     - Ascend 950PR&950DT products:
         - Only the per-channel mode is supported. The query data type is fixed to `torch.bfloat16`, and key and value are fixed to `torch.int8`. The D of `query`, `key`, and `value` supports only 128. The `query` Sequence Length supports only 1-16;
-        - shape of `dequant_scale_key` and `dequant_scale_value`: when the layout is BSH, [H] must be passed; when the layout is BNSD, [N,1,D] must be passed; when the output is BSND, [N, D] must be passed;
-        - When MTP equals 0, `sparse_mode`=0 without mask passed is supported; when MTP is greater than 0 and less than 16, `sparse_mode`=3 with the optimized `atten_mask` matrix passed is supported, and the shape of the `atten_mask` matrix must be (2048*2048);
-        - Tensorlist, PSE, page attention, and post-quantization are not supported.
+        - shape of `dequant_scale_key` and `dequant_scale_value`: when the layout is BSH, [H] must be passed. When the layout is BNSD, [N,1,D] must be passed. When the output is BSND, [N, D] must be passed;
+        - When MTP equals 0, `sparse_mode`=0 without mask passed is supported. When MTP is greater than 0 and less than 16, `sparse_mode`=3 with the optimized `atten_mask` matrix passed is supported, and the shape of the `atten_mask` matrix must be (2048*2048);
+        - Tensorlist, PSE, Paged Attention, and post-quantization are not supported.
     <!-- end id49 -->
 
 ### `learnable_sink` Constraints<a name="en-us_topic_0000001832267082_section_learnable_sink_constraint"></a>
@@ -532,15 +532,15 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
     - `actual_seq_qlen`:
 
-        Atlas A2 products, Atlas A3 products: The valid Sequence Length of each batch in this parameter must not be greater than the Sequence Length of the corresponding batch in `query`. When the passed length of seqlen is 1, each batch uses the same seqlen; when the passed length is greater than or equal to Batch, the first Batch values of seqlen are used. Other lengths are not supported. When the `input_layout` of `query` is TND/NTD_TND, for comprehensive constraints, see [MLA scenario constraints](#mla-scenario-constraints).
+        Atlas A2 products, Atlas A3 products: The valid Sequence Length of each batch in this parameter must not be greater than the Sequence Length of the corresponding batch in `query`. When the passed length of seqlen is 1, each batch uses the same seqlen. When the passed length is greater than or equal to Batch, the first Batch values of seqlen are used. Other lengths are not supported. When the `input_layout` of `query` is TND/NTD_TND, for comprehensive constraints, see [MLA scenario constraints](#mla-scenario-constraints).
 
         Ascend 950PR&950DT products: This parameter must be a non-negative number, and its meaning and interception conditions differ for different `input_layout` values. Generally, this parameter is optional, and its length is 1 or greater than or equal to the Batch value of `query`. The value in this parameter represents the actual length of each batch and must not be greater than Q_S. When `input_layout` is TND, this parameter must be passed, and the number of elements of this parameter is used as the Batch value. The value of each element indicates the sum of the seqlens of the current batch and all preceding batches. Therefore, the value of the latter element must be greater than or equal to that of the former element, and negative values must not occur.
 
     - `actual_seq_kvlen`:
 
-        Atlas A2 products, Atlas A3 products: The valid Sequence Length of each batch in this parameter must not be greater than the Sequence Length of the corresponding batch in `key/value`. When the passed length of seqlenKv is 1, each batch uses the same seqlenKv; when the passed length is greater than or equal to Batch, the first Batch values of seqlenKv are used. Other lengths are not supported. When the `input_layout` of `key/value` is TND/NTD_TND, for comprehensive constraints, see [MLA scenario constraints](#mla-scenario-constraints).
+        Atlas A2 products, Atlas A3 products: The valid Sequence Length of each batch in this parameter must not be greater than the Sequence Length of the corresponding batch in `key/value`. When the passed length of seqlenKv is 1, each batch uses the same seqlenKv. When the passed length is greater than or equal to Batch, the first Batch values of seqlenKv are used. Other lengths are not supported. When the `input_layout` of `key/value` is TND/NTD_TND, for comprehensive constraints, see [MLA scenario constraints](#mla-scenario-constraints).
 
-        Ascend 950PR&950DT products: When passed in, this parameter must be a non-negative number, and its meaning and interception conditions differ for different `input_layout` values. Generally, this parameter is optional, and the valid seqlenKv of each batch in this parameter must not be greater than the seqlenKv of the corresponding batch in `key/value`. When the passed length of this parameter is 1, each batch uses the same seqlenKv; when the passed length is greater than or equal to Batch, the first Batch values of seqlenKv are used. Other lengths are not supported. When the `input_layout` of `key/value` is TND, this parameter must be passed, and the number of elements of this parameter equals the Batch value. The value of each element indicates the sum of the seqlenKv values of the current batch and all preceding batches. Therefore, the value of the latter element must be greater than or equal to that of the former element, and negative values must not occur.
+        Ascend 950PR&950DT products: When passed in, this parameter must be a non-negative number, and its meaning and interception conditions differ for different `input_layout` values. Generally, this parameter is optional, and the valid seqlenKv of each batch in this parameter must not be greater than the seqlenKv of the corresponding batch in `key/value`. When the passed length of this parameter is 1, each batch uses the same seqlenKv. When the passed length is greater than or equal to Batch, the first Batch values of seqlenKv are used. Other lengths are not supported. When the `input_layout` of `key/value` is TND, this parameter must be passed, and the number of elements of this parameter equals the Batch value. The value of each element indicates the sum of the seqlenKv values of the current batch and all preceding batches. Therefore, the value of the latter element must be greater than or equal to that of the former element, and negative values must not occur.
 
     - `sparse_mode`:
 
@@ -558,7 +558,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
         <!-- npu="A3,910b" id58 -->
         - Atlas A2 products, Atlas A3 products:
-            - When `sparse_mode` is `9`, this mode is supported only in MLA scenarios where `query_rope` and `key_rope` are both provided. `atten_mask` must not be `None`. When `input_layout` is `BSH`, `BSND`, or `BNSD`, the shape must be `(B, Q_S, Q_S)`; when `input_layout` is `TND`, the shape must be a 1D tensor `(∑Q_Si²,)` where the total length equals the sum of the squared query sequence lengths of all batches. Left padding, `pse_shift`, and `sharedPrefix` are not supported.
+            - When `sparse_mode` is `9`, this mode is supported only in MLA scenarios where `query_rope` and `key_rope` are both provided. `atten_mask` must not be `None`. When `input_layout` is `BSH`, `BSND`, or `BNSD`, the shape must be `(B, Q_S, Q_S)`. When `input_layout` is `TND`, the shape must be a 1D tensor `(∑Q_Si²,)` where the total length equals the sum of the squared query sequence lengths of all batches. Left padding, `pse_shift`, and `sharedPrefix` are not supported.
         <!-- end id58 -->
 
     - Paged Attention scenarios:
@@ -568,12 +568,12 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         - In Paged Attention scenarios, when the input KV cache layout is `(blocknum, blocksize, H)` and the product of `KV_N` and `D` is greater than 65535, execution is blocked and an error is raised due to hardware constraints. This can be resolved by enabling GQA (to reduce `KV_N`) or by changing the KV cache layout to `(blocknum, KV_N, blocksize, D)`. When the `input_layout` of `query` is `BNSD` or `TND`, the KV cache supports both `(blocknum, blocksize, H)` and `(blocknum, KV_N, blocksize, D)` layouts. When it is `BSH` or `BSND`, only `(blocknum, blocksize, H)` is supported. The value of `blocknum` must not be less than the total number of blocks required across all batches, calculated from `actual_seq_kvlen` and `block_size`. The shapes of `key` and `value` must be identical.
 
         <!-- npu="A3,910b" id59 -->
-        - Atlas A2 products, Atlas A3 products: Page attention does not support fake-quantization scenarios.
+        - Atlas A2 products, Atlas A3 products: Fake-quantization scenarios are not supported for Paged Attention.
         <!-- end id59 -->
         <!-- npu="950" id60 -->
-        - Ascend 950PR&950DT products: In page attention fake-quantization scenarios, `query` can be `torch.float16`/`torch.bfloat16`, and the dtype of `key` and `value` can be `torch.int8`/`torch_npu.hifloat8`/`torch.float8_e4m3fn`/`torch.float4_e2m1fn_x2`/`torch_npu.int4` (`torch.int32`). When the kv cache is 5D, the kv cache layout is (blocknum, KV_N, D/16, blocksize, 16). In addition, when the dtype of `key` and `value` is `torch.int32`, the kv cache layout is (blocknum, KV_N, D/2, blocksize, 2).
+        - Ascend 950PR&950DT products: In Paged Attention fake-quantization scenarios, `query` can be `torch.float16`/`torch.bfloat16`, and the dtype of `key` and `value` can be `torch.int8`/`torch_npu.hifloat8`/`torch.float8_e4m3fn`/`torch.float4_e2m1fn_x2`/`torch_npu.int4` (`torch.int32`). When the kv cache is 5D, the kv cache layout is (blocknum, KV_N, D/16, blocksize, 16). In addition, when the dtype of `key` and `value` is `torch.int32`, the kv cache layout is (blocknum, KV_N, D/2, blocksize, 2).
         <!-- end id60 -->
-        - Paged Attention does not support fake-quantization or tensorlist.
+        - Fake-quantization and tensorlist are not supported for Paged Attention.
         - In Paged Attention scenarios, `actual_seq_kvlen` must be provided.
         - In Paged Attention scenarios, `block_table` must be a 2D tensor. Its first dimension must equal `B`, and its second dimension must be no less than `maxBlockNumPerSeq` (the maximum number of blocks corresponding to `actual_seq_kvlen` across batches).
 
@@ -583,7 +583,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         <!-- end id61 -->
         <!-- npu="950" id62 -->
         - Ascend 950PR&950DT products:
-            - In page attention scenarios, two formats and `torch.float32`/`torch.bfloat16` are supported. Scenarios where the input `query` is `torch.int8` support only PA_NZ.
+            - In Paged Attention scenarios, two formats and `torch.float32`/`torch.bfloat16` are supported. Scenarios where the input `query` is `torch.int8` support only PA_NZ.
         <!-- end id62 -->
         - When Paged Attention is enabled, the input sequence length `KV_S` must be greater than or equal to the product of `maxBlockNumPerSeq` and `block_size` in the following scenarios:
             - When `atten_mask` is provided and its shape is identical to `(B, 1, Q_S, KV_S)`.
@@ -623,18 +623,18 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         <!-- npu="A3,910b" id65 -->
         - Atlas A2 products, Atlas A3 products:
             - Only `pertoken` and `perchannel` modes are supported. In `pertoken` mode, the shapes of both parameters must be `(B, KV_S)`, and their data types must be `torch.float32`. In `perchannel` mode, the shapes of both parameters must be `(KV_N, D)` or `(H)`, and their data types must be `torch.bfloat16`, where `H` equals the product of `KV_N` and `D`.
-            - When `dequant_scale_key` and `dequant_scale_value` are both provided, the sequence length `S` of `query` must be less than or equal to 16. The data type of `query` must be `torch.bfloat16`, the data types of `key` and `value` must be `torch.int8`, and the output data type must be `torch.bfloat16`. This configuration does not support tensorlist or Paged Attention.
+            - When `dequant_scale_key` and `dequant_scale_value` are both provided, the sequence length `S` of `query` must be less than or equal to 16. The data type of `query` must be `torch.bfloat16`, the data types of `key` and `value` must be `torch.int8`, and the output data type must be `torch.bfloat16`. Tensorlist and Paged Attention are not supported in this configuration.
         <!-- end id65 -->
         <!-- npu="950" id66 -->
         - Ascend 950PR&950DT products:
-            - Nine modes are supported: per-channel, per-tensor, per-token, per-tensor combined with per-head, per-token combined with per-head, per-token using page attention mode to manage scale/offset, per-token combined with per-head using page attention mode to manage scale/offset, and `key` supporting per-channel combined with `value` supporting per-token and per-token-group.
+            - Nine modes are supported: per-channel, per-tensor, per-token, per-tensor combined with per-head, per-token combined with per-head, per-token using Paged Attention mode to manage scale/offset, per-token combined with per-head using Paged Attention mode to manage scale/offset, and `key` supporting per-channel combined with `value` supporting per-token and per-token-group.
             - When neither `dequant_scale_key` nor `dequant_scale_value` is empty, except in scenarios where `key_quant_mode` is 0 and `value_quant_mode` is 1, their shapes must be consistent. When neither `dequant_offset_key` nor `dequant_offset_value` is empty, except in scenarios where `key_quant_mode` is 0 and `value_quant_mode` is 1, their shapes must be consistent.
         <!-- end id66 -->
         - The following table describes quantization modes for scale and offset management.
 
             > [!NOTE]
             > The scale and offset parameters are `dequant_scale_key`, `dequant_scale_value`, `dequant_offset_key`, and `dequant_offset_value`.
-            > When Q_S is greater than 1, different products support different quantization modes:
+            > When Q_S is greater than 1, different products support different quantization modes.
             > <!-- npu="A3,910b" id81 -->
             > - Atlas A2 products, Atlas A3 products: Only the per-channel and per-token modes are supported.
             > <!-- end id81 -->
@@ -642,15 +642,15 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             > - Ascend 950PR&950DT products: All the quantization modes below are supported.
             > <!-- end id82 -->
 
-            | Quantization Mode | scale and offset conditions in this scenario | `key` and `value` conditions in this scenario |
+            | Quantization Mode | Scale and Offset Conditions | `key` and `value` Conditions |
             | --- | --- | --- |
             | per-channel mode | The shapes of the two parameters support (N, 1, D), (N, D), (H), (1, N, 1, D), (1, N, D), and (1, H), and the data type is the same as that of `query`. | <li>Atlas A2 products, Atlas A3 products: Only the `key` and `value` data types of `torch.int8` are supported.</li><li>Ascend 950PR&950DT products: Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`), `torch.int8`, `torch_npu.hifloat8`, or `torch.float8_e4m3fn`. When the type is `torch_npu.hifloat8` or `torch.float8_e4m3fn`, `dequant_offset` is not supported.</li> |
             | per-token mode | The shapes of the two parameters are both (B, S), and the data type is fixed to `torch.float32`. | <li>Atlas A2 products, Atlas A3 products: Only the `key` and `value` data types of `torch.int8` are supported.</li><li>Ascend 950PR&950DT products: Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`), `torch.int8`, or `torch.float8_e4m3fn`.</li> |
             | per-tensor mode | The shapes of the two parameters are both (1,), and the data type is the same as that of `query`. | Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`) or `torch.int8`. |
             | per-tensor combined with per-head mode | The shapes of the two parameters are both (N,), and the data type is the same as that of `query`. | Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`) or `torch.int8`. |
             | per-token combined with per-head mode | The shapes of the two parameters are both (B, N, S), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`) or `torch.int8`. |
-            | per-token combined with the page attention mode | The shapes of the two parameters are both (blocknum, blocksize), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch.int8` or `torch.float8_e4m3fn`. |
-            | per-token combined with per head and using the page attention mode | The shapes of the two parameters are both (blocknum, N, blocksize), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch.int8`. |
+            | per-token combined with the Paged Attention mode | The shapes of the two parameters are both (blocknum, blocksize), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch.int8` or `torch.float8_e4m3fn`. |
+            | per-token combined with per head and using the Paged Attention mode | The shapes of the two parameters are both (blocknum, N, blocksize), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch.int8`. |
             | `key` supports per-channel combined with `value` supports per-token mode | For `key` supporting per-channel, the shapes of the two parameters can be (N, 1, D), (N, D), (H), (1, N, 1, D), (1, N, D), or (1, H), and the data type is the same as that of `query`. | Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`) or `torch.int8`. |
             | For `value` supporting per-token, the shapes of the two parameters are both (B, S) and the data type is fixed to `torch.float32`. | | |
             | per-token-group mode | The shape of `dequant_scale` is (1, B, N, S, D/32), the data type is fixed to `torch.float8_e8m0fnu`, and `dequant_offset` is not supported. | Supported when the data types of `key` and `value` are `torch.float4_e2m1fn_x2`. |
@@ -663,7 +663,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             - `query_quant_mode`, `key_quant_mode`, and `value_quant_mode` are 6, 6, and 8, respectively.
             - The data types of `dequant_scale_query`, `dequant_scale_key`, and `dequant_scale_value` are fixed to `torch.float8_e8m0fnu`.
             - `input_layout` supports only TND, and both Paged Attention and non-Paged Attention scenarios are supported. The shape of `query` is (Q_T, Q_N, D). `key` and `value` are passed in according to the shape of the Paged Attention scenario. The kv cache layout supports (blocknum, KV_N, blocksize, D) or (blocknum, KV_N, D/D0, blocksize, D0), where blocksize is fixed at 512.
-            - When Q_S \* G > 80, the shape of `dequant_scale_query` is recommended to be (Q_T, Q_N, D/64, 2); when Q_S * G <= 80, the shape of the input parameter `dequant_scale_query` is recommended to be (KV_N, Q_T, G, D/64, 2). In non-Paged Attention scenarios, the shape of `dequant_scale_key` is (KV_T, KV_N, D/64, 2), and the shape of `dequant_scale_value` is (KV_T/64, KV_N, D, 2). In Paged Attention scenarios where the kv cache layout is BnNBsD, the shape of `dequant_scale_key` is (Bn, KV_N, Bs, D/64, 2), and the shape of `dequant_scale_value` is (Bn, KV_N, Bs/64, D, 2). When the kv cache layout is $NZ$, the shape of `dequant_scale_key` is (Bn, KV_N, Bs/16, D/64, 16, 2), and the shape of `dequant_scale_value` is (Bn, KV_N, D/16, Bs/64, 16, 2).
+            - When Q_S \* G > 80, the shape of `dequant_scale_query` is recommended to be (Q_T, Q_N, D/64, 2). When Q_S * G <= 80, the shape of the input parameter `dequant_scale_query` is recommended to be (KV_N, Q_T, G, D/64, 2). In non-Paged Attention scenarios, the shape of `dequant_scale_key` is (KV_T, KV_N, D/64, 2), and the shape of `dequant_scale_value` is (KV_T/64, KV_N, D, 2). In Paged Attention scenarios where the kv cache layout is BnNBsD, the shape of `dequant_scale_key` is (Bn, KV_N, Bs, D/64, 2), and the shape of `dequant_scale_value` is (Bn, KV_N, Bs/64, D, 2). When the kv cache layout is $NZ$, the shape of `dequant_scale_key` is (Bn, KV_N, Bs/16, D/64, 16, 2), and the shape of `dequant_scale_value` is (Bn, KV_N, D/16, Bs/64, 16, 2).
             - `sparse_mode` 0 and 3 are supported, and when `sparse_mode` is 0, the mask matrix must not be passed.
             - `inner_precise` 0 and 1 are supported.
             - softmax_lse is supported.
@@ -682,7 +682,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
             - `sparse_mode` 0 and 3 are supported, and when `sparse_mode` is 0, the mask matrix must not be passed.
             - `inner_precise` 0 and 1 are supported.
             - softmax_lse is supported.
-            - PScale static quantization is supported. The shape of PScale is (1), the data type is `torch.float32`, and it is optional. If not passed, the default value is 1.0.
+            - PScale static quantization is supported. The shape of PScale is (1), the data type is `torch.float32`, and it is optional. If not passed, the default value is `1.0`.
             - During single-operator direct calls in Paged Attention scenarios, `key`, `value`, and `dequant_scale_key` support only non-contiguous scenarios on axis 0 and axis 1.
             - rope, left padding, tensorlist, prefix, and pse are not supported.
     <!-- end id68 -->
@@ -715,7 +715,7 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         - Atlas A2 products and Atlas A3 products: The valid sequence length of each batch in this parameter must be less than or equal to the sequence length of the corresponding batch in `key` and `value`. If the length of this parameter is 1, all batches use the same sequence length. If the length is greater than or equal to the batch size, only the first `batch_size` elements are used. Other lengths are not supported. For details about the overall constraints when `input_layout` of `key` and `query` is `TND` or `TND_NTD`, see [MLA Constraints](#en-us_topic_0000001832267082_section_mla_constraint).
         <!-- end id72 -->
         <!-- npu="950" id73 -->
-        - Ascend 950PR&950DT products: This parameter must be a non-negative number, and its meaning and interception conditions differ for different `input_layout` values. Generally, this parameter is optional, and the valid Sequence Length of each batch in this parameter must not be greater than the seqlenKv of the corresponding batch in `key/value`. When the passed length of this parameter is 1, each batch uses the same seqlenKv; when the passed length is greater than or equal to Batch, the first Batch values of seqlenKv are used. Other lengths are not supported. When `input_layout` is TND/TND_NTD, this parameter must be passed. In non-PA scenarios, the b-th value indicates the accumulated length of the S axes of the first b batches, and the values must be arranged in increasing order (greater than or equal to the previous value). The number of elements of this parameter represents the total number of batches. In PA scenarios, its length equals the Batch value of `key/value`, it represents the actual length of each batch, and the values must not be greater than KV_S.
+        - Ascend 950PR&950DT products: This parameter must be a non-negative number, and its meaning and interception conditions differ for different `input_layout` values. Generally, this parameter is optional, and the valid Sequence Length of each batch in this parameter must not be greater than the seqlenKv of the corresponding batch in `key/value`. When the passed length of this parameter is 1, each batch uses the same seqlenKv. When the passed length is greater than or equal to Batch, the first Batch values of seqlenKv are used. Other lengths are not supported. When `input_layout` is TND/TND_NTD, this parameter must be passed. In non-PA scenarios, the b-th value indicates the accumulated length of the S axes of the first b batches, and the values must be arranged in increasing order (greater than or equal to the previous value). The number of elements of this parameter represents the total number of batches. In PA scenarios, its length equals the Batch value of `key/value`, it represents the actual length of each batch, and the values must not be greater than KV_S.
         <!-- end id73 -->
 
     - Paged Attention scenarios:
@@ -729,13 +729,13 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
         <!-- npu="950" id75 -->
         - Ascend 950PR&950DT products: The data types of `key` and `value` can be `torch.float16`, `torch.bfloat16`, `torch.int8`, `torch_npu.int4` (`torch.int32`), `torch.float8_e4m3fn`, `torch_npu.hifloat8`, or `torch.float4_e2m1fn_x2`.
         <!-- end id75 -->
-        - In this scenario, `block_size` is a user-defined parameter whose value affects the performance of page attention. Generally, page attention can improve throughput but reduces performance.
+        - In this scenario, `block_size` is a user-defined parameter whose value affects the performance of Paged Attention. Generally, Paged Attention can improve throughput but reduces performance.
 
             <!-- npu="A3,910b" id76 -->
-            - Atlas A2 products, Atlas A3 products: When the input types of `key` and `value` are `torch.float16` or `torch.bfloat16`, alignment to 16 is required; when the input type of `key` and `value` is `torch.int8`, alignment to 32 is required. The value 128 is recommended.
+            - Atlas A2 products, Atlas A3 products: When the input types of `key` and `value` are `torch.float16` or `torch.bfloat16`, alignment to 16 is required. When the input type of `key` and `value` is `torch.int8`, alignment to 32 is required. The value 128 is recommended.
             <!-- end id76 -->
             <!-- npu="950" id77 -->
-            - Ascend 950PR&950DT products: When the input types of `key` and `value` are `torch.float16`/`torch.bfloat16`, alignment to 16 is required; when the input types of `key` and `value` are `torch.int8`/`torch.float8_e4m3fn`/`torch_npu.hifloat8`, alignment to 32 is required; when the input types of `key` and `value` are `torch.float4_e2m1fn_x2`/`torch_npu.int4` (`torch.int32`), alignment to 64 is required.
+            - Ascend 950PR&950DT products: When the input types of `key` and `value` are `torch.float16`/`torch.bfloat16`, alignment to 16 is required. When the input types of `key` and `value` are `torch.int8`/`torch.float8_e4m3fn`/`torch_npu.hifloat8`, alignment to 32 is required. When the input types of `key` and `value` are `torch.float4_e2m1fn_x2`/`torch_npu.int4` (`torch.int32`), alignment to 64 is required.
             <!-- end id77 -->
 
         - The product of all dimensions of the tensors corresponding to `key` and `value` must not exceed the representable range of `torch.int32`.
@@ -743,12 +743,12 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
 
         <!-- npu="A3,910b" id78 -->
         - Atlas A2 products, Atlas A3 products:
-            - In page attention scenarios, when the `input_layout` of `query` is BNSD or TND, the kv cache layout supports the two formats (blocknum, blocksize, H) and (blocknum, KV_N, blocksize, D); when the `input_layout` of `query` is BSH or BSND, the kv cache layout supports only the format (blocknum, blocksize, H). blocknum must not be less than the sum of the numbers of blocks of each batch calculated from `actual_seq_kvlen` and `block_size`. In addition, the shapes of `key` and `value` must be consistent.
+            - In Paged Attention scenarios, when the `input_layout` of `query` is BNSD or TND, the kv cache layout supports the two formats (blocknum, blocksize, H) and (blocknum, KV_N, blocksize, D). When the `input_layout` of `query` is BSH or BSND, the kv cache layout supports only the format (blocknum, blocksize, H). blocknum must not be less than the sum of the numbers of blocks of each batch calculated from `actual_seq_kvlen` and `block_size`. In addition, the shapes of `key` and `value` must be consistent.
         <!-- end id78 -->
         <!-- npu="950" id79 -->
         - Ascend 950PR&950DT products:
             - In Paged Attention scenarios, when `input_layout` of `query` is `BNSD` or `TND`, the KV cache supports three layouts: `(blocknum, blocksize, H)`, `(blocknum, KV_N, blocksize, D)`, and `(blocknum, KV_N, D/16, blocksize, 16)`. When `input_layout` of `query` is `BSH` or `BSND`, only two layouts are supported: `(blocknum, blocksize, H)` and `(blocknum, KV_N, D/16, blocksize, 16)`. The value of `blocknum` must not be less than the total number of blocks required across all batches, calculated from `actual_seq_kvlen` and `block_size`. The shapes of `key` and `value` must be identical.
-            - In page attention fake-quantization scenarios, when the kv cache is 5D, the kv cache layout is (blocknum, KV_N, D/16, blocksize, 16). In addition, when the dtype of `key` and `value` is `torch.int32`, the kv cache layout is (blocknum, KV_N, D/2, blocksize, 2).
+            - In Paged Attention fake-quantization scenarios, when the kv cache is 5D, the kv cache layout is (blocknum, KV_N, D/16, blocksize, 16). In addition, when the dtype of `key` and `value` is `torch.int32`, the kv cache layout is (blocknum, KV_N, D/2, blocksize, 2).
         <!-- end id79 -->
         - In Paged Attention scenarios, the `(blocknum, KV_N, blocksize, D)` layout format of the KV cache typically provides better performance than `(blocknum, blocksize, H)`, and is therefore recommended.
         - In Paged Attention scenarios, when the KV cache layout format is (blocknum, blocksize, H) and the product of `numKvHeads` and `headDim` exceeds 64K, hardware instruction constraints block execution and raise an error. This can be resolved by enabling GQA (to reduce `numKvHeads`) or by adjusting the KV cache layout format to `(blocknum, numKvHeads, blocksize, D)`.
@@ -757,29 +757,29 @@ torch_npu.npu_fused_infer_attention_score_v2(query, key, value, *, query_rope=No
     - Constraints on KV fake-quantization parameter separation:
         - Except for scenarios where `key_quant_mode` is 0 and `value_quant_mode` is 1, the values of `key_quant_mode` and `value_quant_mode` must be identical.  
         - `dequant_scale_key` and `dequant_scale_value` must either both be omitted or both be provided. Likewise, `dequant_offset_key` and `dequant_offset_value` must either both be omitted or both be provided.
-        - Except for scenarios where `key_quant_mode` is 0 and `value_quant_mode` is 1, when `dequant_scale_key` and `dequant_scale_value` are both provided, their shapes must be identical; when `dequant_offset_key` and `dequant_offset_value` are both provided, their shapes must also be identical.
+        - Except for scenarios where `key_quant_mode` is 0 and `value_quant_mode` is 1, when `dequant_scale_key` and `dequant_scale_value` are both provided, their shapes must be identical. When `dequant_offset_key` and `dequant_offset_value` are both provided, their shapes must also be identical.
         - Post-quantization is not supported in `torch_npu.int4` (`torch.int32`) fake-quantization scenarios.
         - The following table describes quantization modes for scale and offset management.
     
             > [!NOTE]   
             > The scale and offset parameters are `dequant_scale_key`, `dequant_scale_value`, `dequant_offset_key`, and `dequant_offset_value`.
-            > When Q_S equals 1, different products support different quantization modes:
+            > When Q_S equals 1, different products support different quantization modes.
             > <!-- npu="A3,910b" id83 -->
-            > - Atlas A2 products, Atlas A3 products: The per-channel mode, per-tensor mode, per-token mode, per-tensor combined with per-head mode, per-token combined with per-head mode, per-token combined with the page attention mode, per-token combined with per head and using the page attention mode, and the mode where `key` supports per-channel combined with value supporting per-token are supported.
+            > - Atlas A2 products, Atlas A3 products: The per-channel mode, per-tensor mode, per-token mode, per-tensor combined with per-head mode, per-token combined with per-head mode, per-token combined with the Paged Attention mode, per-token combined with per head and using the Paged Attention mode, and the mode where `key` supports per-channel combined with value supporting per-token are supported.
             > <!-- end id83 -->
             > <!-- npu="950" id84 -->
             > - Ascend 950PR&950DT products: All the quantization modes below are supported.
             > <!-- end id84 -->
 
-            | Quantization Mode | scale and offset conditions in this scenario | `key` and value conditions in this scenario |
+            | Quantization Mode | Scale and Offset Conditions | `key` and `value` Conditions |
             | --- | --- | --- |
             | per-channel mode | The shapes of the two parameters support (1, KV_N, 1, D), (1, KV_N, D), and (1, H), and the data type is the same as that of `query`. | <li>Atlas A2 products, Atlas A3 products: Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`) or `torch.int8`.</li><li>Ascend 950PR&950DT products: Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`), `torch.int8`, `torch_npu.hifloat8`, or `torch.float8_e4m3fn`. When the type is `torch_npu.hifloat8` or `torch.float8_e4m3fn`, `dequant_offset` is not supported.</li> |
             | per-tensor mode | The shapes of the two parameters are (1,), and the data type is the same as that of `query`. | Supported when the data types of `key` and `value` are `torch.int8`. |
             | per-token mode | The shapes of the two parameters are both (1, B, KV_S), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`) or `torch.int8`. |
             | per-tensor combined with per-head mode | The shapes of the two parameters are (KV_N,), and the data type is the same as that of `query`. | Supported when the data types of `key` and `value` are `torch.int8`. |
             | per-token combined with per-head mode | The shapes of the two parameters are both (B, KV_N, KV_S), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`) or `torch.int8`. |
-            | per-token combined with the page attention mode | The shapes of the two parameters are (blocknum, blocksize), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch.int8`. |
-            | per-token combined with per head and using the page attention mode | The shapes of the two parameters are (blocknum, KV_N, blocksize), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch.int8`. |
+            | per-token combined with the Paged Attention mode | The shapes of the two parameters are (blocknum, blocksize), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch.int8`. |
+            | per-token combined with per head and using the Paged Attention mode | The shapes of the two parameters are (blocknum, KV_N, blocksize), and the data type is fixed to `torch.float32`. | Supported when the data types of `key` and `value` are `torch.int8`. |
             | `key` supports per-channel combined with `value` supports per-token mode | <li>For `key` supporting per-channel, the shapes of the two parameters can be (1, KV_N, 1, D), (1, KV_N, D), or (1, H), and the data type is the same as that of `query`.</li><li>For `value` supporting per-token, the shapes of the two parameters are both (1, B, KV_S) and the data type is fixed to `torch.float32`.</li> | <li>Atlas A2 products, Atlas A3 products: Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`) or `torch.int8`. When the data types of `key` and `value` are `torch.int8`, only the case where the dtype of query and the output is `torch.float16` is supported.</li><li>Ascend 950PR&950DT products: Supported when the data types of `key` and `value` are `torch_npu.int4` (`torch.int32`) or `torch.int8`.</li> |
             | per-token-group mode | The shape of `dequant_scale` is (1, B, KV_N, KV_S, D/32), and the data type is fixed to `torch.float8_e8m0fnu`. `dequant_offset` is not supported. | Supported when the data types of `key` and `value` are `torch.float4_e2m1fn_x2`. |
 
@@ -842,7 +842,7 @@ tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
 
 ### Example 2: GQA + KV NZ + Paged Attention
 
-**Scenario description**: In the decode phase, Q_S=1 (token-by-token incremental inference). In GQA, KV_N=1 < Q_N=10. The KV cache is managed by Paged Attention, `key`/`value` are `torch.int8` and are dequantized to `torch.float16` by fake quantization for computation. When the NZ format is selected, only the high-performance mode is supported.
+**Scenario description**: In the decode phase, Q_S=1 (token-by-token incremental inference). In GQA, KV_N=1 < Q_N=10. The KV cache is managed by Paged Attention, `key`/`value` are `torch.int8` and are dequantized to `torch.float16` by fake quantization for computation. When the NZ data layout is selected, only the high-performance mode is supported.
 
 **Key parameters**:
 
@@ -850,10 +850,10 @@ tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
 - `block_size=128`: Required. Enables Paged Attention. Only 128 or 512 is supported.
 - `dequant_scale_value, dequant_scale_key`: Required when per-channel fake quantization is used. The dtype is fixed to `torch.bfloat16`.
 - `key_quant_mode=0,value_quant_mode=0`: Required when per-channel fake quantization is used. Fixed to 0.
-- `key, value`: Required. The type is `torch.int8`, and the NZ format is [blockNum, KV_N, D/32, blockSize, 32].
-- `inner_precise=1`: Required. Under the KV NZ format constraint, only the high-performance mode is supported.
+- `key, value`: Required. The type is `torch.int8`, and the NZ data layout is [blockNum, KV_N, D/32, blockSize, 32].
+- `inner_precise=1`: Required. Under the KV NZ data layout constraint, only the high-performance mode is supported.
 
-**Related constraints**: [GQA fake-quantization + KV NZ format constraints](#en-us_topic_0000001832267082_section_gqa_nz_constraint), [incremental inference constraints](#en-us_topic_0000001832267082_section_qs_eq1_constraint)
+**Related constraints**: [GQA fake-quantization + KV NZ data layout constraints](#en-us_topic_0000001832267082_section_gqa_nz_constraint), [incremental inference constraints](#en-us_topic_0000001832267082_section_qs_eq1_constraint)
 
 ```python
 import torch
@@ -871,7 +871,7 @@ block_num = (KV_S + block_size - 1) // block_size
 # query: bfloat16, BNSD
 q = torch.randn(B, Q_N, Q_S, D, dtype=torch.bfloat16).npu()
 
-# key/value: int8, NZ format [blockNum, KV_N, D/32, blockSize, 32]
+# key/value: int8, NZ data layout [blockNum, KV_N, D/32, blockSize, 32]
 k = torch.randint(-128, 127, (block_num, KV_N, D // 32, block_size, 32), dtype=torch.int8).npu()
 v = torch.randint(-128, 127, (block_num, KV_N, D // 32, block_size, 32), dtype=torch.int8).npu()
 
@@ -1018,7 +1018,7 @@ print(out)
 **Key parameters**:
 
 - `quant_scale_out`: Required. For `torch.bfloat16` input, both `torch.float32` and `torch.bfloat16` are supported.
-- `quant_offset_out`: Optional. The type and shape are the same as those of scale. If not passed, the default is 0.
+- `quant_offset_out`: Optional. The type and shape are the same as those of scale. If not passed, the default value is `0`.
 
 **Related constraints**: [General constraints](#general-constraints)
 
@@ -1039,7 +1039,7 @@ v = torch.randn(B, KV_N, KV_S, D, dtype=torch.bfloat16).npu()
 # quant_scale_out: required; for bfloat16 input, both float32 and bfloat16 are supported
 # perchannel: for BNSD output, (1, Q_N, 1, D) is recommended
 quant_scale_out = torch.randn(1, Q_N, 1, D, dtype=torch.float32).npu()
-# quant_offset_out: optional; the type and shape are the same as those of scale; if not passed, the default is 0
+# quant_offset_out: optional; the type and shape are the same as those of scale; if not passed, the default value is 0
 
 softmax_scale = 1.0 / math.sqrt(D)
 

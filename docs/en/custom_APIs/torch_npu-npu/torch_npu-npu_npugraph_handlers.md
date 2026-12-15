@@ -88,7 +88,7 @@ def register_npu_graph_handler(op_names: str | list[str]): ...
 
 ### register_npu_graph_handler Decorator
 
-**`op_names`** (`str` or `list[str]`): Required. Operator name corresponding to `func.__name__`. You are advised to register both `op_name` and `op_name.default`.
+**`op_names`** (`str` or `list[str]`): Operator name corresponding to `func.__name__`. You are advised to register both `op_name` and `op_name.default`.
 
 ## Return Values
 

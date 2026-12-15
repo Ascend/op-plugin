@@ -66,7 +66,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 
 - **`expand_x`** (`Tensor`): **Required**. Token features extended based on `expert_ids`. This parameter must be 2D with shape `(max(tp_world_size, 1) * A, H)`. The data layout can be ND. Non-contiguous tensors are supported. The data type can be `torch.bfloat16` or `torch.float16`.
     <!-- npu="910b" id69 -->
-    - Atlas A2 products do not support the shared expert scenario.
+    - The shared expert scenario is not supported on Atlas A2 products.
     <!-- end id69 -->
 
 - **`expert_ids`** (`Tensor`): **Required**. Top-K expert indices for each token. This parameter must be 2D with shape `(BS, K)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `expert_ids` input of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). The tensor values range from [0, moe_expert_num), and the K values in the same row must not be repeated.
@@ -116,7 +116,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     - Atlas A3 products: When `comm_alg` is set to `"hierarchy"`, the value range is (0, 512].
     <!-- end id12 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`tp_send_counts`** (`Tensor`): **Optional**. Amount of data sent from each expert on the current rank to each rank within the Tensor Parallelism (TP) communication domain. This parameter corresponds to the `tp_recv_counts` output of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md).
 
     <!-- npu="950,910b" id13 -->
@@ -134,7 +134,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
         - When `comm_alg` is set to "hierarchy", it is not supported in this version. Use the default value.
     <!-- end id15 -->
     <!-- npu="950,A3" id16 -->
-    - Atlas A3 products, Ascend 950DT products: This parameter must be 1D or 2D. When the input is 1D, the shape is `(BS,)`; when the input is 2D, the shape is `(BS, K)`. The data type can be `torch.bool`. The data layout is $ND$. Non-contiguous tensors are supported. When the input is 1D, the value `true` indicates that the corresponding token participates in communication, and all `true` values must precede any `false` values. For example, `{true, false, true}` is an invalid input. When the input is 2D, the value `true` indicates that the `expert_ids` entry corresponding to the current token participates in communication. If all K `torch.bool` values for a token are `false`, the token does not participate in communication. By default, all tokens participate in communication. When the `BS` values differ across ranks, all tokens must be valid.
+    - Atlas A3 products, Ascend 950DT products: This parameter must be 1D or 2D. When the input is 1D, the shape is `(BS,)`. When the input is 2D, the shape is `(BS, K)`. The data type can be `torch.bool`. The data layout is $ND$. Non-contiguous tensors are supported. When the input is 1D, the value `true` indicates that the corresponding token participates in communication, and all `true` values must precede any `false` values. For example, `{true, false, true}` is an invalid input. When the input is 2D, the value `true` indicates that the `expert_ids` entry corresponding to the current token participates in communication. If all K `torch.bool` values for a token are `false`, the token does not participate in communication. By default, all tokens participate in communication. When the `BS` values differ across ranks, all tokens must be valid.
     <!-- end id16 -->
 
 - **`expand_scales`** (`Tensor`): **Optional**. This parameter corresponds to the `expand_scales` output of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md).
@@ -152,14 +152,14 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     - Atlas A2 products: Currently, this parameter is not supported. Retain the default value.
     <!-- end id19 -->
     <!-- npu="950,A3" id20 -->
-    - Atlas A3 products, Ascend 950DT products: This parameter must be a 2D or 3D tensor. When the tensor is 2D, the shape is `(BS, H)`; when the tensor is 3D, the product of the first two dimensions must equal BS, and the third dimension must equal H.
+    - Atlas A3 products, Ascend 950DT products: This parameter must be a 2D or 3D tensor. When the tensor is 2D, the shape is `(BS, H)`. When the tensor is 3D, the product of the first two dimensions must equal BS, and the third dimension must equal H.
     <!-- end id20 -->
 
 - **`elastic_info`** (`Tensor`): **Optional**. Reserved parameter, currently not used. Retain the default value `None`.
 - **`ori_x`** (`Tensor`): **Optional**. Token data before FFN processing. This parameter is required when `copy_expert_num` or `const_expert_num` is not `0`.
 
     <!-- npu="910b" id21 -->
-    - Atlas A2 products: Reserved parameter. Not supported in the current version; pass `None`.
+    - Atlas A2 products: Reserved parameter. Not supported in the current version. Pass `None`.
     <!-- end id21 -->
     <!-- npu="950,A3" id22 -->
     - Atlas A3 products, Ascend 950DT products: You can choose to pass a valid tensor or `None`. When `copy_expert_num` is not 0 or `const_expert_num` is not 0, a valid input must be passed. When valid data is passed, it must be a 2D tensor with the shape `(BS, H)`, and its data type must be consistent with that of `expand_x`. The data layout is $ND$. Non-contiguous tensors are supported.
@@ -284,7 +284,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 - **`zero_expert_num`** (`int`): **Optional**. Number of zero experts.
 
     <!-- npu="910b" id49 -->
-    - Atlas A2 products: Not supported in the current version; pass `0`.
+    - Atlas A2 products: Not supported in the current version. Pass `0`.
     <!-- end id49 -->
     <!-- npu="950,A3" id50 -->
     - Atlas A3 products, Ascend 950DT products: The value range is [0, MAX_INT32), where MAX_INT32 = 2^31 - 1. Valid zero-expert IDs are in the range [moe_expert_num, moe_expert_num+zero_expert_num).
@@ -293,7 +293,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 - **`copy_expert_num`** (`int`): **Optional**. Number of copy experts.
 
     <!-- npu="910b" id51 -->
-    - Atlas A2 products: Not supported in the current version; pass `0`.
+    - Atlas A2 products: Not supported in the current version. Pass `0`.
     <!-- end id51 -->
     <!-- npu="950,A3" id52 -->
     - Atlas A3 products, Ascend 950DT products: The value range is [0, MAX_INT32), where MAX_INT32 = 2^31 - 1. Valid copy-expert IDs are in the range [moe_expert_num, moe_expert_num+zero_expert_num+copy_expert_num).
@@ -378,8 +378,8 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
     <!-- npu="910b" id63 -->
     - Atlas A2 products: This scenario supports configuration through the `HCCL_BUFFSIZE` environment variable.
         - When `comm_alg` is set to `""`: `HCCL_INTRA_PCIE_ENABLE` and `HCCL_INTRA_ROCE_ENABLE` take effect only under this configuration. The `"fullmesh"` or `"hierarchy"` formula is selected based on the `HCCL_INTRA_PCIE_ENABLE` and `HCCL_INTRA_ROCE_ENABLE` configurations.
-        - When `comm_alg` is set to `"fullmesh"`: The configured size must be greater than or equal to `2 * (BS * ep_world_size * min(local_expert_num, K) * H * sizeof(`torch.uint16`) + 2MB)`.
-        - When `comm_alg` is set to `"hierarchy"`: The configured size must be equal to `moe_expert_num * BS * (H * sizeof(dtype_x) + 4 * ((K + 7)/8 * 8) * sizeof(`torch.uint32`)) + 4MB + 100MB`, and the condition `moe_expert_num/(ep_world_size - shared_expert_rank_num) <= 24` is not required.
+        - When `comm_alg` is set to `"fullmesh"`: The configured size must be greater than or equal to `2 * (BS * ep_world_size * min(local_expert_num, K) * H * sizeof(torch.uint16) + 2MB)`.
+        - When `comm_alg` is set to `"hierarchy"`: The configured size must be equal to `moe_expert_num * BS * (H * sizeof(dtype_x) + 4 * ((K + 7)/8 * 8) * sizeof(torch.uint32)) + 4MB + 100MB`, and the condition `moe_expert_num/(ep_world_size - shared_expert_rank_num) <= 24` is not required.
     <!-- end id63 -->
     <!-- npu="A3" id64 -->
     - Atlas A3 products: This scenario supports configuration not only through the environment variable `HCCL_BUFFSIZE`, but also through [`hccl_buffer_size`](https://gitcode.com/Ascend/ModelZoo-PyTorch/blob/master/PyTorch/docs/en/performance_tuning/performance_tuning_methods/communication_basics_overview.md#hccl_buffer_size).

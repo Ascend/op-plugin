@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: performs rotary position embedding on a single input `x`.
+- Description: performs rotary position embedding on a single input `x`.
 - Formulas:
 
     $$q = \text{reshape}(x, [B, N, S, D/2, 2]).\text{transpose}(-1, -2).\text{reshape}([B, N, S, D])$$

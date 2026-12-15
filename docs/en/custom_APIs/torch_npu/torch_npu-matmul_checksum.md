@@ -40,7 +40,7 @@ A `torch.bool` scalar on the NPU. A value of `True` indicates that an AI Core ha
 ## Constraints
 
 - This API supports only scenarios where the device is NPU.
-- When the CANN version is 9.2.0 or later and the input parameters `a`, `b`, and `c` are 2D Tensors, the `torch.bfloat16` and `torch.float32` data types are supported. In other scenarios, only `torch.bfloat16` is supported.
+- When the CANN version is 9.2.0 or later and the input parameters `a`, `b`, and `c` are 2D tensors, the `torch.bfloat16` and `torch.float32` data types are supported. In other scenarios, only `torch.bfloat16` is supported.
 
 ## Example
 

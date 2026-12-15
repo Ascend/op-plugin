@@ -27,8 +27,8 @@ torch_npu.contrib.function.matmul_transpose(tensor1, tensor2)
 
 ## Parameters
 
-- **`tensor1`** (`Tensor`): Required. First input tensor for matrix multiplication.
-- **`tensor2`** (`Tensor`): Required. Second input tensor for matrix multiplication.
+- **`tensor1`** (`Tensor`): First input tensor for matrix multiplication.
+- **`tensor2`** (`Tensor`): Second input tensor for matrix multiplication.
 
 ## Return Values
 

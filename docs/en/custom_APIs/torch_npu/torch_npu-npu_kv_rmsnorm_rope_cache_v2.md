@@ -11,11 +11,11 @@
 
 ## Function
 
-- **API function**: Fuses RMSNorm normalization, RoPE (Rotary Position Embedding) position encoding, and the ScatterUpdate operation for updating KVCache in the MLA (Multi-head Latent Attention) structure.
+- **API function**: Fuses RMSNorm normalization, Rotary Position Embedding (RoPE) position encoding, and the ScatterUpdate operation for updating KVCache in the Multi-head Latent Attention (MLA) structure.
 
 - **Formulas**:
 
-  - **Split the input kv Tensor**: It is split into two parts, where B is the batch size and T is the sequence length. For example, if kv is 576, 512 is split out for the RMSNorm operation and 64 is split out for the RoPE operation.
+  - **Split the input kv tensor**: It is split into two parts, where B is the batch size and T is the sequence length. For example, if kv is 576, 512 is split out for the RMSNorm operation and 64 is split out for the RoPE operation.
 
     $rms\_in \in \mathbb{R}^{B \times 1 \times T \times 512}$, $rope\_in \in \mathbb{R}^{B \times 1 \times T \times 64}$
 
@@ -28,7 +28,7 @@
     - $\epsilon$ is a small constant (such as 0.00001) used to prevent division by zero.
     - $\odot$ indicates element-wise multiplication.
 
-  - **Rotary position embedding (RoPE)**
+  - **RoPE**
 
     - Reshape and transpose: Reshape and transpose rope_in to prepare for rotation.
 
@@ -51,33 +51,33 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 
 ## Parameters
 
-- **`kv`** (`Tensor`): Required. Input feature Tensor. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is BNSD. It must be a 4D Tensor with shape [batch_size, 1, seq_len, hidden_size], where hidden_size=rms_size (RMS)+rope_size (RoPE).
-- **`gamma`** (`Tensor`): Required. Scaling parameter for RMS normalization. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. It must be a 1D Tensor with shape [rms_size].
-- **`cos`** (`Tensor`): Required. Cosine component of the RoPE rotary position embedding. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. It must be a 4D Tensor with shape [batch_size, 1, seq_len, rope_size].
-- **`sin`** (`Tensor`): Required. Sine component of the RoPE rotary position embedding. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. It must be a 4D Tensor with shape [batch_size, 1, seq_len, rope_size].
-- **`index`** (`Tensor`): Required. Cache index Tensor used to locate the write positions of `k_cache` and `ckv_cache`. The data type can be `torch.int64`. The data layout is ND. The shape depends on `cache_mode`.
+- **`kv`** (`Tensor`): Required. Input feature tensor. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is BNSD. It must be a 4D tensor with shape [batch_size, 1, seq_len, hidden_size], where hidden_size=rms_size (RMS)+rope_size (RoPE).
+- **`gamma`** (`Tensor`): Required. Scaling parameter for RMS normalization. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. It must be a 1D tensor with shape [rms_size].
+- **`cos`** (`Tensor`): Required. Cosine component of the RoPE rotary position embedding. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. It must be a 4D tensor with shape [batch_size, 1, seq_len, rope_size].
+- **`sin`** (`Tensor`): Required. Sine component of the RoPE rotary position embedding. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. It must be a 4D tensor with shape [batch_size, 1, seq_len, rope_size].
+- **`index`** (`Tensor`): Required. Cache index tensor used to locate the write positions of `k_cache` and `ckv_cache`. The data type can be `torch.int64`. The data layout is ND. The shape depends on `cache_mode`.
 - **`k_cache`** (`Tensor`): Required. Used to store quantized/non-quantized k vectors. The data type can be `torch.bfloat16`, `torch.float16`, `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The data layout is ND. The shape depends on `cache_mode`. The input and output reuse the same address.
 - **`ckv_cache`** (`Tensor`): Required. Used to store quantized/non-quantized compressed kv vectors. The data type can be `torch.bfloat16`, `torch.float16`, `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The data layout is ND. The shape depends on `cache_mode`. The input and output reuse the same address.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
-- **`k_rope_scale`** (`Tensor`): Optional. The default value is None. Quantization scaling factor of the k rotary position embedding. The data type can be `torch.float32`. The data layout is ND. It must be a 1D Tensor with shape [rope_size]. It is required in quantization mode.
-- **`c_kv_scale`** (`Tensor`): Optional. The default value is None. Quantization scaling factor of the compressed kv. The data type can be `torch.float32`. The data layout is ND. It must be a 1D Tensor with shape [rms_size]. It is required in quantization mode.
-- **`k_rope_offset`** (`Tensor`): Optional. The default value is None. Quantization offset of the k rotary position embedding. The data type can be `torch.float32`. The data layout is ND. It must be a 1D Tensor with shape [rope_size]. Symmetric and asymmetric quantization modes are supported. In asymmetric quantization, this parameter is required.
+- **`k_rope_scale`** (`Tensor`): Optional. The default value is `None`. Quantization scaling factor of the k rotary position embedding. The data type can be `torch.float32`. The data layout is ND. It must be a 1D tensor with shape [rope_size]. It is required in quantization mode.
+- **`c_kv_scale`** (`Tensor`): Optional. The default value is `None`. Quantization scaling factor of the compressed kv. The data type can be `torch.float32`. The data layout is ND. It must be a 1D tensor with shape [rms_size]. It is required in quantization mode.
+- **`k_rope_offset`** (`Tensor`): Optional. The default value is `None`. Quantization offset of the k rotary position embedding. The data type can be `torch.float32`. The data layout is ND. It must be a 1D tensor with shape [rope_size]. Symmetric and asymmetric quantization modes are supported. In asymmetric quantization, this parameter is required.
 
-- **`c_kv_offset`** (`Tensor`): Optional. The default value is None. Quantization offset of the compressed kv. The data type can be `torch.float32`. The data layout is ND. It must be a 1D Tensor with shape [rms_size]. Symmetric and asymmetric quantization modes are supported. In asymmetric quantization, this parameter is required.
+- **`c_kv_offset`** (`Tensor`): Optional. The default value is `None`. Quantization offset of the compressed kv. The data type can be `torch.float32`. The data layout is ND. It must be a 1D tensor with shape [rms_size]. Symmetric and asymmetric quantization modes are supported. In asymmetric quantization, this parameter is required.
 
-- **`epsilon`** (`float`): Optional. The default value is 1e-5. It indicates the minimum value in RMS normalization to prevent division by zero.
-- **`cache_mode`** (`str`): Optional. The default value is 'Norm'. It indicates the cache mode. The supported modes are as follows.
+- **`epsilon`** (`float`): Optional. The default value is `1e-5`. It indicates the minimum value in RMS normalization to prevent division by zero.
+- **`cache_mode`** (`str`): Optional. The default value is `'Norm'`. It indicates the cache mode. The supported modes are as follows.
 
-    | Enum value | Mode name | Description |
+    | Enum Value | Mode Name | Description |
     | --- | --- | --- |
     | Norm | KV-Cache update mode | The shape of k_cache is [batch_size, 1, cache_length, rope_size], and the shape of ckv_cache is [batch_size, 1, cache_length, rms_size]. The shape of index is [batch_size, seq_len], and the value in index indicates the offset in each batch. |
     | PA/PA_BNSD | Paged Attention mode | The shape of k_cache is [block_num, block_size, 1, rope_size], and the shape of ckv_cache is [block_num, block_size, 1, rms_size]. The shape of index is [batch_size*seq_len], and the value in index indicates the offset of each token. |
-    | PA_NZ | Paged Attention mode with cache data in FRACTAL_NZ format | The shape of k_cache is [block_num, block_size, 1, rope_size], and the shape of ckv_cache is [block_num, block_size, 1, rms_size]. The shape of index is [batch_size * seq_len], and the value in index indicates the offset of each token.<br>The data layout differs in different quantization modes:<br><li>In non-quantization mode: the data layout of k_cache is [block_num, rope_size//16, block_size, 1, 16], and the data layout of ckv_cache is [block_num, rms_size//16, block_size, 1, 16]</li><li>In quantization mode: the data layout of k_cache is [block_num, rope_size//32, block_size, 1, 32], and the data layout of ckv_cache is [block_num, rms_size//32, block_size, 1, 32]</li> |
+    | PA_NZ | Paged Attention mode with cache data in FRACTAL_NZ data layout | The shape of k_cache is [block_num, block_size, 1, rope_size], and the shape of ckv_cache is [block_num, block_size, 1, rms_size]. The shape of index is [batch_size * seq_len], and the value in index indicates the offset of each token.<br>The data layout differs in different quantization modes:<br><li>In non-quantization mode: the data layout of k_cache is [block_num, rope_size//16, block_size, 1, 16], and the data layout of ckv_cache is [block_num, rms_size//16, block_size, 1, 16]</li><li>In quantization mode: the data layout of k_cache is [block_num, rope_size//32, block_size, 1, 32], and the data layout of ckv_cache is [block_num, rms_size//32, block_size, 1, 32]</li> |
     | PA_BLK_BNSD | Special Paged Attention mode | The shape of k_cache is [block_num, block_size, 1, rope_size], and the shape of ckv_cache is [block_num, block_size, 1, rms_size]. The shape of index is [batch_size*Ceil(seq_len/block_size)], and the value in index indicates the starting offset of each block and no longer corresponds to tokens one by one. |
-    | PA_BLK_NZ | Special Paged Attention mode with cache data in FRACTAL_NZ format | The shape of k_cache is [block_num, block_size, 1, rope_size], and the shape of ckv_cache is [block_num, block_size, 1, rms_size]. The shape of index is [batch_size * Ceil(seq_len / block_size)], and the value in index indicates the starting offset of each block and no longer corresponds to tokens one by one.<br>The data layout differs in different quantization modes:<br><li>In non-quantization mode: the data layout of k_cache is [block_num, rope_size//16, block_size, 1, 16], and the data layout of ckv_cache is [block_num, rms_size//16, block_size, 1, 16]</li><li>In quantization mode: the data layout of k_cache is [block_num, rope_size//32, block_size, 1, 32], and the data layout of ckv_cache is [block_num, rms_size//32, block_size, 1, 32]</li> |
+    | PA_BLK_NZ | Special Paged Attention mode with cache data in FRACTAL_NZ data layout | The shape of k_cache is [block_num, block_size, 1, rope_size], and the shape of ckv_cache is [block_num, block_size, 1, rms_size]. The shape of index is [batch_size * Ceil(seq_len / block_size)], and the value in index indicates the starting offset of each block and no longer corresponds to tokens one by one.<br>The data layout differs in different quantization modes:<br><li>In non-quantization mode: the data layout of k_cache is [block_num, rope_size//16, block_size, 1, 16], and the data layout of ckv_cache is [block_num, rms_size//16, block_size, 1, 16]</li><li>In quantization mode: the data layout of k_cache is [block_num, rope_size//32, block_size, 1, 32], and the data layout of ckv_cache is [block_num, rms_size//32, block_size, 1, 32]</li> |
 
-- **`is_output_kv`** (`bool`): Optional. Whether to output the processed `k_embed_out` and `y_out` (the original values before quantization). The default value is False, indicating no output. It takes effect only when `cache_mode` is (PA/PA_BNSD/PA_NZ/PA_BLK_BNSD/PA_BLK_NZ).
+- **`is_output_kv`** (`bool`): Optional. Specifies whether to output the processed `k_embed_out` and `y_out` (the original values before quantization). Default value: `False`, indicating no output. It takes effect only when `cache_mode` is (PA/PA_BNSD/PA_NZ/PA_BLK_BNSD/PA_BLK_NZ).
 - **`k_cache_dtype`** (`int`): Optional. Data type of the output `k_cache`.
 - **`ckv_cache_dtype`** (`int`): Optional. Data type of the output `ckv_cache`.
 
@@ -85,13 +85,13 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 
 - **`k_cache`** (`Tensor`): Reuses the same address as the input `k_cache`. The data type, dimensions, and data layout are the same (essentially an in-place update).
 - **`ckv_cache`** (`Tensor`): Reuses the same address as the input `ckv_cache`. The data type, dimensions, and data layout are the same (essentially an in-place update).
-- **`k_embed_out`** (`Tensor`): Output only when `is_output_kv`=True. It indicates the value after RoPE processing. It must be a 4D Tensor with shape [batch_size, 1, seq_len, rope_size]. The data type and layout are the same as those of the input kv.
-- **`y_out`** (`Tensor`): Output only when `is_output_kv`=True. It indicates the value after RMSNorm processing. It must be a 4D Tensor with shape [batch_size, 1, seq_len, rms_size]. The data type and layout are the same as those of the input kv.
+- **`k_embed_out`** (`Tensor`): Output only when `is_output_kv`=True. It indicates the value after RoPE processing. It must be a 4D tensor with shape [batch_size, 1, seq_len, rope_size]. The data type and layout are the same as those of the input kv.
+- **`y_out`** (`Tensor`): Output only when `is_output_kv`=True. It indicates the value after RMSNorm processing. It must be a 4D tensor with shape [batch_size, 1, seq_len, rms_size]. The data type and layout are the same as those of the input kv.
 
 ## Constraints
 
 - This API supports single-operator mode and TorchAir graph mode.
-- Variables used in Tensor shapes:
+- Variables used in tensor shapes:
   - batch_size: Batch size.
   - seq_len: Sequence length.
   - hidden_size: Length of the MLA input vector.
@@ -102,7 +102,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
   - block_size: Valid in Paged Attention mode. Block size.
   - hidden_size, rms_size, and rope_size are determined by actual service scenarios and are set by users as required. rope_size must be even and must satisfy rms_size+rope_size=hidden_size.
 
-- Quantization mode: When `k_rope_scale` and `c_kv_scale` are not empty, the dtype of `k_cache` and `ckv_cache` is `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The last dimension of the cache shape must be 32 (Cache data format is FRACTAL_NZ mode). k_rope_scale and c_kv_scale must both be non-empty, and k_rope_offset and c_kv_offset must both be None or both be non-empty.
+- Quantization mode: When `k_rope_scale` and `c_kv_scale` are not empty, the dtype of `k_cache` and `ckv_cache` is `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The last dimension of the cache shape must be 32 (Cache data layout is FRACTAL_NZ mode). k_rope_scale and c_kv_scale must both be non-empty, and k_rope_offset and c_kv_offset must both be None or both be non-empty.
 - Non-quantization mode: When `k_rope_scale` and `c_kv_scale` are empty, the dtype of `k_cache` and `ckv_cache` is `torch.bfloat16` or `torch.float16`.
 - Index mapping: In all `cache_mode` cache modes, the index values cannot be repeated. If the passed index values contain duplicates, the operator behavior is undefined and unpredictable.
   - Norm: The value in index indicates the offset in each batch.

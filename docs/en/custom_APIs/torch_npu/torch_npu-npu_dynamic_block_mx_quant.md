@@ -71,20 +71,20 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Data to be quantized. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 2 or 3 dimensions. Non-contiguous Tensors are supported. The data layout can be ND. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the last dimension of `input` must be even. Empty Tensors are not supported.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
+- **`input`** (`Tensor`): Required. Data to be quantized. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 2 or 3 dimensions. Non-contiguous tensors are supported. The data layout can be ND. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the last dimension of `input` must be even. Empty tensors are not supported.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`round_mode`** (`str`): Optional. Mode for casting the quantization result to the data type of the output y. The default value is `"rint"`.
   - When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the supported values are `"rint"`, `"floor"`, and `"round"`.
   - When `dst_type` is `torch.float8_e5m2` or `torch.float8_e4m3fn`, only `"rint"` is supported.
 - **`dst_type`** (`int`): Optional. Data type of the output y. The supported types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, and `torch_npu.float4_e1m2fn_x2`. The default type is `torch_npu.float4_e2m1fn_x2`.
-- **`scale_alg`** (`int`): Optional. Scale calculation method. The default value is 0. The value range is 0 (scenario 1) or 2 (scenario 2). When `dst_type` is `torch_npu.float4_e1m2fn_x2`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, only 0 is supported.
-- **`dst_type_max`** (`float`): Optional. Maximum value of the target data type. The default value is 0.0. This value can be set only when `scale_alg`=2 and `dst_type` is `torch_npu.float4_e2m1fn_x2`. Currently, only 0.0, 6.0, and 7.0 are supported.
+- **`scale_alg`** (`int`): Optional. Scale calculation method. The default value is `0`. The value range is 0 (scenario 1) or 2 (scenario 2). When `dst_type` is `torch_npu.float4_e1m2fn_x2`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, only 0 is supported.
+- **`dst_type_max`** (`float`): Optional. Maximum value of the target data type. The default value is `0.0`. This value can be set only when `scale_alg`=2 and `dst_type` is `torch_npu.float4_e2m1fn_x2`. Currently, only 0.0, 6.0, and 7.0 are supported.
 
 ## Return Values
 
-- **`y`** (`Tensor`): Result after quantizing `input`. The data type is specified by the `dst_type` parameter, and the shape is the same as that of the input `input`. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the actual data type of y is `torch.uint8`, and you need to unpack it to view the specific values.
-- **`scale1_out`** (`Tensor`): Quantization scale corresponding to each group on the last axis. The logical data type is `torch.float8_e8m0fnu`, and the actual data type is `torch.uint8`. You need to convert it to view the specific values. The shape is the value of the last axis of `input` divided by 32, rounded up, and padded to an even number with 0.
-- **`scale2_out`** (`Tensor`): Quantization scale corresponding to each group on the second-to-last axis. The logical data type is `torch.float8_e8m0fnu`, and the actual data type is `torch.uint8`. You need to convert it to view the specific values. The shape is the value of the second-to-last axis of `input` divided by 32, rounded up, and padded to an even number with 0. The `scale2_out` output must be interleaved for every two rows of data.
+- **`y`** (`Tensor`): Result after quantizing `input`. The data type is specified by the `dst_type` parameter, and the shape is the same as that of the input `input`. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the actual data type of y is `torch.uint8`, and to view the specific values, unpack it.
+- **`scale1_out`** (`Tensor`): Quantization scale corresponding to each group on the last axis. The logical data type is `torch.float8_e8m0fnu`, and the actual data type is `torch.uint8`. To view the specific values, convert it. The shape is the value of the last axis of `input` divided by 32, rounded up, and padded to an even number with 0.
+- **`scale2_out`** (`Tensor`): Quantization scale corresponding to each group on the second-to-last axis. The logical data type is `torch.float8_e8m0fnu`, and the actual data type is `torch.uint8`. To view the specific values, convert it. The shape is the value of the second-to-last axis of `input` divided by 32, rounded up, and padded to an even number with 0. The `scale2_out` output must be interleaved for every two rows of data.
 
 ## Constraints
 

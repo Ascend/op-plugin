@@ -18,10 +18,10 @@
 ## Function<a name="en-us_topic_0000002236535552_section1023311522369"></a>
 
 - Fuses Root Mean Square Normalization (RMSNorm), Rotary Position Embedding (RoPE), and KV cache update operations (ScatterUpdate) within the Multi-Head Latent Attention (MLA) structure.
-    - **MLA (Multi-head Latent Attention)**:
+    - **MLA**:
       An efficient attention mechanism proposed in DeepSeek-V2. It compresses Key/Value states into low-rank latent representations to reduce KV cache footprint and computational overhead while maintaining long-sequence modeling capabilities.
 
-    - **RoPE (Rotary Position Embedding)**:
+    - **RoPE**:
       A positional encoding method that injects positional information by applying a rotational transformation to vectors. It can model relative positional relationships and is suitable for long-context scenarios, with vector rotation implemented via the `RotateHalf` operation.
 
     - **RMSNorm (Root Mean Square Normalization)**:
@@ -87,10 +87,10 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
   - Ascend 950PR&950DT products: the data types `torch.bfloat16`, `torch.float16`, `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, and `torch.float8_e4m3fn` are supported.
   <!-- end id7 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`k_rope_scale`** (`Tensor`): Optional. The default value is `None`. Quantization scaling factor for the key Rotary Position Embedding (RoPE). The data type can be `torch.float32`. The data layout can be ND. This parameter must be 1D with shape `[rope_size]`. This parameter must be provided in quantization mode.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`k_rope_scale`** (`Tensor`): Optional. The default value is `None`. Quantization scaling factor for the key RoPE. The data type can be `torch.float32`. The data layout can be ND. This parameter must be 1D with shape `[rope_size]`. This parameter must be provided in quantization mode.
 - **`c_kv_scale`** (`Tensor`): Optional. The default value is `None`. Quantization scaling factor for the compressed KV. The data type can be `torch.float32`. The data layout can be ND. This parameter must be 1D with shape `[rms_size]`. This parameter must be provided in quantization mode.
-- **`k_rope_offset`** (`Tensor`): Optional. The default value is `None`. Quantization offset for the key Rotary Position Embedding (RoPE). The data type can be `torch.float32`. The data layout can be ND. This parameter must be 1D with shape `[rope_size]`.
+- **`k_rope_offset`** (`Tensor`): Optional. The default value is `None`. Quantization offset for the key RoPE. The data type can be `torch.float32`. The data layout can be ND. This parameter must be 1D with shape `[rope_size]`.
 
   <!-- npu="A3,910b" id8 -->
   - Atlas A2 products, Atlas A3 products: this parameter is required in symmetric quantization mode. Asymmetric quantization is not supported currently.
@@ -109,15 +109,15 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
   <!-- end id11 -->
 
 - **`epsilon`** (`float`): Optional. The default value is `1e-5`. Small constant used in RMS normalization to prevent division by zero.
-- **`cache_mode`** (`str`): Optional. The default value is 'Norm'. Cache mode. The supported modes are described in the following table.
+- **`cache_mode`** (`str`): Optional. The default value is `'Norm'`. Cache mode. The supported modes are described in the following table.
 
     | Value | Mode Name | Description |
     | --- | --- | --- |
     | Norm | KV cache update mode | The shape of `k_cache` is `[batch_size, 1, cache_length, rope_size]`, and the shape of `ckv_cache` is `[batch_size, 1, cache_length, rms_size]`. The shape of `index` is `[batch_size, seq_len]`, where the values inside `index` indicate the offset for each batch. |
     | PA/PA_BNSD | Paged Attention mode | The shape of `k_cache` is `[block_num, block_size, 1, rope_size]`, and the shape of `ckv_cache` is `[block_num, block_size, 1, rms_size]`. The shape of `index` is `[batch_size*seq_len]`, where the values inside `index` indicate the offset for each token. |
-    | PA_NZ | Paged Attention mode in which the cache data format is FRACTAL_NZ | The shape of `k_cache` is `[block_num, block_size, 1, rope_size]`, and the shape of `ckv_cache` is `[block_num, block_size, 1, rms_size]`. The shape of `index` is `[batch_size * seq_len]`, where the values inside `index` indicate the offset for each token.<br>The data layout differs in different quantization modes:<br><li>In non-quantization mode: the data layout of `k_cache` is `[block_num, rope_size//16, block_size, 1, 16]`, and the data layout of `ckv_cache` is `[block_num, rms_size//16, block_size, 1, 16]`.</li><li>In quantization mode: the data layout of `k_cache` is `[block_num, rope_size//32, block_size, 1, 32]`, and the data layout of `ckv_cache` is `[block_num, rms_size//32, block_size, 1, 32]`.</li> |
+    | PA_NZ | Paged Attention mode in which the cache data layout is FRACTAL_NZ | The shape of `k_cache` is `[block_num, block_size, 1, rope_size]`, and the shape of `ckv_cache` is `[block_num, block_size, 1, rms_size]`. The shape of `index` is `[batch_size * seq_len]`, where the values inside `index` indicate the offset for each token.<br>The data layout differs in different quantization modes:<br><li>In non-quantization mode: the data layout of `k_cache` is `[block_num, rope_size//16, block_size, 1, 16]`, and the data layout of `ckv_cache` is `[block_num, rms_size//16, block_size, 1, 16]`.</li><li>In quantization mode: the data layout of `k_cache` is `[block_num, rope_size//32, block_size, 1, 32]`, and the data layout of `ckv_cache` is `[block_num, rms_size//32, block_size, 1, 32]`.</li> |
     | PA_BLK_BNSD | Special Paged Attention mode | The shape of `k_cache` is `[block_num, block_size, 1, rope_size]`, and the shape of `ckv_cache` is `[block_num, block_size, 1, rms_size]`. The shape of `index` is `[batch_size*Ceil(seq_len/block_size)]`, where the values inside `index` indicate the start offset of each block and no longer correspond to tokens one by one. |
-    | PA_BLK_NZ | Special Paged Attention mode in which the cache data format is FRACTAL_NZ | The shape of `k_cache` is `[block_num, block_size, 1, rope_size]`, and the shape of `ckv_cache` is `[block_num, block_size, 1, rms_size]`. The shape of `index` is `[batch_size * Ceil(seq_len / block_size)]`, where the values inside `index` indicate the start offset of each block and no longer correspond to tokens one by one.<br>The data layout differs in different quantization modes:<br><li>In non-quantization mode: the data layout of `k_cache` is `[block_num, rope_size//16, block_size, 1, 16]`, and the data layout of `ckv_cache` is `[block_num, rms_size//16, block_size, 1, 16]`.</li><li>In quantization mode: the data layout of `k_cache` is `[block_num, rope_size//32, block_size, 1, 32]`, and the data layout of `ckv_cache` is `[block_num, rms_size//32, block_size, 1, 32]`.</li> |
+    | PA_BLK_NZ | Special Paged Attention mode in which the cache data layout is FRACTAL_NZ | The shape of `k_cache` is `[block_num, block_size, 1, rope_size]`, and the shape of `ckv_cache` is `[block_num, block_size, 1, rms_size]`. The shape of `index` is `[batch_size * Ceil(seq_len / block_size)]`, where the values inside `index` indicate the start offset of each block and no longer correspond to tokens one by one.<br>The data layout differs in different quantization modes:<br><li>In non-quantization mode: the data layout of `k_cache` is `[block_num, rope_size//16, block_size, 1, 16]`, and the data layout of `ckv_cache` is `[block_num, rms_size//16, block_size, 1, 16]`.</li><li>In quantization mode: the data layout of `k_cache` is `[block_num, rope_size//32, block_size, 1, 32]`, and the data layout of `ckv_cache` is `[block_num, rms_size//32, block_size, 1, 32]`.</li> |
 
 - **`is_output_kv`** (`bool`): Optional. Specifies whether to output the processed `k_embed_out` and `y_out` (unquantized original values). The default value is `False`, which means no output. This parameter is valid only when `cache_mode` is `(PA/PA_BNSD/PA_NZ/PA_BLK_BNSD/PA_BLK_NZ)`.
 

@@ -42,14 +42,14 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Input for the normalization computation. It corresponds to $x$ in the formulas. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 2 to 8 dimensions. The data layout can be ND. Non-contiguous Tensors and empty Tensors are supported.
-- **`gamma`** (`Tensor`): Required. Scaling factor (weight) for the normalization computation. It corresponds to $g$ in the formulas. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 2 to 8 dimensions. The data layout can be ND. The shape must satisfy gamma_shape = self_shape[n:], n < self_shape.dims(), and is usually the last dimension of `self`. Non-contiguous Tensors and empty Tensors are supported.
-- **`epsilon`** (`float`): Optional. Used to prevent division by zero. It corresponds to `eps` in the formulas. The data type is `double`. The default value is 1e-6.
+- **`self`** (`Tensor`): Required. Input for the normalization computation. It corresponds to $x$ in the formulas. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 2 to 8 dimensions. The data layout can be ND. Non-contiguous tensors and empty tensors are supported.
+- **`gamma`** (`Tensor`): Required. Scaling factor (weight) for the normalization computation. It corresponds to $g$ in the formulas. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 2 to 8 dimensions. The data layout can be ND. The shape must satisfy gamma_shape = self_shape[n:], n < self_shape.dims(), and is usually the last dimension of `self`. Non-contiguous tensors and empty tensors are supported.
+- **`epsilon`** (`float`): Optional. Used to prevent division by zero. It corresponds to $eps$ in the formulas. The data type is `double`. The default value is `1e-6`.
 
 ## Return Values
 
-- **`yOut`** (`Tensor`): Final output after normalization, corresponding to the final output $RmsNorm(x)$ in the formulas. The data type and shape are the same as those of the input `self`. Non-contiguous Tensors and empty Tensors are supported.
-- **`rstdOut`** (`Tensor`): Reciprocal of the standard deviation after normalization. It is an intermediate result of rms_norm, corresponding to the reciprocal of $Rms(x)$ in the formulas, and is used for backward computation. The data type is `torch.float32`. The shape is the same as the first several dimensions of the shape of the input parameter `self`, where the first several dimensions refer to the dimensions of `self` minus the dimensions of `gamma`, indicating the dimensions that do not require normalization. Non-contiguous Tensors and empty Tensors are supported.
+- **`yOut`** (`Tensor`): Final output after normalization, the final output $RmsNorm(x)$ in the formulas. The data type and shape are the same as those of the input `self`. Non-contiguous tensors and empty tensors are supported.
+- **`rstdOut`** (`Tensor`): Reciprocal of the standard deviation after normalization. It is an intermediate result of rms_norm, the reciprocal of $Rms(x)$ in the formulas, and is used for backward computation. The data type is `torch.float32`. The shape is the same as the first several dimensions of the shape of the input parameter `self`, where the first several dimensions refer to the dimensions of `self` minus the dimensions of `gamma`, indicating the dimensions that do not require normalization. Non-contiguous tensors and empty tensors are supported.
 
 ## Constraints
 
@@ -59,7 +59,7 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
 - Ascend 950PR&950DT products: This API also supports TorchAir graph mode.
 <!-- end id6 -->
 <!-- npu="310p" id7 -->
-- Atlas inference products: The tail axis length of the `self` and `gamma` inputs must be greater than or equal to 32 Bytes.
+- Atlas inference products: The size of the last dimension of the `self` and `gamma` inputs must be greater than or equal to 32 bytes.
 <!-- end id7 -->
 - Boundary value scenarios:
 
@@ -70,7 +70,7 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
   - Atlas A3 products, Atlas A2 products, and Ascend 950PR&950DT products: When the input is Inf, the output is Inf. When the input is NaN, the output is NaN.
   <!-- end id9 -->
 
-- Data types supported by each product and their mappings:
+- Data types supported by each product and their mappings
 
   <!-- npu="950,A3,910b" id10 -->
   - Atlas A3 products, Atlas A2 products, and Ascend 950PR&950DT products

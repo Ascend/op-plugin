@@ -64,7 +64,7 @@ torch_npu.npu_add_rms_norm(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor, Ten
 
 <!-- npu="310p" id5 -->
 - Atlas inference products:
-  - The input parameters `x1`, `x2`, and `gamma` do not support the `torch.bfloat16` data type.
+  - The `torch.bfloat16` data type is not supported for the input parameters `x1`, `x2`, and `gamma`.
   - The parameter `rstdOut` is invalid in current product usage scenarios.
 <!-- end id5 -->
 

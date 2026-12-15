@@ -17,7 +17,7 @@
 
 ## Function
 
-Obtains the current runtime warning level. The return type is the `WarningState` enum class, which can be `L_DISABLED` (no warning), `L_WARN` (warning), or `L_ERROR` (error). This function is identical to `WarningState& c10::cuda::warning_state()` in PyTorch 1.11.0.
+Obtains the current runtime warning level. The return type is the `WarningState` enum class. Valid values are `L_DISABLED` (no warning), `L_WARN` (warning), and `L_ERROR` (error). This API is identical to `WarningState& c10::cuda::warning_state()` in PyTorch 1.11.0.
 
 ## Definition File
 

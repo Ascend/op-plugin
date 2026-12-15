@@ -23,12 +23,12 @@
 
 ## Function
 
-Controls whether private formats are used. When set to True, private formats are allowed. When set to False, no tensor in a private format can be requested, preventing private formats from circulating in the adaptation layer.
+Controls whether private formats are used. When set to `True`, private formats are allowed. When set to `False`, no tensor in a private format can be requested, preventing private formats from circulating in the adaptation layer.
 
 This configuration directly affects the behavior of the following APIs:
 
 - `torch_npu.npu_format_cast`/`torch_npu.npu_format_cast_`/`at_npu::native::npu_format_cast`: when set to `False`, conversion to a private format is not supported and the target private format is automatically degraded to the corresponding base format, with the data and shape unchanged. When set to `True`, the conversion to the private format is performed.
-- Convolution operators (mainly affecting `torch.nn.Conv1d` and `torch.nn.Conv2d`; `torch.nn.Conv3d` is not affected): affects the implementation path of convolution operators. When set to `False` and JIT compilation is disabled, convolution operators are implemented through aclnn operators; otherwise, they are implemented through aclop operators. In most cases, setting this parameter to `False` is recommended to avoid triggering online compilation.
+- Convolution operators (mainly affecting `torch.nn.Conv1d` and `torch.nn.Conv2d`; `torch.nn.Conv3d` is not affected): affects the implementation path of convolution operators. When set to `False` and JIT compilation is disabled, convolution operators are implemented through aclnn operators. Otherwise, they are implemented through aclop operators. In most cases, setting this parameter to `False` is recommended to avoid triggering online compilation.
 
 ## Prototype
 

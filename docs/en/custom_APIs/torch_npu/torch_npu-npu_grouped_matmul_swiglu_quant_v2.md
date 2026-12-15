@@ -286,7 +286,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Atlas A2 products and Atlas A3 products: The data type can be `torch.int8`.
   <!-- end id6 -->
   <!-- npu="950" id7 -->
-  - Ascend 950PR&950DT products: The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch.float4_e2m1fn_x2`, `torch.int8`, `torch_npu.hifloat8`, or `torch_npu.float4_e1m2fn_x2` (supported only when `weight` is in $FRACTAL\_NZ$ format). For the `torch_npu.hifloat8` and `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` series, the optional parameter `x_dtype` must be set to the corresponding type. In this case the `dtype` of the input `x` itself no longer takes effect, but the `dtype` of the input `x` itself must still be an 8-bit data type to ensure that the `shape` is correct. The inner axis `K` of float4 must be even so that 8-bit data can be converted into two float4 values. The data format supports $ND$.
+  - Ascend 950PR&950DT products: The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch.float4_e2m1fn_x2`, `torch.int8`, `torch_npu.hifloat8`, or `torch_npu.float4_e1m2fn_x2` (supported only when `weight` is in FRACTAL_NZ data layout). For the `torch_npu.hifloat8` and `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` series, `x_dtype` must be set to the corresponding type. In this case the `dtype` of the input `x` itself no longer takes effect, but the `dtype` of the input `x` itself must still be an 8-bit data type to ensure that the `shape` is correct. The inner axis `K` of float4 must be even so that 8-bit data can be converted into two float4 values. The data layout can be $ND$.
   <!-- end id7 -->
 
 - **`weight`** (`List[Tensor]`): **Required**. Weight matrix (right matrix of the matrix multiplication). Non-contiguous `Tensor`s are supported.
@@ -298,14 +298,14 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   <!-- end id8 -->
   <!-- npu="950" id9 -->
   - Ascend 950PR&950DT products: A single `Tensor` (the `Tensor` list length must be 1) and multiple `Tensor`s (the `Tensor` list length is e) are supported.
-    - When the data layout is `ND`, 3D shapes are supported: non-transposed shape `(e, k, n)` and transposed shape `(e, n, k)`. Supported data types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch.float4_e2m1fn_x2`, `torch.int8`, and `torch_npu.hifloat8`. For `torch_npu.hifloat8` and the `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` series, the optional parameter `weight_dtype` must be set to the corresponding data type. In this case, the data type of `weight` itself is ignored, but `weight` must still have an 8-bit data type to ensure the shape is correct. For the `float4` series, the inner dimension must be even so that 8 bits can be converted into two `float4` values.
+    - When the data layout is `ND`, 3D shapes are supported: non-transposed shape `(e, k, n)` and transposed shape `(e, n, k)`. Supported data types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch.float4_e2m1fn_x2`, `torch.int8`, and `torch_npu.hifloat8`. For `torch_npu.hifloat8` and the `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` series, `weight_dtype` must be set to the corresponding data type. In this case, the data type of `weight` itself is ignored, but `weight` must still have an 8-bit data type to ensure the shape is correct. For the `float4` series, the inner dimension must be even so that 8 bits can be converted into two `float4` values.
     - When the data layout is `FRACTAL_NZ` (conversion can be performed using `npu_format_cast`), the shape supports 5D in the single-single-single scenario and 4D in the single-multi-single scenario. The data types can be only `torch.float8_e4m3fn`, `torch_npu.float4_e1m2fn_x2`, and `torch.float4_e2m1fn_x2`.
   <!-- end id9 -->
 
 - **`weight_scale`** (`TensorList`): **Required**. Quantization factor for the weight matrix. The data layout can be ND. Non-contiguous tensors are supported.
 
   <!-- npu="A3,910b" id10 -->
-  - Atlas A2 products and Atlas A3 products: The `shape` supports 2D `[e, n]`, and the data type supports `torch.float32`.
+  - Atlas A2 products and Atlas A3 products: The `shape` supports 2D `[e, n]`, and the data type can be `torch.float32`.
   <!-- end id10 -->
   <!-- npu="950" id11 -->
   - Ascend 950PR&950DT products: In MX quantization scenarios, when the input mode is single-multiple-single and the `weight` data layout is $FRACTAL\_NZ$, the `Tensor` shape can be 3D. In other scenarios, the `Tensor` shape can be 4D. The data type can be `torch.float8_e8m0fnu`. In `pertoken` quantization scenarios, the `shape` can be 2D as `[[e, n]]`. When `x` is `torch.int8`, `weight_scale` supports `torch.bfloat16`, `torch.float32`, and `torch.float16`. When `x` is `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.hifloat8`, `weight_scale` supports `torch.bfloat16` and `torch.float32`. Currently, only a `Tensor` list length of `1` is supported.
@@ -320,7 +320,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: In MX quantization scenarios, this parameter can be 3D with shape `(m, ceil(k / 64), 2)`. The data type can be `torch.float8_e8m0fnu`. In `pertoken` quantization scenarios, this parameter must be 1D with shape `(m)`. The data type can be `torch.float32`.
   <!-- end id13 -->
 
-- **`*`**: Variables before `*` are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`group_list`** (`Tensor`): **Required**. Number of tokens in each group involved in the computation. The `shape` can be 1D `[e]`. The data type can be `torch.int64`, and the data layout can be ND. Non-contiguous tensors are supported. When `group_list_type` is `0`, the last value must not be greater than the first dimension of `x`. When `group_list_type` is `1`, the sum of all values must not be greater than the first dimension of `x`. The values in `group_list` constrain the valid part of the output data. Parts not specified in `group_list` are not updated.
 
@@ -416,7 +416,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Atlas A2 products and Atlas A3 products: The data type can be `torch.int8`. The shape must be 2D with shape `[m, n/2]`.
   <!-- end id30 -->
   <!-- npu="950" id31 -->
-  - Ascend 950PR&950DT products: The data type can be `torch.float8_e4m3fn`, `torch.float8_e5m2`, `torch.float4_e2m1fn_x2`, `torch.int8`, `torch_npu.hifloat8`, or `torch_npu.float4_e1m2fn_x2` (supported only when `weight` is in $FRACTAL\_NZ$ format). The `shape` supports 2D `[m, n / 2]`.
+  - Ascend 950PR&950DT products: The data type can be `torch.float8_e4m3fn`, `torch.float8_e5m2`, `torch.float4_e2m1fn_x2`, `torch.int8`, `torch_npu.hifloat8`, or `torch_npu.float4_e1m2fn_x2` (supported only when `weight` is in FRACTAL_NZ data layout). The `shape` supports 2D `[m, n / 2]`.
   <!-- end id31 -->
 
 - **`output_scale`** (`Tensor`): Quantization factor for the output, $Q_{\text{scale}}$ in the formulas. The data layout can be `ND`. Non-contiguous tensors are supported.
@@ -440,8 +440,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - WeightNZ scenario description (applicable only to Ascend 950PR&950DT products):
   - MXFP4 and MXFP8 scenarios support static graph mode but not dynamic graph mode.
   - Single-multi-single MXFP4 and MXFP8 scenarios support single-operator mode but not graph mode.
-  - In MX quantization scenarios where `weight` is in ND format, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, N must be aligned to 2; when the input is of the `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, N must be aligned to 4.
-  - In MX quantization scenarios where `weight` is in NZ format, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, N must be aligned to 64; when the input is of the `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, N must be aligned to 128.
+  - In MX quantization scenarios where `weight` uses the ND data layout, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, N must be aligned to 2. When the input is of the `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, N must be aligned to 4.
+  - In MX quantization scenarios where `weight` is in NZ data layout, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, N must be aligned to 64. When the input is of the `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, N must be aligned to 128.
   - In MXFP4 scenarios, `k = 2` is not supported, and `k` must be even.
 <!-- end id34 -->
 - Variables used in tensor shapes in the parameter descriptions:
@@ -452,13 +452,13 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     <!-- npu="950" id48 -->
     MX quantization scenario requirements (applicable only to Ascend 950PR&950DT products):
 
-    - In MX quantization scenarios where `weight` is in ND format, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, `n` must be aligned to 2; when the input is of the `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, `n` must be aligned to 4.
-    - In MX quantization scenarios where `weight` is in NZ format, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, `n` must be aligned to 64; when the input is of the `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, `n` must be aligned to 128.
+    - In MX quantization scenarios where `weight` uses the ND data layout, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, `n` must be aligned to 2. When the input is of the `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, `n` must be aligned to 4.
+    - In MX quantization scenarios where `weight` is in NZ data layout, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, `n` must be aligned to 64. When the input is of the `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, `n` must be aligned to 128.
     <!-- end id48 -->
 
   - k: size of the matrix multiplication reduce axis. The value range is 1-2147483647.
 
-- The data type combinations supported by the input and output Tensors are as follows:
+- The data type combinations supported by the input and output tensors are as follows.
 
     <!-- npu="A3,910b" id44 -->
     **Table 1** Atlas A2 products, Atlas A3 products
@@ -474,17 +474,17 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     | Quantization Mode | x | weight | group_list | weight_scale | x_scale | bias | weight_assist_matrix | smooth_scale | output | output_scale |
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     | MXFP8 quantization (ND layout) | `torch.float8_e4m3fn` / `torch.float8_e5m2` | `torch.float8_e4m3fn` / `torch.float8_e5m2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported | Not supported | Not supported | `torch.float8_e4m3fn` / `torch.float8_e5m2` | `torch.float8_e8m0fnu` |
-    | MXFP4 quantization (ND format) | `torch.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` |
+    | MXFP4 quantization (ND data layout) | `torch.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` |
      | MXFP4 quantization (ND layout) | `torch.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported | Not supported | Not supported | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` |
     | MXFP8 quantization (FRACTAL_NZ layout) | `torch.float8_e4m3fn` | `torch.float8_e4m3fn` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported | Not supported | Not supported | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu` |
-    | MXFP4 quantization (FRACTAL_NZ format) | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float4_e2m1fn_x2`/`torch.float8_e4m3fn`/`torch_npu.float4_e1m2fn_x2` | `torch.float8_e8m0fnu` |
+    | MXFP4 quantization (FRACTAL_NZ data layout) | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float4_e2m1fn_x2`/`torch.float8_e4m3fn`/`torch_npu.float4_e1m2fn_x2` | `torch.float8_e8m0fnu` |
     | Pertoken quantization | `torch.int8` | `torch.int8` | `torch.int64` | `torch.float32`/`torch.float16`/`torch.bfloat16` | `torch.float32` | Not supported currently | Not supported currently | Not supported currently | `torch.int8` | `torch.float32` |
     | Pertoken quantization | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | Not supported currently | Not supported currently | Not supported currently | `torch_npu.hifloat8` | `torch.float32` |
     | Pertoken quantization | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | Not supported currently | Not supported currently | Not supported currently | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float32` |
-    | MxFP8FP4 quantization (FRACTAL_NZ format) | `torch.float8_e4m3fn` | `torch.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu` |
+    | MxFP8FP4 quantization (FRACTAL_NZ data layout) | `torch.float8_e4m3fn` | `torch.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu` |
 
-    > **MxA8W4 scenario**:
-    > - The data type of `x` is `torch.float8_e4m3fn`, and the data type of `weight` is `torch.float4_e2m1fn_x2`. The data format of `weight` must be FRACTAL_NZ, and the ND to FRACTAL_NZ format conversion can be implemented through the `torch_npu.npu_format_cast` API. `k` must be aligned to 32, and N must be aligned to 128.
+    > **MxA8W4 scenario**
+    > - The data type of `x` is `torch.float8_e4m3fn`, and the data type of `weight` is `torch.float4_e2m1fn_x2`. The data layout of `weight` must be FRACTAL_NZ, and the ND to FRACTAL_NZ data layout conversion can be implemented through the `torch_npu.npu_format_cast` API. `k` must be aligned to 32, and N must be aligned to 128.
     > - The single-single-single and single-multi-single scenarios are supported.
     <!-- end id45 -->
 
@@ -495,19 +495,19 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     | Single-multi-single | x is a single tensor, weight is multiple tensors, and y is a single tensor. | 1. `group_list` must be passed, and the last value must be equal to the first dimension of the tensor in x.<br>2. The tensors in x, weight, and y must be 2D.<br>3. The N axis of each tensor in weight must be equal.<br>4. `group_list` must be passed. When `group_list_type` is 0, the last value must be equal to the first dimension of the tensor in x. When `group_list_type` is 1, the sum of the values must correspond one-to-one to the first dimension of the tensor in x, and the maximum length is 128. |
 
 <!-- npu="950" id46 -->
-- The supported shape combinations of input and output Tensors are as follows:
+- The supported shape combinations of input and output tensors are as follows.
 
     **Table 3** Ascend 950PR&950DT products
 
     | Supported Scenario | Quantization Mode | x | weight | weight_scale | x_scale | output | output_scale |
     | --- | --- | --- | --- | --- | --- | --- | --- |
-    | Single-single-single | MX quantization (ND format) | (m, k) | <li>The non-transposed shape is in the form of {(e, k, n)}.</li><li>The transposed shape is in the form of {(e, n, k)}.</li> | <li>The non-transposed shape is in the form of {(e, ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {(e, n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
-    | Single-single-single | MXFP8 quantization (FRACTAL_NZ format) | (m, k) | <li>The non-transposed shape is in the form of {(e, n/32, k/16, 16, 32)}.</li><li>The transposed shape is in the form of {(e, k/32, n/16,16, 32)}.</li> | <li>The non-transposed shape is in the form of {(e, ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {(e, n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
-    | Single-single-single | MXFP4 quantization (FRACTAL_NZ format) | (m, k) | <li>The non-transposed shape is in the form of {(e, n/64, k/16, 16, 64)}.</li><li>The transposed shape is in the form of {(e, k/64, n/16,16, 64)}.</li> | <li>The non-transposed shape is in the form of {(e, ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {(e, n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
+    | Single-single-single | MX quantization (ND data layout) | (m, k) | <li>The non-transposed shape is in the form of {(e, k, n)}.</li><li>The transposed shape is in the form of {(e, n, k)}.</li> | <li>The non-transposed shape is in the form of {(e, ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {(e, n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
+    | Single-single-single | MXFP8 quantization (FRACTAL_NZ data layout) | (m, k) | <li>The non-transposed shape is in the form of {(e, n/32, k/16, 16, 32)}.</li><li>The transposed shape is in the form of {(e, k/32, n/16,16, 32)}.</li> | <li>The non-transposed shape is in the form of {(e, ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {(e, n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
+    | Single-single-single | MXFP4 quantization (FRACTAL_NZ data layout) | (m, k) | <li>The non-transposed shape is in the form of {(e, n/64, k/16, 16, 64)}.</li><li>The transposed shape is in the form of {(e, k/64, n/16,16, 64)}.</li> | <li>The non-transposed shape is in the form of {(e, ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {(e, n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
     | Single-single-single | Pertoken quantization | (m, k) | <li>The non-transposed shape is in the form of {(e, k, n)}.</li><li>The transposed shape is in the form of {(e, n, k)}.</li> | The shape is in the form of {(e, n)}. | (m, ) | (m, n / 2) | (m, ) |
-    | Single-single-single | MxFP8FP4 quantization (FRACTAL_NZ format) | (m, k) | The transposed shape is in the form of {(e, k/32, n/16,16, 32)} | The transposed shape is in the form of {(e, n, ceil(k / 64), 2)} | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
-    | Single-multi-single | MXFP8 quantization (FRACTAL_NZ format) | (m, k) | <li>The non-transposed shape is in the form of {e values of (n/32, k/16, 16, 32)}.</li><li>The transposed shape is in the form of {e values of (k/32, n/16,16, 32)}.</li> | <li>The non-transposed shape is in the form of {e values of (ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {e values of (n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
-    | Single-multi-single | MXFP4 quantization (FRACTAL_NZ format) | (m, k) | <li>The non-transposed shape is in the form of {e values of (n/64, k/16, 16, 64)}.</li><li>The transposed shape is in the form of {e values of (k/64, n/16,16, 64)}.</li> | <li>The non-transposed shape is in the form of {e values of (ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {e values of (n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
+    | Single-single-single | MxFP8FP4 quantization (FRACTAL_NZ data layout) | (m, k) | The transposed shape is in the form of {(e, k/32, n/16,16, 32)} | The transposed shape is in the form of {(e, n, ceil(k / 64), 2)} | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
+    | Single-multi-single | MXFP8 quantization (FRACTAL_NZ data layout) | (m, k) | <li>The non-transposed shape is in the form of {e values of (n/32, k/16, 16, 32)}.</li><li>The transposed shape is in the form of {e values of (k/32, n/16,16, 32)}.</li> | <li>The non-transposed shape is in the form of {e values of (ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {e values of (n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
+    | Single-multi-single | MXFP4 quantization (FRACTAL_NZ data layout) | (m, k) | <li>The non-transposed shape is in the form of {e values of (n/64, k/16, 16, 64)}.</li><li>The transposed shape is in the form of {e values of (k/64, n/16,16, 64)}.</li> | <li>The non-transposed shape is in the form of {e values of (ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {e values of (n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
 <!-- end id46 -->
 
 ## Examples

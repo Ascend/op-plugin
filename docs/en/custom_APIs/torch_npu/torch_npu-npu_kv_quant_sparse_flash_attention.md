@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: on the basis of `sparse_flash_attention`, `kv_quant_sparse_flash_attention` supports `Per-Token-Head-Tile-128 quantization` input. As the context length of large models increases, Sparse Attention becomes increasingly important. This technology greatly reduces the computation amount by "computing only the key parts", but it introduces a large number of discrete memory accesses, which increases the data transfer time and thus affects the overall performance.
+- Description: on the basis of `sparse_flash_attention`, `kv_quant_sparse_flash_attention` supports `Per-Token-Head-Tile-128 quantization` input. As the context length of foundation models increases, Sparse Attention becomes increasingly important. This technology greatly reduces the computation amount by "computing only the key parts", but it introduces a large number of discrete memory accesses, which increases the data transfer time and thus affects the overall performance.
 
 - Formulas:
     $$
@@ -53,7 +53,7 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
 
 - **`value_quant_mode`** (`int`): Required. Quantization mode for `value`. The data type can be `int64`. Only the value `2` is supported, indicating the `per_tile` quantization mode.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`key_dequant_scale`** (`Tensor`): Optional. Reserved parameter. Currently, only the default value is supported.
 
@@ -109,8 +109,8 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
 <!-- end id4 -->
 <!-- npu="A3,910b" id5 -->
 - Atlas A3 products and Atlas A2 products:
-  - For query, Q\_N does not support 48.
-  - The data type of the parameters key and value can only be `torch.int8`; `torch_npu.hifloat8` and `torch.float8_e4m3fn` are not supported.
+  - For query, `Q_N` value `48` is not supported.
+  - The data type of the parameters key and value can only be `torch.int8`, and `torch.float8_e4m3fn` are not supported.
   - The parameter sparse\_block\_size supports [1,16] and must be a power of 2. In the Paged Attention scenario, sparse\_block\_size must divide block\_size.
   - Non-contiguous key is not supported.
 <!-- end id5 -->

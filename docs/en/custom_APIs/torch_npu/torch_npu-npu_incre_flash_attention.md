@@ -11,7 +11,7 @@
 
 ## Function
 
-- Function: incremental FA implementation.
+- Description: incremental FA implementation.
 - Formulas:
     $$
     atten\_out = \text{softmax}(scale\_value * (query \mathbin{@} key^\top) + atten\_mask) \mathbin{@} value
@@ -25,7 +25,7 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 
 ## Parameters
 
-- **`query`** (`Tensor`): Required. Query input of the attention mechanism. The data layout can be ND, where ND stands for N-Dimensional Tensor (a tensor with any number of dimensions).
+- **`query`** (`Tensor`): Required. Query input of the attention mechanism. The data layout can be ND, where ND stands for N-Dimensional tensor (a tensor with any number of dimensions).
     <!-- npu="310p" id12 -->
     - Atlas inference products: The data type can be `torch.float16`.
     <!-- end id12 -->
@@ -52,7 +52,7 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
     - Atlas A2 products: The data type can be `torch.float16`, `torch.bfloat16`, or `torch.int8`.
     <!-- end id4 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`padding_mask`** (`Tensor`): Reserved parameter, currently not used. The default value is `None`.
 - **`pse_shift`** (`Tensor`): Optional. Position embedding parameter used within the attention mechanism. The data layout can be ND. This parameter can be omitted or set to `None` if this feature is not used.
     <!-- npu="310p" id15 -->
@@ -121,9 +121,9 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
 
     > [!NOTE]  
     > `query`, `key`, and `value` support multiple layout formats. $B$ (Batch Size) indicates the batch size of input samples, $S$ (Seq-Length) indicates the sequence length of input samples, $H$ (Hidden Size) indicates the total dimension of the hidden layer, $N$ (Head-Num) indicates the number of heads, and $D$ (Head-Dim) indicates the hidden dimension of each head.
-    > When `input_layout` is $BSH$, the `shape` of `query`, `key`, and `value` is $(B, S, H)$; when it is $BNSD$, the `shape` is $(B, N, S, D)$; when it is $BSND$, the `shape` is $(B, S, N, D)$.
+    > When `input_layout` is $BSH$, the `shape` of `query`, `key`, and `value` is $(B, S, H)$. When it is $BNSD$, the `shape` is $(B, N, S, D)$. When it is $BSND$, the `shape` is $(B, S, N, D)$.
 
-- **`num_key_value_heads`** (`int`): Optional. Specifies the number of heads used by `key` and `value` to support GQA (Grouped-Query Attention) scenarios. The default value is `0`, indicating that `key` and `value` have the same number of heads as `query`; otherwise, the number of heads for `key` and `value` is `num_key_value_heads`. In GQA, multiple query heads share the same group of key/value heads to reduce KV cache footprint and computational overhead. In this scenario, `query` has `num_heads` heads, while `key` and `value` have `num_key_value_heads` heads, where `num_heads` must be divisible by `num_key_value_heads`. In addition, the ratio of `num_heads` to `num_key_value_heads` must not exceed `64`. Pass this value as a Python `int`.
+- **`num_key_value_heads`** (`int`): Optional. Specifies the number of heads used by `key` and `value` to support GQA (Grouped-Query Attention) scenarios. The default value is `0`, indicating that `key` and `value` have the same number of heads as `query`. Otherwise, the number of heads for `key` and `value` is `num_key_value_heads`. In GQA, multiple query heads share the same group of key/value heads to reduce KV cache footprint and computational overhead. In this scenario, `query` has `num_heads` heads, while `key` and `value` have `num_key_value_heads` heads, where `num_heads` must be divisible by `num_key_value_heads`. In addition, the ratio of `num_heads` to `num_key_value_heads` must not exceed `64`. Pass this value as a Python `int`.
 - **`block_size`** (`int`): Optional. Maximum head count of tokens inside each block for KV storage in Paged Attention. The data type can be `int64`. The default value is `0`, which is typically set to values such as `128` or `256`.
 - **`inner_precise`** (`int`): Optional. Enables high-precision or high-performance mode. Valid values: `0` (high precision) or `1` (high performance) (default). The data type can be `int64`.
 
@@ -171,13 +171,13 @@ Final computation result, corresponding to $atten\_out$ in the formulas. The `sh
     - In the Paged Attention scenario, `block_table` must be a 2D `Tensor` with the shape `(B, maxBlockNumPerSeq)`, where `B` indicates the number of batches and `maxBlockNumPerSeq` indicates the maximum number of blocks required in each batch. `block_table[i][j]` indicates the physical block index in the kv cache to which the j-th logical block of the i-th batch is mapped.
     - In the Paged Attention scenario, the length of the first dimension of `block_table` must be equal to the number of batches, and the length of the second dimension must not be less than `maxBlockNumPerSeq` (`maxBlockNumPerSeq` is the number of blocks corresponding to the maximum `actual_seq_lengths` in each batch). For example, if the number of batches is 2, the attribute `block_size=128`, and the `actual_seq_length` of each batch is 512, each batch requires at least 4 blocks, so the layout of `block_table` can be `(2, 4)`.
     - In the Paged Attention scenario, valid values in `block_table` indicate physical block numbers, and the value range must be within `[0, blocknum - 1]`.
-    - In the Paged Attention scenario, `block_size` is a user-defined parameter. Its value affects the Paged Attention performance and is usually 128 or 256. When the input types of `key` and `value` are `torch.float16` or `torch.bfloat16`, `block_size` must be 16-aligned; when the input types of `key` and `value` are `torch.int8`, `block_size` must be 32-aligned. Generally, Paged Attention improves the throughput but may increase the decoding latency of a single token.
+    - In the Paged Attention scenario, `block_size` is a user-defined parameter. Its value affects the Paged Attention performance and is usually 128 or 256. When the input types of `key` and `value` are `torch.float16` or `torch.bfloat16`, `block_size` must be 16-aligned. When the input types of `key` and `value` are `torch.int8`, `block_size` must be 32-aligned. Generally, Paged Attention improves the throughput but may increase the decoding latency of a single token.
 
 - `quant_scale2` and `quant_offset2` form a group of parameters, in which `quant_offset2` is optional. After this group of parameters is passed, the output data type of the operator is inferred as `torch.int8`. If `torch.int8` output is not expected, do not pass this group of parameters.
 - Usage restrictions of the KV left `padding` scenario:
     - The formula for computing the transfer start point of `kvCache` is: `Smax-kv_padding_size-actual_seq_lengths`. The formula for computing the transfer end point of `kvCache` is: `Smax-kv_padding_size`. When the transfer start or end point of `kvCache` is less than 0, the returned data result is all 0s.
     - In the KV left `padding` scenario, when `kv_padding_size` is less than 0, it is set to 0.
-    - In the KV left `padding` scenario, both the `kv_padding_size` and `actual_seq_lengths` parameters must exist; otherwise, the KV right `padding` scenario is used by default.
+    - In the KV left `padding` scenario, both the `kv_padding_size` and `actual_seq_lengths` parameters must exist. Otherwise, the KV right `padding` scenario is used by default.
 
 ## Example
 

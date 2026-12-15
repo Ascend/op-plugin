@@ -8,11 +8,11 @@
 
 ## Function
 
-- Function:
+- Description
 
     In micro-batch training scenarios, micro-batch gradient accumulation involves a large number of scenarios in which QuantBatchMatmul operations are followed by InplaceAdd operations. This operator (QuantBatchMatmulInplaceAdd) fuses the preceding operations to improve network performance.
 
-- Formulas:
+- Formulas
 
     The formula for the mx quantization scenario is as follows. For more information about quantization technologies, see [Quantization Introduction](https://www.hiascend.com/en-sg/document/detail/en/CANNCommunityEdition/920/API/aolapi/context/common/quant_mode_introduction.md) in the *CANN Operator Library*.
 
@@ -35,9 +35,9 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
 - **`self`** (`Tensor`): Required. Matrix to which accumulation is applied. The data type can be `torch.float32`. This parameter must be a 2D tensor with shape `[M, N]`. The data layout can be `ND`.
 - **`x1`** (`Tensor`): Required. Left matrix in matrix multiplication. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. This parameter must be a 2D tensor with shape `[K, M]`. The data layout can be `ND`.
 - **`x2`** (`Tensor`): Required. Right matrix in matrix multiplication. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. This parameter must be a 2D tensor with shape `[K, N]`. The data layout can be `ND`.
-- **`x2_scale`** (`Tensor`): Required. Scaling factor of the right matrix in the matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`, and the shape must be 3D. When `torch.float8_e8m0fnu` is used, the optional parameter `x2_scale_dtype` must be set to the corresponding type. In this case, the dtype of `x2_scale` itself no longer takes effect, but the dtype of `x2_scale` itself must still be an 8-bit data type so that the shape is correct. The data layout can be ND.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`x1_scale`** (`Tensor`): Optional. Scaling factor of the left matrix in the matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`, and the shape must be 3D. When `torch.float8_e8m0fnu` is used, the optional parameter `x1_scale_dtype` must be set to the corresponding type. In this case, the dtype of `x1_scale` itself no longer takes effect, but the dtype of `x1_scale` itself must still be an 8-bit data type so that the shape is correct. The data layout can be ND.
+- **`x2_scale`** (`Tensor`): Required. Scaling factor of the right matrix in the matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`, and the shape must be 3D. When `torch.float8_e8m0fnu` is used, `x2_scale_dtype` must be set to the corresponding type. In this case, the dtype of `x2_scale` itself no longer takes effect, but the dtype of `x2_scale` itself must still be an 8-bit data type so that the shape is correct. The data layout can be ND.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`x1_scale`** (`Tensor`): Optional. Scaling factor of the left matrix in the matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`, and the shape must be 3D. When `torch.float8_e8m0fnu` is used, `x1_scale_dtype` must be set to the corresponding type. In this case, the dtype of `x1_scale` itself no longer takes effect, but the dtype of `x1_scale` itself must still be an 8-bit data type so that the shape is correct. The data layout can be ND.
 - **`group_sizes`** (`List[int]`): Optional. The default value is `None`.
   - When the value is not `None`, only a 3D list is supported, in the form of [group\_m, group\_n, group\_k], which respectively indicate the quantization grouping on the m, n, and k dimensions. Taking group\_m as an example, group\_m values on the m dimension correspond to one quantization parameter.
   - When one or more of [group\_m, group\_n, group\_k] are 0, the API resets the value according to the input shapes of `x1`, `x2`, `x1_scale`, and `x2_scale`. Computation principle: If group\_m=0, the quantization grouping value in the m direction is inferred by the API. The inference formula is group\_m=m/scale\_m (m must be divisible by scale\_m), where m is the same as m in the x1 shape and scale\_m is the same as m in the x1\_scale shape.

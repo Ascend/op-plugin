@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: implements the computation logic of the chunk version of the Gated Delta Rule (GDR). It is one of the key operators of the Transformer linear attention mechanism.
+- Description: implements the computation logic of the chunk version of the Gated Delta Rule (GDR). It is one of the key operators of the Transformer linear attention mechanism.
 
 - Formulas:
 
@@ -78,7 +78,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
   - $0 \lt Nv \le 64, 0 \lt Nk \le 64$, and $Nv \bmod Nk = 0$
   - $0 \lt Dv \le 128$, $0 \lt Dk \le 128$
   - $B \gt 0$, $T \gt 0$
-- Due to algorithm characteristics, the user must ensure the following numerical constraints; otherwise, the computation result may overflow:
+- Due to algorithm characteristics, the user must ensure the following numerical constraints. Otherwise, the computation result may overflow:
   - $-1 \le query[i][j][k] \le 1$, and query must be normalized
   - $-1 \le key[i][j][k] \le 1$, and key must be normalized
   - $-1 \le g[i][j] \le 0$

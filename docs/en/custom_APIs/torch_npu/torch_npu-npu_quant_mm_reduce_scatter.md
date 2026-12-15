@@ -17,7 +17,7 @@
 
 ## Function
 
-- API function: Fuses MatMul (matrix multiplication) and ReduceScatter collective communication. After performing matrix multiplication (with optional bias addition and dequantization) on the input parameters x1 (self) and x2, it splits the M axis by the number of NPUs and performs ReduceScatter communication. It is commonly used in distributed scenarios such as MoE (MC2).<br>
+- API function: Fuses MatMul (matrix multiplication) and ReduceScatter collective communication. It performs matrix multiplication (with optional bias addition and dequantization) on input parameters x1 (self) and x2, splits the M axis by the number of NPUs, and performs ReduceScatter communication. It is commonly used in distributed scenarios such as MoE (MC2).<br>
   This API is a functional extension of `torch_npu.npu_mm_reduce_scatter_base`. In addition to supporting `torch.float16`/`torch.bfloat16` for x1 and x2:
     <!-- npu="950" id4 -->
     - Ascend 950DT products added support for the low-precision data types `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2` (pertensor, perblock, and MX quantization are supported, and MX quantization supports mxfp8 and mxfp4 scenarios).
@@ -51,7 +51,7 @@
     ceildiv = \left \lceil \frac{k}{blockSize=128} \right \rceil
     $$
 
-  - Scenario 4: When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2` in the MX quantization scenario, and amax is not output, and x1 has shape (m, k) and x1Scale has shape (m, ceildiv(k, 64), 2), matmul and dequant are performed on the inputs x1 and x2, followed by ReduceScatter communication. x2 supports both transposed and non-transposed scenarios: when x2 is transposed, the shape of x2 is (n, k) and the shape of x2Scale is (n, ceildiv(k, 64), 2); when x2 is not transposed, the shape of x2 is (k, n) and the shape of x2Scale is (ceildiv(k, 64), n, 2).
+  - Scenario 4: When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.float4_e2m1fn_x2` in the MX quantization scenario, and amax is not output, and x1 has shape (m, k) and x1Scale has shape (m, ceildiv(k, 64), 2), matmul and dequant are performed on the inputs x1 and x2, followed by ReduceScatter communication. x2 supports both transposed and non-transposed scenarios: when x2 is transposed, the shape of x2 is (n, k) and the shape of x2Scale is (n, ceildiv(k, 64), 2). When x2 is not transposed, the shape of x2 is (k, n) and the shape of x2Scale is (ceildiv(k, 64), n, 2).
 
     $$
     output=ReduceScatter(\sum_{0}^{ceildiv} (x1_{pr}@x2_{rq}*(x1Scale_{pr}*x2Scale_{rq})))
@@ -85,7 +85,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Left MM matrix, $x1$ in the formulas. In the current version, only 2D input is supported, with shape [m, k], and only the non-transposed scenario is supported. m must be an integer multiple of the number of NPUs (world_size). The value range of the k axis is [256, 65535). The data layout can be ND. Non-contiguous Tensors are not supported. The supported data types are as follows:
+- **`self`** (`Tensor`): Required. Left MM matrix, $x1$ in the formulas. In the current version, only 2D input is supported, with shape [m, k], and only the non-transposed scenario is supported. m must be an integer multiple of the number of NPUs (world_size). The value range of the k axis is [256, 65535). The data layout can be ND. Non-contiguous tensors are not supported. The supported data types are as follows:
 
   <!-- npu="A3,910b" id5 -->
   - Atlas A3 products and Atlas A2 products: The data type can be `torch.float16`, `torch.bfloat16`, or `torch.int8`.
@@ -94,7 +94,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
   - Ascend 950DT products: Supports `torch.float16`, `torch.bfloat16`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, `torch_npu.hifloat8`, and `torch_npu.float4_e2m1fn_x2`.
   <!-- end id6 -->
 
-- **`x2`** (`Tensor`): Required. Right MM matrix, $x2$ in the formulas. In the current version, only 2D input is supported. Both transposed and non-transposed scenarios are supported. For details about the shape requirements, see Constraints. Only non-contiguous Tensors caused by transposition are supported. The supported data types are as follows:
+- **`x2`** (`Tensor`): Required. Right MM matrix, $x2$ in the formulas. In the current version, only 2D input is supported. Both transposed and non-transposed scenarios are supported. For details about the shape requirements, see Constraints. Only non-contiguous tensors caused by transposition are supported. The supported data types are as follows:
 
   <!-- npu="A3,910b" id7 -->
   - Atlas A3 products and Atlas A2 products: The data type can be `torch.float16`, `torch.bfloat16`, or `torch.int8`. The data layout can be ND or FRACTAL_NZ.
@@ -113,8 +113,8 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
   - Ascend 950DT products: 2, 4, 8, 16, 32, and 64 NPUs are supported.
   <!-- end id10 -->
 
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`reduce_op`** (`str`): Optional. Reduce operation type. In the current version, only "sum" is supported. The default value is 'sum'.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`reduce_op`** (`str`): Optional. Reduce operation type. In the current version, only "sum" is supported. The default value is `'sum'`.
 - **`bias`** (`Tensor`): Optional. $bias$ in the formulas. In the current version, only 1D input is supported, with shape (n,). None can be passed. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`.
 
   <!-- npu="A3,910b" id11 -->
@@ -139,13 +139,13 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
   - Atlas A3 products and Atlas A2 products: In the perchannel scenario, the shape is (1, n). The data type can be `torch.float32` or `torch.int64` (supported only when the output data type is `torch.float16`).
   <!-- end id15 -->
   <!-- npu="950" id16 -->
-  - Ascend 950DT products: In the pertensor scenario, the shape is [1]. In the perblock scenario, the shape is [ceildiv(k, 128), ceildiv(n, 128)]. The data type can be `torch.float32`. In the MX quantization scenario, the data type is `torch.float8_e8m0fnu`. The shape follows whether `x2` is transposed. For details about the shape requirements, see Constraints. Only non-contiguous Tensors caused by transposition are supported.
+  - Ascend 950DT products: In the pertensor scenario, the shape is [1]. In the perblock scenario, the shape is [ceildiv(k, 128), ceildiv(n, 128)]. The data type can be `torch.float32`. In the MX quantization scenario, the data type is `torch.float8_e8m0fnu`. The shape follows whether `x2` is transposed. For details about the shape requirements, see Constraints. Only non-contiguous tensors caused by transposition are supported.
   <!-- end id16 -->
 
-- **`quant_scale`** (`Tensor`): Optional. Quantization scale of the output matrix. Currently, only None is supported. The default value is None.
-- **`block_size`** (`int`): Optional. Indicates how many values in the M and N axes of the MM output matrix can be quantized for the corresponding direction. It is formed by concatenating blockSizeM, blockSizeN, and blockSizeK. Each value occupies 16 bits. The formula is blockSize = blockSizeK | blockSizeN << 16 | blockSizeM << 32. The K axis is not involved in the MM output matrix, and blockSizeK is fixed to 0. In the current version, only blockSizeM=blockSizeN=0 is supported. The default value is 0.
-- **`comm_turn`** (`int`): Optional. Number of communication splits, that is, total data volume/single communication volume. In the current version, only 0 is supported. The default value is 0.
-- **`group_sizes`** (`List[int]`): Optional. Indicates how many values in `x1`/`x2` in the corresponding dimension can be dequantized by one value in `x1_scale`/`x2_scale`. The length is 3, in the order [groupSizeM, groupSizeN, groupSizeK]. Each value ranges from [0, 65535]. The internal concatenation formula is groupSize = groupSizeK | groupSizeN << 16 | groupSizeM << 32. Passing None or all 0s indicates the default value. The default value is None.
+- **`quant_scale`** (`Tensor`): Optional. Quantization scale of the output matrix. Currently, only None is supported. The default value is `None`.
+- **`block_size`** (`int`): Optional. Indicates how many values in the M and N axes of the MM output matrix can be quantized for the corresponding direction. It is formed by concatenating blockSizeM, blockSizeN, and blockSizeK. Each value occupies 16 bits. The formula is blockSize = blockSizeK | blockSizeN << 16 | blockSizeM << 32. The K axis is not involved in the MM output matrix, and blockSizeK is fixed to 0. In the current version, only blockSizeM=blockSizeN=0 is supported. The default value is `0`.
+- **`comm_turn`** (`int`): Optional. Number of communication splits, that is, total data volume/single communication volume. In the current version, only 0 is supported. The default value is `0`.
+- **`group_sizes`** (`List[int]`): Optional. Indicates how many values in `x1`/`x2` in the corresponding dimension can be dequantized by one value in `x1_scale`/`x2_scale`. The length is 3, in the order [groupSizeM, groupSizeN, groupSizeK]. Each value ranges from [0, 65535]. The internal concatenation formula is groupSize = groupSizeK | groupSizeN << 16 | groupSizeM << 32. Passing None or all 0s indicates the default value. The default value is `None`.
 
   <!-- npu="950" id17 -->
   - Ascend 950DT products: The value of groupSize is valid only when both x1Scale and x2Scale inputs are 2D or higher. In other scenarios, pass 0. When one or more of groupSizeM/groupSizeN/groupSizeK are 0, they are inferred again based on the input shapes of x1/x2/x1Scale/x2Scale: groupSizeM = m / scaleM (m must be divisible by scaleM), groupSizeK = k / scaleK, and groupSizeN = n / scaleN. Generally, when x1Scale and x2Scale inputs are both 2D and their data types are both `torch.float32`, the value combination [groupSizeM, groupSizeN, groupSizeK] is inferred as [128, 128, 128]. When x1Scale and x2Scale inputs are both 3D and their data types are both `torch.float8_e8m0fnu`, it is inferred as [1, 1, 32].
@@ -154,25 +154,25 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
   - Atlas A3 products and Atlas A2 products: In the current version, only 0 is supported.
   <!-- end id18 -->
 
-- **`amax_output`** (`bool`): Optional. Whether to output the maximum value of the MM computation. When True, the maximum value amax of the MM computation is returned. The default value is False.
-- **`y_dtype`** (`int`): Optional. Output data type (ScalarType enum value). When the input is `torch.float16` or `torch.bfloat16`, the output should be consistent with the input data type (it can be omitted). When the input is another data type, it must be passed. The value can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The default value is None.
-- **`x1_dtype`** (`int`): Optional. Data type of x1 (ScalarType enum value), used to interpret the storage type of x1 as a specified low-precision type. In the MX quantization scenario (MXFP4), it must be passed, and the value must be `torch_npu.float4_e2m1fn_x2`. The default value is None.
-- **`x2_dtype`** (`int`): Optional. Data type of x2 (ScalarType enum value), used to interpret the storage type of x2 as a specified low-precision type. In the MX quantization scenario (MXFP4), it must be passed, and the value must be `torch_npu.float4_e2m1fn_x2`. The default value is None.
-- **`x1_scale_dtype`** (`int`): Optional. Data type of x1_scale (TorchNPU data type enum value). In the MX quantization scenario (MXFP4), it must be passed, and the value must be `torch_npu.float8_e8m0fnu`. The default value is None.
-- **`x2_scale_dtype`** (`int`): Optional. Data type of x2_scale (TorchNPU data type enum value). In the MX quantization scenario (MXFP4), it must be passed, and the value must be `torch_npu.float8_e8m0fnu`. The default value is None.
+- **`amax_output`** (`bool`): Optional. Specifies whether to output the maximum value of the MM computation. When True, the maximum value amax of the MM computation is returned. Default value: `False`.
+- **`y_dtype`** (`int`): Optional. Output data type (ScalarType enum value). When the input is `torch.float16` or `torch.bfloat16`, the output should be consistent with the input data type (it can be omitted). When the input is another data type, it must be passed. The value can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The default value is `None`.
+- **`x1_dtype`** (`int`): Optional. Data type of x1 (ScalarType enum value), used to interpret the storage type of x1 as a specified low-precision type. In the MX quantization scenario (MXFP4), it must be passed, and the value must be `torch_npu.float4_e2m1fn_x2`. The default value is `None`.
+- **`x2_dtype`** (`int`): Optional. Data type of x2 (ScalarType enum value), used to interpret the storage type of x2 as a specified low-precision type. In the MX quantization scenario (MXFP4), it must be passed, and the value must be `torch_npu.float4_e2m1fn_x2`. The default value is `None`.
+- **`x1_scale_dtype`** (`int`): Optional. Data type of x1_scale (TorchNPU data type enum value). In the MX quantization scenario (MXFP4), it must be passed, and the value must be `torch_npu.float8_e8m0fnu`. The default value is `None`.
+- **`x2_scale_dtype`** (`int`): Optional. Data type of x2_scale (TorchNPU data type enum value). In the MX quantization scenario (MXFP4), it must be passed, and the value must be `torch_npu.float8_e8m0fnu`. The default value is `None`.
 - **`comm_mode`** (`str`): Optional. Communication mode.
 
   <!-- npu="A3,910b" id19 -->
-  - Atlas A3 products and Atlas A2 products: In the current version, only "aiv" is supported. The default value is "aiv".
+  - Atlas A3 products and Atlas A2 products: In the current version, only "aiv" is supported. The default value is `"aiv"`.
   <!-- end id19 -->
   <!-- npu="950" id20 -->
-  - Ascend 950DT products: In the current version, "ai_cpu" or "ccu" is supported. The default value is "ai_cpu".
+  - Ascend 950DT products: In the current version, "ai_cpu" or "ccu" is supported. The default value is `"ai_cpu"`.
   <!-- end id20 -->
 
 ## Return Values
 
-- **`output`** (`Tensor`): Result of ReduceScatter communication and MatMul computation, $output$ in the formulas. The shape is (m / world_size, n), where world_size is the number of NPUs. When the type of x1 is `torch.float16` or `torch.bfloat16`, the output type is consistent with that of x1. When the type of x1 is `torch.float8_e4m3fn`, `torch.float8_e5m2`, `torch_npu.hifloat8`, or `torch_npu.float4_e2m1fn_x2`, the output data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Empty Tensors are supported only when the output type is `torch.float16` or `torch.bfloat16`.
-- **`amax`** (`Tensor`): Maximum value of the MM computation, $amaxOut$ in the formulas. When `amax_output` is True, a `torch.float32` Tensor with shape [1] is returned. When `amax_output` is False, an empty Tensor is returned.
+- **`output`** (`Tensor`): Result of ReduceScatter communication and MatMul computation, $output$ in the formulas. The shape is (m / world_size, n), where world_size is the number of NPUs. When the type of x1 is `torch.float16` or `torch.bfloat16`, the output type is consistent with that of x1. When the type of x1 is `torch.float8_e4m3fn`, `torch.float8_e5m2`, `torch_npu.hifloat8`, or `torch_npu.float4_e2m1fn_x2`, the output data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Empty tensors are supported only when the output type is `torch.float16` or `torch.bfloat16`.
+- **`amax`** (`Tensor`): Maximum value of the MM computation, $amaxOut$ in the formulas. When `amax_output` is True, a `torch.float32` tensor with shape [1] is returned. When `amax_output` is False, an empty tensor is returned.
 
 ## Constraints
 
@@ -188,18 +188,18 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
 <!-- npu="950" id21 -->
 - Ascend 950DT products constraints:
   - Communication constraints: In the current version, only comm_mode `"ai_cpu"` or `"ccu"` is supported. CCU communication and AICPU communication are supported. CCU supports only intra-node UB-domain interconnection, while AICPU supports inter-node UB-domain interconnection.
-  - When the data types of x1 and x2 are `torch.float16`/`torch.bfloat16`, x1/x2 support empty Tensor scenarios. m and n can be empty, but k cannot be empty. When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`, empty Tensors are not supported.
+  - When the data types of x1 and x2 are `torch.float16`/`torch.bfloat16`, x1/x2 support empty tensor scenarios. m and n can be empty, but k cannot be empty. When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`, empty tensors are not supported.
   - When the data types of x1 and x2 are `torch.float16`/`torch.bfloat16`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`, the data types of x1 and x2 must be the same. When the data types of x1 and x2 are `torch.float8_e4m3fn`/`torch.float8_e5m2`, either of the two can be used.
-  - The input x2 supports transposed and non-transposed scenarios, but the input constraint requires its shape to be (k, n). This is to meet the input requirements of the MM operator, that is, the shape of the left matrix x1 should be (output row dimension, reduction axis), and the shape of the right matrix x2 should be (reduction axis, output column dimension), where the output row dimension is m, the reduction axis is k, and the output column dimension is n. Supporting the transposed scenario means that x2 can be constructed as a contiguous Tensor with shape (n, k), and x2.t() is executed before this API is called to obtain x2 with a view of (k, n) that meets the input requirements of the MM operator. In this case, x2 is non-contiguous, and x2 also supports non-contiguous Tensors only in this scenario. In the non-transposed scenario, the shape of x2 is (k, n). In this case, x2 is contiguous and can be directly used as input.
+  - The input x2 supports transposed and non-transposed scenarios, but the input constraint requires its shape to be (k, n). This is to meet the input requirements of the MM operator, that is, the shape of the left matrix x1 should be (output row dimension, reduction axis), and the shape of the right matrix x2 should be (reduction axis, output column dimension), where the output row dimension is m, the reduction axis is k, and the output column dimension is n. Supporting the transposed scenario means that x2 can be constructed as a contiguous tensor with shape (n, k), and x2.t() is executed before this API is called to obtain x2 with a view of (k, n) that meets the input requirements of the MM operator. In this case, x2 is non-contiguous, and x2 also supports non-contiguous tensors only in this scenario. In the non-transposed scenario, the shape of x2 is (k, n). In this case, x2 is contiguous and can be directly used as input.
   - In the MX quantization scenario, the input x2_scale is 3D, and its shape follows whether x2 is transposed. When x2 is transposed, the shape of x2_scale is (n, ceildiv(k, 64), 2). When x2 is not transposed, the shape of x2_scale is (ceildiv(k, 64), n, 2).
   - In the MX quantization scenario, when the inputs x1 and x2 are `torch_npu.float4_e2m1fn_x2` (MXFP4 quantization), k must be even. When x2 is not transposed, n must also be even.
   - 2, 4, 8, 16, 32, and 64 NPUs are supported.
-  - The total ReduceScatter collective communication data volume must not exceed 16 \* 256MB. The total collective communication data volume is calculated as m \* n \* sizeof(output_dtype). Because shapes differ, the internal implementation of the operator may vary, and the actual supported total communication volume may be slightly smaller than this value.
+  - The total ReduceScatter collective communication data volume must not exceed 16 \* 256 MB. The total collective communication data volume is calculated as m \* n \* sizeof(output_dtype). Because shapes differ, the internal implementation of the operator may vary, and the actual supported total communication volume may be slightly smaller than this value.
 <!-- end id21 -->
 <!-- npu="A3,910b" id22 -->
 - Atlas A3 products and Atlas A2 products constraints:
-  - Only comm_mode `"aiv"` is supported, and the communication buffer must be greater than or equal to 200MB.
-  - Empty Tensors are not supported.
+  - Only comm_mode `"aiv"` is supported, and the communication buffer must be greater than or equal to 200 MB.
+  - Empty tensors are not supported.
   - The data types of x1 and x2 must be the same.
   - 2, 4, and 8 NPUs are supported.
 <!-- end id22 -->

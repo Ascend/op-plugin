@@ -20,7 +20,7 @@
 Obtains the format information of an NPU tensor and returns an `int64_t` value.
 
 > [!NOTICE]  
-> This API is typically used together with `empty_with_format` when allocating memory in an NPU proprietary format.
+> This API is typically used in conjunction with `empty_with_format` when allocating memory in an NPU private format.
 
 ## Definition File
 

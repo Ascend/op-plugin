@@ -62,7 +62,7 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
 
 ## Parameters
 
-- **`x1`** (`Tensor`): Required. Source data Tensor in the normalization process, $x1$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The shape can have 1 to 8 dimensions.
+- **`x1`** (`Tensor`): Required. Source data tensor in the normalization process, $x1$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The shape can have 1 to 8 dimensions.
 
   <!-- npu="310p" id5 -->
   - Atlas inference products: The data type can be `torch.float16`.
@@ -74,9 +74,9 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
   - Ascend 950PR&950DT products: The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
   <!-- end id7 -->
 
-- **`x2`** (`Tensor`): Required. Source data Tensor in the normalization process, $x2$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The shape can have 1 to 8 dimensions, and the shape and data type must be the same as those of `x1`.
-- **`gamma`** (`Tensor`): Required. Weight Tensor in the normalization process, $gamma$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The shape can have 1 to 8 dimensions. The shape must be the same as the dimensions of `x1` to be normalized, and the data type must be the same as that of `x1`.
-- **`scales1`** (`Tensor`): Required. Scales Tensor used to obtain `y1` in the quantization process, $scales1$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The shape must be the same as that of `gamma`. When the value of `div_mode` is True, the value of this parameter cannot be 0.
+- **`x2`** (`Tensor`): Required. Source data tensor in the normalization process, $x2$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The shape can have 1 to 8 dimensions, and the shape and data type must be the same as those of `x1`.
+- **`gamma`** (`Tensor`): Required. Weight tensor in the normalization process, $gamma$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The shape can have 1 to 8 dimensions. The shape must be the same as the dimensions of `x1` to be normalized, and the data type must be the same as that of `x1`.
+- **`scales1`** (`Tensor`): Required. Scales tensor used to obtain `y1` in the quantization process, $scales1$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The shape must be the same as that of `gamma`. When the value of `div_mode` is True, the value of this parameter cannot be 0.
 
   <!-- npu="310p" id8 -->
   - Atlas inference products: The data type can be `torch.float32`.
@@ -88,7 +88,7 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
   - Ascend 950PR&950DT products: The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
   <!-- end id10 -->
 
-- **`zero_points1`** (`Tensor`): Optional. Offset Tensor used to obtain `y1` in the quantization process, $zero\_points1$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The shape must be the same as that of `gamma`.
+- **`zero_points1`** (`Tensor`): Optional. Offset tensor used to obtain `y1` in the quantization process, $zero\_points1$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The shape must be the same as that of `gamma`.
 
   <!-- npu="310p" id11 -->
   - Atlas inference products: The data type can be `torch.int32`.
@@ -100,12 +100,12 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
   - Ascend 950PR&950DT products: The data type can be `torch.int32`, `torch.float32`, `torch.float16`, or `torch.bfloat16`.
   <!-- end id13 -->
 
-- **`beta`** (`Tensor`): Optional. Bias term in the normalization process, $beta$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The shape and data type must be the same as those of `gamma`.
-- **`scales2`** (`Tensor`): Optional. Scales Tensor used to obtain `y2` in the quantization process, $scales2$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The data type must be the same as that of `scales1`. The shape must be the same as that of `gamma`. When the value of `div_mode` is True, the value of this parameter cannot be 0. The default value is None.
-- **`zero_points2`** (`Tensor`): Optional. Offset Tensor used to obtain `y2` in the quantization process, $zero\_points2$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The data type must be the same as that of `zero_points1`. The shape must be the same as that of `gamma`. The default value is None.
-- **`axis`** (`int`): Optional. Element-wise axis to be quantized, and the other axes are broadcast. The specified axis index cannot exceed the number of dimensions of the input Tensor. Currently, only the default value -1 is supported, and any other value does not take effect.
-- **`epsilon`** (`float`): Optional. Input $epsilon$ in the formulas, used to prevent division by zero. The data type is `double`. A small positive number is recommended. The default value is 1e-6.
-- **`div_mode`** (`bool`): Optional. Parameter in the formulas that determines whether the quantization formulas use division. The parameter type is Python `bool`. The default value is True.
+- **`beta`** (`Tensor`): Optional. Bias term in the normalization process, $beta$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The shape and data type must be the same as those of `gamma`.
+- **`scales2`** (`Tensor`): Optional. Scales tensor used to obtain `y2` in the quantization process, $scales2$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The data type must be the same as that of `scales1`. The shape must be the same as that of `gamma`. When the value of `div_mode` is True, the value of this parameter cannot be 0. The default value is `None`.
+- **`zero_points2`** (`Tensor`): Optional. Offset tensor used to obtain `y2` in the quantization process, $zero\_points2$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The data type must be the same as that of `zero_points1`. The shape must be the same as that of `gamma`. The default value is `None`.
+- **`axis`** (`int`): Optional. Element-wise axis to be quantized, and the other axes are broadcast. The specified axis index cannot exceed the number of dimensions of the input tensor. Currently, only the default value -1 is supported, and any other value does not take effect.
+- **`epsilon`** (`float`): Optional. Input $epsilon$ in the formulas, used to prevent division by zero. The data type is `double`. A small positive number is recommended. The default value is `1e-6`.
+- **`div_mode`** (`bool`): Optional. Parameter in the formulas that determines whether the quantization formulas use division. The parameter type is Python `bool`. The default value is `True`.
 - **`dst_type`** (`int`): Optional. Specifies the data type of the quantization outputs `y1` and `y2`. The default value is `torch.int8`. When None is passed, it is processed as `torch.int8`.
 
   <!-- npu="A3,910b,310p" id14 -->
@@ -117,7 +117,7 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
 
 ## Return Values
 
-- **`y1`** (`Tensor`): Quantization output Tensor, $y1$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The shape is the same as that of the input `x1`.
+- **`y1`** (`Tensor`): Quantization output tensor, $y1$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The shape is the same as that of the input `x1`.
 
   <!-- npu="A3,910b,310p" id16 -->
   - Atlas A3 products, Atlas A2 products, and Atlas inference products: The data type can be `torch.int8`.
@@ -126,8 +126,8 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
   - Ascend 950PR&950DT products: The data type can be `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`.
   <!-- end id17 -->
 
-- **`y2`** (`Tensor`): Quantization output Tensor, $y2$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The shape and data type are the same as those of the output `y1`.
-- **`x`** (`Tensor`): Sum of `x1` and `x2`, $x$ in the formulas. The data layout can be ND. Non-contiguous Tensors are supported. The data type and shape are the same as those of the input `x1`.
+- **`y2`** (`Tensor`): Quantization output tensor, $y2$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The shape and data type are the same as those of the output `y1`.
+- **`x`** (`Tensor`): Sum of `x1` and `x2`, $x$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. The data type and shape are the same as those of the input `x1`.
 
 ## Constraints
 
@@ -145,10 +145,10 @@ torch_npu.npu_add_rms_norm_quant(x1, x2, gamma, scales1, zero_points1, beta=None
   - Atlas A2 products and Atlas A3 products: When the input is inf, the output is inf. When the input is nan, the output is nan.
   <!-- end id20 -->
 
-- Dimension boundaries:
+- Dimension boundaries
   The size of each dimension in the shapes of the parameters `x1`, `x2`, `gamma`, `scales1`, `zero_points1`, `beta`, `scales2`, `zero_points2`, `y1`, `y2`, and `x` must not exceed 2147483647, the maximum value of `torch.int32`.
 
-- Data type support for each product:
+- The data types supported by each product are as follows.
 
   <!-- npu="950" id21 -->
   - Ascend 950PR&950DT products

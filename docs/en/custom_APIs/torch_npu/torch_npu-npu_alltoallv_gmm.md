@@ -14,7 +14,7 @@
 
 ## Function
 
-- **Function**: In an MoE (mixture of experts) network, this API fuses the routed-expert AlltoAllv, Permute, and GroupedMatMul operations and implements parallel fusion with the shared-expert MatMul. Communication is performed before computation.
+- **Function**: In a mixture of experts (MoE) network, this API fuses the routed-expert AlltoAllv, Permute, and GroupedMatMul operations and implements parallel fusion with the shared-expert MatMul. Communication is performed before computation.
 
 - **Formulas**:
     - Routed experts:
@@ -66,7 +66,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 
 - **`send_counts`** (`List[int]`): **Required**. Number of tokens sent to other devices. The data type can be `int`. The list length is `e * ep_world_size`, and the maximum value is `256`.
 - **`recv_counts`** (`List[int]`): **Required**. Number of tokens received from other devices. The data type can be `int`. The list length is `e * ep_world_size`, and the maximum value is 256.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`send_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`. The shape of this parameter is `(e * ep_world_size,)`. The data layout can be ND. **This parameter is not supported in the current version**. Retain the default value.
 - **`recv_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`. The shape of this parameter is `(e * ep_world_size,)`. The data layout can be ND. **This parameter is not supported in the current version**. Retain the default value.
 - **`mm_x`** (`Tensor`): **Optional**. Left matrix for shared expert MatMul. This parameter must be provided when shared expert computation is fused. The data type can be `torch.float16` or `torch.bfloat16`. This parameter must be a 2D tensor, with shape `(BS, H2)`.
@@ -102,7 +102,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
   - Ascend 950DT products: there is no constraint on the single-device communication volume.
   <!-- end id8 -->
 
-- Description of the variables used in the shapes of the input parameter Tensors:
+- Description of the variables used in the shapes of the input parameter tensors:
   - BSK: number of tokens sent by the current device (BS\*K=BSK), which is the accumulated sum of the send\_counts parameters. The value range is (0, 52428800).
   - H1: hidden layer size of routed experts. The value range is (0, 65536).
   - H2: hidden layer size of shared experts. The value range is (0, 12288].

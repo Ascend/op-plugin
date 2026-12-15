@@ -39,7 +39,7 @@ Special `Tensor` generated.
 
 ## Constraints
 
-- This API does not support graph mode.
+- Graph mode is not supported by this API.
 
 - Currently, the special `Tensor` allocated by this API supports only the following operators:<br>
 `torch.fill_`<br>
@@ -50,7 +50,7 @@ Special `Tensor` generated.
 `torch_npu.npu_hans_decode`<br>
 
 - When the installed CANN version is 8.5.0 or later and the Ascend HDK version is 26.0.rc1 or later, the special tensor allocated by this API supports direct printing.
-- When the installed CANN version is earlier than 8.5.0 or the Ascend HDK version is earlier than 26.0.rc1, the special tensor allocated by this API does not support direct printing. In this case, a warning log is printed. To view the value, convert it to a regular tensor through `mul_` before printing.
+- When the installed CANN version is earlier than 8.5.0 or the Ascend HDK version is earlier than 26.0.rc1, direct printing is not supported for the special tensor allocated by this API. In this case, a warning log is printed. To view the value, convert it to a regular tensor through `mul_` before printing.
 
 ## Example
 

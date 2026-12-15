@@ -31,4 +31,4 @@ at::Generator& at_npu::detail::getDefaultNPUGenerator(c10::DeviceIndex device_in
 
 ## Parameters
 
-**`device_index`** (`DeviceIndex`): Required. NPU device ID whose generator is to be obtained.
+**`device_index`** (`DeviceIndex`): NPU device ID whose generator is to be obtained.

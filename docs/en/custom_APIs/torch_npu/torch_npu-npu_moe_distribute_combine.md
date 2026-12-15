@@ -43,7 +43,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
 
 - **`expand_x`** (`Tensor`): **Required**. Expanded token features generated based on `expert_ids`. This parameter must be 2D with shape `(max(tp_world_size, 1) * A, H)`. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. Non-contiguous tensors are supported.
     <!-- npu="910b" id53 -->
-    - Atlas A2 products do not support the shared expert scenario.
+    - The shared expert scenario is not supported on Atlas A2 products.
     <!-- end id53 -->
 
 - **`expert_ids`** (`Tensor`): **Required**. Top-K expert indices for each token. This parameter must be 2D with shape `(BS, K)`. The data type can be `torch.int32`. The data layout is ND. Non-contiguous tensors are supported. This parameter corresponds to the `expert_ids` input of [torch_npu.npu_moe_distribute_dispatch](torch_npu-npu_moe_distribute_dispatch.md). The value range of elements inside the tensor is `[0, moe_expert_num)`, and the top-K values within the same row must be unique.
@@ -78,7 +78,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     - Atlas A2 products: The following condition must also be met: `moe_expert_num/(ep_world_size - shared_expert_rank_num) <= 24`.
     <!-- end id9 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`tp_send_counts`** (`Tensor`): **Optional**. Data volume sent from each expert on the current rank to each rank within the Tensor Parallelism (TP) communication domain. This parameter corresponds to the `tp_recv_counts` output of [torch_npu.npu_moe_distribute_dispatch](torch_npu-npu_moe_distribute_dispatch.md).
 
     <!-- npu="950,910b" id10 -->
@@ -148,7 +148,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     - Atlas A3 products: When TP domain communication is involved, the value range is [0, 1]. The `tp_rank_id` values of all ranks within the same TP communication domain must be unique. If there is no TP domain communication, pass `0`.
     <!-- end id24 -->
 
-- **`expert_shard_type`** (`int`): **Optional**. Layout type of shared-expert ranks. The default value is 0.
+- **`expert_shard_type`** (`int`): **Optional**. Layout type of shared-expert ranks. The default value is `0`.
 
     <!-- npu="910b" id25 -->
     - Atlas A2 products: This parameter is not supported currently. Use the default value.
@@ -157,7 +157,7 @@ torch_npu.npu_moe_distribute_combine(expand_x, expert_ids, expand_idx, ep_send_c
     - Atlas A3 products and Ascend 950DT products: Currently, only `0` is supported, indicating that shared-expert ranks are placed before MoE expert ranks.
     <!-- end id26 -->
 
-- **`shared_expert_num`** (`int`): **Optional**. Number of shared experts, where a shared expert can be replicated and deployed across multiple ranks. The default value is 1.
+- **`shared_expert_num`** (`int`): **Optional**. Number of shared experts, where a shared expert can be replicated and deployed across multiple ranks. The default value is `1`.
 
     <!-- npu="910b" id27 -->
     - Atlas A2 products: This parameter is not supported currently. Use the default value.
@@ -224,7 +224,7 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
 - The variables used in the shapes in the parameter descriptions are as follows:
     - A: Maximum number of tokens that can be received by the current rank. The value range is as follows:
         - For shared experts, `A=global_bs*shared_expert_num/shared_expert_rank_num` must be satisfied.
-        - For MoE experts, when `global_bs` is `0`, `A>=BS*ep_world_size*min(local_expert_num, K)` must be satisfied; when `global_bs` is not `0`, `A>=global_bs*min(local_expert_num, K)` must be satisfied.
+        - For MoE experts, when `global_bs` is `0`, `A>=BS*ep_world_size*min(local_expert_num, K)` must be satisfied. When `global_bs` is not `0`, `A>=global_bs*min(local_expert_num, K)` must be satisfied.
 
     - H: hidden size.
 
@@ -274,10 +274,10 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
     Before calling this API, verify that the configured HCCL_BUFFSIZE environment variable is reasonable.
 
     > [!NOTE]
-    > CANN environment variable HCCL_BUFFSIZE: memory size occupied by a single communication domain, in MB. The default value is 200 MB if not configured.
+    > CANN environment variable HCCL_BUFFSIZE: memory size occupied by a single communication domain, in MB. The default value is `200` MB if not configured.
 
     <!-- npu="910b" id47 -->
-    - Atlas A2 products: The value must be >= 2*(BS*ep_world_size*min(local_expert_num, K)*H*sizeof(`torch.uint16`)+2MB).
+    - Atlas A2 products: The value must be >= 2*(BS*ep_world_size*min(local_expert_num, K)*H*sizeof(`torch.uint16`)+2 MB).
     <!-- end id47 -->
     <!-- npu="A3" id48 -->
     - Atlas A3 products: The value must be \>=2 and must satisfy \>=2\*(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512(Align32(2\*H)+64)+(K+shared\_expert\_num)\*max\_bs\*Align512(2\*H)), where local\_expert\_num must be the number of local experts on the MoE expert device.
@@ -287,7 +287,7 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
     <!-- end id49 -->
 
 <!-- npu="910b" id50 -->
-- Atlas A2 products: Configuring the environment variables `HCCL_INTRA_PCIE_ENABLE=1` and `HCCL_INTRA_ROCE_ENABLE=0` can reduce the cross-server communication data volume and improve operator performance. In this case, the condition `HCCL_BUFFSIZE >= moe_expert_num * bs * (H * sizeof(dtypeX) + 4 * ((K + 7) / 8 * 8) * sizeof(`torch.uint32`)) + 4MB + 100MB` must be satisfied. Furthermore, for the input parameter `moe_expert_num`, only the condition `moe_expert_num % (ep_world_size - shared_expert_rank_num) == 0` must be satisfied, and the condition `moe_expert_num / (ep_world_size - shared_expert_rank_num) <= 24` is not required.
+- Atlas A2 products: Configuring the environment variables `HCCL_INTRA_PCIE_ENABLE=1` and `HCCL_INTRA_ROCE_ENABLE=0` can reduce the cross-server communication data volume and improve operator performance. In this case, the condition `HCCL_BUFFSIZE >= moe_expert_num * bs * (H * sizeof(dtypeX) + 4 * ((K + 7) / 8 * 8) * sizeof(torch.uint32)) + 4MB + 100MB` must be satisfied. Furthermore, for the input parameter `moe_expert_num`, only the condition `moe_expert_num % (ep_world_size - shared_expert_rank_num) == 0` must be satisfied, and the condition `moe_expert_num / (ep_world_size - shared_expert_rank_num) <= 24` is not required.
 <!-- end id50 -->
 - In formulas in this document, the division sign (/) indicates integer division.
     - The `npu_moe_distribute_dispatch` and `npu_moe_distribute_combine` operators within a single model must operate in the same EP communication domain, which must not include other operators.

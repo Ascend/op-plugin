@@ -34,7 +34,7 @@ torch_npu.npu.stress_detect(detect_type="aic")
 
 ## Return Values
 
-- The return value of this API is an `int` representing the error type. The meanings are as follows:
+- The return value of this API is an `int` that indicates the error type. The valid values are as follows:
 
     - `0`: Online precision detection passed.
 

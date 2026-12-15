@@ -14,11 +14,11 @@
 
 ## Function
 
-- API function: Swish-gated linear unit activation function, which computes the swiglu of the Tensor `input`.
+- API function: Swish-gated linear unit activation function, which computes the swiglu of the tensor `input`.
 
 - Formulas:
 
-     In the formulas, $x$ is the Tensor of the input parameter `input`. $dim$ is the split dimension, which is -1 by default. $A$ and $B$ are the Tensors obtained by splitting `input` along the `dim` dimension. A indicates the first half tensor, and B indicates the second half tensor.
+     In the formulas, $x$ is the tensor of the input parameter `input`. $dim$ is the split dimension, which is -1 by default. $A$ and $B$ are the tensors obtained by splitting `input` along the `dim` dimension. A indicates the first half tensor, and B indicates the second half tensor.
     $$
     outputs=swiglu(x,dim=-1)=swish(A)*B=A*sigmoid(A)*B
     $$
@@ -31,15 +31,15 @@ torch_npu.npu_swiglu(Tensor input, int dim=-1) -> (Tensor)
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Data to be computed, $x$ in the formulas. The shape can have 1 to 8 dimensions, and the shape must be divisible by 2 in the dimension corresponding to the input parameter `dim`. Non-contiguous Tensors and empty Tensors are not supported. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+- **`input`** (`Tensor`): Required. Data to be computed, $x$ in the formulas. The shape can have 1 to 8 dimensions, and the shape must be divisible by 2 in the dimension corresponding to the input parameter `dim`. Non-contiguous tensors and empty tensors are not supported. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
 
-- **`dim`** (`int`): Optional. The default value is -1. Sequence number of the dimension to be split, which splits the corresponding axis of `input` in half. The data type is `int64`, and the value range is [-input.dim(), input.dim()-1].
+- **`dim`** (`int`): Optional. The default value is `-1`. Sequence number of the dimension to be split, which splits the corresponding axis of `input` in half. The data type is `int64`, and the value range is [-input.dim(), input.dim()-1].
 
 ## Return Values
 
 `Tensor`
 
-Corresponds to $outputs$ in the formulas. The data type is the same as that of the computation input `input`. The data layout can be ND. Non-contiguous Tensors are not supported.
+Corresponds to $outputs$ in the formulas. The data type is the same as that of the computation input `input`. The data layout can be ND. Non-contiguous tensors are not supported.
 
 ## Examples
 

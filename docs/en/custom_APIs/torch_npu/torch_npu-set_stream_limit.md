@@ -42,9 +42,9 @@ Represents no return value.
 ## Constraints
 
 - This API supports core control only for operators developed for Ascend C. Core control is not supported for operators not developed for Ascend C, and using this API in micro-batch multi-stream parallel scenarios may cause a deadlock or other impacts, so it is not recommended. For non-Ascend C operators, you can refer to *[Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/en/guide/index.md)* to add an operator implementation, and then use this API to control the cores of the operator.
-- This API is mainly used in micro-batch multi-stream parallelism. If an operator does not support core control, the multi-stream parallel effect may be affected.
+- This API is mainly used in micro-batch multi-stream parallelism. If core control is not supported for an operator, the multi-stream parallel effect may be affected.
 - This API must be used together with torch_npu.npu.config.allow_internal_format = False (private formats not allowed).
-- This API does not support setting the number of controlled cores on the same stream concurrently in multiple threads, and the effective core control value during operator execution cannot be guaranteed.
+- Concurrent setting of the number of controlled cores on the same stream in multiple threads is not supported by this API, and the effective core control value during operator execution cannot be guaranteed.
 
 ## Example
 

@@ -140,23 +140,23 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
 - **`kr_cache`** (`Tensor`): Required. Cache tensor for key rotary position embedding, updated in place, $k^R$ in the formulas. Non-contiguous tensors are not supported. The data layout can be ND. The data type can be `torch.bfloat16` or `torch.int8`. When `cache_mode` is set to `"PA_BSND"`, `"PA_NZ"`, `"PA_BLK_BSND"`, or `"PA_BLK_NZ"`, the shape of this parameter is `[BlockNum, BlockSize, Nkv, Dr]`. That is, empty tensors are supported when `B=0` and `Skv=0`. When `cache_mode` is set to `"BSND"`, the shape is `[B, S, Nkv, Dr]`. That is, empty tensors are not supported. When `cache_mode` is set to `"TND"`, the shape is `[T, Nkv, Dr]`. That is, empty tensors are not supported. `Nkv` is associated with `N`. Here, `N` represents a hyperparameter. Therefore, configuring `Nkv=0` is not supported.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
-- **`cache_index`** (`Tensor`): Optional. Index for storing `kv_cache` and `kr_cache`. Non-contiguous tensors are not supported. The data layout can be ND. The data type can be `torch.int64`. When `cache_mode` is set to `"PA_BSND"` or `"PA_NZ"`, if `B` and `S` axes are fused, the shape is `[T]`; if `B` and `S` axes are not fused, the shape is `[B, S]`. The value range is `[0, BlockNum * BlockSize)`. When `cache_mode` is set to `"PA_BLK_BSND"` or `"PA_BLK_NZ"`, if `B` and `S` axes are fused, the shape is `[Sum(Ceil(S_i/BlockSize))]`, where `S_i` represents the sequence length of the $i$-th batch; if `B` and `S` axes are not fused, the shape is `[B, Ceil(S/BlockSize)]`. The value range is `[0, BlockNum)`. When `cache_mode` is set to `"BSND"` or `"TND"`, this parameter does not need to be provided. The validity of input values is not verified internally, and must be ensured by the user.
+- **`cache_index`** (`Tensor`): Optional. Index for storing `kv_cache` and `kr_cache`. Non-contiguous tensors are not supported. The data layout can be ND. The data type can be `torch.int64`. When `cache_mode` is set to `"PA_BSND"` or `"PA_NZ"`, if `B` and `S` axes are fused, the shape is `[T]`. If `B` and `S` axes are not fused, the shape is `[B, S]`. The value range is `[0, BlockNum * BlockSize)`. When `cache_mode` is set to `"PA_BLK_BSND"` or `"PA_BLK_NZ"`, if `B` and `S` axes are fused, the shape is `[Sum(Ceil(S_i/BlockSize))]`, where `S_i` represents the sequence length of the $i$-th batch. If `B` and `S` axes are not fused, the shape is `[B, Ceil(S/BlockSize)]`. The value range is `[0, BlockNum)`. When `cache_mode` is set to `"BSND"` or `"TND"`, this parameter does not need to be provided. The validity of input values is not verified internally, and must be ensured by the user.
 
-- **`dequant_scale_x`** (`Tensor`): Optional. Dequantization parameter for `token_x`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float` or `torch.float8_e8m0fnu`. When `weight_quant_mode` is `2`, `4`, or `5`, the shape must be `[T, 1]` or `[B * S, 1]`; when `weight_quant_mode` is `3`, the shape must be `[T, He / 32]` or `[B * S, He / 32]`; when `weight_quant_mode` is `1`, no value needs to be assigned. Empty tensors with `B = 0`, `S = 0`, or `T = 0` are supported.
+- **`dequant_scale_x`** (`Tensor`): Optional. Dequantization parameter for `token_x`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float` or `torch.float8_e8m0fnu`. When `weight_quant_mode` is `2`, `4`, or `5`, the shape must be `[T, 1]` or `[B * S, 1]`. When `weight_quant_mode` is `3`, the shape must be `[T, He / 32]` or `[B * S, He / 32]`. When `weight_quant_mode` is `1`, no value needs to be assigned. Empty tensors with `B = 0`, `S = 0`, or `T = 0` are supported.
 
-- **`dequant_scale_w_dq`** (`Tensor`): Optional. Dequantization parameter for `weight_dq`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float` or `torch.float8_e8m0fnu`. When `weight_quant_mode` is `2`, `4`, or `5`, the shape must be `[1, Hcq]`; when `weight_quant_mode` is `3`, the shape must be `[Hcq, He / 32]`; when `weight_quant_mode` is `1`, no value needs to be assigned.
+- **`dequant_scale_w_dq`** (`Tensor`): Optional. Dequantization parameter for `weight_dq`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float` or `torch.float8_e8m0fnu`. When `weight_quant_mode` is `2`, `4`, or `5`, the shape must be `[1, Hcq]`. When `weight_quant_mode` is `3`, the shape must be `[Hcq, He / 32]`. When `weight_quant_mode` is `1`, no value needs to be assigned.
 
-- **`dequant_scale_w_uq_qr`** (`Tensor`): Optional. Per-channel parameter used for dequantization after the `MatmulQcQr` matrix multiplication operation. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float` or `torch.float8_e8m0fnu`. When `weight_quant_mode` is `1`, `2`, `4`, or `5`, the shape must be `[1, N * (D + Dr)]`; when `weight_quant_mode` is `3`, the shape must be `[N * (D + Dr), Hcq / 32]`.
+- **`dequant_scale_w_uq_qr`** (`Tensor`): Optional. Per-channel parameter used for dequantization after the `MatmulQcQr` matrix multiplication operation. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float` or `torch.float8_e8m0fnu`. When `weight_quant_mode` is `1`, `2`, `4`, or `5`, the shape must be `[1, N * (D + Dr)]`. When `weight_quant_mode` is `3`, the shape must be `[N * (D + Dr), Hcq / 32]`.
 
-- **`dequant_scale_w_dkv_kr`** (`Tensor`): Optional. Dequantization parameter for `weight_dkv_kr`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float` or `torch.float8_e8m0fnu`. When `weight_quant_mode` is `2`, `4`, or `5`, the shape must be `[1, Hckv + Dr]`; when `weight_quant_mode` is `3`, the shape must be `[Hckv + Dr, He / 32]`; when `weight_quant_mode` is `1`, no value needs to be assigned.
+- **`dequant_scale_w_dkv_kr`** (`Tensor`): Optional. Dequantization parameter for `weight_dkv_kr`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float` or `torch.float8_e8m0fnu`. When `weight_quant_mode` is `2`, `4`, or `5`, the shape must be `[1, Hckv + Dr]`. When `weight_quant_mode` is `3`, the shape must be `[Hckv + Dr, He / 32]`. When `weight_quant_mode` is `1`, no value needs to be assigned.
 
-- **`quant_scale_ckv`** (`Tensor`): Optional. Parameter used to quantize the output data of `kv_cache`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float`. When `kv_cache_quant_mode` is `1`, the shape must be `[1]`; when `kv_cache_quant_mode` is `2`, the shape must be `[1, Hckv]`; when `kv_cache_quant_mode` is `3`, no value needs to be assigned. Non-empty tensors are supported.
+- **`quant_scale_ckv`** (`Tensor`): Optional. Parameter used to quantize the output data of `kv_cache`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float`. When `kv_cache_quant_mode` is `1`, the shape must be `[1]`. When `kv_cache_quant_mode` is `2`, the shape must be `[1, Hckv]`. When `kv_cache_quant_mode` is `3`, no value needs to be assigned. Non-empty tensors are supported.
 
-- **`quant_scale_ckr`** (`Tensor`): Optional. Parameter used to quantize the output data of `kr_cache`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float`. When `kv_cache_quant_mode` is `2`, the shape must be `[1, Dr]`; when `kv_cache_quant_mode` is `1` or `3`, no value needs to be assigned. Non-empty tensors are supported.
+- **`quant_scale_ckr`** (`Tensor`): Optional. Parameter used to quantize the output data of `kr_cache`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float`. When `kv_cache_quant_mode` is `2`, the shape must be `[1, Dr]`. When `kv_cache_quant_mode` is `1` or `3`, no value needs to be assigned. Non-empty tensors are supported.
 
-- **`smooth_scales_cq`** (`Tensor`): Optional. Parameter used to dynamically quantize the output of `RmsNorm_cq`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float`. When `weight_quant_mode` is `1`, `2`, `4`, or `5`, the shape must be `[1, Hcq]`; when `weight_quant_mode` is `3`, no value needs to be assigned. Non-empty tensors are supported.
+- **`smooth_scales_cq`** (`Tensor`): Optional. Parameter used to dynamically quantize the output of `RmsNorm_cq`. Non-contiguous tensors are not supported. The data layout can be `ND`. This parameter is of type `torch.float`. When `weight_quant_mode` is `1`, `2`, `4`, or `5`, the shape must be `[1, Hcq]`. When `weight_quant_mode` is `3`, no value needs to be assigned. Non-empty tensors are supported.
 
 - **`actual_seq_len`** (`Tensor`): Optional. Sequence length of each batch, stored in prefix-sum form. Non-contiguous tensors are not supported. The data layout can be ND. The data type can be `torch.int32`. The shape of this parameter is `[B]`. Non-empty tensors are required. This parameter must be provided only when `B` and `S` axes are fused and `cache_mode` is set to `"PA_BLK_BSND"` or `"PA_BLK_NZ"`. The validity of input values is not verified internally, and must be ensured by the user.
 
@@ -170,7 +170,7 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
 - **`query_norm_flag`** (`bool`): Optional. Specifies whether to output `query_norm`. Only the `bool` data type is supported. When set to `False`, `query_norm` is not output. When set to `True`, `query_norm` is output and is accompanied by the output of `dequant_scale_q_norm` in quantization scenarios. The default value is `False`.
 
-- **`weight_quant_mode`** (`int`): Optional. Quantization mode for `weight_dq`, `weight_uq_qr`, `weight_uk`, and `weight_dkv_kr`. This parameter is of type `int32` and has a default value of `0`. A value of `0` indicates no quantization; `1` indicates `weight_uq_qr` quantization; `2` indicates `torch.int8` quantization of `weight_dq`, `weight_uq_qr`, and `weight_dkv_kr`; `3` indicates MXFP8 quantization of `weight_dq`, `weight_uq_qr`, and `weight_dkv_kr`; `4` indicates FP8 quantization of `weight_dq`, `weight_uq_qr`, and `weight_dkv_kr`; and `5` indicates HiF8 quantization of `weight_dq`, `weight_uq_qr`, and `weight_dkv_kr`.
+- **`weight_quant_mode`** (`int`): Optional. Quantization mode for `weight_dq`, `weight_uq_qr`, `weight_uk`, and `weight_dkv_kr`. This parameter is of type `int32` and has a default value of `0`. A value of `0` indicates no quantization; `1` indicates `weight_uq_qr` quantization; `2` indicates `torch.int8` quantization of `weight_dq`, `weight_uq_qr`, and `weight_dkv_kr`; `3` indicates MXFP8 quantization of `weight_dq`, `weight_uq_qr`, and `weight_dkv_kr`; `4` indicates FP8 quantization of `weight_dq`, `weight_uq_qr`, and `weight_dkv_kr`, and `5` indicates HiF8 quantization of `weight_dq`, `weight_uq_qr`, and `weight_dkv_kr`.
 
 - **`kv_cache_quant_mode`** (`int`): Optional. Quantization mode of `kv_cache`. Valid values are `0` (non-quantization), `1` (`pertensor` quantization), `2` (`perchannel` quantization) or `3` (`pertoken-pergroup` quantization). The default value is `0`.
 
@@ -201,8 +201,8 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
   >
   > Atlas A3 products and Atlas A2 products:
   >
-  > - `token_x`, `weight_dq`, `weight_uq_qr`, `weight_dkv_kr`, and `kv_cache` do not support the `torch.float8_e4m3fn` or `torch_npu.hifloat8` data types.
-  > - `dequant_scale_x`, `dequant_scale_w_dq`, `dequant_scale_w_uq_qr`, and `dequant_scale_w_dkv_kr` do not support the `torch.float8_e8m0fnu` data type.
+  > - The `torch.float8_e4m3fn` and `torch_npu.hifloat8` data types are not supported for `token_x`, `weight_dq`, `weight_uq_qr`, `weight_dkv_kr`, and `kv_cache`.
+  > - The `torch.float8_e8m0fnu` data type is not supported for `dequant_scale_x`, `dequant_scale_w_dq`, `dequant_scale_w_uq_qr`, and `dequant_scale_w_dkv_kr`.
   <!-- end id5 -->
 
 ## Return Values
@@ -211,19 +211,19 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
 - **`query_rope_out`** (`Tensor`): Query positional encoding output tensor, $q^R$ in the formulas. The data layout can be `ND`. The supported data type is `torch.bfloat16`. It can be a 3D or 4D tensor with shape `[T, N, Dr]` or `[B, S, N, Dr]`.
 
-- **`dequant_scale_q_nope`** (`Tensor`): Dequantization parameter for the Query output tensor. The data layout can be `ND`. This parameter is of type `torch.float`. It can be a 3D tensor with shape `[T, N, 1]` or `[B * S, N, 1]` when `weight_quant_mode` is `2`, `3`, `4`, or `5`; or a `nullptr` (when `weight_quant_mode` is `0` or `1`).
+- **`dequant_scale_q_nope`** (`Tensor`): Dequantization parameter for the Query output tensor. The data layout can be `ND`. This parameter is of type `torch.float`. It can be a 3D tensor with shape `[T, N, 1]` or `[B * S, N, 1]` when `weight_quant_mode` is `2`, `3`, `4`, or `5`, or a `nullptr` (when `weight_quant_mode` is `0` or `1`).
 
-- **`query_norm`** (`Tensor`): Output tensor of Query after `RmsNorm_cq`, $q^C$ in the formulas. The data layout can be `ND`. The data type can be `torch.bfloat16`, `torch.int8`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. This parameter is valid and can be a 2D or 3D tensor with shape `[T, Hcq]` or `[B, S, Hcq]` when `query_norm_flag=True`; or a `nullptr` when `query_norm_flag=False`.
+- **`query_norm`** (`Tensor`): Output tensor of Query after `RmsNorm_cq`, $q^C$ in the formulas. The data layout can be `ND`. The data type can be `torch.bfloat16`, `torch.int8`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. This parameter is valid and can be a 2D or 3D tensor with shape `[T, Hcq]` or `[B, S, Hcq]` when `query_norm_flag=True`, or a `nullptr` when `query_norm_flag=False`.
 
-- **`dequant_scale_q_norm`** (`Tensor`): Dequantization parameter for Query after `RmsNorm_cq`. The data layout can be `ND`. The data type can be `torch.float` or `torch.float8_e8m0fnu`. It can be a 2D tensor. This parameter is valid when `query_norm_flag=True` and `weight_quant_mode` is `1`, `2`, `3`, `4`, or `5`. When `weight_quant_mode` is `0`, the value is `nullptr`. When `weight_quant_mode` is `1`, `2`, `4`, or `5`, the shape is `[T, 1]` or `[B * S, 1]`; when `weight_quant_mode` is `3`, the shape is `[T, Hcq/32]` or `[B * S, Hcq/32]`.
+- **`dequant_scale_q_norm`** (`Tensor`): Dequantization parameter for Query after `RmsNorm_cq`. The data layout can be `ND`. The data type can be `torch.float` or `torch.float8_e8m0fnu`. It can be a 2D tensor. This parameter is valid when `query_norm_flag=True` and `weight_quant_mode` is `1`, `2`, `3`, `4`, or `5`. When `weight_quant_mode` is `0`, the value is `nullptr`. When `weight_quant_mode` is `1`, `2`, `4`, or `5`, the shape is `[T, 1]` or `[B * S, 1]`. When `weight_quant_mode` is `3`, the shape is `[T, Hcq/32]` or `[B * S, Hcq/32]`.
 
   <!-- npu="A3,910b" id6 -->
   > [!NOTE]
   >
   > Atlas A3 products and Atlas A2 products:
   >
-  > - `query` and `query_norm` do not support the `torch.float8_e4m3fn` or `torch_npu.hifloat8` data types.
-  > - `dequant_scale_q_norm` does not support the `torch.float8_e8m0fnu` data type.
+  > - The `torch.float8_e4m3fn` and `torch_npu.hifloat8` data types are not supported for `query` and `query_norm`.
+  > - The `torch.float8_e8m0fnu` data type is not supported for `dequant_scale_q_norm`.
   <!-- end id6 -->
 
 ## Constraints
@@ -250,12 +250,12 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     | BlockSize    | Block size in the Paged Attention scenario | Value range: a multiple of 16 ranging from 16 to 1024.                                                          |
     | T            | Size after the fusion of the `B` and `S` axes               | Value range: not limited. Note: When the `B` and `S` axes are fused, `token_x`, `rope_sin`, `rope_cos`, and `query_norm` are 2D, `query_out` and `query_rope_out` are 3D, and `cache_index` is 1D.|
 
-- Supported scenarios:
+- Supported scenarios
 
   <!-- npu="A3,910b" id4 -->
   > [!NOTE]
   >
-  > Atlas A3 products and Atlas A2 products:
+  > Atlas A3 products and Atlas A2 products
   >
   > - Full FP8, HiF8, and MXFP8 quantization scenarios are currently not supported.
   <!-- end id4 -->
@@ -360,7 +360,7 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
   <table style="table-layout: auto;" border="1">
     <tr>
       <th rowspan="2">Parameter</th>
-      <th><em>Non-quantization</em></th>
+      <th><em>Non-Quantization</em></th>
       <th colspan="3"><em>Partial Quantization</em></th>
       <th colspan="3"><em><code>torch.int8</code> Full Quantization</em></th>
       <th colspan="3"><em>mxfp8 Full Quantization</em></th>
@@ -368,22 +368,22 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
       <th colspan="3"><em>hif8 Full Quantization</em></th>
     </tr>
     <tr>
-      <th>dtype</th>
-      <th><code>kv_cache</code> non-quantized<br>dtype</th>
-      <th><code>kv_cache</code> quantized<br>dtype</th>
-      <th><code>kv_cache</code> pertoken-pergroup quantized<br>dtype</th>
-      <th><code>kv_cache</code> non-quantized<br>dtype</th>
-      <th><code>kv_cache</code> quantized<br>dtype</th>
-      <th><code>kv_cache</code> pertoken-pergroup quantized<br>dtype</th>
-      <th><code>kv_cache</code> non-quantized<br>dtype</th>
-      <th><code>kv_cache</code> pertensor quantized<br>dtype</th>
-      <th><code>kv_cache</code> pertoken-pergroup quantized<br>dtype</th>
-      <th><code>kv_cache</code> non-quantized<br>dtype</th>
-      <th><code>kv_cache</code> pertensor quantized<br>dtype</th>
-      <th><code>kv_cache</code> pertoken-pergroup quantized<br>dtype</th>
-      <th><code>kv_cache</code> non-quantized<br>dtype</th>
-      <th><code>kv_cache</code> pertensor quantized<br>dtype</th>
-      <th><code>kv_cache</code> pertoken-pergroup quantized<br>dtype</th>
+      <th>Dtype</th>
+      <th><code>kv_cache</code> Non-Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> pertoken-pergroup Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> Non-Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> pertoken-pergroup Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> Non-Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> pertensor Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> pertoken-pergroup Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> Non-Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> pertensor Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> pertoken-pergroup Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> Non-Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> pertensor Quantized<br>Dtype</th>
+      <th><code>kv_cache</code> pertoken-pergroup Quantized<br>Dtype</th>
     </tr>
     <tr>
       <td>token_x</td>

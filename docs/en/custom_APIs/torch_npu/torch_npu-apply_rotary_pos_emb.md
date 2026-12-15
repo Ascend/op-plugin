@@ -102,7 +102,7 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
   - When `rotary_mode` is `"half"` or `"interleave"`, the last dimension of the input shape must be divisible by 2. When `rotary_mode` is `"quarter"`, the last dimension of the input shape must be divisible by 4.
 <!-- end id18 -->
 <!-- npu="310p" id19 -->
-- Atlas inference products does not support `torch.bfloat16`.
+- `torch.bfloat16` is not supported on Atlas inference products.
 <!-- end id19 -->
 
 ## Example

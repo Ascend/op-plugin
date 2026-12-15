@@ -11,7 +11,7 @@
 
 ## Function
 
-- Function: performs the fused computation of quantized matrix multiplication and the GELU activation function, supporting A8W8 and A4W4 quantization. This API fuses quantized matrix multiplication and the GELU activation, reducing memory access and improving performance.
+- Description: performs the fused computation of quantized matrix multiplication and the GELU activation function, supporting A8W8 and A4W4 quantization. This API fuses quantized matrix multiplication and the GELU activation, reducing memory access and improving performance.
 
 - Formulas:
     - Quantized matrix multiplication computation:
@@ -49,13 +49,13 @@ torch_npu.npu_quant_matmul_gelu(x1, x2, x1_scale, x2_scale, *, bias=None, approx
 - **`x1`** (`Tensor`): Required. Input tensor representing the left matrix (activation values) in matrix multiplication. The data layout can be ND. The shape must have 2 to 6 dimensions. The data type can be `torch.int8` (A8W8 quantization), `torch.int32` (A4W4 quantization, where each `torch.int32` element stores eight `torch_npu.int4` values), or `torch_npu.int4` (A4W4 quantization using `torch_npu.int4` representation).
 
 - **`x2`** (`Tensor`): Required. Input tensor representing the right matrix (weights) in matrix multiplication. Its data type must be identical to that of `x1`. The data layout can be ND or NZ (Ascend-optimized layout). The shape must have 2 to 6 dimensions. The data type can be `torch.int8` (A8W8 quantization), `torch.int32` (A4W4 quantization, where each `torch.int32` element stores eight `torch_npu.int4` values), or `torch_npu.int4` (A4W4 quantization using `torch_npu.int4` representation).<br>
-In the A8W8 quantization scenario, the Ascend-friendly $NZ$ data layout is supported. It can be converted to the $NZ$ format using `torch_npu.npu_format_cast` to improve performance.
+In the A8W8 quantization scenario, the Ascend-friendly $NZ$ data layout is supported. It can be converted to the NZ data layout using `torch_npu.npu_format_cast` to improve performance.
 
 - **`x1_scale`** (`Tensor`): Required. Quantization scaling factor for `x1`. The data layout can be ND. The data type can be `torch.float32`. This parameter must be 1D with shape `(m,)`, where `m` must match the m dimension of `x1`. `pertoken` quantization is enabled, where each token has an independent scale value.
 
 - **`x2_scale`** (`Tensor`): Required. Quantization scaling factor for `x2`. The data layout can be ND. The data type can be `torch.float32` or `torch.bfloat16`. This parameter must be 1D with shape `(n,)` or `(1,)`, where `n` must match the n dimension of `x2`. `perchannel` quantization is enabled, where each output channel has an independent scale value, or pertensor quantization is enabled when the shape is `(1,)`. The shape constraints are as follows:
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`bias`** (`Tensor`): Optional. Bias item. The data layout can be ND. The data type can be `torch.int32`, `torch.float32`, `torch.bfloat16`, or `torch.float16`.
 
@@ -93,21 +93,21 @@ Represents the computation result of quantized matrix multiplication fused with 
     - The inner axis (k axis) of `x1` and `x2` must be an even number.
     - When `x2` is of the `torch.int32` type, the shape of `x2` is $(k, n//8)$, and $n$ must be a multiple of 8.
     - When `x2` is of the `torch_npu.int4` type, the shape of `x2` is $(k, n)$, and $n$ must be a multiple of 8.
-    - A4W4 quantization supports only the $ND$ format, not the $NZ$ format.
+    - A4W4 quantization supports only the ND data layout, not the NZ data layout.
     - The transpose information is automatically inferred by the operator based on the tensor stride and does not need to be specified manually.
 
 - **Constraints for A8W8 quantization**:
 
-    - The $ND$ and $NZ$ formats are supported.
-    - If the $NZ$ format is required to improve performance, call `torch_npu.npu_format_cast` manually to convert the input `x2` (weight) to the $NZ$ format.
+    - The $ND$ and NZ data layouts are supported.
+    - If the NZ data layout is required to improve performance, call `torch_npu.npu_format_cast` manually to convert the input `x2` (weight) to the NZ data layout.
     - The transpose information is automatically inferred by the operator based on the tensor stride and does not need to be specified manually.
 
 <!-- npu="A3,910b" id3 -->
-- The supported data type combinations of the input parameters are as follows:
+- The supported data type combinations of the input parameters are as follows.
 
     **Table 1** Atlas A2 products and Atlas A3 products
 
-    | x1 | x2 | x1_scale | x2_scale | bias | Output data type |
+    | x1 | x2 | x1_scale | x2_scale | bias | Output Data Type |
     |-------|-------|----------|-----------|-------------------------------------|-----------|
     | `torch.int8`  | `torch.int8`  | `torch.float32`  | `torch.float32`   | `torch.int32`/`torch.float32`/`torch.bfloat16`/`torch.float16`/None | `torch.float16`   |
     | `torch.int8`  | `torch.int8`  | `torch.float32`  | `torch.bfloat16`  | `torch.int32`/`torch.float32`/`torch.bfloat16`/`torch.float16`/None | `torch.bfloat16`  |
@@ -119,7 +119,7 @@ Represents the computation result of quantized matrix multiplication fused with 
 
 ## Example
 
-- Single-operator call (A8W8 quantization, ND format, gelu_tanh activation)
+- Single-operator call (A8W8 quantization, ND data layout, gelu_tanh activation)
 
     ```python
     >>> import torch
@@ -136,7 +136,7 @@ Represents the computation result of quantized matrix multiplication fused with 
     >>> print(output.dtype)  # torch.float16
     ```
 
-- Single-operator call (A8W8 quantization, ND format, gelu_erf activation, with bias)
+- Single-operator call (A8W8 quantization, ND data layout, gelu_erf activation, with bias)
 
     ```python
     >>> import torch
@@ -157,7 +157,7 @@ Represents the computation result of quantized matrix multiplication fused with 
     >>> print(output.dtype)  # torch.float16
     ```
 
-- Single-operator call (A8W8 quantization, NZ format, gelu_tanh activation)
+- Single-operator call (A8W8 quantization, NZ data layout, gelu_tanh activation)
 
     ```python
     >>> import torch
@@ -167,13 +167,13 @@ Represents the computation result of quantized matrix multiplication fused with 
     >>> x1 = torch.randint(-5, 5, (m, k), dtype=torch.int8).npu()
     >>> x2 = torch.randint(-5, 5, (k, n), dtype=torch.int8).npu()
     >>>
-    >>> # Convert x2 to the NZ format to improve performance
+    >>> # Convert x2 to the NZ data layout to improve performance
     >>> x2_nz = torch_npu.npu_format_cast(x2.contiguous(), 29)  # 29 is ACL_FORMAT_FRACTAL_NZ
     >>>
     >>> x1_scale = torch.randn(m, dtype=torch.float32).abs().npu() * 0.01
     >>> x2_scale = torch.randn(n, dtype=torch.float32).abs().npu() * 0.01
     >>>
-    >>> # Automatically identify the NZ format and call the corresponding API
+    >>> # Automatically identify the NZ data layout and call the corresponding API
     >>> output = torch_npu.npu_quant_matmul_gelu(x1, x2_nz, x1_scale, x2_scale, approximate="gelu_tanh")
     >>> print(output.shape)  # torch.Size([128, 512])
     >>> print(output.dtype)  # torch.float16
@@ -211,7 +211,7 @@ Represents the computation result of quantized matrix multiplication fused with 
     >>> x1_scale = torch.randn(m, dtype=torch.float32).abs().npu() * 0.01
     >>> x2_scale = torch.randn(n, dtype=torch.float32).abs().npu() * 0.01
     >>>
-    >>> # A4W4 quantization supports only the ND format, not the NZ format
+    >>> # A4W4 quantization supports only the ND data layout, not the NZ data layout
     >>> # The transpose information is automatically inferred by the operator based on the tensor stride
     >>> output = torch_npu.npu_quant_matmul_gelu(
     ...     x1, x2, x1_scale, x2_scale, 

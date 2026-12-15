@@ -82,12 +82,12 @@ torch_npu.npu_fused_linear_online_max_sum(input, weight, target, vocab_start_ind
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Left matrix of the MatMul computation. A 2D Tensor. The data type can be `torch.bfloat16` or `torch.float16`. The data layout can be ND. `input.size(1)` must be less than or equal to 65534. Empty Tensors are supported.
-- **`weight`** (`Tensor`): Required. Right matrix of the MatMul computation. A 2D Tensor. The data type must be the same as that of `input`. The data layout can be ND. `weight.size(1)` must be the same as `input.size(1)`. Empty Tensors are supported.
-- **`target`** (`Tensor`): Required. Target index. A 1D Tensor. The data type can be `torch.int32` or `torch.int64`. The data layout can be ND. `target.size(0)` must be the same as `input.size(0)`. Empty Tensors are supported.
+- **`input`** (`Tensor`): Required. Left matrix of the MatMul computation. A 2D tensor. The data type can be `torch.bfloat16` or `torch.float16`. The data layout can be ND. `input.size(1)` must be less than or equal to 65534. Empty tensors are supported.
+- **`weight`** (`Tensor`): Required. Right matrix of the MatMul computation. A 2D tensor. The data type must be the same as that of `input`. The data layout can be ND. `weight.size(1)` must be the same as `input.size(1)`. Empty tensors are supported.
+- **`target`** (`Tensor`): Required. Target index. A 1D tensor. The data type can be `torch.int32` or `torch.int64`. The data layout can be ND. `target.size(0)` must be the same as `input.size(0)`. Empty tensors are supported.
 - **`vocab_start_index`** (`int`): Required. Start index of the vocabulary allocated to the current rank. The value range is `[0, max(target) - 1]`.
 - **`vocab_end_index`** (`int`): Required. End index of the vocabulary allocated to the current rank. The value range is `[vocab_start_index, min(vocab_start_index + weight.size(0) - 1, max(target) - 1)]`.
-- **`return_logits`** (`bool`): Optional. Whether to return the MatMul result `vocabParallelLogits`. The default value is `False`. When `True`, the high-performance branch is used. When `False`, the memory-saving branch is used.
+- **`return_logits`** (`bool`): Optional. Specifies whether to return the MatMul result `vocabParallelLogits`. Default value: `False`. When `True`, the high-performance branch is used. When `False`, the memory-saving branch is used.
 
 ## Return Values
 
@@ -96,7 +96,7 @@ torch_npu.npu_fused_linear_online_max_sum(input, weight, target, vocab_start_ind
 - **`predicted_logits`** (`Tensor`): Result of filtering `subRes` by `maskedTarget`. The data type can be `torch.float32`. The shape is `[input.size(0)]`.
 - **`target_mask`** (`Tensor`): Packed bit representation of the vocabulary mask. The data type can be `torch.uint8`. The shape is `[(input.size(0) + 7) // 8]`.
 - **`masked_target`** (`Tensor`): Result of filtering `target` by the mask. The data type is the same as that of `target`. The shape is `[input.size(0)]`.
-- **`vocab_parallel_logits`** (`Tensor`): MatMul computation result. When `return_logits` is `True`, the data type is the same as that of `input` and the shape is `[input.size(0), weight.size(0)]`. When `return_logits` is `False`, an empty Tensor is returned.
+- **`vocab_parallel_logits`** (`Tensor`): MatMul computation result. When `return_logits` is `True`, the data type is the same as that of `input` and the shape is `[input.size(0), weight.size(0)]`. When `return_logits` is `False`, an empty tensor is returned.
 
 ## Constraints
 

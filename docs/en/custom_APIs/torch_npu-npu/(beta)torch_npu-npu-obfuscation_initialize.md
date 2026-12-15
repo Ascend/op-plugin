@@ -11,7 +11,7 @@
 
 ## Function
 
-This API initializes the resources of the PMCC (Privacy and Model Confidential Computing) model obfuscation engine. It establishes a socket connection with the PMCC obfuscation engine CA (client application in a common OS), initializes the CA and the TA (trusted application in the TEE OS), and returns the socket file descriptor.
+This API initializes the resources of the Privacy and Model Confidential Computing (PMCC) model obfuscation engine. It establishes a socket connection with the PMCC obfuscation engine CA (client application in a common OS), initializes the CA and the TA (trusted application in the TEE OS), and returns the socket file descriptor.
 For PMCC services, either of the following results is expected:
 
 * If the PMCC feature is deployed, this API returns a response.
@@ -45,21 +45,21 @@ torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type, model
     * `3`: releases resources.
 - **`data_type`** (`torch.dtype`): Optional. Tensor data type. A valid value is required only when `cmd` is set to `1` or `2`. Otherwise, set this parameter to `0`.
     <!-- npu="310p" id3 -->
-    * Atlas inference products: The Tensor data type can be `torch.float16`, `torch.float32`, or `torch.int8`.
+    * Atlas inference products: The tensor data type can be `torch.float16`, `torch.float32`, or `torch.int8`.
     <!-- end id3 -->
     <!-- npu="910b" id4 -->
-    * Atlas A2 products: The Tensor data type can be `torch.float16`, `torch.float32`, `torch.bfloat16`, or `torch.int8`.
+    * Atlas A2 products: The tensor data type can be `torch.float16`, `torch.float32`, `torch.bfloat16`, or `torch.int8`.
     <!-- end id4 -->
 - **`model_obf_seed_id`** (`int`): Optional. Model obfuscation factor ID used by the `TA` module to query the model obfuscation factor from the `TEE KMC`. The data type is `int32`. A registered and valid obfuscation factor ID is required only when `cmd` is set to `1` or `2`. Otherwise, set this parameter to `0`.
 - **`data_obf_seed_id`** (`int`): Optional. Data obfuscation factor ID used by the `TA` module to query the data obfuscation factor from the `TEE KMC`. The data type is `int32`. A registered and valid obfuscation factor ID is required only when `cmd` is set to `1` or `2`. Otherwise, set this parameter to `0`.
-- **`thread_num`** (`int`): Optional. Number of threads used by the `CA` and `TA` modules for obfuscation processing. The data type is `int32`. Valid values are `{1, 2, 3, 4, 5, 6}`. A valid value is required only when `cmd` is set to `1` or `2`. Otherwise, set this parameter to `0`.
+- **`thread_num`** (`int`): Optional. Number of threads used by the `CA` and `TA` modules for obfuscation processing. The data type is `int32`. Valid values are `1`, `2`, `3`, `4`, `5`, and `6`. This parameter is required only when `cmd` is `1` or `2`. Otherwise, set it to `0`.
 - **`obf_coefficient`** (`float`): Optional. Obfuscation coefficient. The supported input range is `0` to `1`. The default value is `1.0`.
 
 ## Return Values
 
 `Tensor`
 
-Returns a 1D Tensor with the shape (1) and the `torch.int32` data type. When `cmd` is 1 or 2 (resource initialization), the return value is the socket file descriptor, which is used for subsequent model obfuscation computation and resource release. When `cmd` is 3 (resource release), the API disconnects the socket connection to the obfuscation engine CA, and the return value is no longer used as a socket file descriptor.
+Returns a 1D tensor with the shape (1) and the `torch.int32` data type. When `cmd` is 1 or 2 (resource initialization), the return value is the socket file descriptor, which is used for subsequent model obfuscation computation and resource release. When `cmd` is 3 (resource release), the API disconnects the socket connection to the obfuscation engine CA, and the return value is no longer used as a socket file descriptor.
 
 ## Example
 

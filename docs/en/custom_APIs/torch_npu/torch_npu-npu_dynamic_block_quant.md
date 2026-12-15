@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: divides the input tensor into multiple data blocks according to the given `row_block_size` and `col_block_size`, and performs quantization at the granularity of data blocks. In each block, the quantization parameter `scale` corresponding to the current block is computed first, and the input is quantized according to `scale`. The final quantization result and the quantization parameter `scale` of each block are output.
+- Description: divides the input tensor into multiple data blocks according to the given `row_block_size` and `col_block_size`, and performs quantization at the granularity of data blocks. In each block, the quantization parameter `scale` corresponding to the current block is computed first, and the input is quantized according to `scale`. The final quantization result and the quantization parameter `scale` of each block are output.
 
 - Formulas:
   $$
@@ -94,7 +94,7 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
     - Ascend 950PR&950DT products: 64, 128, 192, and 256 are supported.
     <!-- end id11 -->
 
-- **`dst_type_max`** (`float`): Optional. Maximum value of the target data type. The default value is 0.0. When the value is 0.0, the original maximum value of the data type is used.
+- **`dst_type_max`** (`float`): Optional. Maximum value of the target data type. The default value is `0.0`. When the value is 0.0, the original maximum value of the data type is used.
 
     <!-- npu="A3,910b" id12 -->
     - Atlas A2 products and Atlas A3 products: this parameter is not supported currently.

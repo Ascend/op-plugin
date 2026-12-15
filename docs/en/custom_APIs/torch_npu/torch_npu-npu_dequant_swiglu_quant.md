@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: performs the dequant dequantization + swiglu activation + quant quantization operations on the tensor `x`, and also supports grouping.
+- Description: performs the dequant dequantization + swiglu activation + quant quantization operations on the tensor `x`, and also supports grouping.
 - Formulas:
     - Group grouping (only the count mode is supported currently):
 
@@ -97,14 +97,14 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 ## Parameters
 
 > [!NOTE]
-> Description of the variables used in the shapes of the Tensor:
+> Description of the variables used in the shapes of the tensor:
 >
 >- TokensNum: number of transmitted Tokens. The value is >= 0.
 >- H: length of the embedding vector. The value is > 0.
 >- groupNum: length of the `group_index` input. The value is > 0.
 
 - **`x`** (`Tensor`): Required. Target input tensor. This parameter must be 2D with shape `[TokensNum, 2H]`, and the last dimension must be an even number. The data type can be `torch.int32`, `torch.float16`, or `torch.bfloat16`. The data layout can be ND.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`weight_scale`** (`Tensor`): Optional. Dequantization coefficient corresponding to weight quantization. This parameter must be 2D with shape `[groupNum, 2H]`. The data type can be `torch.float32`. The data layout can be ND. When `x` is `torch.int32`, provide `weight_scale` for dequantization.
 - **`activation_scale`** (`Tensor`): Optional. Dequantization coefficient corresponding to `pertoken` activation quantization. This parameter must be 2D with shape `[TokensNum, 1]`, where the last dimension is `1` and the remaining dimensions match those of `x`. The data type can be `torch.float32`. The data layout can be ND. When `x` is `torch.int32`, provide this parameter for dequantization.
 - **`bias`** (`Tensor`): Optional. Bias tensor for `x`. The data type can be `torch.int32`. The data layout can be ND. When `group_index` is provided, `bias` must be `None`.
@@ -118,9 +118,9 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 
 - **`quant_mode`** (`int`): Optional. The quantization type. The default value is `0`. Valid values are `0` (static quantization) or `1` (dynamic quantization). When `group_index` is provided, this parameter supports dynamic quantization only, which requires setting `quant_mode` to `1`.
 - **`dst_type`** (`int`): Optional. Data type of the output `out`. `1` indicates `torch.int8`, `290` indicates `torch_npu.hifloat8`, `291` indicates `torch.float8_e5m2`, `292` indicates `torch.float8_e4m3fn`, `296` indicates `torch_npu.float4_e2m1fn_x2`, and `297` indicates `torch_npu.float4_e1m2fn_x2`. The default value is `None`, indicating that the output is `torch.int8`. When the output is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the last dimension of `out` is half of the corresponding quantization result (two elements are packed into one byte for storage).
-- **`round_mode`** (`int`): Optional. Rounding mode of the output `out`. The value range is $[0,4]$: `0` indicates `"rint"`, `1` indicates `"round"`, `2` indicates `"floor"`, `3` indicates `"ceil"`, and `4` indicates `"trunc"`. When the output data type is `torch.int8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, only `0` is supported; when it is `torch_npu.hifloat8`, only `1` is supported. The default value is `0`.
+- **`round_mode`** (`int`): Optional. Rounding mode of the output `out`. The value range is $[0,4]$: `0` indicates `"rint"`, `1` indicates `"round"`, `2` indicates `"floor"`, `3` indicates `"ceil"`, and `4` indicates `"trunc"`. When the output data type is `torch.int8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, only `0` is supported. When it is `torch_npu.hifloat8`, only `1` is supported. The default value is `0`.
 - **`activate_dim`** (`int`): Optional. Splitting axis selected for the swish computation. The value range is $[-x.dim(),\ x.dim()-1]$, and a negative value means counting from the end. When `activate_dim` is not the last axis, `group_index` must be `None`, and `quant_mode` supports only static quantization (`0`). The default value is `-1`, indicating the last axis.
-- **`swiglu_mode`** (`int`): Optional. SwiGLU computation mode. The default value is 0. `0` indicates standard SwiGLU, `1` indicates variant SwiGLU (clamp, alpha, and bias are supported), `2` indicates the standard SwiGLU split method combined with the variant SwiGLU computation method, and `3` indicates the standard SwiGLU split method combined with the variant SwiGLU computation method (clamp is applied after swish; alpha and bias are not supported).
+- **`swiglu_mode`** (`int`): Optional. SwiGLU computation mode. The default value is `0`. `0` indicates standard SwiGLU, `1` indicates variant SwiGLU (clamp, alpha, and bias are supported), `2` indicates the standard SwiGLU split method combined with the variant SwiGLU computation method, and `3` indicates the standard SwiGLU split method combined with the variant SwiGLU computation method (clamp is applied after swish; alpha and bias are not supported).
 - **`clamp_limit`** (`float`): Optional. Input threshold limit for variant SwiGLU computation. The default value is `7.0`.
 - **`glu_alpha`** (`float`): Optional. Activation function coefficient for GLU. The default value is `1.702`.
 - **`glu_bias`** (`float`): Optional. Bias in SwiGLU computation. The default value is `1.0`.
@@ -135,7 +135,7 @@ torch_npu.npu_dequant_swiglu_quant(x, *, weight_scale=None, activation_scale=Non
 - This API can be used in inference scenarios.
 - This API supports single-operator mode and graph mode.
 - Constraints in the `group_index` scenario (not None):
-    - `group_index` supports only the count mode. The network must ensure that the sum of the `group_index` input does not exceed the TokensNum dimension of `x`; otherwise, out-of-bounds access occurs.
+    - `group_index` supports only the count mode. The network must ensure that the sum of the `group_index` input does not exceed the TokensNum dimension of `x`. Otherwise, out-of-bounds access occurs.
     - The H axis has a dimension size limit: H <= 10496 and 64-aligned. Checks are performed when the specification is not met.
     - The parts of the output `out` and `scale` that exceed the sum of `group_index` are not cleared. The memory in these parts is garbage data and may contain abnormal values such as inf/nan. The network must take this into account when using them.
 - When x is `torch.int32`, providing weight_scale for dequantization is recommended.

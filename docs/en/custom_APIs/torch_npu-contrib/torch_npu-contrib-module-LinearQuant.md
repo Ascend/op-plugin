@@ -82,7 +82,7 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
     <!-- npu="310p" id13 -->
     - Atlas inference products: pertoken_scale is not supported currently.
     <!-- end id13 -->
-- bias (`Tensor`): Optional. Bias in the matrix multiplication. The data layout can be $ND$, and the shape can be 1D (n,) or 3D (batch, 1, n), where n is the same as the n of `weight`, and the batch value must be equal to the batch value derived from broadcasting x1 and weight. When the output is 2D, 4D, 5D, or 6D, the bias shape is 1D; when the output is 3D, the bias shape is 1D or 3D.
+- bias (`Tensor`): Optional. Bias in the matrix multiplication. The data layout can be $ND$, and the shape can be 1D (n,) or 3D (batch, 1, n), where n is the same as the n of `weight`, and the batch value must be equal to the batch value derived from broadcasting x1 and weight. When the output is 2D, 4D, 5D, or 6D, the bias shape is 1D. When the output is 3D, the bias shape is 1D or 3D.
 
     <!-- npu="310p" id14 -->
     - Atlas inference products: the data type can be `torch.int32`.
@@ -91,7 +91,7 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
     - Atlas A2 products/Atlas A3 products: The data type can be `torch.int32`, `torch.bfloat16`, `torch.float16`, or `torch.float32`.
     <!-- end id15 -->
 
-- output_dtype (`ScalarType`): Optional. Data type of the output Tensor. The default value is None, indicating that the output Tensor data type is `torch.int8`.
+- output_dtype (`ScalarType`): Optional. Data type of the output tensor. The default value is `None`, indicating that the output tensor data type is `torch.int8`.
 
     <!-- npu="310p" id16 -->
     - Atlas inference products: the inputs `torch.int8` and `torch.float16` are supported.
@@ -122,9 +122,9 @@ Represents the computation result of the quantized matmul:
     When the data types of `x1` and `weight` are both `torch.int32`, each `torch.int32` value stores eight `torch_npu.int4` values. For the input shape, the last dimension of the shape must be 1/8 of the last dimension of the shape when the data is of the original `torch_npu.int4` type. The last dimension of the `torch_npu.int4` data shape must be a multiple of 8. For example, to perform the (m, k) multiplied by (k, n) `torch_npu.int4` type matrix multiplication computation, the inputs must be of the `torch.int32` type with the shapes (m, k//8) and (n, k//8), where both k and n must be multiples of 8. `x1` can accept only data with the shape (m, k//8) and a contiguous data layout, and `weight` can accept only data with the shape (n, k//8) and a contiguous data layout.
 
     > [!NOTE]  
-    > A contiguous data layout means that all adjacent values in the array are contiguous in memory addresses, including when lines are wrapped. If the value returned by Tensor.is_contiguous is true, the tensor data layout is contiguous.
+    > A contiguous data layout means that all adjacent values in the array are contiguous in memory addresses, including when lines are wrapped. If the value returned by tensor.is_contiguous is true, the tensor data layout is contiguous.
 
-- The data type combinations supported between input parameters or variables are as follows:
+- The data type combinations supported between input parameters or variables are as follows.
 
     <!-- npu="310p" id20 -->
     **Table 1** Atlas inference products

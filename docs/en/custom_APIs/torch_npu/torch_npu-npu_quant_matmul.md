@@ -274,7 +274,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
         - For `torch_npu.hifloat8` and `torch_npu.float4_e2m1fn_x2`, the optional parameter `x2_dtype` must be set to the corresponding type; in this case, the dtype of x2 itself no longer takes effect, but the dtype of x2 must still be an 8-bit data type to ensure the shape is correct.
         - When the data type is `torch_npu.float4_e2m1fn_x2`, two float4 values are packed into one 8-bit value.
         - When the data type is `torch.float32`, `torch.float32` carries `torch_npu.float4_e2m1fn_x2` inputs. For details, see the call example of [torch_npu.npu_convert_weight_to_int4pack](torch_npu-npu_convert_weight_to_int4pack.md). This is supported only in FRACTAL_NZ scenarios.
-        - In full quantization scenarios, when the data type is `torch.int8` (only T-C, T-T, K-C, or K-T quantization), `torch_npu.hifloat8` (T-C, T-T, K-C, K-T, G-B, or B-B quantization), `torch.float8_e4m3fn` (mx full quantization, T-C, T-T, K-C, K-T, G-B, or B-B quantization), or `torch_npu.float4_e2m1fn_x2` (mx full quantization), or in mx fake-quantization and T-CG fake-quantization scenarios with the `torch.float32` data type, the data format also supports FRACTAL_NZ, and the torch_npu.npu_format_cast API can be used to convert ND to the FRACTAL_NZ format.
+        - In full quantization scenarios, when the data type is `torch.int8` (only T-C, T-T, K-C, or K-T quantization), `torch_npu.hifloat8` (T-C, T-T, K-C, K-T, G-B, or B-B quantization), `torch.float8_e4m3fn` (mx full quantization, T-C, T-T, K-C, K-T, G-B, or B-B quantization), or `torch_npu.float4_e2m1fn_x2` (mx full quantization), or in mx fake-quantization and T-CG fake-quantization scenarios with the `torch.float32` data type, the data layout also supports FRACTAL_NZ, and the torch_npu.npu_format_cast API can be used to convert ND to the FRACTAL_NZ data layout.
     <!-- end id15 -->
 
 - **`scale`** (`Tensor`): Required. Quantization scale factor. The data layout can be $ND$. To pass a `scale` of type `torch.int64`, call `torch_npu.npu_trans_quant_param` in advance to obtain an `torch.int64` `scale`.
@@ -292,14 +292,14 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     - Ascend 950PR&950DT products: The data type can be `torch.float32`, `torch.int64`, `torch.float16`, `torch.bfloat16`, or `torch.float8_e8m0fnu` (the optional parameter scale_dtype must be set to the corresponding type; in this case, the dtype of scale itself no longer takes effect, but the dtype of scale must still be an 8-bit data type to ensure the shape is correct). The shape can be 1D or multi-dimensional. In 1D scenarios, the shape must be `(t,)`, where t=1 or n, and n is the same as the n of x2. For the shape and dtype constraints in multi-dimensional scenarios, see [Constraints](#constraints).
     <!-- end id19 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
-- **`offset`** (`Tensor`): This parameter is required only when `scale` is 2D, in which case the data type must be `torch.float16` and the shape must be 2D and the same as that of `scale`. In other scenarios, this parameter is optional and is used to adjust the offset of the quantized value. The data type can be `torch.float32`. The data layout supports ND. The shape must be 1D `(t,)`, where `t=1` or `n`, and `n` is the same as the `n` of `x2`.
+- **`offset`** (`Tensor`): This parameter is required only when `scale` is 2D, in which case the data type must be `torch.float16` and the shape must be 2D and the same as that of `scale`. In other scenarios, this parameter is optional and is used to adjust the offset of the quantized value. The data type can be `torch.float32`. The data layout can be ND. The shape must be 1D `(t,)`, where `t=1` or `n`, and `n` is the same as the `n` of `x2`.
 
-- **`pertoken_scale`** (`Tensor`): Optional. Used to scale the original values to match the quantized range. The data type can be `torch.float32`. The data layout supports ND. The shape must be 1D `(m,)`, where `m` is the same as the `m` of `x1` and indicates the second-to-last dimension of `x1`.
+- **`pertoken_scale`** (`Tensor`): Optional. Used to scale the original values to match the quantized range. The data type can be `torch.float32`. The data layout can be ND. The shape must be 1D `(m,)`, where `m` is the same as the `m` of `x1` and indicates the second-to-last dimension of `x1`.
 
   <!-- npu="310p" id20 -->
-  - Atlas inference products does not support `pertoken_scale` currently.
+  - `pertoken_scale` is not currently supported on Atlas inference products.
   <!-- end id20 -->
   <!-- npu="910b" id21 -->
   - Atlas A2 products: The data type can be `torch.float32`. The shape must be 1D `(m,)`, where `m` is the same as the `m` of `x1`.
@@ -311,7 +311,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
   - Ascend 950PR&950DT products: The data type can be `torch.float32` or `torch.float8_e8m0fnu` (the optional parameter `pertoken_scale_dtype` must be set to the corresponding type; in this case, the dtype of `pertoken_scale` itself no longer takes effect, but the dtype of `pertoken_scale` itself must still be an 8-bit data type to ensure the shape is correct). The shape can be 1D or multi-dimensional. In 1D scenarios, the shape must be `(m,)` or `(1,)`. For the shape and dtype constraints in multi-dimensional scenarios, see [Constraints](#constraints).
   <!-- end id23 -->
 
-- **`bias`** (`Tensor`): Optional. Bias term. The data layout supports ND. `n` is the same as the `n` of `x2`, and the `batch` value must be equal to the `batch` value derived after broadcasting `x1` and `x2`. When the output is 4D, 5D, or 6D, the shape of `bias` must be 1D `(n,)`. When the output is 3D, the shape of `bias` can be 1D `(n,)` or 3D `(batch, 1, n)`. When the output is 2D, `bias` of Ascend 950PR&950DT products supports 1D `(n,)` or 2D `(1, n)`, and other products support only 1D `(n,)`.
+- **`bias`** (`Tensor`): Optional. Bias term. The data layout can be ND. `n` is the same as the `n` of `x2`, and the `batch` value must be equal to the `batch` value derived after broadcasting `x1` and `x2`. When the output is 4D, 5D, or 6D, the shape of `bias` must be 1D `(n,)`. When the output is 3D, the shape of `bias` can be 1D `(n,)` or 3D `(batch, 1, n)`. When the output is 2D, `bias` of Ascend 950PR&950DT products supports 1D `(n,)` or 2D `(1, n)`, and other products support only 1D `(n,)`.
     <!-- npu="310p" id24 -->
     - Atlas inference products: The data type can be `torch.int32`.
     <!-- end id24 -->
@@ -324,7 +324,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     <!-- npu="950" id73 -->
     - Ascend 950PR&950DT products: The data type can be `torch.int32`, `torch.bfloat16`, `torch.float16`, or `torch.float32`. The shape supports 1D `(n,)`, 2D `(1, n)`, or 3D `(batch, 1, n)`. Note that when the output is 2D, the shape of bias can be 1D or 2D.
     <!-- end id73 -->
-- **`output_dtype`** (`int`): Optional. Data type of the output Tensor. The default value is `None`, which means the data type of the output Tensor is `torch.int8`.
+- **`output_dtype`** (`int`): Optional. Data type of the output tensor. The default value is `None`, which means the data type of the output tensor is `torch.int8`.
 
     <!-- npu="310p" id25 -->
     - Atlas inference products: The data type can be `torch.int8` or `torch.float16`.
@@ -438,31 +438,31 @@ Represents the computation result of the quantized matmul. The shape supports 2 
 
 - This API supports single-operator mode and TorchAir graph mode.
 - **Common constraints**:
-  - When the data format of `x2` needs to be FRACTAL_NZ, the ND format is usually converted to the FRACTAL_NZ format through `torch_npu.npu_format_cast`.
-  - When the data type of the output `out` is `torch.int8` or `torch.float16` and there is no `pertoken_scale`, graph mode does not support passing `torch.float32` directly for `scale`.
+  - When the data layout of `x2` needs to be FRACTAL_NZ, the ND data layout is usually converted to the FRACTAL_NZ data layout through `torch_npu.npu_format_cast`.
+  - When the data type of the output `out` is `torch.int8` or `torch.float16` and there is no `pertoken_scale`, passing `torch.float32` directly for `scale` is not supported in graph mode.
 
 <!-- npu="950" id51 -->
 - Constraints for Ascend 950PR&950DT products:
-  - **Empty Tensor description**: `x1`, `x2`, and `scale` usually cannot be empty Tensors. In special cases, if `x2` is in ND format, an empty Tensor is returned as the output for an empty Tensor with m or n = 0; if `x2` is in FRACTAL_NZ format, an empty Tensor is returned as the output for an empty Tensor with m = 0.
+  - **Empty tensor description**: `x1`, `x2`, and `scale` usually cannot be empty tensors. In special cases, if `x2` uses the ND data layout, an empty tensor is returned as the output for an empty tensor with m or n = 0. If `x2` is in FRACTAL_NZ data layout, an empty tensor is returned as the output for an empty tensor with m = 0.
   - **Constraints related to x1 and x2**:
-    - `x2` data format (full quantization): When the scenario is T-C, T-T, K-C, or K-T quantization (and the data type of `x2` is `torch.int8`, `torch_npu.hifloat8`, or `torch.float8_e4m3fn`), mx quantization (and the data type of `x2` is `torch.float8_e4m3fn` or `torch_npu.float4_e2m1fn_x2`), or G-B or B-B quantization (and the data type of `x2` is `torch.float8_e4m3fn` or `torch_npu.hifloat8`), converting `x2` to the FRACTAL_NZ format is supported. To convert `x2` to FRACTAL_NZ, none of the dimensions of the shapes of `x2` and `scale` may be 1 (in some special scenarios, 1 can work properly, but the FRACTAL_NZ feature is not guaranteed to be enabled).
-    - `x2` data format (fake quantization): The scenarios in which `x2` supports the ND format include the eager mode of mx fake quantization and the eager mode, static graph mode, and dynamic graph mode of T-CG fake quantization. In the ND format, the data type of `x2` is `torch_npu.float4_e2m1fn_x2` (one `torch.uint8` or `torch.int8` value carries two `torch_npu.float4_e2m1fn_x2` values). The scenarios in which `x2` supports the FRACTAL_NZ format include the eager mode, static graph mode, and dynamic graph mode of mx fake quantization and T-CG fake quantization. In the FRACTAL_NZ format, `x2` supports `torch.float32` or `torch_npu.float4_e2m1fn_x2`: all FRACTAL_NZ scenarios support `torch.float32`, where one `torch.float32` value carries eight `torch_npu.float4_e2m1fn_x2` values; `torch_npu.float4_e2m1fn_x2` is supported only in mx fake-quantization scenarios.
+    - `x2` data layout (full quantization): When the scenario is T-C, T-T, K-C, or K-T quantization (and the data type of `x2` is `torch.int8`, `torch_npu.hifloat8`, or `torch.float8_e4m3fn`), mx quantization (and the data type of `x2` is `torch.float8_e4m3fn` or `torch_npu.float4_e2m1fn_x2`), or G-B or B-B quantization (and the data type of `x2` is `torch.float8_e4m3fn` or `torch_npu.hifloat8`), converting `x2` to the FRACTAL_NZ data layout is supported. To convert `x2` to FRACTAL_NZ, none of the dimensions of the shapes of `x2` and `scale` may be 1 (in some special scenarios, 1 can work properly, but the FRACTAL_NZ feature is not guaranteed to be enabled).
+    - `x2` data layout (fake quantization): The scenarios in which `x2` supports the ND data layout include the eager mode of mx fake quantization and the eager mode, static graph mode, and dynamic graph mode of T-CG fake quantization. In the ND data layout, the data type of `x2` is `torch_npu.float4_e2m1fn_x2` (one `torch.uint8` or `torch.int8` value carries two `torch_npu.float4_e2m1fn_x2` values). The scenarios in which `x2` supports the FRACTAL_NZ data layout include the eager mode, static graph mode, and dynamic graph mode of mx fake quantization and T-CG fake quantization. In the FRACTAL_NZ data layout, `x2` supports `torch.float32` or `torch_npu.float4_e2m1fn_x2`: all FRACTAL_NZ scenarios support `torch.float32`, where one `torch.float32` value carries eight `torch_npu.float4_e2m1fn_x2` values; `torch_npu.float4_e2m1fn_x2` is supported only in mx fake-quantization scenarios.
   - **Constraints related to scale and pertoken_scale**:
     - In mx, G-B, and B-B quantization, the transposition of `scale` must be consistent with that of `x2`, and the transposition of `pertoken_scale` must be consistent with that of `x1`. In mx quantization, the transposition node must be written in the graph, the batch dimension of `scale` must be consistent with the batch dimension of `x2`, and the batch dimension of `pertoken_scale` must be consistent with the batch dimension of `x1`.
-    - When the data types of the input `x1` and `x2` are `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.hifloat8` and there is no `pertoken_scale`, graph mode does not support passing `torch.float32` directly for `scale`.
+    - When the data types of the input `x1` and `x2` are `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.hifloat8` and there is no `pertoken_scale`, passing `torch.float32` directly for `scale` is not supported in graph mode.
   - **Constraints related to batch consistency**:
-    - B-B quantization scenarios do not support batch consistency. Even if the batch consistency switch is enabled, the output is not guaranteed to meet the batch consistency requirement.
+    - Batch consistency is not supported in B-B quantization scenarios. Even if the batch consistency switch is enabled, the output is not guaranteed to meet the batch consistency requirement.
     - In T-T and T-C quantization scenarios, if batch consistency must be satisfied, when inputs with different m values are compared and `pertoken_scale` is not empty, the input value of `pertoken_scale` must not change dynamically with the input value of `x1` and must remain unchanged.
 <!-- end id51 -->
 <!-- npu="A3,910b,310p" id52 -->
 - Atlas inference products, Atlas A2 products, Atlas A3 products constraints:
-  - Empty Tensor description: The input `x1`, `x2`, and `scale` cannot be empty Tensors.
-  - Constraints related to `x2`:
+  - Empty tensor description: The input `x1`, `x2`, and `scale` cannot be empty tensors.
+  - Constraints related to `x2`
     - Atlas inference products: `x2` must be transposed first and then converted to FRACTAL_NZ.
-    - Atlas A2 products, Atlas A3 products: It is recommended to convert `x2` to FRACTAL_NZ without transposing it.
+    - Atlas A2 products, Atlas A3 products: You are advised to convert `x2` to FRACTAL_NZ without transposing it.
 <!-- end id52 -->
 <!-- npu="310p" id53 -->
-- Data type constraints on parameters in Atlas inference products scenarios:
+- Data type constraints on parameters in Atlas inference products scenarios
 
     **Table 1** Atlas inference accelerator cards
 
@@ -504,12 +504,12 @@ Represents the computation result of the quantized matmul. The shape supports 2 
     | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.int64` | None | None | None/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
     | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.float32` | `torch.float32` | None | None/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
 
-    > **T-C and T-T quantization scenario description**:
+    > **T-C and T-T quantization scenario description**
     > - In T-T quantization scenarios, the shape of `pertoken_scale` is `(1,)` or None, and the shape of `scale` is `(1,)`.
     > - In T-C quantization scenarios, the shape of `pertoken_scale` is `(1,)` or None, and the shape of `scale` is `(n,)`, where n is the same as the n of `x2`.
     > - When the data types of `x1` and `x2` are `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.hifloat8`, static quantization and dynamic quantization are distinguished. In static quantization, the data type of `scale` is `torch.int64`; in dynamic quantization, the data type of `scale` is `torch.float32`. When the data types of `x1` and `x2` are `torch.int8` or `torch.int32`, dynamic T-C or dynamic T-T quantization is not supported.
     > - In static quantization scenarios, when `x1` and `x2` are `torch_npu.int4` or `torch.int32`, `x1` supports 2 to 6 dimensions, and `x2` supports only 2 dimensions.
-    > - In static quantization scenarios, when the input types of both `x1` and `x2` are `torch_npu.hifloat8`, static graph mode and dynamic graph mode are supported when the data format of `x2` is ND; when the data format of `x2` is FRACTAL_NZ, only static graph mode is supported, and dynamic graph mode is not supported.
+    > - In static quantization scenarios, when the input types of both `x1` and `x2` are `torch_npu.hifloat8`, static graph mode and dynamic graph mode are supported when the data layout of `x2` is ND. When the data layout of `x2` is FRACTAL_NZ, only static graph mode is supported, and dynamic graph mode is not supported.
 
     **Table 4** K-C and K-T quantization data type combinations<a id="table4"></a>
 
@@ -522,10 +522,10 @@ Represents the computation result of the quantized matmul. The shape supports 2 
     | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float32` | `torch.float32` | None | None/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
     | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.float32` | `torch.float32` | None | None/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
 
-    > **K-C and K-T quantization scenario description**:
+    > **K-C and K-T quantization scenario description**
     > - In K-C quantization scenarios, the shape of `pertoken_scale` is `(m,)` and the shape of `scale` is `(n,)`, where m is the same as the m of `x1`, and n is the same as the n of `x2`.
     > - In K-T quantization scenarios, the shape of `pertoken_scale` is `(m,)` and the shape of `scale` is `(1,)`, where m is the same as the m of `x1`.
-    > - When the data format of `x2` is FRACTAL_NZ, only non-transposed `x1` is supported.
+    > - When the data layout of `x2` is FRACTAL_NZ, only non-transposed `x1` is supported.
 
     **Table 5** G-B and B-B quantization data type combinations<a id="table5"></a>
 
@@ -537,7 +537,7 @@ Represents the computation result of the quantized matmul. The shape supports 2 
 
     **Table 6** Relationship between G-B and B-B quantization parameters, shape, and dtype<a id="table6"></a>
 
-    | Quantization Mode | x1_dtype | x2_dtype | scale Data Type | pertoken_scale Data Type | y_scale Data Type | x1 shape | x2 shape | scale shape | pertoken_scale shape | y_scale shape | group_sizes Value |
+    | Quantization Mode | x1_dtype | x2_dtype | scale Data Type | pertoken_scale Data Type | y_scale Data Type | x1 Shape | x2 Shape | scale Shape | pertoken_scale Shape | y_scale Shape | group_sizes Value |
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     | B-B full quantization | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float32` | `torch.float32` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/128), ceil(n/128)) | (batch, ceil(m/128), ceil(k/128)) | None | [128,128,128] |
     | B-B full quantization | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.float32` | `torch.float32` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/128), ceil(n/128)) | (batch, ceil(m/128), ceil(k/128)) | None | [128,128,128] |
@@ -545,11 +545,11 @@ Represents the computation result of the quantized matmul. The shape supports 2 
     | G-B full quantization | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.float32` | `torch.float32` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/128), ceil(n/128)) | (batch, m, ceil(k/128)) | None | [1,128,128] |
     | G-B full quantization | `torch.int8` | `torch.int8` | `torch.float32` | `torch.float32` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/128), ceil(n/128)) | (batch, m, ceil(k/128)) | None | [1,128,128] |
 
-    > **G-B and B-B quantization scenario description**:
-    > - In G-B quantization scenarios, only `torch.int8` inputs support `bias`; other scenarios do not support `bias`.
+    > **G-B and B-B quantization scenario description**
+    > - In G-B quantization scenarios, only `torch.int8` inputs support `bias`; `bias` is not supported in other scenarios.
     > - In B-B quantization scenarios, `torch.int8` inputs are not supported, and `bias` is not supported.
     > - Dimensions with a value of 0 in `group_sizes` are inferred automatically. The `group_sizes` values in the preceding table are those used when automatic inference is not enabled.
-    > - When the data format of `x2` is FRACTAL_NZ, only non-transposed `x1` is supported.
+    > - When the data layout of `x2` is FRACTAL_NZ, only non-transposed `x1` is supported.
 
     **Table 7** mx quantization data type combinations<a id="table7"></a>
 
@@ -561,7 +561,7 @@ Represents the computation result of the quantized matmul. The shape supports 2 
 
     **Table 8** Relationship between mx quantization parameters, shape, and dtype<a id="table8"></a>
 
-    | Quantization Mode | x1_dtype | x2_dtype | scale Data Type | pertoken_scale Data Type | y_scale Data Type | x1 shape | x2 shape | scale shape | pertoken_scale shape | y_scale shape | group_sizes Value |
+    | Quantization Mode | x1_dtype | x2_dtype | scale Data Type | pertoken_scale Data Type | y_scale Data Type | x1 Shape | x2 Shape | scale Shape | pertoken_scale Shape | y_scale Shape | group_sizes Value |
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     | mx full quantization | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/64), n, 2) | (batch, m, ceil(k/64), 2) | None | [1,1,32] |
     | mx full quantization | `torch_npu.float4_e2m1fn_x2` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | None | (batch, m, k) | (batch, k, n) | (batch, ceil(k/64), n, 2) | (batch, m, ceil(k/64), 2) | None | [1,1,32] |
@@ -570,14 +570,14 @@ Represents the computation result of the quantized matmul. The shape supports 2 
 
     > **mx quantization scenario description**:
     > - In mx full quantization scenarios, when the input types of both `x1` and `x2` are `torch_npu.float4_e2m1fn_x2`, the inner axis must be an even number, and k must be greater than 2.
-    > - In mx full quantization scenarios, when the input types of both `x1` and `x2` are `torch_npu.float4_e2m1fn_x2` and the data format of `x2` is FRACTAL_NZ, only non-transposed `x1` is supported, and k or n must not be 1.
-    > - In mx full quantization scenarios, when the input types of both `x1` and `x2` are `torch_npu.float4_e2m1fn_x2`, static graph mode and dynamic graph mode are supported when the data format of `x2` is ND; when the data format of `x2` is FRACTAL_NZ, only static graph mode is supported, and dynamic graph mode is not supported.
-    > - In mx full quantization dynamic graph mode, when `x2` is `torch.float8_e4m3fn`/`torch.float8_e5m2` (ND format), `torch.float8_e4m3fn` (FRACTAL_NZ format), or `torch_npu.float4_e2m1fn_x2` (ND format), both of the following conditions must be satisfied: k is greater than 64, and neither the batch axis dimension of `x1` nor that of `x2` is 1.
-    > - In mx full quantization scenarios, when `x2` is in FRACTAL_NZ format, the data types of `x1` and `x2` must both be `torch_npu.float4_e2m1fn_x2` or both be `torch.float8_e4m3fn`.
-    > - In mx full quantization scenarios, only the last three axes of `scale` and `pertoken_scale` support non-contiguous Tensors.
-    > - In mx fake-quantization scenarios, when the data type of `x1` is `torch.float8_e4m3fn` and the data type of `x2` is `torch_npu.float4_e2m1fn_x2`, only non-transposed `x1` and transposed `x2` are supported. If the data format of `x2` is ND, k must be a multiple of 8, and the values of k and n must not exceed 2<sup>31</sup>-1. Graph mode is not supported in this scenario. If the data format of `x2` is FRACTAL_NZ, k and n must be multiples of 8 and their values must not exceed 2<sup>31</sup>-1. Graph mode is supported in this scenario, but k must be greater than 64.
-    > - In mx fake-quantization scenarios, when the data type of `x1` is `torch.float8_e4m3fn` and `x2_dtype` is `torch.float32`, only non-transposed `x1` and transposed `x2` are supported, and `x2` must be in FRACTAL_NZ format. The k values of `x1` and `x2` must be multiples of 8 and their values must not exceed 2<sup>31</sup>-1, and the n value of `x2` must be a multiple of 8 and must not exceed 2<sup>31</sup>-1. Graph mode is supported in this scenario, but k must be greater than 64.
-    > - In mx fake-quantization scenarios, `bias` is optional. The data type can be `torch.bfloat16` or `torch.float16`, which must be the same as the output data type. The data layout supports ND, and the shape supports 2 dimensions in the form `(1, n)`.
+    > - In mx full quantization scenarios, when the input types of both `x1` and `x2` are `torch_npu.float4_e2m1fn_x2` and the data layout of `x2` is FRACTAL_NZ, only non-transposed `x1` is supported, and k or n must not be 1.
+    > - In mx full quantization scenarios, when the input types of both `x1` and `x2` are `torch_npu.float4_e2m1fn_x2`, static graph mode and dynamic graph mode are supported when the data layout of `x2` is ND. When the data layout of `x2` is FRACTAL_NZ, only static graph mode is supported, and dynamic graph mode is not supported.
+    > - In mx full quantization dynamic graph mode, when `x2` is `torch.float8_e4m3fn`/`torch.float8_e5m2` (ND data layout), `torch.float8_e4m3fn` (FRACTAL_NZ data layout), or `torch_npu.float4_e2m1fn_x2` (ND data layout), both of the following conditions must be satisfied: k is greater than 64, and neither the batch axis dimension of `x1` nor that of `x2` is 1.
+    > - In mx full quantization scenarios, when `x2` is in FRACTAL_NZ data layout, the data types of `x1` and `x2` must both be `torch_npu.float4_e2m1fn_x2` or both be `torch.float8_e4m3fn`.
+    > - In mx full quantization scenarios, only the last three axes of `scale` and `pertoken_scale` support non-contiguous tensors.
+    > - In mx fake-quantization scenarios, when the data type of `x1` is `torch.float8_e4m3fn` and the data type of `x2` is `torch_npu.float4_e2m1fn_x2`, only non-transposed `x1` and transposed `x2` are supported. If the data layout of `x2` is ND, k must be a multiple of 8, and the values of k and n must not exceed 2<sup>31</sup>-1. Graph mode is not supported in this scenario. If the data layout of `x2` is FRACTAL_NZ, k and n must be multiples of 8 and their values must not exceed 2<sup>31</sup>-1. Graph mode is supported in this scenario, but k must be greater than 64.
+    > - In mx fake-quantization scenarios, when the data type of `x1` is `torch.float8_e4m3fn` and `x2_dtype` is `torch.float32`, only non-transposed `x1` and transposed `x2` are supported, and `x2` must be in FRACTAL_NZ data layout. The k values of `x1` and `x2` must be multiples of 8 and their values must not exceed 2<sup>31</sup>-1, and the n value of `x2` must be a multiple of 8 and must not exceed 2<sup>31</sup>-1. Graph mode is supported in this scenario, but k must be greater than 64.
+    > - In mx fake-quantization scenarios, `bias` is optional. The data type can be `torch.bfloat16` or `torch.float16`, which must be the same as the output data type. The data layout can be ND, and the shape supports 2 dimensions in the form `(1, n)`.
     > - Dimensions with a value of 0 in `group_sizes` are inferred automatically. The `group_sizes` values in the preceding table are those used when automatic inference is not enabled.
 
     **Table 9** T-CG fake-quantization data type combinations<a id="table9"></a>
@@ -588,15 +588,15 @@ Represents the computation result of the quantized matmul. The shape supports 2 
 
     **Table 10** Relationship between T-CG fake-quantization parameters, shape, and dtype<a id="table10"></a>
 
-    | x1_dtype | x2_dtype | scale Data Type | pertoken_scale Data Type | y_scale Data Type | x1 shape | x2 shape | scale shape | pertoken_scale shape | y_scale shape | group_sizes Value |
+    | x1_dtype | x2_dtype | scale Data Type | pertoken_scale Data Type | y_scale Data Type | x1 Shape | x2 Shape | scale Shape | pertoken_scale Shape | y_scale Shape | group_sizes Value |
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     | `torch.float8_e4m3fn` | `torch_npu.float4_e2m1fn_x2` | `torch.bfloat16`/`torch.float16` | None | `torch.int64` | (m, k) | (n, k/2) | (n, k/32) | None | (1, n) | [1,1,32] |
     | `torch.float8_e4m3fn` | `torch.float32` | `torch.bfloat16`/`torch.float16` | None | `torch.int64` | (m, k) | (k, n/8) | (k/32, n) | None | (1, n) | [1,1,32] |
 
     > **T-CG fake-quantization scenario description**:
-    > - In the T-CG fake-quantization mode, the data type of `y_scale` can be `torch.int64`. The data layout supports ND, and the shape supports 2 dimensions in the form `(1, n)`.
-    > - In T-CG fake-quantization scenarios, when the data type of `x1` is `torch.float8_e4m3fn` and `x2_dtype` is `torch_npu.float4_e2m1fn_x2`, `x2` must be in ND format, and only non-transposed `x1` and transposed `x2` are supported. The k values of `x1` and `x2` must be multiples of 32 and must not be 32, and their values must not exceed 2<sup>31</sup>-1. The n value of `x2` must not exceed 2<sup>31</sup>-1.
-    > - In T-CG fake-quantization scenarios, when the data type of `x1` is `torch.float8_e4m3fn` and `x2_dtype` is `torch.float32`, `x2` must be in FRACTAL_NZ format, and only non-transposed `x1` and non-transposed `x2` are supported. The k values of `x1` and `x2` must be multiples of 32 and must not be 32, and their values must not exceed 2<sup>31</sup>-1. The n value of `x2` must be a multiple of 8 and must not exceed 2<sup>31</sup>-1.
+    > - In the T-CG fake-quantization mode, the data type of `y_scale` can be `torch.int64`. The data layout can be ND, and the shape supports 2 dimensions in the form `(1, n)`.
+    > - In T-CG fake-quantization scenarios, when the data type of `x1` is `torch.float8_e4m3fn` and `x2_dtype` is `torch_npu.float4_e2m1fn_x2`, `x2` must use the ND data layout, and only non-transposed `x1` and transposed `x2` are supported. The k values of `x1` and `x2` must be multiples of 32 and must not be 32, and their values must not exceed 2<sup>31</sup>-1. The n value of `x2` must not exceed 2<sup>31</sup>-1.
+    > - In T-CG fake-quantization scenarios, when the data type of `x1` is `torch.float8_e4m3fn` and `x2_dtype` is `torch.float32`, `x2` must be in FRACTAL_NZ data layout, and only non-transposed `x1` and non-transposed `x2` are supported. The k values of `x1` and `x2` must be multiples of 32 and must not be 32, and their values must not exceed 2<sup>31</sup>-1. The n value of `x2` must be a multiple of 8 and must not exceed 2<sup>31</sup>-1.
     > - `bias` is not supported in T-CG fake-quantization scenarios.
     > - Dimensions with a value of 0 in `group_sizes` are inferred automatically. The `group_sizes` values in the preceding table are those used when automatic inference is not enabled.
 <!-- end id55 -->
@@ -609,7 +609,7 @@ Represents the computation result of the quantized matmul. The shape supports 2 
   - If this API is used in PyTorch graph mode and the environment variable `ENABLE_ACLNN=false`, the `x2` data with the shape (n, k//8) must be transposed before the API is called, and the transposition process must be written in the graph.
 
     > [!NOTE]  
-    > A contiguous data layout means that all adjacent values in the array have contiguous memory addresses, including when the line changes. If the value returned by `Tensor.is_contiguous` is `True`, the Tensor data layout is contiguous.
+    > A contiguous data layout means that all adjacent values in the array have contiguous memory addresses, including when the line changes. If the value returned by `Tensor.is_contiguous` is `True`, the tensor data layout is contiguous.
 <!-- end id74 -->
 
 ## Examples

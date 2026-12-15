@@ -52,13 +52,13 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   <!-- npu="950" id7 -->
   - Ascend 950PR&950DT products:
     - In mx quantization scenarios, the data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.float4_e2m1fn_x2`. For the float4 series, the optional parameter `w_dtype` must be set to the corresponding type; in this case, the `dtype` of `w` itself no longer takes effect, but the `dtype` of `w` itself must still be an 8-bit data type to ensure the shape is correct. In the float4 scenario, the `K` of the input `x` must be an even number greater than 2, and when `weight` is not transposed, the inner axis `N` must be an even number to ensure that 8 bits can be converted into two float4 values. The dimensions are `(e, k, n)`.
-    - In pertoken quantization scenarios, the data type can be `torch.int8`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. The data layout supports `ND` and `FRACTAL_NZ`, and the `torch_npu.npu_format_cast` API can be used to convert ND to the `FRACTAL_NZ` format.
+    - In pertoken quantization scenarios, the data type can be `torch.int8`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. The data layout can be `ND` and `FRACTAL_NZ`, and the `torch_npu.npu_format_cast` API can be used to convert ND to the FRACTAL_NZ data layout.
     - `w` supports n of 0. Other empty tensor scenarios are not supported.
   <!-- end id7 -->
 
-- **`*`**: Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`group_list`** (`Tensor`): **Required**. Group sizes for `GroupedMatMul`. Non-contiguous tensors are supported. The data type can be `torch.int64`. The data layout can be ND. The shape of this parameter is `(e,)`, where `e` is identical to that of `w`. The sum of all elements in `group_list` must be less than or equal to `m`. The length of `group_list` must not exceed 1024.
-- **`scale`** (`Tensor`): **Optional**. Dequantization parameter for the matrix computation, corresponding to the `weight` matrix. The data layout supports ND.
+- **`scale`** (`Tensor`): **Optional**. Dequantization parameter for the matrix computation, corresponding to the `weight` matrix. The data layout can be ND.
 
   <!-- npu="A3,910b" id8 -->
   - Atlas A2 products, Atlas A3 products: In A8W8 scenarios, per-channel quantization is supported. Non-contiguous tensors are not supported. The data type can be `torch.float32`, and the dimensions are `(e, n)`, where n = n1*n0. In A8W4 quantization scenarios, the data type can be `torch.int64`, and the dimensions are `(e, 1, n)`.
@@ -112,16 +112,16 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   <!-- end id17 -->
   <!-- npu="950" id18 -->
   - Ascend 950PR&950DT products:
-    - In mx quantization scenarios, this is a required parameter, and the data type can be `torch.int64`.
+    - In mx quantization scenarios, this parameter is required, and the data type can be `torch.int64`.
     - In pertoken quantization scenarios, this is a **required** parameter. When the data type of the input `x` is `torch.int8`, the data type of `row_index` can be `torch.int64` or `torch.int32`. When the data type of the input `x` is `torch.float8_e4m3fn` or `torch_npu.hifloat8`, the data type of `row_index` can be `torch.int64`;
   <!-- end id18 -->
 
-- **`dtype`** (`ScalarType`): **Optional**. Output type of the `GroupedMatMul` computation. `0` indicates `torch.float32`, `1` indicates `torch.float16`, and `2` indicates `torch.bfloat16`. The default value is 0.
+- **`dtype`** (`ScalarType`): **Optional**. Output type of the `GroupedMatMul` computation. `0` indicates `torch.float32`, `1` indicates `torch.float16`, and `2` indicates `torch.bfloat16`. The default value is `0`.
 - **`shared_input_weight`** (`float`): **Optional**. Factor for combining shared expert output with MoE expert output. The `shared_input` is multiplied by this parameter before accumulating with the MoE expert results. The default value is `1.0`.
 - **`shared_input_offset`** (`int`): **Optional**. Row offset for combining shared expert and MoE expert outputs. The default value is `0`, indicating no offset.
 - **`output_bs`** (`int`): **Optional**. Maximum size of the output batch dimension. The default value is `0`.
 - **`group_list_type`** (`int`): **Optional**. Grouping mode for `GroupedMatMul`. Valid values are: `1` (count mode) or `0` (cumsum mode, representing the prefix sum). The default value is `1`.
-- **`x_dtype`** (`int`): **Optional**. Real data type of the input `x`. The default value is None.
+- **`x_dtype`** (`int`): **Optional**. Real data type of the input `x`. The default value is `None`.
 
   <!-- npu="A3,910b" id19 -->
   - Atlas A2 products, Atlas A3 products: This parameter is not supported currently. Use the default value.
@@ -132,7 +132,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     - In pertoken quantization scenarios, if None is passed, the real data type of the input `x` is the same as the input `dtype`. If a value other than None is passed, the real data type of `x` can be `torch_npu.hifloat8`.
   <!-- end id20 -->
 
-- **`w_dtype`** (`int`): **Optional**. Real data type of the input `w`. The default value is None.
+- **`w_dtype`** (`int`): **Optional**. Real data type of the input `w`. The default value is `None`.
 
   <!-- npu="A3,910b" id21 -->
   - Atlas A2 products, Atlas A3 products: This parameter is not supported currently. Use the default value.
@@ -143,7 +143,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     - In pertoken quantization scenarios, if None is passed, the real data type of the input `x` is the same as the input `dtype`. If a value other than None is passed, the real data type of `x` can be `torch_npu.hifloat8`.
   <!-- end id22 -->
 
-- **`scale_dtype`** (`int`): **Optional**. Real data type of the input `scale`. The default value is None.
+- **`scale_dtype`** (`int`): **Optional**. Real data type of the input `scale`. The default value is `None`.
 
   <!-- npu="A3,910b" id23 -->
   - Atlas A2 products, Atlas A3 products: This parameter is not supported currently. Use the default value.
@@ -152,7 +152,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   - Ascend 950PR&950DT products: In mx quantization scenarios, if None is passed, the real data type of the input `scale` is the same as the input `dtype`. If a value other than None is passed, this parameter must be set to `torch_npu.float8_e8m0fnu`, indicating that `scale` uses the `torch.float8_e8m0fnu` format.
   <!-- end id24 -->
 
-- **`pertoken_scale_dtype`** (`int`): **Optional**. Real data type of the input `pertoken_scale`. The default value is None.
+- **`pertoken_scale_dtype`** (`int`): **Optional**. Real data type of the input `pertoken_scale`. The default value is `None`.
 
   <!-- npu="A3,910b" id25 -->
   - Atlas A2 products, Atlas A3 products: This parameter is not supported currently. Use the default value.
@@ -202,7 +202,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     | `torch.float8_e4m3fn` | `torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.bfloat16`/None | None | `torch.float8_e8m0fnu` | `torch.bfloat16` | `torch.float32` | `torch.int64` | `torch.float32` |
 
     > **MxA8W4 scenario description**:
-    > - The data type of `x` is `torch.float8_e4m3fn`, and the data type of `w` is `torch_npu.float4_e2m1fn_x2`. The data layout of `w` must be the FRACTAL_NZ format, and the torch_npu.npu_format_cast API can be used to convert ND to the FRACTAL_NZ format.
+    > - The data type of `x` is `torch.float8_e4m3fn`, and the data type of `w` is `torch_npu.float4_e2m1fn_x2`. The data layout of `w` must be the FRACTAL_NZ data layout, and the torch_npu.npu_format_cast API can be used to convert ND to the FRACTAL_NZ data layout.
     > - `x` must not be transposed, and `w` must be transposed. The shape of `w` is `(e, n, k)`, where e <= 1024, and k and n must be aligned to 32. In graph mode scenarios, e must not be 1 and k > 64.
     > - The sum of the first dimensions of `shared_input_offset` and `shared_input` must not exceed `output_bs`.
   <!-- end id28 -->

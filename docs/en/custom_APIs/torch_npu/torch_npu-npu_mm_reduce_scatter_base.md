@@ -20,7 +20,7 @@
 - **API function**: In TP split scenarios, this API fuses the Matmul computation and the ReduceScatter communication, computing first and then communicating. The fused operator implements computation and communication pipeline parallelism internally.
     <!-- npu="A3,910b" id4 -->
     - The following two quantization modes are supported (quantization scenarios are supported only by Atlas A2 products and Atlas A3 products):
-      - Fuses matrix multiplication (MatMul) and reduce_scatter collective communication operations in tensor parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication. The following quantization modes are supported:
+      - Fuses matrix multiplication (MatMul) and reduce_scatter collective communication operations in Tensor Parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication. The following quantization modes are supported:
       - `perchannel` quantization: For weight tensors, an independent scale factor and zero point are maintained for each channel along the output channel dimension (`Output Channel`).
     <!-- end id4 -->
 - Calculation formulas:
@@ -67,7 +67,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 
 ## Parameters
 
-- **`input`** (`Tensor`): **Required**. Left matrix input for the Matmul computation. The data layout supports ND. The input shape supports 2 dimensions, in the form `(m, k)`.
+- **`input`** (`Tensor`): **Required**. Left matrix input for the Matmul computation. The data layout can be ND. The input shape supports 2 dimensions, in the form `(m, k)`.
 
     <!-- npu="A3,910b" id7 -->
     - Atlas A2 products, Atlas A3 products: The data type can be `torch.float16`, `torch.bfloat16`, or `torch.int8`.
@@ -79,7 +79,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 - **`x2`** (`Tensor`): **Required**. The data type must be identical to that of `input`. The data layout can be `ND` or `NZ`. `NZ` is supported only when `comm_mode` is set to `aiv`. This parameter must be 2D with shape `(k, n)`. The axes must satisfy the input requirements of the MatMul operator, with the `k` dimensions equal (that is, the last dimension of `input` must equal the first dimension of `x2`). The value of `k` must be in the range `[256, 65535)`, and the `m` dimension of `input` must be divisible by `world_size`.
 
     <!-- npu="A3,910b" id9 -->
-    - Atlas A2 products, Atlas A3 products: The data layout supports ND and NZ. NZ is supported only when `comm_mode` is `aiv`.
+    - Atlas A2 products, Atlas A3 products: The data layout can be ND and NZ. NZ is supported only when `comm_mode` is `aiv`.
     <!-- end id9 -->
     <!-- npu="950" id10 -->
     - Ascend 950PR&950DT products: Only the ND data layout is supported.
@@ -98,7 +98,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
     - Ascend 950PR&950DT products: 2, 4, 8, 16, 32, and 64 devices are supported. CCU supports only intra-node UB domain interconnection, while the AICPU supports inter-node UB domain interconnection.
     <!-- end id13 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`reduce_op`** (`str`): **Optional**. Type of the reduce operation. Only the default value `'sum'` is supported.
 - **`bias`** (`Tensor`): **Optional**. Bias for the Matmul computation. The data type can be `torch.float16` or `torch.bfloat16`, and must be the same as that of `input`. The data layout can be ND. This parameter must be a 1D tensor, and its size must be identical to that of the 1st dimension of `output`.
 
@@ -118,7 +118,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
     - Ascend 950PR&950DT products: **This parameter is not supported currently.**
     <!-- end id17 -->
 
-- **`x2_scale`** (`Tensor`): **Optional**. Dequantization parameter for the right matrix of mm. The data dimension is `(1, n)`, and perchannel quantization is supported. The data layout supports ND.
+- **`x2_scale`** (`Tensor`): **Optional**. Dequantization parameter for the right matrix of mm. The data dimension is `(1, n)`, and perchannel quantization is supported. The data layout can be ND.
 
     <!-- npu="A3,910b" id18 -->
     - Atlas A2 products, Atlas A3 products: The data type can be `torch.float32` or `torch.int64`. To pass the `torch.int64` data type, call torch_npu.npu_trans_quant_param in advance to obtain `x2_scale` of the `torch.int64` data type.
@@ -150,7 +150,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 The shape of the output tensor is `(m // world_size, n)`.
 
 <!-- npu="A3,910b" id23 -->
-- Atlas A2 products, Atlas A3 products: In the basic scenario, the data type is the same as that of `input`. In quantization scenarios, when `x2_scale` is `torch.int64`, the output data type is `torch.float16`; when both `x1_scale` and `x2_scale` are `torch.float32`, the output data type is specified by `output_dtype`, and the default is `torch.bfloat16`.
+- Atlas A2 products, Atlas A3 products: In the basic scenario, the data type is the same as that of `input`. In quantization scenarios, when `x2_scale` is `torch.int64`, the output data type is `torch.float16`. When both `x1_scale` and `x2_scale` are `torch.float32`, the output data type is specified by `output_dtype`, and the default value is `torch.bfloat16`.
 <!-- end id23 -->
 <!-- npu="950" id24 -->
 - Ascend 950PR&950DT products: Only the basic scenario is supported. The data type is the same as that of `input`.
@@ -159,7 +159,7 @@ The shape of the output tensor is `(m // world_size, n)`.
 ## Constraints
 
 - This API supports single-operator mode and TorchAir graph mode.
-- `input` does not support transposed input. If `x2` is transposed, the size of its first dimension must match the last dimension of `input`, satisfying the requirements of the MatMul operation.
+- Transposed input is not supported for `input`. If `x2` is transposed, the size of its first dimension must match the last dimension of `input`, satisfying the requirements of the MatMul operation.
 - `world_size` must equal the total number of ranks in the actual communication domain, and the `m` dimension of `input` must be divisible by `world_size`.
 - **Communication Mode Constraints**
 
@@ -167,7 +167,7 @@ The shape of the output tensor is `(m // world_size, n)`.
   - Atlas A2 products, Atlas A3 products: `comm_mode` supports the `ai_cpu` and `aiv` modes. The `ai_cpu` mode is used only in training scenarios, and the `aiv` mode can be used in both training and inference scenarios.
   <!-- end id25 -->
   <!-- npu="950" id26 -->
-  - Ascend 950PR&950DT products: `comm_mode` supports the `ai_cpu` and `ccu` modes, and both modes are used only in training scenarios. The total data volume of the ReduceScatter collective communication must not exceed 16*256MB. The total collective communication data volume is calculated as m \* n \* sizeof(output_dtype). Due to different shapes, the internal implementation of the operator may differ, and the actually supported total communication volume may be slightly smaller than this value.
+  - Ascend 950PR&950DT products: `comm_mode` supports the `ai_cpu` and `ccu` modes, and both modes are used only in training scenarios. The total data volume of the ReduceScatter collective communication must not exceed 16*256 MB. The total collective communication data volume is calculated as m \* n \* sizeof(output_dtype). Due to different shapes, the internal implementation of the operator may differ, and the actually supported total communication volume may be slightly smaller than this value.
   <!-- end id26 -->
 
 - **`comm_mode` support matrix**:
@@ -208,7 +208,7 @@ The shape of the output tensor is `(m // world_size, n)`.
     - Supported: Yes
   <!-- end id31 -->
   <!-- npu="950" id32 -->
-  - Ascend 950PR&950DT products:
+  - Ascend 950PR&950DT products
     - Scenario: Quantization scenario
     - `comm_mode`: -
     - `input` data type: -

@@ -63,7 +63,7 @@ This API updates `input_tokens`, `input_positions`, `seq_lens`, and `slot_mappin
 - The first dimension of `sampled_token_ids` must equal `num_queries`, and the second dimension must be `1` (non-speculative scenarios) or `1 + spec_num` (speculative scenarios).
 - The second dimension must be greater than the integer division of the maximum value in `seq_lens` by `block_size`.
 - In non-speculative scenarios, `num_seqs` must be greater than `num_queries`. In speculative scenarios, `num_queries` must equal `num_seqs`.
-- This API is restricted to inference scenarios only and does not support backward propagation.
+- This API is restricted to inference scenarios only; backward propagation is not supported.
 
 ## Examples
 

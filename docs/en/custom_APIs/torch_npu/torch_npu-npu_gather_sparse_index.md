@@ -14,7 +14,7 @@
 
 ## Function
 
-- Function: extracts elements from the specified dimension of the input tensor according to the indices in `index` and saves them to the output tensor.
+- Description: extracts elements from the specified dimension of the input tensor according to the indices in `index` and saves them to the output tensor.
 
 - Formulas: Assume that $x$ is the input `input` and $idx$ is the input `index`.
   $$

@@ -11,8 +11,8 @@
 
 ## Function
 
-- API function: Performs MX quantization with the target data type `float4` (`torch_npu.float4_e1m2fn_x2`, `torch_npu.float4_e2m1fn_x2`) or `float8` (`torch.float8_e4m3fn`, `torch.float8_e5m2`) simultaneously on the -1 and -2 axes of the input Tensor. On the -1 and -2 axes, the quantization scales mxscale1 and mxscale2 are calculated for every 32 values and used as the corresponding parts of the output tensors mxscale1 and mxscale2. Then, all elements in the two groups are divided by the corresponding quantization scale and converted to the corresponding dst_type according to round_mode to obtain the quantization results y1 and y2.
-  - Axis merging: In the operator implementation, all axes before the -2 axis (exclusive) are merged. That is, for an input Tensor with shape $(d_0, d_1, ..., d_{n-3}, d_{n-2}, d_{n-1})$, the dimensions before the -2 axis $(d_0, d_1, ..., d_{n-3})$ are merged into one dimension, which is equivalent to reshaping the input to $(d_0 \times d_1 \times ... \times d_{n-3}, d_{n-2}, d_{n-1})$ before quantization.
+- API function: Performs MX quantization with the target data type `float4` (`torch_npu.float4_e1m2fn_x2`, `torch_npu.float4_e2m1fn_x2`) or `float8` (`torch.float8_e4m3fn`, `torch.float8_e5m2`) simultaneously on the -1 and -2 axes of the input tensor. On the -1 and -2 axes, the quantization scales mxscale1 and mxscale2 are calculated for every 32 values and used as the corresponding parts of the output tensors mxscale1 and mxscale2. Then, all elements in the two groups are divided by the corresponding quantization scale and converted to the corresponding dst_type according to round_mode to obtain the quantization results y1 and y2.
+  - Axis merging: In the operator implementation, all axes before the -2 axis (exclusive) are merged. That is, for an input tensor with shape $(d_0, d_1, ..., d_{n-3}, d_{n-2}, d_{n-1})$, the dimensions before the -2 axis $(d_0, d_1, ..., d_{n-3})$ are merged into one dimension, which is equivalent to reshaping the input to $(d_0 \times d_1 \times ... \times d_{n-3}, d_{n-2}, d_{n-1})$ before quantization.
 - Formulas:
   - Scenario 1, when scale_alg is 0, that is, the implementation of the OCP Microscaling Formats (Mx) Specification:
     - The input x is grouped along the -1 axis into groups of 32 values. A group of 32 values $\{\{V_i\}_{i=1}^{32}\}$ is quantized to $\{mxscale1, \{P_i\}_{i=1}^{32}\}$:
@@ -87,7 +87,7 @@
       P_i = cast\_to\_dst\_type(V_i/mxscale, round\_mode), \space i\space from\space 1\space to\space 32
       $$
 
-    - When dst_type_max is not one of the preceding special values, the input x is grouped on the -1 and -2 axes by 32 values. Each group has a length of 32. The same block scaling algorithm as that in scenario 2 is used: a block scaling factor $S_{fp32}^b$ is calculated separately for each group and mapped to the target low-precision type `torch_npu.float4_e2m1fn_x2`. When dst_type_max is 0, $Amax(DType)$ is the maximum value representable by the target precision; when it is not 0, $Amax(DType)$ is the value passed in dst_type_max:
+    - When dst_type_max is not one of the preceding special values, the input x is grouped on the -1 and -2 axes by 32 values. Each group has a length of 32. The same block scaling algorithm as that in scenario 2 is used: a block scaling factor $S_{fp32}^b$ is calculated separately for each group and mapped to the target low-precision type `torch_npu.float4_e2m1fn_x2`. When dst_type_max is 0, $Amax(DType)$ is the maximum value representable by the target precision. When it is not 0, $Amax(DType)$ is the value passed in dst_type_max:
 
       $$
       S_{fp32}^b = \frac{Amax(D_{fp32}^b)}{Amax(DType)}
@@ -111,28 +111,28 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Input x. The number of dimensions can be 2 to 7. The data layout can be ND. The data type can be `torch.float16` or `torch.bfloat16`. Non-contiguous Tensors are supported. When dst_type is float4 (that is, the types corresponding to 296 and 297), the last dimension of input must be even.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`round_mode`** (`str`): Optional. Data conversion mode, $round\_mode$ in the formulas. The default value is "rint".
+- **`input`** (`Tensor`): Required. Input x. The number of dimensions can be 2 to 7. The data layout can be ND. The data type can be `torch.float16` or `torch.bfloat16`. Non-contiguous tensors are supported. When dst_type is float4 (that is, the types corresponding to 296 and 297), the last dimension of input must be even.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`round_mode`** (`str`): Optional. Data conversion mode, $round\_mode$ in the formulas. The default value is `"rint"`.
   - When dst_type is `torch.float8_e5m2` or `torch.float8_e4m3fn`, only "rint" is supported.
   - When dst_type is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, "rint", "floor", and "round" are supported.
-- **`dst_type`** (`int`): Optional. Data type of y1 and y2 after conversion. The default value is 296. The supported values are:
+- **`dst_type`** (`int`): Optional. Data type of y1 and y2 after conversion. The default value is `296`. The supported values are:
   - 23: `torch.float8_e5m2`.
   - 24: `torch.float8_e4m3fn`.
   - 296: `torch_npu.float4_e2m1fn_x2`.
   - 297: `torch_npu.float4_e1m2fn_x2`.
-- **`scale_alg`** (`int`): Optional. Calculation method of mxscale1 and mxscale2. The value can be 0, 1, or 2. The default value is 0.
+- **`scale_alg`** (`int`): Optional. Calculation method of mxscale1 and mxscale2. The value can be 0, 1, or 2. The default value is `0`.
   - 0: Scenario 1 (OCP MX specification implementation). Both float8 and float4 are supported.
   - 1: Scenario 2 (cuBLAS Scale calculation algorithm). Only float8 is supported.
   - 2: Scenario 3 (fp4 dynamic quantization). Only `torch_npu.float4_e2m1fn_x2` is supported.
-- **`dst_type_max`** (`float`): Optional. Value of maxType, $Amax(DType)$ in the formulas. The default value is 0.0. This value can be set only when dst_type is `torch_npu.float4_e2m1fn_x2` and scale_alg is 2. The supported values are 0.0 and 6.0 to 12.0. When the value is 0.0, Amax(DType) is the maximum value of the quantized result data type. When the value is 6.0 to 12.0, Amax(DType) is the passed value.
+- **`dst_type_max`** (`float`): Optional. Value of maxType, $Amax(DType)$ in the formulas. The default value is `0.0`. This value can be set only when dst_type is `torch_npu.float4_e2m1fn_x2` and scale_alg is 2. The supported values are 0.0 and 6.0 to 12.0. When the value is 0.0, Amax(DType) is the maximum value of the quantized result data type. When the value is 6.0 to 12.0, Amax(DType) is the passed value.
 
 ## Return Values
 
-- **`y1`** (`Tensor`): Result of quantizing the -1 axis of the input x. The shape is the same as that of the input x. When dst_type is float8 (23, 24), the data type is `torch.float8_e5m2` or `torch.float8_e4m3fn`. When dst_type is float4 (296, 297), the actual returned data type is `torch.uint8`, and the last dimension is half the last dimension of the input x (each `torch.uint8` element packs two float4 values). You need to unpack it to view the specific values, such as `y1.view(torch_npu.float4_e2m1fn_x2)`. Non-contiguous Tensors are not supported.
-- **`mxscale1`** (`Tensor`): Quantization scale corresponding to each group on the -1 axis, $mxscale1$ in the formulas. The logical data type is `torch.float8_e8m0fnu`, and the actual returned data type is `torch.uint8`. You need to convert it to view the specific values, such as `mxscale1.view(torch.float8_e8m0fnu)`. The shape is the value of the -1 axis of the input x divided by 32, rounded up, padded to an even number (the pad value is 0), and finally appended with a dimension of size 2. Non-contiguous Tensors are not supported.
-- **`y2`** (`Tensor`): Result of quantizing the -2 axis of the input x. The shape is the same as that of the input x. The data type is the same as that of y1 (for float4, the actual returned data type is `torch.uint8`, and the last dimension is half the last dimension of the input x). Non-contiguous Tensors are not supported.
-- **`mxscale2`** (`Tensor`): Quantization scale corresponding to each group on the -2 axis, $mxscale2$ in the formulas. The logical data type is `torch.float8_e8m0fnu`, and the actual returned data type is `torch.uint8`. You need to convert it to view the specific values. The shape is the value of the -2 axis of the input x divided by 32, rounded up, padded to an even number (the pad value is 0), and finally appended with a dimension of size 2. The output must be interleaved for every two rows of data. Non-contiguous Tensors are not supported.
+- **`y1`** (`Tensor`): Result of quantizing the -1 axis of the input x. The shape is the same as that of the input x. When dst_type is float8 (23, 24), the data type is `torch.float8_e5m2` or `torch.float8_e4m3fn`. When dst_type is float4 (296, 297), the actual returned data type is `torch.uint8`, and the last dimension is half the last dimension of the input x (each `torch.uint8` element packs two float4 values). To view the specific values, unpack it, for example, `y1.view(torch_npu.float4_e2m1fn_x2)`. Non-contiguous tensors are not supported.
+- **`mxscale1`** (`Tensor`): Quantization scale corresponding to each group on the -1 axis, $mxscale1$ in the formulas. The logical data type is `torch.float8_e8m0fnu`, and the actual returned data type is `torch.uint8`. To view the specific values, convert it, for example, `mxscale1.view(torch.float8_e8m0fnu)`. The shape is the value of the -1 axis of the input x divided by 32, rounded up, padded to an even number (the pad value is 0), and finally appended with a dimension of size 2. Non-contiguous tensors are not supported.
+- **`y2`** (`Tensor`): Result of quantizing the -2 axis of the input x. The shape is the same as that of the input x. The data type is the same as that of y1 (for float4, the actual returned data type is `torch.uint8`, and the last dimension is half the last dimension of the input x). Non-contiguous tensors are not supported.
+- **`mxscale2`** (`Tensor`): Quantization scale corresponding to each group on the -2 axis, $mxscale2$ in the formulas. The logical data type is `torch.float8_e8m0fnu`, and the actual returned data type is `torch.uint8`. To view the specific values, convert it. The shape is the value of the -2 axis of the input x divided by 32, rounded up, padded to an even number (the pad value is 0), and finally appended with a dimension of size 2. The output must be interleaved for every two rows of data. Non-contiguous tensors are not supported.
 
 ## Constraints
 

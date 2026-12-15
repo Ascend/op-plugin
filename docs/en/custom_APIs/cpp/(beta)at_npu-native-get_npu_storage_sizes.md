@@ -17,7 +17,7 @@
 
 ## Function
 
-Obtains the memory size of an NPU tensor. The return value type is `vector<int64_t>`, which represents the allocated memory size of the NPU tensor.
+Obtains the per-dimension storage sizes of an NPU tensor. The return value type is `vector<int64_t>`, which represents the size of each dimension of the tensor's underlying storage.
 
 ## Definition File
 
@@ -31,4 +31,4 @@ std::vector<int64_t> at_npu::native::get_npu_storage_sizes(const at::Tensor& sel
 
 ## Parameters
 
-**`self`** (`Tensor`): Tensor whose allocated memory size is to be obtained.
+**`self`** (`Tensor`): Tensor whose per-dimension storage sizes are to be obtained.

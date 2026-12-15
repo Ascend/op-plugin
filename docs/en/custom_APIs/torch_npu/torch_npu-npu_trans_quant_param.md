@@ -20,7 +20,7 @@
 
 ## Function
 
-- Function: converts the data type of the quantization parameter `scale`, storing the `torch.float32` data bitwise into a `torch.int64` value.
+- Description: converts the data type of the quantization parameter `scale`, storing the `torch.float32` data bitwise into a `torch.int64` value.
 - Formulas:
 
     1. `out` is in 64-bit format and is initially 0.
@@ -120,7 +120,7 @@ Represents the computation result of `trans_quant_param`, $out$ in the formulas.
 
 - Graph mode call
 
-    In graph mode, the result tensor computed by `npu_trans_quant_param` has the `torch.uint64` data type. Because PyTorch does not support this data type, it must be used together with other APIs, such as `npu_quant_matmul` in the example code.
+    In graph mode, the result tensor computed by `npu_trans_quant_param` has the `torch.uint64` data type. Because this data type is not supported by PyTorch, it must be used together with other APIs, such as `npu_quant_matmul` in the example code.
 
     ```python
     import torch

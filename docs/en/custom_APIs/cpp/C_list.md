@@ -36,7 +36,7 @@ The standard C++ APIs provide fundamental capabilities such as NPU device initia
 </tr>
 <tr id="row7285114101517"><td class="cellrowborder" valign="top" width="36.13%" headers="mcps1.2.3.1.1 "><p id="p12850416158"><a name="p12850416158"></a><a name="p12850416158"></a><a href="(beta)at-Device.md">(beta) at::Device</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="63.870000000000005%" headers="mcps1.2.3.1.2 "><p id="p6285046154"><a name="p6285046154"></a><a name="p6285046154"></a>After TorchNPU is installed, the <code>NPU</code> field is supported for the Device type, allowing a device to be specified using a string description.</p>
+<td class="cellrowborder" valign="top" width="63.870000000000005%" headers="mcps1.2.3.1.2 "><p id="p6285046154"><a name="p6285046154"></a><a name="p6285046154"></a>Adds support for the NPU field to the Device type after TorchNPU is installed, allowing a device to be specified using a string description.</p>
 </td>
 </tr>
 <tr id="row1482153472113"><td class="cellrowborder" valign="top" width="36.13%" headers="mcps1.2.3.1.1 "><p id="p197043314361"><a name="p197043314361"></a><a name="p197043314361"></a><a href="(beta)struct-c10_npu-NPUEvent.md">(beta) struct c10_npu::NPUEvent</a></p>

@@ -282,12 +282,12 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     - Atlas A3 products: When `comm_alg` is set to "hierarchy", the value range is [1, 512].
     <!-- end id8 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`scales`** (`Tensor`): **Optional**. Weights of each expert. For more requirements on the shape in different products or scenarios, see [quant_mode constraints](#quant_mode_constraints).
     - This parameter must be passed when the data type of `x` is `torch.int32`, indicating the scaling parameter corresponding to each input token. This parameter must be 1D with shape `(BS,)`. The data type can be `torch.float32`. The data layout can be ND. Non-contiguous tensors are not supported. This parameter is communicated together with the corresponding tokens.
 
     <!-- npu="A3,910b" id9 -->
-    - Atlas A2 products, Atlas A3 products: This parameter is not passed in non-quantization scenarios and is optional in dynamic quantization scenarios. If provided, it must be 2D. When shared experts are present, the shape is `(shared_expert_num+moe_expert_num, H)`; when no shared experts are present, the shape is `(moe_expert_num, H)`. The data type can be `torch.float`. The data layout can be ND. Non-contiguous tensors are not supported.
+    - Atlas A2 products, Atlas A3 products: This parameter is not passed in non-quantization scenarios and is optional in dynamic quantization scenarios. If provided, it must be 2D. When shared experts are present, the shape is `(shared_expert_num+moe_expert_num, H)`. When no shared experts are present, the shape is `(moe_expert_num, H)`. The data type can be `torch.float`. The data layout can be ND. Non-contiguous tensors are not supported.
     <!-- end id9 -->
     <!-- npu="950" id10 -->
     - Ascend 950DT products: The data type can be `torch.float32` or `torch.float8_e8m0fnu`.
@@ -305,7 +305,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - When `comm_alg` is set to "hierarchy", it is not supported in this version. Use the default value.
     <!-- end id11 -->
     <!-- npu="950,A3" id12 -->
-    - Atlas A3 products, Ascend 950DT products: This parameter must be 1D or 2D. When the input is 1D, the shape is `(BS,)`; when the input is 2D, the shape is `(BS, K)`. The data type can be `torch.bool`. The data layout is $ND$. Non-contiguous tensors are supported. When the input is 1D, the value `true` indicates that the corresponding token participates in communication, and all `true` values must precede any `false` values. For example, `{true, false, true}` is an invalid input. When the input is 2D, the value `true` indicates that the `expert_ids` entry corresponding to the current token participates in communication. If all K `torch.bool` values for a token are `false`, the token does not participate in communication. By default, all tokens participate in communication. When the `BS` values differ across ranks, all tokens must be valid.
+    - Atlas A3 products, Ascend 950DT products: This parameter must be 1D or 2D. When the input is 1D, the shape is `(BS,)`. When the input is 2D, the shape is `(BS, K)`. The data type can be `torch.bool`. The data layout is $ND$. Non-contiguous tensors are supported. When the input is 1D, the value `true` indicates that the corresponding token participates in communication, and all `true` values must precede any `false` values. For example, `{true, false, true}` is an invalid input. When the input is 2D, the value `true` indicates that the `expert_ids` entry corresponding to the current token participates in communication. If all K `torch.bool` values for a token are `false`, the token does not participate in communication. By default, all tokens participate in communication. When the `BS` values differ across ranks, all tokens must be valid.
     <!-- end id12 -->
 
 - **`expert_scales`** (`Tensor`): **Optional**. Top-K expert weights for each token.
@@ -373,7 +373,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     - Atlas A2 products: Expert sharing is not supported. Retain the default value.
     <!-- end id27 -->
     <!-- npu="950,A3" id28 -->
-    - Atlas A3 products and Ascend 950DT products: The value range is [0, 4]. A value of `0` indicates that there is no shared expert, and the default value is 1.
+    - Atlas A3 products and Ascend 950DT products: The value range is [0, 4]. A value of `0` indicates that there is no shared expert, and the default value is `1`.
     <!-- end id28 -->
 
 - **`shared_expert_rank_num`** (`int`): **Optional**. Number of shared-expert ranks.
@@ -388,10 +388,10 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - **`quant_mode`** (`int`): **Optional**. Quantization mode.
 
     <!-- npu="A3,910b" id31 -->
-    - Atlas A2 products, Atlas A3 products: 0 indicates non-quantization (default), and 2 indicates dynamic quantization. When `quant_mode` is 2, `dynamic_scales` is not `None`; when `quant_mode` is 0, `dynamic_scales` is `None`. When the data type of `x` is `torch.int32`, only the value 0 is supported, and `dynamic_scales` is not `None`.
+    - Atlas A2 products, Atlas A3 products: 0 indicates non-quantization (default), and 2 indicates dynamic quantization. When `quant_mode` is 2, `dynamic_scales` is not `None`. When `quant_mode` is 0, `dynamic_scales` is `None`. When the data type of `x` is `torch.int32`, only the value 0 is supported, and `dynamic_scales` is not `None`.
     <!-- end id31 -->
     <!-- npu="950" id32 -->
-    - Ascend 950DT products: 0 indicates non-quantization (default), 1 indicates static quantization, 2 indicates dynamic per-token quantization, 3 indicates pergroup quantization, 4 indicates mxfp quantization, and 5 indicates the mxfp quantization clip implementation. When `quant_mode` is 2, 3, 4, or 5, `dynamic_scales` is not `None`; when `quant_mode` is 0 or 1, `dynamic_scales` is `None`.
+    - Ascend 950DT products: 0 indicates non-quantization (default), 1 indicates static quantization, 2 indicates dynamic per-token quantization, 3 indicates pergroup quantization, 4 indicates mxfp quantization, and 5 indicates the mxfp quantization clip implementation. When `quant_mode` is 2, 3, 4, or 5, `dynamic_scales` is not `None`. When `quant_mode` is 0 or 1, `dynamic_scales` is `None`.
     <!-- end id32 -->
 
 - **`global_bs`** (`int`): **Optional**. Global batch size of the EP domain. When the BS values of each rank are different, `max_bs*ep_world_size` can be passed, where `max_bs` indicates the maximum BS of a single rank. When the BS values of each rank are the same, the value can be 0 or `BS*ep_world_size`.
@@ -400,7 +400,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 
     <!-- npu="910b" id33 -->
     - Atlas A2 products: In the current version, "", "fullmesh", and "hierarchy" are supported. Configuring "hierarchy" with driver 25.0.RC1.1 or later is recommended.
-        - "": When HCCL_INTRA_PCIE_ENABLE=1 and HCCL_INTRA_ROCE_ENABLE=0 are configured, the "hierarchy" algorithm is used; otherwise, the "fullmesh" algorithm is used. This mode is not recommended.
+        - "": When HCCL_INTRA_PCIE_ENABLE=1 and HCCL_INTRA_ROCE_ENABLE=0 are configured, the "hierarchy" algorithm is used. Otherwise, the "fullmesh" algorithm is used. This mode is not recommended.
         - "fullmesh": Token data is sent directly through RDMA to the ranks where the top-K target experts reside.
         - "hierarchy": Token data is sent twice, first across servers and then within a server. RDMA communication is used only between the same-numbered ranks on different servers, and HCCS communication is used within a server.
     <!-- end id33 -->
@@ -414,7 +414,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - **`zero_expert_num`** (`int`): **Optional**. Number of zero experts.
 
     <!-- npu="910b" id35 -->
-    - Atlas A2 products: Not supported in the current version; pass `0`.
+    - Atlas A2 products: Not supported in the current version. Pass `0`.
     <!-- end id35 -->
     <!-- npu="950,A3" id36 -->
     - Atlas A3 products, Ascend 950DT products: The value range is [0, MAX_INT32), where MAX_INT32 = 2^31 - 1. Valid zero-expert IDs are in the range [moe_expert_num, moe_expert_num+zero_expert_num).
@@ -432,7 +432,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - **`const_expert_num`** (`int`): **Optional**. Number of constant experts.
 
     <!-- npu="910b" id39 -->
-    - Atlas A2 products: Not supported in the current version; pass `0`.
+    - Atlas A2 products: Not supported in the current version. Pass `0`.
     <!-- end id39 -->
     <!-- npu="950,A3" id40 -->
     - Atlas A3 products, Ascend 950DT products: The value range is [0, MAX_INT32), where MAX_INT32 = 2^31 - 1. Valid constant-expert IDs are in the range [moe_expert_num+zero_expert_num+copy_expert_num, moe_expert_num+zero_expert_num+copy_expert_num+const_expert_num).
@@ -471,8 +471,8 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     <!-- end id46 -->
     <!-- npu="950" id47 -->
     - Ascend 950DT products: The data type can be `torch.float32` or `torch.float8_e8m0fnu`. For details about the shape requirements in different scenarios, see [quant_mode constraints](#quant_mode_constraints):
-        - When `quant_mode` is 0, if the input `x` type is `torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`/`torch_npu.hifloat8` and the `expand_x` type is the same as the input `x` type, this parameter must be a 2D tensor whose first dimension is A; otherwise, no valid value is output.
-        - When `quant_mode` is 2, the shape is `(A,)`; when `quant_mode` is 3, the shape is `(A, ceil(H/128))`.
+        - When `quant_mode` is 0, if the input `x` type is `torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`/`torch_npu.hifloat8` and the `expand_x` type is the same as the input `x` type, this parameter must be a 2D tensor whose first dimension is A. Otherwise, no valid value is output.
+        - When `quant_mode` is 2, the shape is `(A,)`. When `quant_mode` is 3, the shape is `(A, ceil(H/128))`.
         - When `quant_mode` is 4 or 5, the shape is `(A, ceil(H/32))` and ceil(H/32) % 2 == 0.
     <!-- end id47 -->
 
@@ -527,7 +527,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - Variables used in the shapes of parameters are as follows:
     - `K`: Number of top-K experts selected. The value range is 0 < `K` <= 16, and the condition 0 < `K` <= `moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num` must be satisfied. When `comm_alg` is set to `""` or `"fullmesh_v2"`, the value range is 0 < `K` <= 12.
         - For shared experts, `A=BS*shared_expert_num/shared_expert_rank_num` must be satisfied.
-        - For MoE experts, when `global_bs` is `0`, `A>=BS*ep_world_size*min(local_expert_num, K)` must be satisfied; when `global_bs` is not `0`, `A>=global_bs*min(local_expert_num, K)` must be satisfied.
+        - For MoE experts, when `global_bs` is `0`, `A>=BS*ep_world_size*min(local_expert_num, K)` must be satisfied. When `global_bs` is not `0`, `A>=global_bs*min(local_expert_num, K)` must be satisfied.
 
     - `server_num`: Number of server nodes. Valid values are `2`, `4`, or `8`.
 
@@ -556,7 +556,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - Ascend 950DT products: The value range is 0 < BS <= 512.
         <!-- end id62 -->
 
-    - K: number of top-K experts selected. When `comm_alg` is set to "" or "fullmesh_v1", the value range is 0 < K <= 16; when `comm_alg` is set to "fullmesh_v2", 0 < K <= 12. In addition, 0 < K <= moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num must be satisfied.
+    - K: number of top-K experts selected. When `comm_alg` is set to "" or "fullmesh_v1", the value range is 0 < K <= 16. When `comm_alg` is set to "fullmesh_v2", 0 < K <= 12. In addition, 0 < K <= moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num must be satisfied.
     - server_num: number of server nodes. Only the values 2, 4, and 8 are supported.
 
         <!-- npu="910b" id63 -->
@@ -571,7 +571,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - Atlas A3 products, Ascend 950DT products: The condition `0 < local_expert_num * ep_world_size <= 2048` must be satisfied.
         <!-- end id64 -->
 
-- The constraints related to quant_mode are as follows:
+- The constraints related to quant_mode are as follows.
     <a id="quant_mode_constraints"></a>
 
     <!-- npu="A3,910b" id65 -->
@@ -579,7 +579,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 
         **Table 1** quant_mode constraints
 
-        | quant_mode | Quantization Mode | expand_x Parameter | scales Parameter | dynamic_scales |
+        | quant_mode | Quantization Mode | expand_x Parameter | Scales Parameter | dynamic_scales |
         | --- | --- | --- | --- | --- |
         | 0 | Non-quantization | `torch.float16`/`torch.bfloat16` | None | No valid value is output. |
         | 2 | Dynamic quantization | `torch.int8` | `None` or a non-null value is supported. When non-null, the shape is (sharedExpertNum+moeExpertNum, H) or (moeExpertNum, H), and the data type is `torch.float32`. | The shape is (A, ). The data type is `torch.float32`. |
@@ -589,7 +589,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 
         **Table 2** quant_mode constraints
 
-        | quant_mode | Quantization Mode | expand_x Parameter | scales Parameter | dynamic_scales |
+        | quant_mode | Quantization Mode | expand_x Parameter | Scales Parameter | dynamic_scales |
         | --- | --- | --- | --- | --- |
         | 0 | Non-quantization | `torch.float16`/`torch.bfloat16`/`torch_npu.hifloat8`/`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | If the expand_x type is `torch.float16`/`torch.bfloat16`, pass None.<br>If the expand_x type is `torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`, the input must be a 2D tensor whose first dimension is bs and whose second dimension is less than H, and the data type is `torch.float8_e8m0fnu`.<br>If the expand_x type is `torch_npu.hifloat8` and is the same as the input x, the input must be a 2D tensor whose first dimension is bs, and the data type is `torch.float32`; otherwise, pass None. | If the expand_x type is `torch.float16`/`torch.bfloat16`, no valid value is output.<br>If the expand_x type is `torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`, a 2D tensor is output whose first dimension is A and whose second dimension and data type are the same as those of the input scales.<br>If the expand_x type is `torch_npu.hifloat8` and is the same as the input x, a 2D tensor is output whose first dimension is A and whose second dimension and data type are the same as those of the input scales; otherwise, no valid value is output. |
         | 1 | Static quantization | `torch.int8` | Not null. The data type is `torch.float32`.<br>If scales represents the quantization coefficient, the shape is (1, ).<br>If scales represents the smooth weight shared by each expert, the shape is (H, ).<br>If scales represents the quantization coefficient with the smooth weight shared by experts, the shape is (sharedExpertNum+moeExpertNum, H) when shared-expert ranks are present, and (moeExpertNum, H) when no shared-expert ranks are present. | No valid value is output. |
@@ -602,14 +602,14 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 
 - HCCL communication domain buffer size:
 
-    Before calling this API, verify that the configured HCCL communication domain buffer size is reasonable. The unit is MB, and the default value is 200 MB if not configured.
+    Before calling this API, verify that the configured HCCL communication domain buffer size is reasonable. The unit is MB, and the default value is `200` MB if not configured.
 
     <!-- npu="910b" id67 -->
     - Atlas A2 products: In this scenario, configuration through the environment variable `HCCL_BUFFSIZE` is supported.
         - When `comm_alg` is set to "": The HCCL_INTRA_PCIE_ENABLE and HCCL_INTRA_ROCE_ENABLE environment variables take effect only in this configuration. The "fullmesh" or "hierarchy" formula is selected based on the HCCL_INTRA_PCIE_ENABLE and HCCL_INTRA_ROCE_ENABLE configurations.
         - When `comm_alg` is set to "fullmesh" and the data type of `x` is `torch.int32`: The configured size must be greater than or equal to `2 * (BS * ep_world_size * min(local_expert_num, K) * (H * sizeof(`torch.int32`) + 32B) + 2MB)`.
-        - When `comm_alg` is set to "fullmesh" and the data type of `x` is not `torch.int32`: The configured size must be greater than or equal to `2 * (BS * ep_world_size * min(local_expert_num, K) * H * sizeof(`torch.uint16`) + 2MB)`.
-        - When `comm_alg` is set to "hierarchy": The configured size must be equal to `moe_expert_num * BS * (H * sizeof(dtype_x) + 4 * ((K + 7)/8 * 8) * sizeof(`torch.uint32`)) + 4MB + 100MB`, and the condition `moe_expert_num/(ep_world_size - shared_expert_rank_num) <= 24` is not required.
+        - When `comm_alg` is set to "fullmesh" and the data type of `x` is not `torch.int32`: The configured size must be greater than or equal to `2 * (BS * ep_world_size * min(local_expert_num, K) * H * sizeof(torch.uint16) + 2MB)`.
+        - When `comm_alg` is set to "hierarchy": The configured size must be equal to `moe_expert_num * BS * (H * sizeof(dtype_x) + 4 * ((K + 7)/8 * 8) * sizeof(torch.uint32)) + 4MB + 100MB`, and the condition `moe_expert_num/(ep_world_size - shared_expert_rank_num) <= 24` is not required.
     <!-- end id67 -->
     <!-- npu="A3" id68 -->
     - Atlas A3 products: In this scenario, the parameter can be configured not only through the environment variable HCCL\_BUFFSIZE but also through hccl\_buffer\_size (see the hccl\_buffer\_size section under Performance Tuning > Performance Tuning Methods > Communication Optimization > Optimization Methods in [PyTorch Training Model Migration and Tuning](https://hiascend.com/document/redirect/canncommercial-ptmigr)).

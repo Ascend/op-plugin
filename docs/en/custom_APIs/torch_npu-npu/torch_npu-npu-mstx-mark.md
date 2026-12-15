@@ -48,7 +48,7 @@ torch_npu.npu.mstx.mark(message: str, stream=None, domain: str='default') -> Non
   - When set to None, only the instantaneous event on the host side is marked.
   - When set to a valid stream, the instantaneous events on the host side and the corresponding device side are marked.
   
-- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is 'default', indicating the default domain. If omitted, the default domain is used.
+- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is `'default'`, indicating the default domain. If omitted, the default domain is used.
 
 ## Return Values
 

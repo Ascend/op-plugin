@@ -17,9 +17,9 @@
 
 ## Function
 
-- Function:
+- Description:
 
-    Performs dynamic asymmetric quantization on the input tensor. The pertoken, pertensor, perchannel, and MoE (mixture of experts) scenarios are supported.
+    Performs dynamic asymmetric quantization on the input tensor. The pertoken, pertensor, perchannel, and mixture of experts (MoE) scenarios are supported.
 
 - Formulas:
     
@@ -42,7 +42,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
 ## Parameters
 
 - **`input`** (`Tensor`): Required. Source data tensor to be quantized. The data type can be `torch.float16` or `torch.bfloat16`, the data layout can be $ND$, and non-contiguous tensors are supported. The number of dimensions of the input `input` must be greater than 1. When `torch_npu.int4` quantization is performed, the last dimension of the `input` shape must be a multiple of 8.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`smooth_scales`** (`Tensor`): Optional. A tensor that provides scaling factors (`scales`). The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND. Non-contiguous tensors are supported.
     - In the non-MoE scenario, the shape must be 1D and equal to the last dimension of `input`.
     - In the MoE scenario, the shape is 2D [E, H]. E is the number of experts, and its value range is [1, 1024] and is the same as the first dimension of group_index. H is the last dimension of x.
@@ -66,13 +66,13 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - Ascend 950PR&950DT products: the supported values are `"pertoken"` (token granularity), `"perchannel"` (channel granularity), and `"pertensor"` (one scale shared by the entire tensor).
     <!-- end id8 -->
 
-- **`dst_type_max`** (`float`): Optional. Maximum representable value of the target data type. The default value is 0.0.
+- **`dst_type_max`** (`float`): Optional. Maximum representable value of the target data type. The default value is `0.0`.
 
     <!-- npu="A3,910b" id9 -->
     - Atlas A2 products and Atlas A3 products: this parameter is not supported currently.
     <!-- end id9 -->
     <!-- npu="950" id10 -->
-    - Ascend 950PR&950DT products: it takes effect only when `dst_type` is `torch_npu.hifloat8`, and the supported values are 0.0 to 32768.0. When the value is 0.0, the maximum value representable by the target precision is used; when the value is not 0.0, the passed value is used as the maximum value of the target data type.
+    - Ascend 950PR&950DT products: it takes effect only when `dst_type` is `torch_npu.hifloat8`, and the supported values are 0.0 to 32768.0. When the value is 0.0, the maximum value representable by the target precision is used. When the value is not 0.0, the passed value is used as the maximum value of the target data type.
     <!-- end id10 -->
 
 ## Return Values

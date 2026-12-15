@@ -86,7 +86,7 @@ Computes the output by reusing the input address. Only 2D to 8D tensors are supp
 
 - This API supports single-operator mode and TorchAir graph mode.
 - `data` and `updates` must have the same rank.
-- Out-of-range indices are not supported. The user must ensure that the indices are valid; the framework does not perform bounds checking.
+- Out-of-range indices are not supported. The user must ensure that the indices are valid. The framework does not perform bounds checking.
 - When the operation is update and `indices` contains duplicates, the result at the duplicate positions is not guaranteed.
 - The 0th axis of the `updates` shape must be the same as the 0th axis of the `indices` shape.
 - When `indices` is 0D, the 0th axis of the `updates` shape is 1.

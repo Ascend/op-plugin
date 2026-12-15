@@ -23,7 +23,7 @@
 
 ## Function
 
-- Function: Fast Gaussian Error Linear Units (FastGelu) activation function, which computes the forward result of `FastGelu` for each element of the input.
+- Description: Fast Gaussian Error Linear Units (FastGelu) activation function, which computes the forward result of `FastGelu` for each element of the input.
 - Formulas:
 
   <!-- npu="910,310p" id6 -->

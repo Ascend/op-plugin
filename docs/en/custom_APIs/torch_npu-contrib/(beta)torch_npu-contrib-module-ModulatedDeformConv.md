@@ -33,12 +33,12 @@ torch_npu.contrib.module.ModulatedDeformConv(in_channels, out_channels, kernel_s
 - **`out_channels`** (`int`): Number of output channels produced by the convolution.
 - **`kernel_size`** (`int`, `tuple`): Size of the convolution kernel.
 - **`stride`** (`int`, `tuple`): Stride of the convolution. The default value is `1`.
-- **`padding`** (`int`, `tuple`): Optional. Zero-padding added to both sides of the input. The default value is `0`.
+- **`padding`** (`int`, `tuple`): Zero-padding added to both sides of the input. The default value is `0`.
 - **`dilation`** (`int`, `tuple`): Spacing between convolution kernel elements. The default value is `1`.
 - **`groups`** (`int`): Number of blocked connections from the input channels to the output channels. The default value is `1`.
 - **`deformable_groups`** (`int`): Number of deformable groups.
 - **`bias`** (`bool`): Specifies whether to add a learnable bias to the output. The default value is `True`.
-- **`pack`** (`bool`): Optional. Specifies whether to include `conv_offset` and the mask in this module. The default value is `True`.
+- **`pack`** (`bool`): Specifies whether to include `conv_offset` and the mask in this module. The default value is `True`.
 
 **Computation Input**
 

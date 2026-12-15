@@ -17,7 +17,7 @@
 
 ## Function
 
-First quantize `updates`, then update the values in `self` with the values in `updates` according to the specified `axis` and `indices`. The data in `self` is changed.
+Quantizes `updates` first, then updates the values in `self` with the values in `updates` according to the specified `axis` and `indices`. The data in `self` is changed.
 
 ## Prototype
 
@@ -94,7 +94,7 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
     - Atlas inference products and Atlas A2 products: this parameter is not supported currently, and `"rint"` is used by default.
     <!-- end id18 -->
     <!-- npu="950" id19 -->
-    - Ascend 950PR&950DT products: when `dst_type` is `torch.int8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, `"rint"` is supported; when `dst_type` is `torch_npu.hifloat8`, `"round"` and `"hybrid"` are supported.
+    - Ascend 950PR&950DT products: when `dst_type` is `torch.int8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, `"rint"` is supported. When `dst_type` is `torch_npu.hifloat8`, `"round"` and `"hybrid"` are supported.
     <!-- end id19 -->
 
 ## Return Values
@@ -107,14 +107,14 @@ Represents the result of updating `self`.
 
 - This API supports single-operator mode and TorchAir graph mode.
 
-- `indices` can be 1D or 2D. If it is 2D, the size of its 2nd dimension must be 2. Out-of-range indices are not supported. The user must ensure that the indices are valid; the framework does not perform bounds checking. The data segments of `self` mapped by `indices` must not overlap. If they overlap, the results of multiple executions differ due to multi-core concurrency.
+- `indices` can be 1D or 2D. If it is 2D, the size of its 2nd dimension must be 2. Out-of-range indices are not supported. The user must ensure that the indices are valid. The framework does not perform bounds checking. The data segments of `self` mapped by `indices` must not overlap. If they overlap, the results of multiple executions differ due to multi-core concurrency.
 - The number of dimensions of `updates` must be the same as that of `self`. The size of its 1st dimension is equal to the size of the 1st dimension of `indices` and is not greater than the size of the 1st dimension of `self`. The size of its `axis` dimension is not greater than the size of the `axis` dimension of `self`. The sizes of the other dimensions must be equal to those of the corresponding dimensions of `self`. The size of its last dimension must be 32B-aligned.
 - The number of elements of `quant_scales` must be equal to the size of `updates` on the `quant_axis` axis.
 - The number of elements of `quant_zero_points` must be equal to the size of `updates` on the `quant_axis` axis.
 - `axis` cannot be the 1st or the last dimension of `updates`.
 - `quant_axis` can only be the last dimension of `updates`.
 <!-- npu="950,910b" id20 -->
-- The data type input combinations of `updates`, `quant_scales`, and `quant_zero_points` include (applicable to the following products):
+- The following data type combinations for `updates`, `quant_scales`, and `quant_zero_points` apply to the products listed below.
     - Atlas A2 products
     - Ascend 950PR&950DT products
 

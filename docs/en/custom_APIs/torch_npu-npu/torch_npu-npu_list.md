@@ -559,7 +559,7 @@ This section describes various submodule APIs, such as random number and memory 
 </tbody>
 </table>
 
-**Table 9** NPU Tensor APIs (beta)
+**Table 9** NPU tensor APIs (beta)
 
 <a name="table1576442216332"></a>
 <table><thead align="left"><tr id="en-us_topic_0000001835257345_row74720376177"><th class="cellrowborder" valign="top" width="26.75%" id="mcps1.2.5.1.1"><p id="en-us_topic_0000001835257345_p18161141918211"><a name="en-us_topic_0000001835257345_p18161141918211"></a><a name="en-us_topic_0000001835257345_p18161141918211"></a>PyTorch Native API</p>

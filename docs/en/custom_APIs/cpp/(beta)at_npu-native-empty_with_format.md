@@ -37,4 +37,4 @@ at::Tensor at_npu::native::empty_with_format(c10::IntArrayRef sizes, const c10::
 
 - **`acl_format`** (`int64_t`): Format of the tensor.
 
-- **`keep_format`** (`bool`): Optional. Specifies whether to enforce the requested format. Valid values are `true` (enforces the specified format) or `false` (allows the tensor format to be adjusted based on the actual operator execution requirements).
+- **`keep_format`** (`bool`): Specifies whether to enforce the requested format. Valid values are `true` (enforces the specified format) or `false` (allows the tensor format to be adjusted based on the actual operator execution requirements).

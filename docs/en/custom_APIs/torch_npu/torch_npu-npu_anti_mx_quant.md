@@ -11,14 +11,14 @@
 
 ## Function
 
-- API function: Dequantizes a `float4`/`float8` Tensor obtained by calling `npu_dynamic_mx_quant` into the `torch.float16`/`torch.bfloat16`/`torch.float32` format. This is the inverse process of `npu_dynamic_mx_quant`.
+- API function: Dequantizes a `float4`/`float8` tensor obtained by calling `npu_dynamic_mx_quant` into the `torch.float16`/`torch.bfloat16`/`torch.float32` format. This is the inverse process of `npu_dynamic_mx_quant`.
 
 - Formula:
   $$
   X_{dq} = X_q \times 2^{sf - bias}
   $$
 
-  Here, $sf$ is the scaling factor provided by the input `mxscale`; $bias$ is the exponent offset, and for the `torch.float8_e8m0fnu` format, $bias=127$; $X_q$ is the quantized `float4`/`float8` Tensor; and $X_{dq}$ is the dequantized `torch.float16`/`torch.bfloat16`/`torch.float32` Tensor.
+  Here, $sf$ is the scaling factor provided by the input `mxscale`; $bias$ is the exponent offset, and for the `torch.float8_e8m0fnu` format, $bias=127$; $X_q$ is the quantized `float4`/`float8` tensor, and $X_{dq}$ is the dequantized `torch.float16`/`torch.bfloat16`/`torch.float32` tensor.
 
 ## Prototype
 
@@ -28,12 +28,12 @@ torch_npu.npu_anti_mx_quant(x, mxscale, *, axis=-1, dst_type=15, src_type=292) -
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Input Tensor to be dequantized. The data type can be `torch_npu.float4_e2m1fn_x2`, `torch_npu.float4_e1m2fn_x2`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The data layout can be ND. The shape can have 1 to 7 dimensions. For `float8` input, the data type of `x` is the corresponding `float8` type, and non-contiguous Tensors are supported. For `float4` input, the actual data type of `x` is `torch.uint8` (every two `float4` values are packed into one `torch.uint8`, and the last dimension of the shape is half the number of actual elements), and non-contiguous Tensors are not supported.
+- **`x`** (`Tensor`): Required. Input tensor to be dequantized. The data type can be `torch_npu.float4_e2m1fn_x2`, `torch_npu.float4_e1m2fn_x2`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The data layout can be ND. The shape can have 1 to 7 dimensions. For `float8` input, the data type of `x` is the corresponding `float8` type, and non-contiguous tensors are supported. For `float4` input, the actual data type of `x` is `torch.uint8` (every two `float4` values are packed into one `torch.uint8`, and the last dimension of the shape is half the number of actual elements), and non-contiguous tensors are not supported.
 - **`mxscale`** (`Tensor`): Required. Quantization scale involved in the dequantization computation, obtained from the output of `npu_dynamic_mx_quant`. The logical data type is `torch.float8_e8m0fnu` (the actual storage data type is `torch.uint8`). The data layout can be ND. The shape can have 2 to 8 dimensions.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`axis`** (`int`): Optional. Specifies the dequantization axis. Currently, only the last axis is supported, that is, the value is `-1` or `D-1`, where `D` is the number of dimensions of the input `x`. The default value is `-1`.
-- **`dst_type`** (`int`): Optional. Specifies the data type of the output result. The supported values are `{5, 6, 15}`, corresponding to the output data types `{5: torch.float16, 6: torch.float32, 15: torch.bfloat16}`. The default value is `15` (`torch.bfloat16`). You can also directly pass `torch.float16`, `torch.float32`, or `torch.bfloat16`.
-- **`src_type`** (`int`): Optional. Specifies the data type of the input `x`. The supported values are `{291, 292, 296, 297}`, corresponding to the input `x` data types `{291: torch.float8_e5m2, 292: torch.float8_e4m3fn, 296: torch_npu.float4_e2m1fn_x2, 297: torch_npu.float4_e1m2fn_x2}`. The default value is `292` (`torch.float8_e4m3fn`).
+- **`dst_type`** (`int`): Optional. Output data type. Valid values are `5` (`torch.float16`), `6` (`torch.float32`), and `15` (`torch.bfloat16`). The default value is `15` (`torch.bfloat16`). You can also directly pass `torch.float16`, `torch.float32`, or `torch.bfloat16`.
+- **`src_type`** (`int`): Optional. Data type of the input `x`. Valid values are `291` (`torch.float8_e5m2`), `292` (`torch.float8_e4m3fn`), `296` (`torch_npu.float4_e2m1fn_x2`), and `297` (`torch_npu.float4_e1m2fn_x2`). The default value is `292` (`torch.float8_e4m3fn`).
 
 ## Return Values
 

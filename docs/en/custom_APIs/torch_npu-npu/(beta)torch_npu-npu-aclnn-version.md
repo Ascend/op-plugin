@@ -33,7 +33,7 @@ torch_npu.npu.aclnn.version(): -> None
 
 ## Constraints
 
-Currently, ACLNN does not support version queries and returns None by default. After ACLNN supports version queries, the correct version information can be returned.
+Version queries are not currently supported by ACLNN, which returns `None` by default. After ACLNN supports version queries, the correct version information can be returned.
 
 ## Examples
 

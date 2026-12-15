@@ -23,7 +23,7 @@
 
 ## Function
 
-- Function: computes the output of the deformable convolution with the expected inputs.
+- Description: computes the output of the deformable convolution with the expected inputs.
 
 - Formulas:
 
@@ -89,7 +89,7 @@ torch_npu.npu_deformable_conv2d(self, weight, offset, bias, kernel_size, stride,
 - **`weight`** (`Tensor`): Required. Learnable filter, $weight$ in the formula. This parameter must be a 4D tensor. Empty tensors are not supported. Non-contiguous tensors are supported. The data layout can be NCHW or ND, and must be identical to that of `self`. The data is stored in the order of `[out_channels, in_channels/groups, filter_height, filter_width]`. `filter_height` indicates the height of the convolution kernel, and `filter_width` indicates the width of the convolution kernel.
 - **`offset`** (`Tensor`): Required. X-y coordinate offsets and mask, $offset$ in the formula. This parameter must be a 4D tensor. Empty tensors are not supported. Non-contiguous tensors are supported. The data layout can be NCHW or ND, and must be identical to that of `self`. When `modulated` is `True`, the data is stored in the order of `[batch, deformable_groups * filter_height * filter_width * 3, out_height, out_width]`. When `modulated` is `False`, the data is stored in the order of `[batch, deformable_groups * filter_height * filter_width * 2, out_height, out_width]`.
 - **`bias`** (`Tensor`): Optional. A 1D tensor containing the additive bias for the filter output, $bias$ in the formula. Empty tensors are not supported. Non-contiguous tensors are supported. The data layout is ND. `None` can be passed to indicate that no bias is used. If not `None`, the data is stored in the order of `[out_channels]`.
-- **`kernel_size`** (`List[int]`): Required. Kernel size, $K_H$ and $K_W$ in the formula. This parameter must be a tuple or list of 2 integers `(K_H, K_W)`. Each element must be greater than 0. The product of `K_H * K_W` must not exceed 2048. The product of `K_H * K_W * in_channels/groups` must not exceed 65535.
+- **`kernel_size`** (`List[int]`): Required. Kernel size, $K\_H$ and $K\_W$ in the formula. This parameter must be a tuple or list of two integers, ($K\_H$, $K\_W$). Each element must be greater than 0. $K\_H * K\_W$ must not exceed 2048, and $K\_H * K\_W * in\_channels/groups$ must not exceed 65535.
 - **`stride`** (`List[int]`): Required. Sliding window stride for each input dimension, $stride$ in the formula. This parameter must be a list of 4 integers. The dimension order is interpreted based on the data layout of `self`. Each element must be greater than 0. The N dimension and C dimension must be set to `1`.
 - **`padding`** (`List[int]`): Required. Number of pixels added to each side (top, bottom, left, and right) of the input, $padding$ in the formula. This parameter must be a list of 4 integers.
 - **`dilation`** (`List[int]`): Optional. Dilation factor for each input dimension, $dilation$ in the formula. This parameter must be a list of 4 integers. The dimension order is interpreted based on the data layout of `self`. Each element must be greater than 0. The N dimension and C dimension must be set to `1`. The default value is `[1, 1, 1, 1]`.
@@ -107,10 +107,10 @@ torch_npu.npu_deformable_conv2d(self, weight, offset, bias, kernel_size, stride,
 - This API supports only single-operator mode calls.
 
 <!-- npu="A3,910b,910,310p" id6 -->
-- Atlas A3 training products, Atlas A2 training products, Atlas inference products, and Atlas training products: All Tensor type input parameters are automatically converted to `torch.float32` regardless of the input data type. The data type of the output parameter is `torch.float32`.
+- Atlas A3 training products, Atlas A2 training products, Atlas inference products, and Atlas training products: All tensor type input parameters are automatically converted to `torch.float32` regardless of the input data type. The data type of the output parameter is `torch.float32`.
 <!-- end id6 -->
 <!-- npu="950" id7 -->
-- Ascend 950PR&950DT products: The input and output data types are the same, and `torch.float16`, `torch.float32`, and `torch.bfloat16` are supported. The `modulated` parameter can only be set to True.
+- Ascend 950PR&950DT products: The input and output data types are the same, and `torch.float16`, `torch.float32`, and `torch.bfloat16` are supported. The `modulated` parameter can only be set to `True`.
 <!-- end id7 -->
 
 ## Example

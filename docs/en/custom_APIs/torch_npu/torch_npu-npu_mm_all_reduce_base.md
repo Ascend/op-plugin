@@ -14,7 +14,7 @@
 
 ## Function
 
-- Fuses matrix multiplication (MatMul) and all_reduce collective communication operations in tensor parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.
+- Fuses matrix multiplication (MatMul) and all_reduce collective communication operations in Tensor Parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.
 
 - Formula:
     $$
@@ -44,14 +44,14 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 - **`x2`** (`Tensor`): **Required**. The data type can be `torch.float16`, `torch.int8`, or `torch.bfloat16`. The data layout can be NZ (Ascend-optimized layout) or ND. In non-quantization scenarios, the data type must be identical to that of `x1`. The size of the 0th dimension must be identical to that of the last dimension of `x1`.
 
     <!-- npu="910b" id5 -->
-    - Atlas A2 products: The data layout supports NZ (Ascend-friendly layout) and ND.
+    - Atlas A2 products: The data layout can be NZ (Ascend-friendly layout) and ND.
     <!-- end id5 -->
     <!-- npu="950" id6 -->
-    - Ascend 950PR&950DT products: The data layout supports ND.
+    - Ascend 950PR&950DT products: The data layout can be ND.
     <!-- end id6 -->
 
 - **`hcom`** (`str`): **Required**. Communicator handle name obtained by calling the `get_hccl_comm_name` API.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`reduce_op`** (`str`): **Optional**. Type of the reduce operation. Currently, only the default value `sum` is supported.
 - **`bias`** (`Tensor`): **Optional**. The default value is `None`. The data layout can be ND. This parameter must be a 1D tensor, and its size must match the last dimension of `output` or `x2`.
 
@@ -80,7 +80,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
     - Ascend 950PR&950DT products: The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`.
     <!-- end id10 -->
 
-- **`dequant_scale`** (`Tensor`): **Optional**. The default value is `None`. Dequantization scale applied after the MatMul computation. The data layout supports ND. The following quantization scenarios are supported:
+- **`dequant_scale`** (`Tensor`): **Optional**. The default value is `None`. Dequantization scale applied after the MatMul computation. The data layout can be ND. The following quantization scenarios are supported:
     - `pertensor` scenario: The shape is `[1]`.
     - `perchannel` scenario: The shape is `[n]` or `[1, n]`, where `n` indicates the size of the last dimension of `x2`.
     - mx quantization scenario: When the data type is `torch.float8_e8m0fnu`, only transposed input is supported. When the shape of `x2` is `[n, k]`, the shape of x2Scale is `[n, ceilDiv(k, 64), 2]`, and ceilDiv(k, 32) must be an even number.
@@ -118,13 +118,13 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
     - Atlas A2 products: **This parameter is not supported currently.**
     <!-- end id16 -->
 
-- **`x1_dtype`** (`int`): **Optional**. The default value is `None`. Input data type. When the data type of the `x1` tensor is `torch_npu.hifloat8`, `torch_npu.hifloat8` must be passed; when the type is `torch_npu.float4_e2m1fn_x2`, `torch_npu.float4_e2m1fn_x2` must be passed.
+- **`x1_dtype`** (`int`): **Optional**. The default value is `None`. Input data type. When the data type of the `x1` tensor is `torch_npu.hifloat8`, `torch_npu.hifloat8` must be passed. When the type is `torch_npu.float4_e2m1fn_x2`, `torch_npu.float4_e2m1fn_x2` must be passed.
 
     <!-- npu="910b" id17 -->
     - Atlas A2 products: **This parameter is not supported currently.**
     <!-- end id17 -->
 
-- **`x2_dtype`** (`int`): **Optional**. The default value is `None`. Input data type. When the data type of the `x2` tensor is `torch_npu.hifloat8`, `torch_npu.hifloat8` must be passed; when the type is `torch_npu.float4_e2m1fn_x2`, `torch_npu.float4_e2m1fn_x2` must be passed.
+- **`x2_dtype`** (`int`): **Optional**. The default value is `None`. Input data type. When the data type of the `x2` tensor is `torch_npu.hifloat8`, `torch_npu.hifloat8` must be passed. When the type is `torch_npu.float4_e2m1fn_x2`, `torch_npu.float4_e2m1fn_x2` must be passed.
 
     <!-- npu="910b" id18 -->
     - Atlas A2 products: **This parameter is not supported currently.**
@@ -169,7 +169,7 @@ In non-quantization and fake-quantization scenarios, the data type is identical 
 - This fused operator is disabled in incremental quantization scenarios and enabled in full quantization scenarios.
 
   <!-- npu="910b" id24 -->
-  - Atlas A2 products: Host CPU+TS communication is supported.
+  - Atlas A2 products: host CPU+TS communication is supported.
   <!-- end id24 -->
   <!-- npu="950" id25 -->
   - Ascend 950PR&950DT products: CCU and AICPU communication are supported. CCU supports only intra-node UB domain interconnection, while AICPU supports inter-node UB domain interconnection.
@@ -177,7 +177,7 @@ In non-quantization and fake-quantization scenarios, the data type is identical 
 
 - This API supports graph mode.
 - The input `x1` can be 2D or 3D with shape `(m, k)` or `(b, s, k)`, and `x2` must be 2D with shape `(k, n)`. The $k$ dimension must match and meet the requirements of the mm operator. The parameter `bias` supports only 1D tensors, where the size must be identical to that of the last dimension of `output`. The shape of `x3` must be identical to that of `output`.
-- `x1` does not support transposed input. If `x2` is transposed, the size of its first dimension must match the last dimension of `x1`, satisfying the requirements of the MatMul operation.
+- Transposed input is not supported for `x1`. If `x2` is transposed, the size of its first dimension must match the last dimension of `x1`, satisfying the requirements of the MatMul operation.
 - The value range of $k$ in `antiquant_group_size` is identical to that in the MatMul operation, `[1, 65535]`. `INT_MAX` must be greater than $(k-1)$.
 
 <!-- npu="910b" id26 -->

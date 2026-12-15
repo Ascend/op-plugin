@@ -15,7 +15,7 @@
 ## Function
 
 <!-- npu="A3,910b" id3 -->
-- API function: Fuses four computation stages: GroupedMatmul, dequant, swiglu (SwiGLU activation), and quant. It is used by the DeepSeek model to optimize performance compared with small operators. The weight must be passed in FRACTAL_NZ format. This API is a simplified version of `npu_grouped_matmul_swiglu_quant_v2` and supports only Atlas A3 products and Atlas A2 products.
+- API function: Fuses four computation stages: GroupedMatmul, dequant, swiglu (SwiGLU activation), and quant. It is used by the DeepSeek model to optimize performance compared with small operators. The weight must be passed in FRACTAL_NZ data layout. This API is a simplified version of `npu_grouped_matmul_swiglu_quant_v2` and supports only Atlas A3 products and Atlas A2 products.
   
   Multi-operator fusion computation order (executed in sequence):
   1. GroupedMatmul: Split tokens into groups according to group_list, and compute $X_{i}\cdot W_{i}$ for each group.
@@ -143,12 +143,12 @@
     Q_{i} = \left\lfloor \frac{S_{i}}{Q\_scale_{i}} \right\rceil
     $$
 
-- group_list grouping description: The tokens of the current group are determined according to groupList[i], where $i \in [0,Len(groupList))$. For example, if groupList=[3,4,4,6]: the 0th right matrix W[0,:,:] corresponds to tokens x[0:3]; the 1st corresponds to x[3:4]; the 2nd corresponds to x[4:4] (0 tokens); and the 3rd corresponds to x[4:6]. The part not specified in groupList does not participate in the update. For example, if groupList=[12,14,18] and the shape of x is [30,N/2], Q[18:, :] and Q_scale[18:] are not updated or initialized, and the data is the original data when the device memory is allocated. That is, the output Q[:groupList[-1],:] and Q_scale[:groupList[-1]] are the valid data parts.
+- group_list grouping description: The tokens of the current group are determined according to groupList[i], where $i \in [0,Len(groupList))$. For example, if groupList=[3,4,4,6]: the 0th right matrix W[0,:,:] corresponds to tokens x[0:3]. The 1st corresponds to x[3:4]. The 2nd corresponds to x[4:4] (0 tokens), and the 3rd corresponds to x[4:6]. The part not specified in groupList does not participate in the update. For example, if groupList=[12,14,18] and the shape of x is [30,N/2], Q[18:, :] and Q_scale[18:] are not updated or initialized, and the data is the original data when the device memory is allocated. That is, the output Q[:groupList[-1],:] and Q_scale[:groupList[-1]] are the valid data parts.
 
 > [!NOTE]
 >
-> - The weight must first be converted to FRACTAL_NZ format (5D) by using `torch_npu.npu_format_cast(weight, 29)` before being passed. This API ignores the data layout flag of the weight and directly forces it to be treated as FRACTAL_NZ format, but the storage shape of the weight must be the 5D shape after NZ packing.
-> - This API provides non-in-place semantics: the output is a newly created Tensor, and the input is not modified.
+> - The weight must first be converted to FRACTAL_NZ data layout (5D) by using `torch_npu.npu_format_cast(weight, 29)` before being passed. This API ignores the data layout flag of the weight and directly forces it to be treated as FRACTAL_NZ data layout, but the storage shape of the weight must be the 5D shape after NZ packing.
+> - This API provides non-in-place semantics: the output is a newly created tensor, and the input is not modified.
 
 ## Prototype
 
@@ -158,20 +158,20 @@ torch_npu.npu_grouped_matmul_swiglu_quant(x, weight, group_list, weight_scale, x
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Left matrix, $X$ in the formulas. The shape can be 2D [M, K]. The data type can be `torch.int8`. The data layout can be ND. Non-contiguous Tensors are supported. In the A8W8 scenario, K must be less than 65536. In the A8W4 scenario, K must be less than 20000.
-- **`weight`** (`Tensor`): Required. Weight matrix, $W$ in the formulas. It must first be converted to FRACTAL_NZ format (5D storage shape) by using `torch_npu.npu_format_cast(weight, 29)`. The data type can be `torch.int8`, `torch_npu.int4`, or `torch.int32` (`torch.int32` is used for adaptation; actually, one `torch.int32` is interpreted as eight `torch_npu.int4` values). Non-contiguous Tensors are supported. This API ignores the data layout of the weight and forces it to be treated as FRACTAL_NZ format.
-- **`group_list`** (`Tensor`): Required. Indicates the number of tokens participating in the computation in each group, $groupList$ in the formulas. The shape is 1D, and the length must be equal to the first-axis dimension of the weight (the number of experts E). The data type can be `torch.int64`. The data layout can be ND. Non-contiguous Tensors are supported. It is a group index list in cumsum form, and the last value constrains the valid part of the output data.
-- **`weight_scale`** (`Tensor`): Required. Quantization factor of the right matrix, $w\_scale$ in the formulas. The shape can be 2D (perchannel) or 3D (pergroup). The first-axis length must be equal to the first-axis dimension of the weight, and the last-axis length must be the same as the last axis (N) after the weight is restored to ND format. The data type can be `torch.float32`, `torch.float16`, `torch.bfloat16`, or `torch.int64` (perchannel). The data layout can be ND. Non-contiguous Tensors are supported.
-- **`x_scale`** (`Tensor`): Required. Quantization factor of the left matrix, $x\_scale$ in the formulas. The shape is 1D, and the length must be equal to the first-axis dimension of x (M). The data type can be `torch.float32`. The data layout can be ND. Non-contiguous Tensors are supported.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`bias`** (`Tensor`): Optional. Auxiliary matrix during matrix multiplication, $weightAssistMatrix$ in the formulas. The shape can be 2D [E, N]. The data type can be `torch.float32`. The data layout can be ND. It takes effect only in A8W4 scenarios. In A8W8 scenarios, pass None. The default value is None.
-- **`offset`** (`Tensor`): Optional. Offset for perchannel asymmetric dequantization. Reserved input. It is not supported currently. Pass None. The default value is None.
+- **`x`** (`Tensor`): Required. Left matrix, $X$ in the formulas. The shape can be 2D [M, K]. The data type can be `torch.int8`. The data layout can be ND. Non-contiguous tensors are supported. In the A8W8 scenario, K must be less than 65536. In the A8W4 scenario, K must be less than 20000.
+- **`weight`** (`Tensor`): Required. Weight matrix, $W$ in the formulas. It must first be converted to FRACTAL_NZ data layout (5D storage shape) by using `torch_npu.npu_format_cast(weight, 29)`. The data type can be `torch.int8`, `torch_npu.int4`, or `torch.int32` (`torch.int32` is used for adaptation; actually, one `torch.int32` is interpreted as eight `torch_npu.int4` values). Non-contiguous tensors are supported. This API ignores the data layout of the weight and forces it to be treated as FRACTAL_NZ data layout.
+- **`group_list`** (`Tensor`): Required. Indicates the number of tokens participating in the computation in each group, $groupList$ in the formulas. The shape is 1D, and the length must be equal to the first-axis dimension of the weight (the number of experts E). The data type can be `torch.int64`. The data layout can be ND. Non-contiguous tensors are supported. It is a group index list in cumsum form, and the last value constrains the valid part of the output data.
+- **`weight_scale`** (`Tensor`): Required. Quantization factor of the right matrix, $w\_scale$ in the formulas. The shape can be 2D (perchannel) or 3D (pergroup). The first-axis length must be equal to the first-axis dimension of the weight, and the last-axis length must be the same as the last axis (N) after the weight is restored to ND data layout. The data type can be `torch.float32`, `torch.float16`, `torch.bfloat16`, or `torch.int64` (perchannel). The data layout can be ND. Non-contiguous tensors are supported.
+- **`x_scale`** (`Tensor`): Required. Quantization factor of the left matrix, $x\_scale$ in the formulas. The shape is 1D, and the length must be equal to the first-axis dimension of x (M). The data type can be `torch.float32`. The data layout can be ND. Non-contiguous tensors are supported.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`bias`** (`Tensor`): Optional. Auxiliary matrix during matrix multiplication, $weightAssistMatrix$ in the formulas. The shape can be 2D [E, N]. The data type can be `torch.float32`. The data layout can be ND. It takes effect only in A8W4 scenarios. In A8W8 scenarios, pass None. The default value is `None`.
+- **`offset`** (`Tensor`): Optional. Offset for perchannel asymmetric dequantization. Reserved input. It is not supported currently. Pass None. The default value is `None`.
 
 ## Return Values
 
 - **`output`** (`Tensor`): Quantized output, $Q$ in the formulas. The data type can be `torch.int8`. The shape can be 2D [M, N/2]. The data layout can be ND. group_list specifies the valid value range in the input and output. The valid data ends at group_list[-1], that is, `output[:group_list[-1], :]` is valid data and the rest is not updated.
 - **`output_scale`** (`Tensor`): Output quantization factor, $Q\_scale$ in the formulas. The data type can be `torch.float32`. The shape can be 1D [M]. The data layout can be ND. The valid data ends at group_list[-1], that is, `output_scale[:group_list[-1]]` is valid data.
-- **`output_offset`** (`Tensor`): Offset for output asymmetric quantization. Reserved output. It is not used currently. An empty Tensor (0D `torch.float32`) is returned.
+- **`output_offset`** (`Tensor`): Offset for output asymmetric quantization. Reserved output. It is not used currently. An empty tensor (0D `torch.float32`) is returned.
 
 ## Constraints
 
@@ -185,7 +185,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant(x, weight, group_list, weight_scale, x
   - The last-axis length (K) of x must not be greater than or equal to 20000.
   - The N-axis length must not exceed 10240.
   - bias (weightAssistMatrix) is required.
-- The weight must be stored in 5D FRACTAL_NZ format, and the first-axis length must be the number of experts E.
+- The weight must be stored in 5D FRACTAL_NZ data layout, and the first-axis length must be the number of experts E.
 - The length of group_list must be equal to the first-axis dimension of the weight. group_list is in cumsum form, and its last value constrains the valid data range of the output.
 
 ## Examples
@@ -197,7 +197,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant(x, weight, group_list, weight_scale, x
     import torch_npu
     import numpy as np
 
-    torch.npu.config.allow_internal_format = True  # This must be enabled; otherwise, the FRACTAL_NZ format cannot be passed correctly.
+    torch.npu.config.allow_internal_format = True  # This must be enabled; otherwise, the FRACTAL_NZ data layout cannot be passed correctly.
 
     def generate_non_decreasing_sequence(length, upper_limit):
         # Generate random increments.
@@ -250,7 +250,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant(x, weight, group_list, weight_scale, x
     import torch_npu
     import numpy as np
 
-    torch.npu.config.allow_internal_format = True  # This must be enabled; otherwise, the FRACTAL_NZ format cannot be passed correctly.
+    torch.npu.config.allow_internal_format = True  # This must be enabled; otherwise, the FRACTAL_NZ data layout cannot be passed correctly.
 
     def generate_non_decreasing_sequence(length, upper_limit):
         # Generate random increments.

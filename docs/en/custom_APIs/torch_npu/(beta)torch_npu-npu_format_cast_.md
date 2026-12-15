@@ -33,29 +33,29 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Input Tensor to be processed.
+- **`input`** (`Tensor`): Required. Input tensor to be processed.
 
   <!-- npu="950" id6 -->
   - Ascend 950PR&950DT products: 2D and 3D data are supported. The data type can be `torch.int8`, `torch.float8_e4m3fn`, `torch.int32`, `torch.float16`, or `torch.bfloat16`.
   <!-- end id6 -->
 
-- **`src`** (`Tensor`/`int`/`Format`): Required. Target format. The value can be a Tensor, an integer, or a torch_npu.Format value.
+- **`src`** (`Tensor`/`int`/`Format`): Required. Target format. The value can be a tensor, an integer, or a torch_npu.Format value.
 
-  - If a Tensor is input, the data format of `input` is changed to the format of this Tensor. For example, to convert the data format of `input` to the ND format, input *a Tensor in ND format* here.
-  - If an integer is input, the data format of `input` is changed to the torch_npu.Format corresponding to the integer value. For example, to convert the data format of `input` to the ND format, input `2` here.
+  - If a tensor is input, the data layout of `input` is changed to the format of this tensor. For example, to convert the data layout of `input` to the ND data layout, input *a tensor with the ND data layout* here.
+  - If an integer is input, the data layout of `input` is changed to the torch_npu.Format corresponding to the integer value. For example, to convert the data layout of `input` to the ND data layout, input `2` here.
 
     <!-- npu="950" id7 -->
     - Ascend 950PR&950DT products: Currently, only 29 (ACL\_FORMAT\_FRACTAL\_NZ) is supported.
     <!-- end id7 -->
 
-  - If a torch_npu.Format value is input, the data format of `input` is changed to that format. For example, to convert the data format of `input` to the ND format, input `torch_npu.Format.ND` here. torch_npu.Format indicates the data format of torch_npu. torch_npu supports the following data formats.
+  - If a torch_npu.Format value is input, the data layout of `input` is changed to that format. For example, to convert the data layout of `input` to the ND data layout, input `torch_npu.Format.ND` here. torch_npu.Format indicates the data layout of torch_npu. torch_npu supports the following data layouts.
 
     |torch_npu.Format Value|Integer Value|Description|
     | ------| ------|:------: |
     |torch_npu.Format.UNDEFINED|-1|Unknown data format. The corresponding AscendCL data format is ACL_FORMAT_UNDEFINED.|
-    |torch_npu.Format.NCHW|0|NCHW format. The corresponding AscendCL data format is ACL_FORMAT_NCHW.|
-    |torch_npu.Format.NHWC|1|NHWC format. The corresponding AscendCL data format is ACL_FORMAT_NHWC.|
-    |torch_npu.Format.ND|2|Indicates that any format is supported. Except for operators such as Square and Tanh that process a single input on their own, other operators must be used with caution. The corresponding AscendCL data format is ACL_FORMAT_ND.|
+    |torch_npu.Format.NCHW|0|NCHW data layout. The corresponding AscendCL data format is ACL_FORMAT_NCHW.|
+    |torch_npu.Format.NHWC|1|NHWC data layout. The corresponding AscendCL data format is ACL_FORMAT_NHWC.|
+    |torch_npu.Format.ND|2| Indicates support for any format. Apart from operators like Square and Tanh, which process a single input by themselves, exercise caution when using this format with other operators. The corresponding AscendCL data format is ACL_FORMAT_ND.|
     |torch_npu.Format.NC1HWC0|3|5D data format. C0 is strongly related to the microarchitecture and is equal to the size of the cube unit, for example, 16. C1 is obtained by splitting the C dimension by C0: C1 = C/C0. If the result is not divisible, the last piece of data needs to be padded to C0. The corresponding AscendCL data format is ACL_FORMAT_NC1HWC0.|
     |torch_npu.Format.FRACTAL_Z|4|Format of convolution weights. The corresponding AscendCL data format is ACL_FORMAT_FRACTAL_Z.|
     |torch_npu.Format.NC1HWC0_C04|12|5D data format. C0 is fixed to 4. C1 is obtained by splitting the C dimension by C0: C1 = C/C0. If the result is not divisible, the last piece of data needs to be padded to C0. This format is not supported in the current version. The corresponding AscendCL data format is ACL_FORMAT_NC1HWC0_C04.|
@@ -75,7 +75,7 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
 - **`customize_dtype`** (`int`): Optional. Specifies the destination data type for the format conversion. This parameter can control the C0 value. The default value is `None`. The default C0 value is 16 for the `torch.float32` and `torch.int32` data types, and 32 for the `torch.int8` data type.
 
   <!-- npu="A3,910b" id8 -->
-  - Atlas A2 training products and Atlas A3 training products: When `3` (corresponding to int(`torch.int32`)) is passed, the C0 value in the FRACTAL_NZ format is 8.
+  - Atlas A2 training products and Atlas A3 training products: When `3` (corresponding to int(`torch.int32`)) is passed, the C0 value in the FRACTAL_NZ data layout is 8.
   <!-- end id8 -->
   <!-- npu="950" id9 -->
   - Ascend 950PR&950DT products: For MatMul scenarios where only the weight is quantized, when converting the weight W to a private format, the data type of matrix A must be passed to infer the C0 axis size of W. The data type can be `torch.int8`, `torch.float8_e4m3fn`, `torch.float16`, or `torch.bfloat16`. If the default value `None` is used, the dtype of A is the same as the dtype of W, and the C0 axis size of W is inferred accordingly.
@@ -104,7 +104,7 @@ The `customize_dtype` parameter is supported only for Atlas A2 training products
 
 <!-- end id15 -->
 <!-- npu="950" id12 -->
-- Ascend 950PR&950DT products:
+- Ascend 950PR&950DT products
 
   Currently, the following combinations of input parameters are supported. When the third combination is passed, the converted format is 50 (ACL\_FORMAT\_FRACTAL\_NZ\_C0\_16).
 
@@ -141,8 +141,8 @@ The `customize_dtype` parameter is supported only for Atlas A2 training products
   The following special scenarios are currently not supported:
 
   - In the $ND$ to $FRACTAL\_NZ$ scenario, when `srcTensor.dtype` is the same as `additionalDtype` and the data type is `torch.float16` or `torch.bfloat16`, if the dimensions are expressed as [k, n], the case where k is 1 is not supported.
-  - After this API is called to convert to the $FRACTAL\_NZ$ format, operations that modify the Tensor are not supported, including contiguous, pad, view, slice, and so on.
-  - If either of the last two dimensions of the shape of `srcTensor` is 1, no operation that modifies the Tensor (including transpose) is allowed after the conversion to $FRACTAL\_NZ$.
+  - After this API is called to convert to the FRACTAL_NZ data layout, operations that modify the tensor are not supported, including contiguous, pad, view, slice, and so on.
+  - If either of the last two dimensions of the shape of `srcTensor` is 1, no operation that modifies the tensor (including transpose) is allowed after the conversion to $FRACTAL\_NZ$.
   - In the $FRACTAL\_NZ$ to $ND$ scenario, non-contiguous `srcTensor` input is not supported.
 <!-- end id12 -->
 

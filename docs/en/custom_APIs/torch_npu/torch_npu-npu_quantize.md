@@ -20,7 +20,7 @@
 
 ## Function
 
-- Function: performs quantization on the input tensor.
+- Description: performs quantization on the input tensor.
 - Formulas:
     - If `div_mode` is `True`:
         $$
@@ -41,7 +41,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Source data tensor to be quantized, corresponding to `self` in the formulas. The data layout can be $ND$. Empty tensors are supported. Non-contiguous tensors are supported. When `div_mode` is `False` and `dtype` is `torch.quint4x2`, the last dimension must be divisible by 8.
+- **`self`** (`Tensor`): Required. Source data tensor to be quantized, $self$ in the formulas. The data layout can be $ND$. Empty tensors are supported. Non-contiguous tensors are supported. When `div_mode` is `False` and `dtype` is `torch.quint4x2`, the last dimension must be divisible by 8.
 
     <!-- npu="310p" id5 -->
     - Atlas inference products: The data type can be `torch.float` or `torch.float16`.
@@ -72,7 +72,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         - Atlas A2 products and Atlas A3 products: The data type can be `torch.float`, `torch.float16`, or `torch.bfloat16`. When the data layout is NZ, all elements in `scales` must be identical to `1`.
         <!-- end id11 -->
 
-- **`zero_points`** (`Tensor`): Required. Offset tensor for `input`, $zero_points$ in the formulas. This parameter can be set to `None`. Empty tensors are supported. Non-contiguous tensors are supported.
+- **`zero_points`** (`Tensor`): Required. Offset tensor for `input`, $zero\_points$ in the formulas. This parameter can be set to `None`. Empty tensors are supported. Non-contiguous tensors are supported.
     - When `div_mode` is `True`:
 
         <!-- npu="310p" id12 -->
@@ -120,9 +120,9 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
 
     - When `div_mode` is `True`, negative values that are less than the number of dimensions of the input `self` and greater than or equal to the negative of the number of dimensions of `self` are supported. When the sizes of the input `scales` and `zero_points` are both 1, this parameter is not actually used.
 
-    - When `div_mode` is `False`, the value range of `axis` is [-2, +\u221e), and the specified axis must not exceed the number of dimensions of the input `self`. If `axis` is -2, the element-wise axis of quantization is the second-to-last axis of the input `self`; if `axis` is greater than -2, the element-wise axis of quantization is the last axis of the input (that is, when axis>-2, the -1 axis is specified).
+    - When `div_mode` is `False`, the value range of `axis` is [-2, +\u221e), and the specified axis must not exceed the number of dimensions of the input `self`. If `axis` is -2, the element-wise axis of quantization is the second-to-last axis of the input `self`. If `axis` is greater than -2, the element-wise axis of quantization is the last axis of the input (that is, when axis>-2, the -1 axis is specified).
 
-- **`div_mode`** (`bool`): Optional. Computation mode for `scales`, `div_mode` in the formulas. Valid values are `True` (`scales` is computed through division) or `False` (`scales` is computed through multiplication). The default value is `True`.
+- **`div_mode`** (`bool`): Optional. Computation mode for `scales`, $div\_mode$ in the formulas. Valid values are `True` (`scales` is computed through division) or `False` (`scales` is computed through multiplication). The default value is `True`.
 
 ## Return Values
 

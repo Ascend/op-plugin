@@ -14,7 +14,7 @@
 
 ## Function
 
-- Function: full FA implementation.
+- Description: full FA implementation.
 
 - Formulas:
 
@@ -66,7 +66,7 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     - Atlas A3 products: The data type can be `torch.float16`, `torch.bfloat16`, or `torch.int8`.
     <!-- end id8 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`pse_shift`** (`Tensor`): Optional. Non-contiguous tensors are not supported. The data layout can be ND. The input shape must be `(B, N, Q_S, KV_S)` or `(1, N, Q_S, KV_S)`, where `Q_S` represents `S` in the shape of `query`, and `KV_S` represents `S` in the shapes of `key` and `value`. If `KV_S` of `pse_shift` is not 32-byte aligned, padding to 32 bytes is recommended to improve performance. There are no specific requirements for the padding values of the padded portion. This parameter can be set to `None` if this feature is not used. For details about the overall constraints, see [Constraints](#section12345537164214).
     <!-- npu="310p" id23 -->
@@ -74,10 +74,10 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     <!-- end id23 -->
 
     <!-- npu="910b" id9 -->
-    - Atlas A2 products: The data type can be `torch.float16` or `torch.bfloat16`. When `pse_shift` is `torch.float16`, `query` must be `torch.float16` or `torch.int8`; when `pse_shift` is `torch.bfloat16`, `query` must be `torch.bfloat16`. When `query`, `key`, and `value` are `torch.float16` and `pse_shift` exists, the high-precision mode is used by default.
+    - Atlas A2 products: The data type can be `torch.float16` or `torch.bfloat16`. When `pse_shift` is `torch.float16`, `query` must be `torch.float16` or `torch.int8`. When `pse_shift` is `torch.bfloat16`, `query` must be `torch.bfloat16`. When `query`, `key`, and `value` are `torch.float16` and `pse_shift` exists, the high-precision mode is used by default.
     <!-- end id9 -->
     <!-- npu="A3" id10 -->
-    - Atlas A3 products: The data type can be `torch.float16` or `torch.bfloat16`. When `pse_shift` is `torch.float16`, `query` must be `torch.float16` or `torch.int8`; when `pse_shift` is `torch.bfloat16`, `query` must be `torch.bfloat16`. When `query`, `key`, and `value` are `torch.float16` and `pse_shift` exists, the high-precision mode is used by default.
+    - Atlas A3 products: The data type can be `torch.float16` or `torch.bfloat16`. When `pse_shift` is `torch.float16`, `query` must be `torch.float16` or `torch.int8`. When `pse_shift` is `torch.bfloat16`, `query` must be `torch.bfloat16`. When `query`, `key`, and `value` are `torch.float16` and `pse_shift` exists, the high-precision mode is used by default.
     <!-- end id10 -->
 
 - **`padding_mask`**: Reserved parameter, currently not used. Retain the default value.
@@ -110,10 +110,10 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     <!-- end id27 -->
 
     <!-- npu="910b" id13 -->
-    - Atlas A2 products: The data type can be `torch.float32` or `torch.bfloat16`. When the input is `torch.bfloat16`, both `torch.float32` and `torch.bfloat16` are supported; otherwise, only `torch.float32` is supported. In the perchannel format, when the output layout is $BSH$, the product of all dimensions of `quant_scale2` must be equal to $H$; for other layouts, the product must be equal to $N*D$. When the output layout is $BSH$, the shape of `quant_scale2` is recommended to be $(1, 1, H)$ or $(H,)$; when the output is $BNSD$, $(1, N, 1, D)$ or $(N, D)$ is recommended; when the output is $BSND$, $(1, 1, N, D)$ or $(N, D)$ is recommended.
+    - Atlas A2 products: The data type can be `torch.float32` or `torch.bfloat16`. When the input is `torch.bfloat16`, both `torch.float32` and `torch.bfloat16` are supported. Otherwise, only `torch.float32` is supported. In the perchannel format, when the output layout is $BSH$, the product of all dimensions of `quant_scale2` must be equal to $H$; for other layouts, the product must be equal to $N*D$. When the output layout is $BSH$, the shape of `quant_scale2` is recommended to be $(1, 1, H)$ or $(H,)$. When the output is $BNSD$, $(1, N, 1, D)$ or $(N, D)$ is recommended. When the output is $BSND$, $(1, 1, N, D)$ or $(N, D)$ is recommended.
     <!-- end id13 -->
     <!-- npu="A3" id14 -->
-    - Atlas A3 products: The data type can be `torch.float32` or `torch.bfloat16`. When the input is `torch.bfloat16`, both `torch.float32` and `torch.bfloat16` are supported; otherwise, only `torch.float32` is supported. In the perchannel format, when the output layout is $BSH$, the product of all dimensions of `quant_scale2` must be equal to $H$; for other layouts, the product must be equal to $N*D$. When the output layout is $BSH$, the shape of `quant_scale2` is recommended to be $(1, 1, H)$ or $(H,)$; when the output is $BNSD$, $(1, N, 1, D)$ or $(N, D)$ is recommended; when the output is $BSND$, $(1, 1, N, D)$ or $(N, D)$ is recommended.
+    - Atlas A3 products: The data type can be `torch.float32` or `torch.bfloat16`. When the input is `torch.bfloat16`, both `torch.float32` and `torch.bfloat16` are supported. Otherwise, only `torch.float32` is supported. In the perchannel format, when the output layout is $BSH$, the product of all dimensions of `quant_scale2` must be equal to $H$; for other layouts, the product must be equal to $N*D$. When the output layout is $BSH$, the shape of `quant_scale2` is recommended to be $(1, 1, H)$ or $(H,)$. When the output is $BNSD$, $(1, N, 1, D)$ or $(N, D)$ is recommended. When the output is $BSND$, $(1, 1, N, D)$ or $(N, D)$ is recommended.
     <!-- end id14 -->
 
 - **`quant_offset2`** (`Tensor`): Optional. Output quantization offset. `pertensor` and `perchannel` modes are supported. The data layout can be ND. If `quant_offset2` is provided, its data type and shape must be identical to those of `quant_scale2`. This parameter can be set to `None` if this feature is not used.
@@ -160,7 +160,7 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     <!-- npu="310p" id33 -->
     - Atlas inference products: only the default value `0` is supported.
     <!-- end id33 -->
-    - When `sparse_mode` is 0, it indicates the `defaultMask` mode. If `atten_mask` is not passed, no mask operation is performed, and `pre_tokens` and `next_tokens` are ignored (set to `INT_MAX` internally); if it is passed, the complete `atten_mask` matrix $(S1 * S2)$ must be passed, indicating that the part between `pre_tokens` and `next_tokens` must be computed. The case where an entire row of the part of the input mask matrix participating in the computation is 1 is not supported.
+    - When `sparse_mode` is 0, it indicates the `defaultMask` mode. If `atten_mask` is not passed, no mask operation is performed, and `pre_tokens` and `next_tokens` are ignored (set to `INT_MAX` internally). If it is passed, the complete `atten_mask` matrix $(S1 * S2)$ must be passed, indicating that the part between `pre_tokens` and `next_tokens` must be computed. The case where an entire row of the part of the input mask matrix participating in the computation is 1 is not supported.
     - When `sparse_mode` is 1, it indicates `allMask`. The case where an entire row of the part of the input mask matrix participating in the computation is 1 is not supported.
     - When `sparse_mode` is 2, it indicates the `leftUpCausal` mask mode, and the optimized `atten_mask` matrix (2048*2048) must be passed.
     - When `sparse_mode` is 3, it indicates the `rightDownCausal` mask mode, which corresponds to the lower-triangular scenario divided by the left vertex, and the optimized `atten_mask` matrix (2048*2048) must be passed.
@@ -178,8 +178,8 @@ $atten\_out$ in the formulas, representing the final computation result. When `i
 - This API can be used in inference scenarios.
 - This API supports graph mode.
 - When this API is used together with PyTorch, ensure that the CANN package versions match the PyTorch package versions.
-- Handling of empty input parameters: the operator must determine whether the parameter `query` is empty internally and return directly if it is empty. If the parameter `query` is not an empty Tensor but the parameters `key` and `value` are empty Tensors (that is, $S2$ is 0), the output of the corresponding shape is filled with all zeros (filling `atten_out`). When `atten_out` is an empty Tensor, the framework handles it.
-- Usage constraints for the `query`, `key`, and `value` inputs are as follows:
+- Handling of empty input parameters: the operator must determine whether the parameter `query` is empty internally and return directly if it is empty. If the parameter `query` is not an empty tensor but the parameters `key` and `value` are empty tensors (that is, $S2$ is 0), the output of the corresponding shape is filled with all zeros (filling `atten_out`). When `atten_out` is an empty tensor, the framework handles it.
+- Usage constraints for the `query`, `key`, and `value` inputs are as follows.
 
     <a name="zh-cn_topic_0000001798619409_table382212695610"></a>
     <table><thead align="left"><tr id="en-us_topic_0000001798619409_row1882282685619"><th class="cellrowborder" valign="top" width="30.570000000000004%" id="mcps1.1.3.1.1"><p id="en-us_topic_0000001798619409_p182262616569"><a name="en-us_topic_0000001798619409_p182262616569"></a><a name="en-us_topic_0000001798619409_p182262616569"></a>Product Model</p>
@@ -205,15 +205,15 @@ $atten\_out$ in the formulas, representing the final computation result. When `i
 
 - The parameter `sparse_mode` currently supports only the values `0, 1, 2, 3, 4`. Passing other values causes an error.
     - When `sparse_mode` is 0, if `atten_mask` is a null pointer, the input parameters `pre_tokens` and `next_tokens` are ignored (set to `INT_MAX` internally).
-    - When `sparse_mode` is 2, 3, or 4, the shape of `atten_mask` must be $(S, S)$, $(1, S, S)$, or $(1, 1, S, S)$, where the value of $S$ must be fixed to 2048. The user must ensure that the passed `atten_mask` is lower-triangular; if `atten_mask` is not passed or the passed shape is incorrect, an error is reported.
+    - When `sparse_mode` is 2, 3, or 4, the shape of `atten_mask` must be $(S, S)$, $(1, S, S)$, or $(1, 1, S, S)$, where the value of $S$ must be fixed to 2048. The user must ensure that the passed `atten_mask` is lower-triangular. If `atten_mask` is not passed or the passed shape is incorrect, an error is reported.
     - When `sparse_mode` is 1, 2, or 3, the input parameters `pre_tokens` and `next_tokens` are ignored and assigned according to the related rules.
 
 - Comprehensive restrictions on the number of `torch.int8` quantization-related input parameters and the input and output data formats:
     - Scenario where the input is `torch.int8` and the output is `torch.int8`: the input parameters `deq_scale1`, `quant_scale1`, `deq_scale2`, and `quant_scale2` must all exist, and `quant_offset2` is optional and defaults to `0` when not passed.
-    - Scenario where the input is `torch.int8` and the output is `torch.float16`: the input parameters `deq_scale1`, `quant_scale1`, and `deq_scale2` must all exist; if the input parameter `quant_offset2` or `quant_scale2` exists (that is, is not `None`), an error is reported and returned.
-    - Scenario where the input is `torch.float16` or `torch.bfloat16` and the output is `torch.int8`: the input parameter `quant_scale2` must exist, and `quant_offset2` is optional and defaults to `0` when not passed; if the input parameter `deq_scale1`, `quant_scale1`, or `deq_scale2` exists (that is, is not `None`), an error is reported and returned.
-    - The input parameters `quant_offset2` and `quant_scale2` support the pertensor and perchannel formats and the `torch.float32` and `torch.bfloat16` data types. If `quant_offset2` is passed, its type and shape information must be the same as those of `quant_scale2`. When the input is `torch.bfloat16`, both `torch.float32` and `torch.bfloat16` are supported; otherwise, only `torch.float32` is supported. In the perchannel format, when the output layout is $BSH$, the product of all dimensions of `quant_scale2` must be equal to $H$; for other layouts, the product must be equal to $N*D$. When the output layout is $BSH$, the shape of `quant_scale2` is passed as $(1, 1, H)$ or $(H,)$; when the output is $BNSD$, $(1, N, 1, D)$ or $(N, D)$ is recommended; when the output is $BSND$, $(1, 1, N, D)$ or $(N, D)$ is recommended. In the pertensor format, aligning the $D$ axis to 32 bytes is recommended.
-    - In the perchannel format, the input parameters `quant_scale2` and `quant_offset2` do not support left padding, Ring Attention (a distributed attention computation scheme for ultra-long sequences that splits the KV sequence across devices and completes the attention computation by passing KV blocks in a ring between devices), or scenarios where $D$ is not 32-byte aligned.
+    - Scenario where the input is `torch.int8` and the output is `torch.float16`: the input parameters `deq_scale1`, `quant_scale1`, and `deq_scale2` must all exist. If the input parameter `quant_offset2` or `quant_scale2` exists (that is, is not `None`), an error is reported and returned.
+    - Scenario where the input is `torch.float16` or `torch.bfloat16` and the output is `torch.int8`: the input parameter `quant_scale2` must exist, and `quant_offset2` is optional and defaults to `0` when not passed. If the input parameter `deq_scale1`, `quant_scale1`, or `deq_scale2` exists (that is, is not `None`), an error is reported and returned.
+    - The input parameters `quant_offset2` and `quant_scale2` support the pertensor and perchannel formats and the `torch.float32` and `torch.bfloat16` data types. If `quant_offset2` is passed, its type and shape information must be the same as those of `quant_scale2`. When the input is `torch.bfloat16`, both `torch.float32` and `torch.bfloat16` are supported. Otherwise, only `torch.float32` is supported. In the perchannel format, when the output layout is $BSH$, the product of all dimensions of `quant_scale2` must be equal to $H$; for other layouts, the product must be equal to $N*D$. When the output layout is $BSH$, the shape of `quant_scale2` is passed as $(1, 1, H)$ or $(H,)$. When the output is $BNSD$, $(1, N, 1, D)$ or $(N, D)$ is recommended. When the output is $BSND$, $(1, 1, N, D)$ or $(N, D)$ is recommended. In the pertensor format, aligning the $D$ axis to 32 bytes is recommended.
+    - In the perchannel format, left padding, Ring Attention (a distributed attention computation scheme for ultra-long sequences that splits the KV sequence across devices and completes the attention computation by passing KV blocks in a ring between devices), and scenarios where $D$ is not 32-byte aligned are not supported for `quant_scale2` and `quant_offset2`.
     - When the output is `torch.int8`, the scenario where sparse is `band` and `pre_tokens`/`next_tokens` are negative is not supported currently.
 
 - Usage restrictions of the `pse_shift` function are as follows:
@@ -227,7 +227,7 @@ $atten\_out$ in the formulas, representing the final computation result. When `i
     - `sparse_mode=3`: for each batch, `actual_seq_lengths_kv-actual_seq_lengths<0`, and the interception condition is met.
     - `sparse_mode=4`: when `pre_tokens<0` or for each batch `next_tokens+actual_seq_lengths_kv-actual_seq_lengths<0`, the interception condition is met.
 
-- Separation of the kv pseudo-quantization parameters is not supported currently.
+- Separation of the kv fake-quantization parameters is not supported currently.
 - The scenario of dimension misalignment is not supported currently.
 
 ## Example

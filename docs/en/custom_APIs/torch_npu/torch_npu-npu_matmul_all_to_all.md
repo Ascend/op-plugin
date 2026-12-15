@@ -62,7 +62,7 @@ Represents the final computation result, $output$ in the formulas. The data type
 <!-- npu="950" id5 -->
 - On Ascend 950PR&950DT products, this API supports graph mode calls.
 <!-- end id5 -->
-- All input parameters except `x1` do not support empty tensors.
+- Empty tensors are not supported for any input parameter except `x1`.
 - The communication domain name `hcom` must not be an empty string. The length range is [1, 127].
 - Variables used in the shapes of the parameters are as follows:
     - BS: size of the first dimension of the input left matrix, indicating the number of input sequences. The value range of BS\*rankSize is [0, 2147483647].

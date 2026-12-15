@@ -48,7 +48,7 @@ torch_npu.npu_mla_prolog(token_x, weight_dq, weight_uq_qr, weight_uk, weight_dkv
 
 ## Parameters
 
-- **`token_x`** (`Tensor`): Required. `x` in the formulas. This parameter must be 2D or 3D, with shape `(T, He)` or `(B, S, He)`. The data type can be `torch.bfloat16`. The data layout can be ND.
+- **`token_x`** (`Tensor`): Required. $x$ in the formulas. This parameter must be 2D or 3D, with shape `(T, He)` or `(B, S, He)`. The data type can be `torch.bfloat16`. The data layout can be ND.
 - **`weight_dq`** (`Tensor`): Required. Downsampling weight matrix for query computation, W<sup>DQ</sup> in the formulas. This parameter must be 2D with shape `(He, Hcq)`. The data type can be `torch.bfloat16`. The data layout can be `FRACTAL_NZ`. The layout can be converted from ND by using `torch_npu.npu_format_cast`.
 - **`weight_uq_qr`** (`Tensor`): Required. Combined upsampling weight matrix and position embedding weight matrix for query computation, W<sup>UQ</sup> and W<sup>QR</sup> in the formulas. This parameter must be 2D with shape `(Hcq, N * (D + Dr))`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be FRACTAL\_NZ.
     - When `weight_uq_qr` is set to `torch.int8`, a per-tensor quantized input is specified. This configuration indicates a partial quantization scenario.
@@ -57,7 +57,7 @@ torch_npu.npu_mla_prolog(token_x, weight_dq, weight_uq_qr, weight_uk, weight_dkv
     - When `weight_uq_qr` is set to `torch.bfloat16`, a non-quantized scenario is specified.
         In this configuration, `dequant_scale_w_uq_qr`, `quant_scale_ckv`, `quant_scale_ckr`, and `smooth_scales_cq` cannot be provided and must be `None`.
   
-- **`weight_uk`** (`Tensor`): Required. Upsampling weight matrix for key computation, corresponding to W<sup>UK</sup> in the formulas. This parameter must be 3D with shape `(N, D, Hckv)`. The data type can be `torch.bfloat16`. The data layout can be ND.
+- **`weight_uk`** (`Tensor`): Required. Upsampling weight matrix for key computation, $W^{UK}$ in the formulas. This parameter must be 3D with shape `(N, D, Hckv)`. The data type can be `torch.bfloat16`. The data layout can be ND.
 - **`weight_dkv_kr`** (`Tensor`): Required. Combined downsampling weight matrix and position embedding weight matrix for key computation, W<sup>DKV</sup> and W<sup>KR</sup> in the formulas. This parameter must be 2D with shape `(He, Hckv + Dr)`. The data type can be `torch.bfloat16`. The data layout can be FRACTAL\_NZ.
 - **`rmsnorm_gamma_cq`** (`Tensor`): Required. The $\gamma$ parameter in the `RmsNorm` formula for computing c<sup>Q</sup>. This parameter must be 1D with shape `(Hcq,)`. The data type can be `torch.bfloat16`. The data layout can be ND.
 - **`rmsnorm_gamma_ckv`** (`Tensor`): Required. The $\gamma$ parameter in the `RmsNorm` formula for computing c<sup>KV</sup>. This parameter must be 1D with shape `(Hckv,)`. The data type can be `torch.bfloat16`. The data layout can be ND.
@@ -66,11 +66,11 @@ torch_npu.npu_mla_prolog(token_x, weight_dq, weight_uq_qr, weight_uk, weight_dkv
 - **`cache_index`** (`Tensor`): Required. Index for storing `kv_cache` and `kr_cache`. This parameter must be 1D or 2D with shape `(T,)` or `(B, S)`. The data type can be `torch.int64`. The data layout can be ND. The value range of `cache_index` is `[0, BlockNum * BlockSize)`. The validity of input values is not verified internally, and must be ensured by the user.
 - **`kv_cache`** (`Tensor`): Required. Cache tensor for key and value indexing. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Hckv)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
 - **`kr_cache`** (`Tensor`): Required. Cache tensor for key rotary position embedding. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Dr)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`dequant_scale_x`** (`Tensor`): Optional. Reserved parameter, currently not used. Retain the default value.
-- **`dequant_scale_w_dq`** (`Tensor`): Optional. Reserved parameter, currently not used. Retain the default value.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`dequant_scale_x`** (`Tensor`): Reserved parameter, currently not used. Retain the default value.
+- **`dequant_scale_w_dq`** (`Tensor`): Reserved parameter, currently not used. Retain the default value.
 - **`dequant_scale_w_uq_qr`** (`Tensor`): Optional. Dequantization scale parameter used after the `MatmulQcQr` matrix multiplication operation. The quantization mode is `perchannel`. This parameter must be 2D with shape `(1, N * (D + Dr))`. The data type can be `torch.float`. The data layout can be ND.
-- **`dequant_scale_w_dkv_kr`** (`Tensor`): Optional. Reserved parameter, currently not used. Retain the default value.
+- **`dequant_scale_w_dkv_kr`** (`Tensor`): Reserved parameter, currently not used. Retain the default value.
 - **`quant_scale_ckv`** (`Tensor`): Optional. Quantization scale parameter used when writing data to `kv_cache_out`. This parameter must be 2D with shape `(1, Hckv)`. The data type can be `torch.float`. The data layout can be ND.
 - **`quant_scale_ckr`** (`Tensor`): Optional. Quantization scale parameter used when writing data to `kr_cache_out`. This parameter must be 2D with shape `(1, Dr)`. The data type can be `torch.float`. The data layout can be ND.
 - **`smooth_scales_cq`** (`Tensor`): Optional. Scaling factors used for dynamic quantization of the `RmsNormCq` output. This parameter must be 2D with shape `(1, Hcq)`. The data type can be `torch.float`. The data layout can be ND.
@@ -80,10 +80,10 @@ torch_npu.npu_mla_prolog(token_x, weight_dq, weight_uq_qr, weight_uk, weight_dkv
 
 ## Return Values
 
-- **`query`** (`Tensor`): Query output tensor, corresponding to q<sup>N</sup> in the formulas. This parameter must be 3D or 4D, with shape `(T, N, Hckv)` or `(B, S, N, Hckv)`. The data type can be `torch.bfloat16`. The data layout can be ND.
+- **`query`** (`Tensor`): Query output tensor, $q^{N}$ in the formulas. This parameter must be 3D or 4D, with shape `(T, N, Hckv)` or `(B, S, N, Hckv)`. The data type can be `torch.bfloat16`. The data layout can be ND.
 - **`query_rope`** (`Tensor`): Output tensor for query position embedding, q<sup>R</sup> in the formulas. This parameter must be 3D or 4D with shape `(T, N, Dr)` or `(B, S, N, Dr)`. The data type can be `torch.bfloat16`. The data layout can be ND.
 - **`kv_cache_out`** (`Tensor`): Tensor written to `kv_cache` through an in-place update, k<sup>C</sup> in the formulas. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Hckv)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
-- **`kr_cache_out`** (`Tensor`): Tensor written to `kr_cache` through an in-place update, corresponding to k<sup>R</sup> in the formulas. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Dr)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
+- **`kr_cache_out`** (`Tensor`): Tensor written to `kr_cache` through an in-place update, $k^{R}$ in the formulas. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Dr)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
 
 ## Constraints
 

@@ -31,8 +31,8 @@ Taking `add_custom.asc` as an example, the file contains three parts.
 
 | Component | Description |
 |------|------|
-| `KernelAdd` class | Device-side implementation of the operator, including `Init` / `Process` / `CopyIn` / `Compute` / `CopyOut` |
-| `add_custom` kernel function | Device entry point decorated with `__global__ __vector__` |
+| `KernelAdd` class | The device-side implementation of the operator, including `Init`, `Process`, `CopyIn`, `Compute`, and `CopyOut` |
+| `add_custom` kernel function | The device entry point decorated with `__global__ __vector__` |
 | `ascendc_add1/2/3/4/5` | Five correct host-side launch modes, comparing different stream acquisition and queue management strategies |
 
 **Comparison of the five launch modes**

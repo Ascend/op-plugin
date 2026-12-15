@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: computes the cross-entropy loss between the input `input` and the labels `target`. This API fuses log_softmax and nll_loss in the native `CrossEntropyLoss`, reducing the memory used during computation.
+- Description: computes the cross-entropy loss between the input `input` and the labels `target`. This API fuses log_softmax and nll_loss in the native `CrossEntropyLoss`, reducing the memory used during computation.
 - Formulas:
 
     In the formulas, *x* is the input `input`, *y* is the label `target`, *weight* is the weight, *C* is the number of classes, and *N* is the batch size.

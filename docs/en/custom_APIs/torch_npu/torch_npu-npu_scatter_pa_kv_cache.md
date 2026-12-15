@@ -61,11 +61,11 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
 - **`key_cache`** (`Tensor`): Required. `key_cache` to be updated, that is, the `key_cache` of the current layer. Only 4D is supported. The data type and data layout must be the same as those of `key`.
 - **`value_cache`** (`Tensor`): Required. `value_cache` to be updated, that is, the `value_cache` of the current layer. Only 4D is supported. The data type and data layout must be the same as those of `key`.
 - **`slot_mapping`** (`Tensor`): Required. Storage offset of each token key or value in the cache. The data type can be `torch.int32` or `torch.int64`. The data layout can be ND. The value range is [0, num_blocks * block_size-1], and element values must not be repeated. Correctness is not guaranteed if values are repeated.
-- `*`: Variables before it are position-dependent and must be passed in order; variables after it are optional parameters and are order-independent. They must be assigned using key-value pairs, and default values are used if they are not assigned.
-- **`compress_lens`** (`Tensor`): Optional. Compression amount. The data type is the same as that of `slot_mapping`. The data layout can be ND. The default value is None.
-- **`compress_seq_offsets`** (`Tensor`): Optional. Compression start position of each head in each batch. The data type is the same as that of `slot_mapping`. The data layout can be ND. The default value is None.
-- **`seq_lens`** (`Tensor`): Optional. Actual seqLens of each batch. The data type is the same as that of `slot_mapping`. The data layout can be ND. The default value is None.
-- **`cache_mode`** (`str`): Optional. Memory layout format of `key_cache` and `value_cache`. When None or 'Norm' is passed, only the ND memory layout is supported. When 'PA_NZ' is passed, only the NZ memory layout is supported. The default value is 'PA_NZ'.
+- `*`: Variables before it are position-dependent and must be passed in order. Variables after it are optional parameters and are order-independent. They must be assigned using key-value pairs, and default values are used if they are not assigned.
+- **`compress_lens`** (`Tensor`): Optional. Compression amount. The data type is the same as that of `slot_mapping`. The data layout can be ND. The default value is `None`.
+- **`compress_seq_offsets`** (`Tensor`): Optional. Compression start position of each head in each batch. The data type is the same as that of `slot_mapping`. The data layout can be ND. The default value is `None`.
+- **`seq_lens`** (`Tensor`): Optional. Actual seqLens of each batch. The data type is the same as that of `slot_mapping`. The data layout can be ND. The default value is `None`.
+- **`cache_mode`** (`str`): Optional. Memory layout format of `key_cache` and `value_cache`. When None or 'Norm' is passed, only the ND memory layout is supported. When 'PA_NZ' is passed, only the NZ memory layout is supported. The default value is `'PA_NZ'`.
 
 ## Return Values
 

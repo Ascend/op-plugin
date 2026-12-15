@@ -14,7 +14,7 @@
 
 ## Function
 
-- Function: merges the output results of the MoE FFN (feedforward neural network) at the end of the MoE computation.
+- Description: merges the output results of the MoE FFN (feedforward neural network) at the end of the MoE computation.
 
 - Formulas:
 

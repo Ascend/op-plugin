@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: prerequisite API of `npu_dense_lightning_indexer_grad_kl_loss`. It reduces the memory usage of the API by computing the Softmax maximum and sum of the Lightning Indexer component in advance.
+- Description: prerequisite API of `npu_dense_lightning_indexer_grad_kl_loss`. It reduces the memory usage of the API by computing the Softmax maximum and sum of the Lightning Indexer component in advance.
 
 - Formulas:
 
@@ -74,7 +74,7 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 | Item | Specification | Description |
 |-----------|------------|-----------------|
-| B         | 1~256      | -               |
+| B         | 1–256      | -               |
 | S1, S2 | 1 to 128K | S1 and S2 can have different lengths. When `layout` is BSND, S1 <= S2. When `layout` is TND, the `actual_seq_qlen` value must be less than or equal to the `actual_seq_klen` value at the same index position, and S1 <= S2 at the same index position. |
 | N1index | 8, 16, 32, 64 | - |
 | N2index   | 1          | -               |

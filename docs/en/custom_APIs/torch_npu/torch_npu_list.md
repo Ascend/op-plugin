@@ -1,6 +1,6 @@
 # torch_npu APIs
 
-This section describes commonly used custom APIs, including Tensor creation and computation operations.
+This section describes commonly used custom APIs, including tensor creation and computation operations.
 
 **Table 1** torch_npu APIs
 
@@ -294,7 +294,7 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr id="row1526115194711"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p9360134415216"><a name="p9360134415216"></a><a name="p9360134415216"></a><a href="torch_npu-npu_all_gather_base_mm.md">torch_npu.npu_all_gather_base_mm</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="en-us_topic_0000001694916914_p444492882116"><a name="en-us_topic_0000001694916914_p444492882116"></a><a name="en-us_topic_0000001694916914_p444492882116"></a>Fuses allgather and matrix multiplication (MatMul) operations in tensor parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="en-us_topic_0000001694916914_p444492882116"><a name="en-us_topic_0000001694916914_p444492882116"></a><a name="en-us_topic_0000001694916914_p444492882116"></a>Fuses allgather and matrix multiplication (MatMul) operations in Tensor Parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_all_gather_quant_mm.md">torch_npu.npu_all_gather_quant_mm</a></p>
@@ -366,7 +366,7 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr id="npu_gelu_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_gelu_quant"><a name="p_npu_gelu_quant"></a><a name="p_npu_gelu_quant"></a><a href="torch_npu-npu_gelu_quant.md">torch_npu.npu_gelu_quant</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_gelu_quant_desc"><a name="p_npu_gelu_quant_desc"></a><a name="p_npu_gelu_quant_desc"></a><span>Performs the GELU (Gaussian Error Linear Unit) activation operation on the tensor and then performs static or dynamic quantization on the result.</span></p></td>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_gelu_quant_desc"><a name="p_npu_gelu_quant_desc"></a><a name="p_npu_gelu_quant_desc"></a><span>Performs the Gaussian Error Linear Unit (GELU) activation operation on the tensor and then performs static or dynamic quantization on the result.</span></p></td>
 </tr>
 <tr id="row1245931134815"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1055135819577"><a name="p1055135819577"></a><a name="p1055135819577"></a><a href="torch_npu-npu_fast_gelu.md">torch_npu.npu_fast_gelu</a></p>
 </td>
@@ -510,12 +510,12 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr id="row125419366217"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p18998182119294"><a name="p18998182119294"></a><a name="p18998182119294"></a><a href="torch_npu-npu_mm_all_reduce_base.md">torch_npu.npu_mm_all_reduce_base</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="en-us_topic_0000001721582972_p2122194522714"><a name="en-us_topic_0000001721582972_p2122194522714"></a><a name="en-us_topic_0000001721582972_p2122194522714"></a>Fuses matrix multiplication (MatMul) and all_reduce collective communication operations in tensor parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="en-us_topic_0000001721582972_p2122194522714"><a name="en-us_topic_0000001721582972_p2122194522714"></a><a name="en-us_topic_0000001721582972_p2122194522714"></a>Fuses matrix multiplication (MatMul) and all_reduce collective communication operations in Tensor Parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.</p>
 </td>
 </tr>
 <tr id="row102221513433"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p273718419525"><a name="p273718419525"></a><a name="p273718419525"></a><a href="torch_npu-npu_mm_reduce_scatter_base.md">torch_npu.npu_mm_reduce_scatter_base</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1385231745515"><a name="p1385231745515"></a><a name="p1385231745515"></a>Fuses matrix multiplication (MatMul) and reduce_scatter collective communication operations in tensor parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p1385231745515"><a name="p1385231745515"></a><a name="p1385231745515"></a>Fuses matrix multiplication (MatMul) and reduce_scatter collective communication operations in Tensor Parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication.</p>
 </td>
 </tr>
 <tr id="row192221013132"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p1474331220582"><a name="p1474331220582"></a><a name="p1474331220582"></a><a href="torch_npu-npu_moe_compute_expert_tokens.md">torch_npu.npu_moe_compute_expert_tokens</a></p>
@@ -665,7 +665,7 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr id="row250825154001"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p250825154002"><a name="p250825154002"></a><a name="p250825154002"></a><a href="torch_npu-npu_weight_quant_preprocess.md">torch_npu.npu_weight_quant_preprocess</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p250825154003"><a name="p250825154003"></a><a name="p250825154003"></a>This API preprocesses the pseudo-quantization parameters of Matmul operators.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p250825154003"><a name="p250825154003"></a><a name="p250825154003"></a>This API preprocesses the fake-quantization parameters of Matmul operators.</p>
 </td>
 </tr>
 <tr id="row10933133063618"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p5743101211585"><a name="p5743101211585"></a><a name="p5743101211585"></a><a href="torch_npu-scatter_update.md">torch_npu.scatter_update</a></p>
@@ -700,7 +700,7 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_distribute_dispatch.md">torch_npu.npu_moe_distribute_dispatch</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Quantizes the Token data first (optional), then performs alltoallv communication in the EP (Expert Parallelism) domain, and then performs allgatherv communication in the TP (Tensor Parallelism) domain (optional).</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Quantizes the Token data first (optional), then performs alltoallv communication in the Expert Parallelism (EP) domain, and then performs allgatherv communication in the Tensor Parallelism (TP) domain (optional).</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_distribute_combine_v2.md">torch_npu.npu_moe_distribute_combine_v2</a></p>
@@ -710,7 +710,7 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_distribute_dispatch_v2.md">torch_npu.npu_moe_distribute_dispatch_v2</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Quantizes the Token data first (optional), then performs alltoallv communication in the EP (Expert Parallelism) domain, and then performs allgatherv communication in the TP (Tensor Parallelism) domain (optional). The v2 version replaces the return value expand_idx with assist_info_for_combine to include more detailed token information, and adds the comm_alg parameter to replace the HCCL_INTRA_PCIE_ENABLE and HCCL_INTRA_ROCE_ENABLE environment variables.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Quantizes the Token data first (optional), then performs alltoallv communication in the Expert Parallelism (EP) domain, and then performs allgatherv communication in the Tensor Parallelism (TP) domain (optional). The v2 version replaces the return value expand_idx with assist_info_for_combine to include more detailed token information, and adds the comm_alg parameter to replace the HCCL_INTRA_PCIE_ENABLE and HCCL_INTRA_ROCE_ENABLE environment variables.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_moe_gating_top_k.md">torch_npu.npu_moe_gating_top_k</a></p>
@@ -740,12 +740,12 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_kv_rmsnorm_rope_cache.md">torch_npu.npu_kv_rmsnorm_rope_cache</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Fuses the RMSNorm normalization computation, RoPE (Rotary Position Embedding) position encoding, and the ScatterUpdate operation for updating the KVCache in the MLA (Multi-head Latent Attention) structure.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Fuses the RMSNorm normalization computation, Rotary Position Embedding (RoPE) position encoding, and the ScatterUpdate operation for updating the KVCache in the Multi-head Latent Attention (MLA) structure.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_kv_rmsnorm_rope_cache_v2.md">torch_npu.npu_kv_rmsnorm_rope_cache_v2</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Fuses the RMSNorm normalization computation, RoPE (Rotary Position Embedding) position encoding, and the ScatterUpdate operation for updating the KVCache in the MLA (Multi-head Latent Attention) structure.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Fuses the RMSNorm normalization computation, Rotary Position Embedding (RoPE) position encoding, and the ScatterUpdate operation for updating the KVCache in the Multi-head Latent Attention (MLA) structure.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_interleave_rope.md">torch_npu.npu_interleave_rope</a></p>
@@ -765,7 +765,7 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-matmul_checksum.md">torch_npu.matmul_checksum</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Provides an AI Core error hardware fault API based on the native torch.matmul and Tensor.matmul APIs. It performs a matrix multiplication result verification process internally and compares the verification error with the verification threshold computed in real time to determine whether the verification error exceeds the threshold. If it does, an AI Core error is considered to have occurred.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Provides an AI Core error hardware fault API based on the native torch.matmul and tensor.matmul APIs. It performs a matrix multiplication result verification process internally and compares the verification error with the verification threshold computed in real time to determine whether the verification error exceeds the threshold. If it does, an AI Core error is considered to have occurred.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_alltoallv_gmm.md">torch_npu.npu_alltoallv_gmm</a></p>
@@ -810,7 +810,7 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-get_device_limit.md">torch.npu.get_device_limit</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Obtains the resource limit on the specified Device.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Obtains the resource limit on the specified device.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-set_stream_limit.md">torch.npu.set_stream_limit</a></p>
@@ -845,37 +845,37 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr id="batch_norm_reduce"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_batch_norm_reduce"><a name="p_batch_norm_reduce"></a><a name="p_batch_norm_reduce"></a><a href="torch_npu-batch_norm_reduce.md">torch_npu.batch_norm_reduce</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_batch_norm_reduce_desc"><a name="p_batch_norm_reduce_desc"></a><a name="p_batch_norm_reduce_desc"></a><span>This API reduces the input Tensor along the BatchNorm channel dimension and computes the element sum sum and the sum of squares square_sum over dimensions other than the channel dimension.<code>sum</code><code>square_sum</code>.</span></p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_batch_norm_reduce_desc"><a name="p_batch_norm_reduce_desc"></a><a name="p_batch_norm_reduce_desc"></a><span>This API reduces the input tensor along the BatchNorm channel dimension and computes the element sum sum and the sum of squares square_sum over dimensions other than the channel dimension.<code>sum</code><code>square_sum</code>.</span></p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_apply_adam_w.md">torch_npu.npu_apply_adam_w</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Implements the parameter update computation of the AdamW optimizer, which decouples weight decay from the gradient update on the basis of Adam. It is commonly used for parameter optimization in large-model training scenarios.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Implements the parameter update computation of the AdamW optimizer, which decouples weight decay from the gradient update on the basis of Adam. It is commonly used for parameter optimization in foundation model training scenarios.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm.md">torch_npu.npu_add_rms_norm</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Fuses the Add computation and RMSNorm normalization, and is commonly used to normalize the tensor after the residual connection in large models.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>Fuses the Add computation and RMSNorm normalization, and is commonly used to normalize the tensor after the residual connection in foundation models.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm_v2.md">torch_npu.npu_add_rms_norm_v2</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>AddRmsNorm is the fusion of the Add operator and the RmsNorm operator. RmsNorm is a normalization operation commonly used by large models and removes the part that subtracts the mean compared with the LayerNorm operator.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>AddRmsNorm is the fusion of the Add operator and the RmsNorm operator. RmsNorm is a normalization operation commonly used by foundation models and removes the part that subtracts the mean compared with the LayerNorm operator.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm_cast.md">torch_npu.npu_add_rms_norm_cast</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>RmsNorm is a normalization operation commonly used by large models. AddRmsNormCast fuses the Cast operator after AddRmsNorm to reduce load and store operations.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>RmsNorm is a normalization operation commonly used by foundation models. AddRmsNormCast fuses the Cast operator after AddRmsNorm to reduce load and store operations.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm_dynamic_quant.md">torch_npu.npu_add_rms_norm_dynamic_quant</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>RmsNorm is a normalization operation commonly used by large models and removes the part that subtracts the mean compared with the LayerNorm operator. DynamicQuant is an operator that performs symmetric dynamic quantization on the input tensor. AddRmsNormDynamicQuant fuses the Add operator before RmsNorm and the one or two DynamicQuant operators to which the normalized output of RmsNorm is passed, reducing load and store operations.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>RmsNorm is a normalization operation commonly used by foundation models and removes the part that subtracts the mean compared with the LayerNorm operator. DynamicQuant is an operator that performs symmetric dynamic quantization on the input tensor. AddRmsNormDynamicQuant fuses the Add operator before RmsNorm and the one or two DynamicQuant operators to which the normalized output of RmsNorm is passed, reducing load and store operations.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a href="torch_npu-npu_add_rms_norm_dynamic_mx_quant.md">torch_npu.npu_add_rms_norm_dynamic_mx_quant</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>RmsNorm is a normalization operation commonly used by large models and removes the part that subtracts the mean compared with the LayerNorm operator. DynamicMxQuant is an operator that performs dynamic MX quantization by blocksize grouping on the last axis. AddRmsNormDynamicMxQuant fuses the Add operator before RmsNorm and the DynamicMxQuant operator to which the normalized output of RmsNorm is passed, reducing load and store operations.</p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p>RmsNorm is a normalization operation commonly used by foundation models and removes the part that subtracts the mean compared with the LayerNorm operator. DynamicMxQuant is an operator that performs dynamic MX quantization by blocksize grouping on the last axis. AddRmsNormDynamicMxQuant fuses the Add operator before RmsNorm and the DynamicMxQuant operator to which the normalized output of RmsNorm is passed, reducing load and store operations.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p><a name="p58181296368"></a><a name="p58181296368"></a><a href="torch_npu-npu_fused_floyd_attention.md">torch_npu.npu_fused_floyd_attention</a></p>
@@ -936,7 +936,7 @@ This section describes commonly used custom APIs, including Tensor creation and 
 </tr>
 <tr id="npu_fused_causal_conv1d"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_fused_causal_conv1d"><a name="p_npu_fused_causal_conv1d"></a><a name="p_npu_fused_causal_conv1d"></a><a href="torch_npu-npu_fused_causal_conv1d.md">torch_npu.npu_fused_causal_conv1d</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_fused_causal_conv1d_desc"><a name="p_npu_fused_causal_conv1d_desc"></a><a name="p_npu_fused_causal_conv1d_desc"></a><span>Performs a causal 1D convolution on the sequence, using cached data (of a length equal to the convolution kernel width minus 1) to pad the head of each sequence along the sequence dimension, ensuring that the output depends on the current and historical inputs. After the convolution, the data of the current sequence part is updated to the cache. On the basis of the output of the causal 1D convolution, the original input is added to the output to implement the residual connection. Features such as APC (Automatic Prefix Caching), MTP (speculative decoding), and the residual connection are supported.</span></p>
+<td class="cellrowborder" valign="top" width="61.39%" headers="mcps1.2.3.1.2 "><p id="p_npu_fused_causal_conv1d_desc"><a name="p_npu_fused_causal_conv1d_desc"></a><a name="p_npu_fused_causal_conv1d_desc"></a><span>Performs a causal 1D convolution on the sequence, using cached data (of a length equal to the convolution kernel width minus 1) to pad the head of each sequence along the sequence dimension, ensuring that the output depends on the current and historical inputs. After the convolution, the data of the current sequence part is updated to the cache. On the basis of the output of the causal 1D convolution, the original input is added to the output to implement the residual connection. Features such as Automatic Prefix Caching (APC), MTP (speculative decoding), and the residual connection are supported.</span></p>
 </td>
 </tr>
 <tr id="npu_grouped_dynamic_block_quant"><td class="cellrowborder" valign="top" width="38.61%" headers="mcps1.2.3.1.1 "><p id="p_npu_grouped_dynamic_block_quant"><a name="p_npu_grouped_dynamic_block_quant"></a><a name="p_npu_grouped_dynamic_block_quant"></a><a href="torch_npu-npu_grouped_dynamic_block_quant.md">torch_npu.npu_grouped_dynamic_block_quant</a></p>

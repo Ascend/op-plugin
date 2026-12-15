@@ -34,7 +34,7 @@
     O[i] = \sum_{k=i*topK}^{(i+1)*topK - 1 } T[k]
     $$
 
-    Here, $i \in {0,1,...,tokens-1}$; $j = k - i * topK$, $j \in {0,1,...,topK-1}$; $k \in {0,1,...,tokens*topK-1}$; T indicates permuted_tokens; S indicates sorted_indices; P indicates probs; O indicates out; topK indicates topK_num; and tokens indicates tokens_num.
+    Here, $i \in {0,1,...,tokens-1}$; $j = k - i * topK$, $j \in {0,1,...,topK-1}$; $k \in {0,1,...,tokens*topK-1}$; T indicates permuted_tokens; S indicates sorted_indices; P indicates probs; O indicates out; topK indicates topK_num, and tokens indicates tokens_num.
 
   - When `probs` is None, `topK_num=1`, and the formulas are as follows:
 
@@ -46,7 +46,7 @@
     O[i] = T[i]
     $$
 
-    Here, $i \in {0,1,...,tokens-1}$; T indicates permuted_tokens; S indicates sorted_indices; O indicates out; and tokens indicates tokens_num.
+    Here, $i \in {0,1,...,tokens-1}$; T indicates permuted_tokens; S indicates sorted_indices; O indicates out, and tokens indicates tokens_num.
 
 > [!NOTE]
 >
@@ -63,17 +63,17 @@ torch_npu.npu_moe_token_unpermute(permuted_tokens, sorted_indices, probs=None, p
 
 ## Parameters
 
-- **`permuted_tokens`** (`Tensor`): Required. Input tokens after the permute computation. A 2D Tensor with shape (tokens_num * topK_num, hidden_size), where tokens_num is the number of input tokens, topK_num is the number of experts processing each token, and hidden_size is the length of the vector representation of each token. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Non-contiguous Tensors are supported.
-- **`sorted_indices`** (`Tensor`): Required. Positions of the data to be computed in `permuted_tokens`. A 1D Tensor with shape (tokens\_num \* topK\_num). The data type can be `torch.int32`. The data layout can be ND. Non-contiguous Tensors are supported. The value range is [0, tokens\_num * topK\_num - 1], and indices are not repeated.
-- **`probs`** (`Tensor`): Optional. Probability values multiplied by `permuted_tokens`. The default value is `None`. A 2D Tensor with shape (tokens_num, topK_num). The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Non-contiguous Tensors are supported. When `probs` is passed, topK_num is the size of the last dimension of `probs`. When `probs` is not passed, topK_num is 1.
-- **`padded_mode`** (`bool`): Optional. Whether to enable paddedMode. The default value is `False`. When padded_mode is `True`, `restore_shape` takes effect, and the shape of the output result is the same as `restore_shape`. Currently, only `False` is supported.
+- **`permuted_tokens`** (`Tensor`): Required. Input tokens after the permute computation. A 2D tensor with shape (tokens_num * topK_num, hidden_size), where tokens_num is the number of input tokens, topK_num is the number of experts processing each token, and hidden_size is the length of the vector representation of each token. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Non-contiguous tensors are supported.
+- **`sorted_indices`** (`Tensor`): Required. Positions of the data to be computed in `permuted_tokens`. A 1D tensor with shape (tokens\_num \* topK\_num). The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. The value range is [0, tokens\_num * topK\_num - 1], and indices are not repeated.
+- **`probs`** (`Tensor`): Optional. Probability values multiplied by `permuted_tokens`. The default value is `None`. A 2D tensor with shape (tokens_num, topK_num). The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Non-contiguous tensors are supported. When `probs` is passed, topK_num is the size of the last dimension of `probs`. When `probs` is not passed, topK_num is 1.
+- **`padded_mode`** (`bool`): Optional. Specifies whether to enable paddedMode. Default value: `False`. When padded_mode is `True`, `restore_shape` takes effect, and the shape of the output result is the same as `restore_shape`. Currently, only `False` is supported.
 - **`restore_shape`** (`int[]`): Optional. Shape of the output result when padded_mode is `True`. The default value is `None`. Currently, only `None` is supported.
 
 ## Return Values
 
 `Tensor`
 
-Output result after the unpermute computation. A 2D Tensor. When padded_mode is `False`, the shape is (tokens_num, hidden_size). When padded_mode is `True`, the shape is the same as `restore_shape` (currently padded_mode supports only `False`). The data type is the same as that of `permuted_tokens`. The data layout can be ND. Non-contiguous Tensors are not supported.
+Output result after the unpermute computation. A 2D tensor. When padded_mode is `False`, the shape is (tokens_num, hidden_size). When padded_mode is `True`, the shape is the same as `restore_shape` (currently padded_mode supports only `False`). The data type is the same as that of `permuted_tokens`. The data layout can be ND. Non-contiguous tensors are not supported.
 
 ## Constraints
 

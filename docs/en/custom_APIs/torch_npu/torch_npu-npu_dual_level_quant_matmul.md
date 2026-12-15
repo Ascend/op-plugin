@@ -35,13 +35,13 @@ torch_npu.npu_dual_level_quant_matmul(x1, x2, x1_level0_scale, x2_level0_scale, 
 
 ## Parameters
 
-- **`x1`** (`Tensor`): Required. Left input matrix, $x1_{ij}$ in the formula. A 2D Tensor, not transposed, with shape $[M, K]$. The data layout can be ND only. The data type can be `torch_npu.float4_e2m1fn_x2` only.
-- **`x2`** (`Tensor`): Required. Right input matrix, $x2_{ij}$ in the formula. A 2D Tensor, transposed, with shape $[N, K]$. The data layout can be `FRACTAL_NZ` only. The data type can be `torch_npu.float4_e2m1fn_x2` only.
-- **`x1_level0_scale`** (`Tensor`): Required. Zeroth-level dequantization parameter of the left matrix, $x1Level0Scale$ in the formula. A 2D Tensor, not transposed, with shape $[M, ceil(K/level0GroupSize)]$. The data layout can be ND only. The data type can be `torch.float32` only.
-- **`x2_level0_scale`** (`Tensor`): Required. Zeroth-level dequantization parameter of the right matrix, $x2Level0Scale$ in the formula. A 2D Tensor, not transposed, with shape $[ceil(K/level0GroupSize), N]$. The data layout can be ND only. The data type can be `torch.float32` only.
-- **`x1_level1_scale`** (`Tensor`): Required. First-level dequantization parameter of the left matrix, $x1Level1Scale$ in the formula. A 3D Tensor, not transposed, with shape $[M, ceil(K/level1GroupSize), 2]$. The data layout can be ND only. The data type can be `torch.float8_e8m0fnu` only.
-- **`x2_level1_scale`** (`Tensor`): Required. First-level dequantization parameter of the right matrix, $x2Level1Scale$ in the formula. A 3D Tensor, transposed, with shape $[N, ceil(K/level1GroupSize), 2]$. The data layout can be ND only. The data type can be `torch.float8_e8m0fnu` only.
-- **`bias`** (`Tensor`): Optional. Bias input matrix, $bias$ in the formula. A 1D Tensor with shape $[N]$. Non-contiguous Tensors are not supported. The data layout can be ND only. The data type can be `torch.float32` only.
+- **`x1`** (`Tensor`): Required. Left input matrix, $x1_{ij}$ in the formula. A 2D tensor, not transposed, with shape $[M, K]$. The data layout can be ND only. The data type can be `torch_npu.float4_e2m1fn_x2` only.
+- **`x2`** (`Tensor`): Required. Right input matrix, $x2_{ij}$ in the formula. A 2D tensor, transposed, with shape $[N, K]$. The data layout can be `FRACTAL_NZ` only. The data type can be `torch_npu.float4_e2m1fn_x2` only.
+- **`x1_level0_scale`** (`Tensor`): Required. Zeroth-level dequantization parameter of the left matrix, $x1Level0Scale$ in the formula. A 2D tensor, not transposed, with shape $[M, ceil(K/level0GroupSize)]$. The data layout can be ND only. The data type can be `torch.float32` only.
+- **`x2_level0_scale`** (`Tensor`): Required. Zeroth-level dequantization parameter of the right matrix, $x2Level0Scale$ in the formula. A 2D tensor, not transposed, with shape $[ceil(K/level0GroupSize), N]$. The data layout can be ND only. The data type can be `torch.float32` only.
+- **`x1_level1_scale`** (`Tensor`): Required. First-level dequantization parameter of the left matrix, $x1Level1Scale$ in the formula. A 3D tensor, not transposed, with shape $[M, ceil(K/level1GroupSize), 2]$. The data layout can be ND only. The data type can be `torch.float8_e8m0fnu` only.
+- **`x2_level1_scale`** (`Tensor`): Required. First-level dequantization parameter of the right matrix, $x2Level1Scale$ in the formula. A 3D tensor, transposed, with shape $[N, ceil(K/level1GroupSize), 2]$. The data layout can be ND only. The data type can be `torch.float8_e8m0fnu` only.
+- **`bias`** (`Tensor`): Optional. Bias input matrix, $bias$ in the formula. A 1D tensor with shape $[N]$. Non-contiguous tensors are not supported. The data layout can be ND only. The data type can be `torch.float32` only.
 - **`output_dtype`** (`int`): Required. Output type. The value can be `torch.float16`/`torch.half` or `torch.bfloat16`. The default value is `torch.bfloat16`.
 
 ## Return Values
@@ -52,7 +52,7 @@ torch_npu.npu_dual_level_quant_matmul(x1, x2, x1_level0_scale, x2_level0_scale, 
 
 - This API supports training and inference scenarios.
 - This API supports only single-operator mode.
-- Empty Tensors and non-contiguous Tensors are not supported for any input or output Tensor.
+- Empty tensors and non-contiguous tensors are not supported for any input or output tensor.
 - The first-level dequantization (level1, corresponding to `x1_level1_scale` and `x2_level1_scale`) supports only MX quantization, with level1GroupSize=32.
 - The zeroth-level dequantization (level0, corresponding to `x1_level0_scale` and `x2_level0_scale`) supports only per-group quantization, and level0GroupSize must be 512.
 

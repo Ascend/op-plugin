@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: implements the computation logic of the variable-step Recurrent Gated Delta Rule (RGDR). It is one of the key operators of the Transformer linear attention mechanism. By introducing a gating mechanism and a recurrent update strategy, RGDR can effectively capture long-range dependencies while maintaining linear time complexity, significantly reducing the model sensitivity to sequence length.
+- Description: implements the computation logic of the variable-step Recurrent Gated Delta Rule (RGDR). It is one of the key operators of the Transformer linear attention mechanism. By introducing a gating mechanism and a recurrent update strategy, RGDR can effectively capture long-range dependencies while maintaining linear time complexity, significantly reducing the model sensitivity to sequence length.
 
 - Formulas:
 
@@ -40,17 +40,17 @@ torch_npu.npu_recurrent_gated_delta_rule(query, key, value, state, *, beta=None,
 
 ## Parameters
 
-- **`query`** (`Tensor`): Required. $q$ in the formula. The data type can be `torch.bfloat16`, the data format can be `ND`, and the shape is ($T$, $N_k$, $D_k$). Empty tensors are not supported.
+- **`query`** (`Tensor`): Required. $q$ in the formula. The data type can be `torch.bfloat16`, the data layout can be `ND`, and the shape is ($T$, $N_k$, $D_k$). Empty tensors are not supported.
 
-- **`key`** (`Tensor`): Required. $k$ in the formula. The data type can be `torch.bfloat16`, the data format can be `ND`, and the shape is ($T$, $N_k$, $D_k$). Empty tensors are not supported.
+- **`key`** (`Tensor`): Required. $k$ in the formula. The data type can be `torch.bfloat16`, the data layout can be `ND`, and the shape is ($T$, $N_k$, $D_k$). Empty tensors are not supported.
 
-- **`value`** (`Tensor`): Required. $v$ in the formula. The data type can be `torch.bfloat16`, the data format can be `ND`, and the shape is ($T$, $N_v$, $D_v$). Empty tensors are not supported.
+- **`value`** (`Tensor`): Required. $v$ in the formula. The data type can be `torch.bfloat16`, the data layout can be `ND`, and the shape is ($T$, $N_v$, $D_v$). Empty tensors are not supported.
 
-- **`state`** (`Tensor`): Required. Input and output parameter corresponding to the state matrix $S$ in the formula. The data type can be `torch.bfloat16` or `torch.float32`. The data layout can be ND. The shape of this parameter is `(BlockNum, N_v, D_v, D_k)`. Empty tensors are not supported.
+- **`state`** (`Tensor`): Required. Input and output state matrix, $S$ in the formula. The data type can be `torch.bfloat16` or `torch.float32`. The data layout can be ND. The shape of this parameter is `(BlockNum, N_v, D_v, D_k)`. Empty tensors are not supported.
 
-- \*: Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- \*: Variables before it are position-dependent and must be passed in order. Variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
 
-- **`beta`** (`Tensor`): Optional. $β$ in the formula. The data type can be `torch.bfloat16`, the data format can be `ND`, and the shape is ($T$, $N_v$). Empty tensors are not supported.
+- **`beta`** (`Tensor`): Optional. $β$ in the formula. The data type can be `torch.bfloat16`, the data layout can be `ND`, and the shape is ($T$, $N_v$). Empty tensors are not supported.
 
 - **`scale`** (`float`): Optional. Scaling factor of `query`, $1/\sqrt{D_k}$ in the formula. The data type can be `float32`.
 

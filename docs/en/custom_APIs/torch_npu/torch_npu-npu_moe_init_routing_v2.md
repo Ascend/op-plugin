@@ -626,7 +626,7 @@ torch_npu.npu_moe_init_routing_v2(x, expert_idx, *, scale=None, offset=None, act
     <!-- end id7 -->
 
 - **`expert_idx`** (`Tensor`): Required. Selected K processing experts corresponding to each row feature in the output of [torch_npu.npu_moe_gating_top_k_softmax](torch_npu-npu_moe_gating_top_k_softmax.md). This parameter must be 2D with shape `(NUM_ROWS, K)`. The expert ID must be less than or equal to the expert count. The data type is `torch.int32`. The data layout must be ND.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`scale`** (`Tensor`): Optional. Parameter used to compute the quantization results. This parameter can be set to `None`. The data type is `torch.float32`. The data layout must be ND. If this parameter is omitted, it indicates that `scale` is not used during computation, and the values in the output `expanded_scale` are meaningless.
     - If provided in non-quantization scenarios, this parameter must be 1D with shape `(NUM_ROWS,)`.
     - In static quantization scenarios, this parameter must be provided. It must be 1D with shape `(1,)`.
@@ -641,12 +641,12 @@ torch_npu.npu_moe_init_routing_v2(x, expert_idx, *, scale=None, offset=None, act
 - **`expert_capacity`** (`int`): Optional. Number of tokens each expert can process. The default value is `-1`. Input parameter verification requires the value to be greater than 0 and less than `NUM_ROWS`.
 - **`expert_num`** (`int`): Optional. Expert count. The default value is `-1`. When `expert_tokens_num_type` is set to `key_value` mode, the value range is [0, 5120]. In other modes, the value range is [0, 10240].
 - **`drop_pad_mode`** (`int`): Optional. Specifies whether to enable drop_pad mode. The default value is `0`. 0: enables dropless mode, where `expert_capacity` is not verified. 1: enables drop_pad mode.
-- **`expert_tokens_num_type`** (`int`): Optional. Histogram mode. The default value is `0`. Valid values are `0`, `1`, or `2`. `0` enables cumsum mode; `1` enables count mode, where the output value is the number of tokens processed by each expert; and `2` enables `key_value` mode, where the output value consists of key-value pairs containing the expert IDs and the corresponding numbers of tokens processed by each expert.
+- **`expert_tokens_num_type`** (`int`): Optional. Histogram mode. The default value is `0`. Valid values are `0`, `1`, or `2`. `0` enables cumsum mode; `1` enables count mode, where the output value is the number of tokens processed by each expert, and `2` enables `key_value` mode, where the output value consists of key-value pairs containing the expert IDs and the corresponding numbers of tokens processed by each expert.
 - **`expert_tokens_num_flag`** (`bool`): Optional. Specifies whether to output `expert_token_cumsum_or_count`. Valid values are `False` or `True`. The default value is `False`.
 - **`quant_mode`** (`int`): Optional. Quantization mode. The default value is `-1`. The values supported by each product are as follows:
 
     <!-- npu="A3,910b" id8 -->
-    - Atlas A2 products, Atlas A3 products: Valid values are -1, 0, and 1. -1 indicates no quantization; 0 indicates static quantization; and 1 indicates `torch.int8` dynamic quantization.
+    - Atlas A2 products, Atlas A3 products: Valid values are -1, 0, and 1. -1 indicates no quantization; 0 indicates static quantization, and 1 indicates `torch.int8` dynamic quantization.
     <!-- end id8 -->
     <!-- npu="310p" id9 -->
     - Atlas inference products: Only the value -1 is supported, indicating no quantization.
@@ -667,7 +667,7 @@ torch_npu.npu_moe_init_routing_v2(x, expert_idx, *, scale=None, offset=None, act
 
 ## Return Values<a name="en-us_topic_0000002271534921_section18510124618368"></a>
 
-- **`expanded_x`** (`Tensor`): Features extended based on `expert_idx`. In dropless scenarios, the shape is `(NUM_ROWS * K, H)`. In active scenarios, the shape is `(min(activeNum, NUM_ROWS * K), H)`. In drop-pad scenarios, this parameter must be 3D with shape `(expertNum, expertCapacity, H)`. In non-quantization scenarios, the data type is the same as that of `x`. When `quant_mode` is 0/1, the data type is `torch.int8`; when it is 2/4/14/16, the data type is `torch.float8_e5m2`; when it is 3/5/15/17, the data type is `torch.float8_e4m3fn`; when it is 6/7/8, the data type is `torch_npu.hifloat8`; when it is 9, the data type is `torch_npu.float4_e2m1fn_x2`; when it is 11/12, the data types are `torch.float8_e5m2`/`torch.float8_e4m3fn` respectively; when it is 13, the data type is `torch_npu.int4`. The data layout must be ND. In quantization scenarios, the output value is meaningless when the data type of `x` is `torch.int8`.
+- **`expanded_x`** (`Tensor`): Features extended based on `expert_idx`. In dropless scenarios, the shape is `(NUM_ROWS * K, H)`. In active scenarios, the shape is `(min(activeNum, NUM_ROWS * K), H)`. In drop-pad scenarios, this parameter must be 3D with shape `(expertNum, expertCapacity, H)`. In non-quantization scenarios, the data type is the same as that of `x`. When `quant_mode` is 0/1, the data type is `torch.int8`. When it is 2/4/14/16, the data type is `torch.float8_e5m2`. When it is 3/5/15/17, the data type is `torch.float8_e4m3fn`. When it is 6/7/8, the data type is `torch_npu.hifloat8`. When it is 9, the data type is `torch_npu.float4_e2m1fn_x2`. When it is 11/12, the data types are `torch.float8_e5m2`/`torch.float8_e4m3fn` respectively. When it is 13, the data type is `torch_npu.int4`. The data layout must be ND. In quantization scenarios, the output value is meaningless when the data type of `x` is `torch.int8`.
 - **`expanded_row_idx`** (`Tensor`): Mapping between `expanded_x` and `x`. This parameter must be 1D with shape `(NUM_ROWS * K,)`. The data type is `torch.int32`. The data layout must be ND. When `row_idx_type` is `1`, the first `available_idx_num` elements are valid data. Invalid data is uninitialized. When `row_idx_type` is `0`, invalid elements are padded with `-1`.
 - **`expert_token_cumsum_or_count`** (`Tensor`): Statistical results or cumulative values of the numbers of tokens processed by each expert.
     - When `expert_tokens_num_type` is `0`, this parameter indicates the prefix sums of the numbers of tokens processed by sorted experts within the `active_expert_range`.
@@ -693,7 +693,7 @@ torch_npu.npu_moe_init_routing_v2(x, expert_idx, *, scale=None, offset=None, act
         - In non-quantization scenarios (other data types), when `scale` is provided, the first `available_idx_num` elements are valid data. In dynamic quantization scenarios, the output contains intermediate values of `scale` from the quantization computation process, and the first `available_idx_num` elements are valid data. This output is not available in static quantization scenarios.
     <!-- end id13 -->
     <!-- npu="310p" id14 -->
-    - Atlas inference products: This output is not `expanded_scale` but `expert_tokens_before_capacity` (Tensor, with shape `(expert_num,)`), indicating the statistical results of the numbers of tokens processed by each expert before dropping.
+    - Atlas inference products: This output is not `expanded_scale` but `expert_tokens_before_capacity` (tensor, with shape `(expert_num,)`), indicating the statistical results of the numbers of tokens processed by each expert before dropping.
     <!-- end id14 -->
 
 ## Constraints<a name="en-us_topic_0000002271534921_section75102046193618"></a>

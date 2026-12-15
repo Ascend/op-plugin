@@ -27,19 +27,19 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Input Tensor. The data type can be `torch.bfloat16` or `torch.float16`. The data layout can be ND. Non-contiguous Tensors are supported.
-- **`rotation`** (`Tensor`): Required. Rotation matrix Tensor. The shape can be 2D. The data type can be `torch.bfloat16` or `torch.float16`. The data layout can be ND. Non-contiguous Tensors are supported.
-- **`alpha`** (`Tensor`): Optional. Scaling factor for the rotation angle. It must be a 1D `Tensor`. The default value is None.
+- **`x`** (`Tensor`): Required. Input tensor. The data type can be `torch.bfloat16` or `torch.float16`. The data layout can be ND. Non-contiguous tensors are supported.
+- **`rotation`** (`Tensor`): Required. Rotation matrix tensor. The shape can be 2D. The data type can be `torch.bfloat16` or `torch.float16`. The data layout can be ND. Non-contiguous tensors are supported.
+- **`alpha`** (`Tensor`): Optional. Scaling factor for the rotation angle. It must be a 1D `Tensor`. The default value is `None`.
 - **`dst_dtype`** (`int`): Optional. Specifies the type of the quantization output. When None is passed, it is processed as `torch.int8`. The supported quantization output types are `torch.int8`, `torch.quint4x2`, `torch_npu.float4_e2m1fn_x2`, `torch.float8_e5m2`, and `torch.float8_e4m3fn`.
-- **`axis`** (`int`): Optional. Specifies the axis of the quantization output. The default value is -1.
-- **`round_mode`** (`str`): Optional. Specifies the rounding mode. The value can be "rint", "round", or "floor". The default value is "rint".
-- **`scale_alg`** (`int`): Optional. Specifies the scale algorithm. The default value is 0.
-- **`dst_type_max`** (`float`): Optional. Specifies the maximum value of the quantization output. The default value is 0.0.
-- **`transpose_y`** (`bool`): Optional. Specifies whether to transpose the output. The default value is False. Only False is supported in the current version.
+- **`axis`** (`int`): Optional. Specifies the axis of the quantization output. The default value is `-1`.
+- **`round_mode`** (`str`): Optional. Specifies the rounding mode. The value can be "rint", "round", or "floor". The default value is `"rint"`.
+- **`scale_alg`** (`int`): Optional. Specifies the scale algorithm. The default value is `0`.
+- **`dst_type_max`** (`float`): Optional. Specifies the maximum value of the quantization output. The default value is `0.0`.
+- **`transpose_y`** (`bool`): Optional. Specifies whether to transpose the output. The default value is `False`. Only False is supported in the current version.
 
 ## Return Values
 
-- **`y`** (`Tensor`): Quantization output. The data type is determined by `dst_dtype`. The data layout can be ND. For integer scenarios, non-contiguous Tensors are supported.
+- **`y`** (`Tensor`): Quantization output. The data type is determined by `dst_dtype`. The data layout can be ND. For integer scenarios, non-contiguous tensors are supported.
 - **`scale`** (`Tensor`): Output quantization factor. The data type is determined by `dst_dtype`. When `dst_dtype` is an MX type (`torch_npu.float4_e2m1fn_x2`/`torch.float8_e5m2`/`torch.float8_e4m3fn`), `scale` is an MX-format quantization factor (`torch.uint8` representing `torch.float8_e8m0fnu`). For other types, `scale` is a pertoken quantization factor (`torch.float32`).
 
 ## Constraints
@@ -49,7 +49,7 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
 - This API supports graph mode only on Atlas A2 products and Atlas A3 products.
 <!-- end id20 -->
 <!-- npu="950" id21 -->
-- This API does not support graph mode on Ascend 950PR&950DT products.
+- Graph mode is not supported by this API on Ascend 950PR&950DT products.
 <!-- end id21 -->
 - The following constraints apply to the shape of the input data:
     <!-- npu="A3,910b" id5 -->

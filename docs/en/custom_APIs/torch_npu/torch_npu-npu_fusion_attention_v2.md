@@ -69,10 +69,10 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
 - **`value`** (`Tensor`): Required. $value$ in the formula. The number of dimensions can be 3 or 4. The data layout can be ND. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32` (for product-specific data type constraints when query_rope/key_rope is passed, see the description of the `query_rope` parameter). It must be the same as the data type of query and key.
 - **`head_num`** (`int`): Required. Number of heads on a single NPU, that is, the length of the N axis of the input query.
 - **`input_layout`** (`str`): Required. Data layout of the input `query`, `key`, and `value`. BSH, SBH, BSND, BNSD, and TND are supported (case-insensitive). When `input_layout` is TND, it is a varlen scenario, and `actual_seq_qlen`/`actual_seq_kvlen` must be passed. Unless otherwise specified, S indicates the sequence length of `query` or `key`/`value`, Sq indicates the sequence length of query, Skv indicates the sequence length of `key`/`value`, and SS indicates Sq\*Skv.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`pse`** (`Tensor`): Optional. $pse$ in the formula, that is, position encoding. It must be used together with `pse_type`. The default value is None. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`pse`** (`Tensor`): Optional. $pse$ in the formula, that is, position encoding. It must be used together with `pse_type`. The default value is `None`. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND.
   - In non-varlen scenarios, four-dimensional input is supported, including the BNSS, BN1Skv, and 1NSS formats.
-  - If Sq is greater than 1024 in a non-varlen scenario, or in a varlen scenario where Sq and Skv of each batch have the same length and `sparse_mode` is 0, 2, or 3 in a lower-triangular mask scenario, alibi position encoding compression can be enabled. In this case, only the last 1024 rows of the original PSE need to be input for memory optimization, that is, alibi\_compress = ori\_pse[:, :, -1024:, :]. When the parameter differs for each batch, input BNHSkv (H=1024); when it is the same for each batch, input 1NHSkv (H=1024). The applicability of compression in varlen scenarios is as follows:
+  - If Sq is greater than 1024 in a non-varlen scenario, or in a varlen scenario where Sq and Skv of each batch have the same length and `sparse_mode` is 0, 2, or 3 in a lower-triangular mask scenario, alibi position encoding compression can be enabled. In this case, only the last 1024 rows of the original PSE need to be input for memory optimization, that is, alibi\_compress = ori\_pse[:, :, -1024:, :]. When the parameter differs for each batch, input BNHSkv (H=1024). When it is the same for each batch, input 1NHSkv (H=1024). The applicability of compression in varlen scenarios is as follows:
 
     <!-- npu="950" id4 -->
     - Ascend 950PR&950DT products: Compression is also supported in varlen scenarios.
@@ -84,7 +84,7 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
   - When `pse_type` is 2 or 3, the data type must be `torch.float32`, and the corresponding supported shape range is [B, N] or [N].
 - **`padding_mask`** (`Tensor`): Optional. Reserved parameter. It is not used currently. Pass None.
 - **`atten_mask`** (`Tensor`): Optional. $atten\_mask$ in the formula. The value 1 (or True) indicates that the position does not participate in the computation (is masked), and the value 0 (or False) indicates that the position participates in the computation (is retained). The data type can be `torch.bool` or `torch.uint8`. The data layout can be ND. The input shape can be in the BNSS, B1SS, 11SS, or SS format. In varlen scenarios, only the SS format is supported, where SS is maxSq and maxSkv respectively.
-- **`query_rope`** (`Tensor`): Optional. $query\_rope$ in the formula, that is, the RoPE extension input of query. It must be passed together with `key_rope`. The default value is None. It is supported only in varlen scenarios (input_layout is TND), and `atten_mask` must be passed. The data layout can be ND. The shape type [TND] is supported. The Head-Dim must satisfy (qRoPED == kRoPED), D must be a multiple of 8 and less than or equal to the D of query, key, and value. The supported data types are as follows:
+- **`query_rope`** (`Tensor`): Optional. $query\_rope$ in the formula, that is, the RoPE extension input of query. It must be passed together with `key_rope`. The default value is `None`. It is supported only in varlen scenarios (input_layout is TND), and `atten_mask` must be passed. The data layout can be ND. The shape type [TND] is supported. The Head-Dim must satisfy (qRoPED == kRoPED), D must be a multiple of 8 and less than or equal to the D of query, key, and value. The supported data types are as follows:
 
   <!-- npu="950" id5 -->
   - Ascend 950PR&950DT products: The same as `query` (`torch.float16`, `torch.bfloat16`, `torch.float32`).
@@ -92,16 +92,16 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
   <!-- npu="A3,910b" id14 -->
   - Atlas A3 products and Atlas A2 products: Only `torch.bfloat16` is supported.
   <!-- end id14 -->
-- **`key_rope`** (`Tensor`): Optional. $key\_rope$ in the formula, that is, the RoPE extension input of key. It must be passed together with `query_rope`. The default value is None. It is supported only in varlen scenarios (input_layout is TND), and `atten_mask` must be passed. The data type, data layout, shape, and Head-Dim constraints are the same as those of `query_rope`.
-- **`scale`** (`float`): Optional. Scaling coefficient, used as the scalar value of Muls in the computation flow. The default value is 1.
-- **`keep_prob`** (`float`): Optional. Proportion of 1 in Dropout. The value range is (0, 1]. The default value is 1, indicating that all values are retained. When query_rope/key_rope is passed, keep_prob must be 1.
-- **`pre_tokens`** (`int`): Optional. Used for sparse computation. It indicates the left boundary of the sliding window. The default value is 2147483647.
-- **`next_tokens`** (`int`): Optional. Used for sparse computation. It indicates the right boundary of the sliding window. The default value is 2147483647. For the relationship between the values of `next_tokens` and `pre_tokens` and `atten_mask`, see the `sparse_mode` parameter. If the parameter values are inconsistent with the `atten_mask` distribution, accuracy problems may occur.
-- **`inner_precise`** (`int`): Optional. Used to improve precision. The default value is 0. Currently, 0 and 1 are reserved configuration values, and 2 enables invalid row computation. Its function is to avoid precision loss caused by an entire row being masked during computation, but this configuration degrades performance. If the operator can determine that an invalid row scenario exists, it automatically enables invalid row computation, for example, when `sparse_mode` is 3 and Sq > Skv.
-- **`prefix`** (`List[int]`): Optional. N value of each batch in the prefix sparse computation scenario. The default value is None. The data type can be `torch.int64`. When Sq > Skv, the N value range of prefix is [0, Skv]. When Sq <= Skv, the N value range of prefix is [Skv-Sq, Skv]. Varlen scenarios do not support non-compressed prefix (that is, sparse_mode=5 is not supported).
-- **`actual_seq_qlen`** (`List[int]`): Optional. This parameter must be passed in varlen scenarios. It indicates the cumulative sum length of each S of `query`. The default value is None. The data type can be `torch.int64`. The length range is 1 to 2K, and each element must be less than or equal to 1M. For example, if the actual S length list is [2, 2, 2, 2, 2], pass `actual_seq_qlen` as [2, 4, 6, 8, 10].
-- **`actual_seq_kvlen`** (`List[int]`): Optional. This parameter must be passed in varlen scenarios. It indicates the cumulative sum length of each S of `key`/`value`. The default value is None. The data type can be `torch.int64`. The length range is 1 to 2K, and each element must be less than or equal to 1M. For example, if the actual S length list is [2, 2, 2, 2, 2], pass `actual_seq_kvlen` as [2, 4, 6, 8, 10].
-- **`sparse_mode`** (`int`): Optional. Sparse mode. The default value is 0. When `atten_mask` is None, the `sparse_mode`, `pre_tokens`, and `next_tokens` parameters do not take effect, and full computation is used. For the principles of different modes, see [References](torch_npu-npu_fusion_attention.md#references). The value scenarios are as follows.
+- **`key_rope`** (`Tensor`): Optional. $key\_rope$ in the formula, that is, the RoPE extension input of key. It must be passed together with `query_rope`. The default value is `None`. It is supported only in varlen scenarios (input_layout is TND), and `atten_mask` must be passed. The data type, data layout, shape, and Head-Dim constraints are the same as those of `query_rope`.
+- **`scale`** (`float`): Optional. Scaling coefficient, used as the scalar value of Muls in the computation flow. The default value is `1`.
+- **`keep_prob`** (`float`): Optional. Proportion of 1 in Dropout. The value range is (0, 1]. The default value is `1`, indicating that all values are retained. When query_rope/key_rope is passed, keep_prob must be 1.
+- **`pre_tokens`** (`int`): Optional. Used for sparse computation. It indicates the left boundary of the sliding window. The default value is `2147483647`.
+- **`next_tokens`** (`int`): Optional. Used for sparse computation. It indicates the right boundary of the sliding window. The default value is `2147483647`. For the relationship between the values of `next_tokens` and `pre_tokens` and `atten_mask`, see the `sparse_mode` parameter. If the parameter values are inconsistent with the `atten_mask` distribution, accuracy problems may occur.
+- **`inner_precise`** (`int`): Optional. Used to improve precision. The default value is `0`. Currently, 0 and 1 are reserved configuration values, and 2 enables invalid row computation. Its function is to avoid precision loss caused by an entire row being masked during computation, but this configuration degrades performance. If the operator can determine that an invalid row scenario exists, it automatically enables invalid row computation, for example, when `sparse_mode` is 3 and Sq > Skv.
+- **`prefix`** (`List[int]`): Optional. N value of each batch in the prefix sparse computation scenario. The default value is `None`. The data type can be `torch.int64`. When Sq > Skv, the N value range of prefix is [0, Skv]. When Sq <= Skv, the N value range of prefix is [Skv-Sq, Skv]. Non-compressed prefix is not supported in varlen scenarios (that is, `sparse_mode=5` is not supported).
+- **`actual_seq_qlen`** (`List[int]`): Optional. This parameter must be passed in varlen scenarios. It indicates the cumulative sum length of each S of `query`. The default value is `None`. The data type can be `torch.int64`. The length range is 1 to 2K, and each element must be less than or equal to 1M. For example, if the actual S length list is [2, 2, 2, 2, 2], pass `actual_seq_qlen` as [2, 4, 6, 8, 10].
+- **`actual_seq_kvlen`** (`List[int]`): Optional. This parameter must be passed in varlen scenarios. It indicates the cumulative sum length of each S of `key`/`value`. The default value is `None`. The data type can be `torch.int64`. The length range is 1 to 2K, and each element must be less than or equal to 1M. For example, if the actual S length list is [2, 2, 2, 2, 2], pass `actual_seq_kvlen` as [2, 4, 6, 8, 10].
+- **`sparse_mode`** (`int`): Optional. Sparse mode. The default value is `0`. When `atten_mask` is None, the `sparse_mode`, `pre_tokens`, and `next_tokens` parameters do not take effect, and full computation is used. For the principles of different modes, see [References](torch_npu-npu_fusion_attention.md#references). The value scenarios are as follows.
 
   | sparse_mode | Meaning | Note |
   | --- | --- | --- |
@@ -118,9 +118,9 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
   - Varlen scenarios (input_layout is TND) support the values 0, 1, 2, 3, 4, 6, 7, and 8. Non-varlen scenarios support the values 0 to 6.
   - When the `atten_mask` of the entire network is the same and its shape is smaller than 2048\*2048, the defaultMask mode is recommended to reduce memory usage.
 
-- **`gen_mask_parallel`** (`bool`): Optional. Control switch for the DSA generation of the dropout random number vector mask. The default value is True: parallel computation with the same AI Core. If set to False: serial computation with the same AI Core.
-- **`sync`** (`bool`): Optional. When `gen_mask_parallel=True`, controls whether to synchronously wait for dropout mask generation to complete. The default value is False: the dropout mask is generated asynchronously. If set to True: the dropout mask is generated synchronously.
-- **`pse_type`** (`int`): Optional. Controls the order of mul and add computations. The default value is 1. The meanings of different values are as follows.
+- **`gen_mask_parallel`** (`bool`): Optional. Control switch for the DSA generation of the dropout random number vector mask. The default value is `True`: parallel computation with the same AI Core. If set to `False`: serial computation with the same AI Core.
+- **`sync`** (`bool`): Optional. When `gen_mask_parallel=True`, controls whether to synchronously wait for dropout mask generation to complete. The default value is `False`: the dropout mask is generated asynchronously. If set to `True`: the dropout mask is generated synchronously.
+- **`pse_type`** (`int`): Optional. Controls the order of mul and add computations. The default value is `1`. The meanings of different values are as follows.
 
   | pse_type | Meaning | Note |
   | --- | --- | --- |
@@ -132,29 +132,29 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
   - When `pse_type` is 2 or 3, currently only the case where Sq and Skv have the same length is supported.
   - When query_rope/key_rope is passed, `pse_type` supports only the value 1.
 
-- **`q_start_idx`** (`List[int]`): Optional. Start index in the global sequence of the query in the current block in the outer-cut scenario. The default value is None. The data type can be `torch.int64`.
-- **`kv_start_idx`** (`List[int]`): Optional. Start index in the global sequence of the key and value in the current block in the outer-cut scenario. The default value is None. The data type can be `torch.int64`.
-- **`softmax_layout`** (`str`): Optional. Controls the data layout of the softmax output (softmax_max and softmax_sum) in TND scenarios. The default value is "". Only "" and "TND" can be passed, and "TND" can be passed only when `input_layout` is TND. The output formats of softmax_max and softmax_sum in TND scenarios are as follows:
+- **`q_start_idx`** (`List[int]`): Optional. Start index in the global sequence of the query in the current block in the outer-cut scenario. The default value is `None`. The data type can be `torch.int64`.
+- **`kv_start_idx`** (`List[int]`): Optional. Start index in the global sequence of the key and value in the current block in the outer-cut scenario. The default value is `None`. The data type can be `torch.int64`.
+- **`softmax_layout`** (`str`): Optional. Controls the data layout of the softmax output (softmax_max and softmax_sum) in TND scenarios. The default value is `""`. Only "" and "TND" can be passed, and "TND" can be passed only when `input_layout` is TND. The output formats of softmax_max and softmax_sum in TND scenarios are as follows:
 
   <!-- npu="950" id6 -->
-  - Ascend 950PR&950DT products: When "TND" is passed, the softmax output layout is TN8; otherwise, it is BNS8.
+  - Ascend 950PR&950DT products: When "TND" is passed, the softmax output layout is TN8. Otherwise, it is BNS8.
   <!-- end id6 -->
   <!-- npu="A3,910b" id18 -->
-  - Atlas A3 products and Atlas A2 products: When "TND" is passed, the softmax output layout is TND; otherwise, it is NTD.
+  - Atlas A3 products and Atlas A2 products: When "TND" is passed, the softmax output layout is TND. Otherwise, it is NTD.
   <!-- end id18 -->
-- **`sink`** (`Tensor`): Optional. Bias of each attention head. The default value is None. The shape is [head\_num]. The data type can be `torch.float32` only.
-- **`dropout_mask`** (`Tensor`): Optional. Externally passed dropout mask. The default value is None. When it is not passed, it is automatically generated by the API according to `keep_prob`, `seed`, and `offset`.
-- **`seed`** (`int`): Optional. Seed of the Philox algorithm for DSA generation of the dropout mask. The default value is 0. The seed in the return value is the seed actually used, which can be used for backward computation.
-- **`offset`** (`int`): Optional. Offset of the Philox algorithm for DSA generation of the dropout mask. The default value is 0. The offset in the return value is the offset actually used, which can be used for backward computation.
+- **`sink`** (`Tensor`): Optional. Bias of each attention head. The default value is `None`. The shape is [head\_num]. The data type can be `torch.float32` only.
+- **`dropout_mask`** (`Tensor`): Optional. Externally passed dropout mask. The default value is `None`. When it is not passed, it is automatically generated by the API according to `keep_prob`, `seed`, and `offset`.
+- **`seed`** (`int`): Optional. Seed of the Philox algorithm for DSA generation of the dropout mask. The default value is `0`. The seed in the return value is the seed actually used, which can be used for backward computation.
+- **`offset`** (`int`): Optional. Offset of the Philox algorithm for DSA generation of the dropout mask. The default value is `0`. The offset in the return value is the offset actually used, which can be used for backward computation.
 
 ## Return Values
 
-There are 7 outputs in total, with types **Tensor, Tensor, Tensor, Tensor, int, int, int** in order.
+There are 7 outputs in total, with types **tensor, tensor, tensor, tensor, int, int, int** in order.
 
 - **`attention_out`** (`Tensor`): Final output of the formula. The data type and shape type are the same as those of query (in BNSD scenarios, the output shape is [B, N, Sq, Dv]; in TND scenarios, the output shape is [T, N, Dv], where Dv is the Head-Dim of value).
 - **`softmax_max`** (`Tensor`): Max intermediate result of the softmax computation, used for backward computation. The data type is `torch.float32`. In non-varlen scenarios, the shape is [B, N, Sq, 8]. In varlen (TND) scenarios, the shape is [T, N, 8].
 - **`softmax_sum`** (`Tensor`): Sum intermediate result of the softmax computation, used for backward computation. The data type is `torch.float32`. In non-varlen scenarios, the shape is [B, N, Sq, 8]. In varlen (TND) scenarios, the shape is [T, N, 8].
-- **`softmax_out`** (`Tensor`): Reserved parameter. It is not used currently. An empty Tensor is returned.
+- **`softmax_out`** (`Tensor`): Reserved parameter. It is not used currently. An empty tensor is returned.
 - **`seed`** (`int`): Seed of the Philox algorithm for DSA generation of the dropout mask. It returns the seed actually used, which can be used for backward computation.
 - **`offset`** (`int`): Offset of the Philox algorithm for DSA generation of the dropout mask. It returns the offset actually used, which can be used for backward computation.
 - **`numels`** (`int`): Number of elements in the dropout mask.
@@ -183,7 +183,7 @@ There are 7 outputs in total, with types **Tensor, Tensor, Tensor, Tensor, int, 
   <!-- npu="A3,910b" id16 -->
   - Atlas A3 products and Atlas A2 products: Not supported. The shapes of `key` and `value` must be completely the same (including Head-Dim).
   <!-- end id16 -->
-- D: Head-Dim must satisfy (qD == kD && kD >= vD), and the value range is 1 to 768. The applicability of unequal D (kD > vD) is as follows:
+- D: Head-Dim must satisfy (qD == kD && kD >= vD), and the value range is 1 to 768. The applicability of unequal D (kD > vD) is as follows.
 
   <!-- npu="950" id9 -->
   - Ascend 950PR&950DT products: Supported.
@@ -200,20 +200,20 @@ There are 7 outputs in total, with types **Tensor, Tensor, Tensor, Tensor, int, 
 
 - Varlen scenarios (input_layout is TND):
   - `actual_seq_qlen` and `actual_seq_kvlen` must be passed, and their lengths must be equal and cannot be empty.
-  - The `atten_mask` input does not support padding, that is, no row in `atten_mask` can be all 1s.
+  - Padding is not supported for the `atten_mask` input; that is, no row in `atten_mask` can be all `1`s.
   - The S length of a batch in `actual_seq_qlen` can be 0, but `pse` input is not supported in this case. For example, if the actual S lengths are [2, 2, 0, 2, 2], pass `actual_seq_qlen` as [2, 4, 4, 6, 8].
   - Trailing batches can be excluded from the computation. In this case, pass the corresponding number of 0s at the end of `actual_seq_qlen` and `actual_seq_kvlen`. For example, if the actual S lengths are [2, 3, 4, 5, 6] and the last two batches do not participate in the computation, pass `actual_seq_qlen` as [2, 5, 9, 0, 0].
   - The length range of `actual_seq_qlen` and `actual_seq_kvlen` is 1 to 2K. When prefix input exists, the maximum supported length is 1K.
 - The N of the input query and the N of key/value can be different, but they must be proportional, that is, Nq/Nkv must be a non-zero integer. The value range of Nq is 1 to 256. When Nq/Nkv > 1, it is GQA (grouped-query attention). When Nq/Nkv = 1, it is MHA (multi-head attention). Unless otherwise specified, N in this document indicates Nq.
 - The value range of `keep_prob` is (0, 1]. When query_rope/key_rope is passed, `keep_prob` must be 1 (dropout is not supported).
 - Value constraints of `sparse_mode`:
-  - When `sparse_mode` is 1, 2, 3, 4, 5, 6, 7, or 8, the corresponding correct `atten_mask` must be passed; otherwise, the computation result will be incorrect.
+  - When `sparse_mode` is 1, 2, 3, 4, 5, 6, 7, or 8, the corresponding correct `atten_mask` must be passed. Otherwise, the computation result will be incorrect.
   - When `sparse_mode` is set to 1, 2, 3, 5, or 6, the `pre_tokens` and `next_tokens` configured by the user do not take effect.
   - When `sparse_mode` is set to 0 or 4, the ranges of `atten_mask`, `pre_tokens`, and `next_tokens` must be consistent.
   - In band scenarios, `pre_tokens` and `next_tokens` must have an intersection.
   - When `sparse_mode` is set to 3, invalid row computation is automatically enabled when Sq > Skv.
   - When `sparse_mode` is set to 7 or 8, the optional parameter `pse` is not supported.
-- In the `prefix` sparse computation scenario, B must not be greater than 32. Varlen scenarios do not support non-compressed prefix, that is, sparse_mode=5 is not supported.
+- In the `prefix` sparse computation scenario, B must not be greater than 32. Non-compressed prefix is not supported in varlen scenarios; that is, `sparse_mode=5` is not supported.
 - When `query_rope` and `key_rope` are passed:
   - They are supported only in varlen scenarios (input_layout is TND), and `atten_mask` must be passed.
   - qRoPED must be equal to kRoPED, and D must be a multiple of 8 and less than or equal to the D of query, key, and value.

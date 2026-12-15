@@ -17,10 +17,10 @@
 
 ## Function
 
-Packs an input Tensor of the `torch.int32` type for storage as `torch_npu.int4`. Every eight `torch_npu.int4` values are carried by one `torch.int32` value, and they are stored in an interleaved manner.
+Packs an input tensor of the `torch.int32` type for storage as `torch_npu.int4`. Every eight `torch_npu.int4` values are carried by one `torch.int32` value, and they are stored in an interleaved manner.
 
 <!-- npu="950" id11 -->
-Ascend 950PR&950DT products: In addition to the preceding capability, these products also support packing an input Tensor of the `torch.float32` type for storage as `torch_npu.float4_e2m1fn_x2`. Every eight `torch_npu.float4_e2m1fn_x2` values are carried by one `torch.float32` value, and they are stored in an interleaved manner.
+Ascend 950PR&950DT products: In addition to the preceding capability, these products also support packing an input tensor of the `torch.float32` type for storage as `torch_npu.float4_e2m1fn_x2`. Every eight `torch_npu.float4_e2m1fn_x2` values are carried by one `torch.float32` value, and they are stored in an interleaved manner.
 <!-- end id11 -->
 
 ## Prototype
@@ -138,7 +138,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
 
 - Graph mode call
 
-  - $ND$ format, input type `torch.int32`
+  - ND data layout, input type `torch.int32`
 
     ```python
     import torch
@@ -166,7 +166,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
 
     npu_weight = cpu_weight.npu()
 
-    # Determine whether to convert the ND format to the NZ format
+    # Determine whether to convert the ND data layout to the NZ data layout
     if is_weight_nz:
         npu_weight = torch_npu.npu_format_cast(npu_weight, 29)
     # int32 to int4pack
@@ -190,7 +190,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     npu_out = model(cpu_x.npu(), weight_int4pack, cpu_antiquantscale.npu(), cpu_antiquantoffset.npu(), None, None, None, 0)
     ```
 
-  - $FRACTAL\_NZ$ format, input type `torch.int32`
+  - FRACTAL_NZ data layout, input type `torch.int32`
 
     ```python
     import torch
@@ -217,7 +217,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
         cpu_antiquantoffset = torch.zeros((1, n),dtype=torch.float16)
     npu_weight = cpu_weight.npu()
 
-    # Determine whether to convert the ND format to the NZ format
+    # Determine whether to convert the ND data layout to the NZ data layout
     if is_weight_nz:
         # nd to fractal_nz
             npu_weight = torch_npu.npu_format_cast(npu_weight.npu(), 29, customize_dtype=cpu_x.dtype)
@@ -240,7 +240,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     ```
 
   <!-- npu="950" id9 -->
-  - $ND$ format, input type `torch.float32`, supported only on Ascend 950PR&950DT products
+  - ND data layout, input type `torch.float32`, supported only on Ascend 950PR&950DT products
 
     ```python
     import torch
@@ -271,7 +271,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
         cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (k // antiquant_group_size, n), dtype=torch.uint8) # Use uint8 to carry scale data
     npu_weight = cpu_weight.npu()
 
-    # Determine whether to convert the ND format to the NZ format
+    # Determine whether to convert the ND data layout to the NZ data layout
     if is_weight_nz:
         npu_weight = torch_npu.npu_format_cast(npu_weight, 29, customize_dtype=torch.float16)
     weight_packed = torch_npu.npu_convert_weight_to_int4pack(npu_weight)
@@ -293,7 +293,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     ```
   <!-- end id9 -->
   <!-- npu="950" id10 -->
-  - $FRACTAL\_NZ$ format, input type `torch.float32`, supported only on Ascend 950PR&950DT products
+  - FRACTAL_NZ data layout, input type `torch.float32`, supported only on Ascend 950PR&950DT products
 
     ```python
     import torch
@@ -324,7 +324,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
         cpu_antiquantscale = torch.randint(127 - 5, 127 + 5, (k // antiquant_group_size, n), dtype=torch.uint8) # Use uint8 to carry scale data
     npu_weight = cpu_weight.npu()
 
-    # Determine whether to convert the ND format to the NZ format
+    # Determine whether to convert the ND data layout to the NZ data layout
     if is_weight_nz:
         npu_weight = torch_npu.npu_format_cast(npu_weight, 29, customize_dtype=torch.float16)
     weight_packed = torch_npu.npu_convert_weight_to_int4pack(npu_weight)

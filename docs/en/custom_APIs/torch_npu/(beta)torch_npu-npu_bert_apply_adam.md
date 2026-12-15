@@ -43,7 +43,7 @@ torch_npu.npu_bert_apply_adam(lr, beta1, beta2, epsilon, grad, max_grad_norm, gl
 
 `tuple[Tensor, Tensor, Tensor]`
 
-Returns a tuple containing the three Tensors `var`, `m`, and `v`, which are the output tensors corresponding to the `var`, `m`, and `v` passed in `out`, respectively.
+Returns a tuple containing the three tensors `var`, `m`, and `v`, which are the output tensors corresponding to the `var`, `m`, and `v` passed in `out`, respectively.
 
 ## Example
 

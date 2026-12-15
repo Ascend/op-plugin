@@ -60,7 +60,7 @@ None
 
 - When the value of `level` is 2, this feature currently affects only `torch.mm` computation results.
 
-- This API does not support dynamic modification. Changing the configuration during operator delivery or execution causes unexpected behavior.
+- Dynamic modification is not supported by this API. Changing the configuration during operator delivery or execution causes unexpected behavior.
 
 - Calling this API overrides any prior `torch.use_deterministic_algorithms` configuration based on the specified `level`.
 

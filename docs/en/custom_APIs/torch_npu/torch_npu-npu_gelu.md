@@ -21,15 +21,15 @@
 
 ## Function
 
-- Function: computes the Gaussian Error Linear Unit (GELU) activation function.
+- Description: computes the Gaussian Error Linear Unit (GELU) activation function.
 - Formulas:
 
-    The expression of Gaussian Error Linear Unit (GELU) is:
+    The expression of GELU is:
     $$
     \text{GELU}(x) = x \cdot \Phi(x)
     $$
 
-    $\Phi(x)$ is the CDF (cumulative distribution function) of the Gaussian distribution, and its expression is:
+    $\Phi(x)$ is the cumulative distribution function (CDF) of the Gaussian distribution, and its expression is:
     $$
     \Phi(x) = P(X \leq x) = \frac{1}{2} \left[ 1 + \text{erf}\left(\frac{x}{\sqrt{2}}\right) \right]
     $$
@@ -52,7 +52,7 @@ torch_npu.npu_gelu(self, *, approximate='none') -> Tensor
     - Atlas A2 products and Ascend 950PR&950DT products: The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
     <!-- end id6 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`approximate`** (`str`): Optional. Activation function mode used for calculation, which can be set to `"none"` or `"tanh"`. `"none"` indicates `erf` mode and `"tanh"` indicates `tanh` mode.
 
 ## Return Values

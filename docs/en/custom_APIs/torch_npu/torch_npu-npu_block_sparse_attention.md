@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: BlockSparseAttention, that is, sparse attention computation. It supports the block-level sparse mode, in which `block_sparse_mask` specifies the KV blocks selected by each Q block, implementing efficient sparse attention.
+- Description: BlockSparseAttention, that is, sparse attention computation. It supports the block-level sparse mode, in which `block_sparse_mask` specifies the KV blocks selected by each Q block, implementing efficient sparse attention.
 
 - Formulas: The sparse block size is blockShapeX × blockShapeY, and `block_sparse_mask` specifies the sparse mode:
 
@@ -53,7 +53,7 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
   - Ascend 950DT products: **blockShapeY must be a multiple of 16**.
   <!-- end id8 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`q_input_layout`** (`str`): Optional. Layout of `query`. The default value is `"TND"`. Currently, only `"TND"` and `"BNSD"` are supported.
 

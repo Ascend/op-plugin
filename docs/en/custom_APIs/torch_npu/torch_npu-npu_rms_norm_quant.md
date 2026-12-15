@@ -23,7 +23,7 @@
 
 ## Function
 
-- Function: RmsNormQuant is a normalization operation commonly used by large models. Compared with the LayerNorm operation, it removes the part that subtracts the mean. The RmsNormQuant operation fuses the RmsNorm operation and the Quantize operation after RmsNorm, reducing load and store operations.
+- Description: RmsNormQuant is a normalization operation commonly used by foundation models. Compared with the LayerNorm operation, it removes the part that subtracts the mean. The RmsNormQuant operation fuses the RmsNorm operation and the Quantize operation after RmsNorm, reducing load and store operations.
 - Formulas:
   
   $$
@@ -124,7 +124,7 @@ torch_npu.npu_rms_norm_quant(x, gamma, beta, scale, offset, epsilon=1e-06, dst_d
 <!-- npu="910b" id23 -->
 - Atlas A2 products: When `dst_dtype` is `torch.quint4x2`, the last dimension of `x`, `gamma`, and `beta` must be an even number, and the last dimension of `x` must be divisible by 8.
 <!-- end id23 -->
-- Data types supported by each product model:
+- Data types supported by each product model
   
   <!-- npu="A3,910b" id24 -->
   - Atlas A2 products and Atlas A3 products

@@ -23,7 +23,7 @@
 
 ## Function
 
-Updates the values in `input` with the values in `updates` according to the specified `indices`, and saves the result to the output Tensor. The data in `input` itself is not changed.
+Updates the values in `input` with the values in `updates` according to the specified `indices`, and saves the result to the output tensor. The data in `input` itself is not changed.
 
 ## Prototype
 

@@ -8,7 +8,7 @@
 
 ## Function
 
-- Function: performs the quantized matrix multiplication of the tensor x1 and the tensor x2. Only 3D tensors are supported. The tensors support transposition, and the transposition sequence changes according to the passed sequence. perm\_x1 indicates the transposition sequence of the tensor x1, and perm\_x2 indicates the transposition sequence of the tensor x2. The dimension with the sequence value 0 is the batch dimension, and the matrix multiplication is performed on the other two dimensions.
+- Description: performs the quantized matrix multiplication of the tensor x1 and the tensor x2. Only 3D tensors are supported. The tensors support transposition, and the transposition sequence changes according to the passed sequence. perm\_x1 indicates the transposition sequence of the tensor x1, and perm\_x2 indicates the transposition sequence of the tensor x2. The dimension with the sequence value 0 is the batch dimension, and the matrix multiplication is performed on the other two dimensions.
 - Formulas:
 
     T1, T2, and Ty describe the transposition sequences through the parameters perm\_x1, perm\_x2, and perm\_y respectively.
@@ -28,7 +28,7 @@ torch_npu.npu_transpose_quant_batchmatmul(x1, x2, dtype, *, bias=None, x1_scale=
 - **`x1`** (`Tensor`): Required. First matrix in the matrix multiplication. The data layout can be `ND`. Only 3D input is supported, with shape `(m, b, k)`. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`.
 - **`x2`** (`Tensor`): Required. Second matrix in the matrix multiplication. The data layout can be `ND` or `NZ`. Only 3D input is supported, with shape `(b, k, n)` or `(b, n, k)`. The size of the `k` dimension of `x2` must be the same as that of `x1`. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`.
 - **`dtype`** (`int`): Required. Data type of the output. Supported values are `torch.float16`, `torch.bfloat16`, and `torch_npu.hifloat8`.
-- \*: Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- \*: Variables before it are position-dependent and must be passed in order. Variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`bias`** (`Tensor`): Optional. Bias matrix for the matrix multiplication. This parameter is not supported in the current version. Use the default value.
 - **`x1_scale`** (`Tensor`): Optional. Quantization scale for the left matrix. The data layout can be `ND`. The data type can be `torch.float32`, `torch.float8_e8m0fnu`, or `torch.int64`. The shape can be 1D or 4D.
 - **`x2_scale`** (`Tensor`): Optional. Quantization scale for the right matrix. The data layout can be `ND`. The data type can be `torch.float32`, `torch.float8_e8m0fnu`, or `torch.int64`. The shape can be 1D or 4D.
@@ -55,19 +55,19 @@ torch_npu.npu_transpose_quant_batchmatmul(x1, x2, dtype, *, bias=None, x1_scale=
 - Graph mode supports the K-C and mx quantization modes.
 - In the K-C quantization scenario:
   - `x1_scale` and `x2_scale` support only 1D input. The shape of `x1_scale` must be (m,), and the shape of `x2_scale` must be (n,).
-  - `x2` supports only the ND format input.
+  - `x2` supports only inputs with the ND data layout.
   - Only 512 is supported for k, and only 128 is supported for n.
   - `perm_x2` supports only [0, 1, 2].
 
 - In the mx quantization scenario:
   - `x1` and `x2` support only `torch.float8_e4m3fn` input. Only multiples of 64 are supported for k.
-  - `x1_scale` and `x2_scale` support only 4D input. The shape of `x1_scale` must be (m, b, k/64, 2). When `perm_x2` is [0,1,2], the shape of `x2_scale` must be (b, k/64, n, 2); when `perm_x2` is [0,2,1], the shape of `x2_scale` must be (b, n, k/64, 2).
+  - `x1_scale` and `x2_scale` support only 4D input. The shape of `x1_scale` must be (m, b, k/64, 2). When `perm_x2` is [0,1,2], the shape of `x2_scale` must be (b, k/64, n, 2). When `perm_x2` is [0,2,1], the shape of `x2_scale` must be (b, n, k/64, 2).
   - Converting `x2` to an Ascend-friendly data layout is supported to improve the transfer efficiency. Call `torch_npu.npu_format_cast` to convert the input `x2` (weight) to an Ascend-friendly data layout.
 
 - In the T-C quantization scenario:
   - `x1` and `x2` support only `torch_npu.hifloat8` input.
-  - `x2` supports only the ND format input.
-  - `x1_scale` and `x2_scale` support only 1D input. `x1_scale` can be empty; when it is not empty, its shape must be (1,). The shape of `x2_scale` must be (n,).
+  - `x2` supports only inputs with the ND data layout.
+  - `x1_scale` and `x2_scale` support only 1D input. `x1_scale` can be empty. When it is not empty, its shape must be (1,). The shape of `x2_scale` must be (n,).
 
 ## Example
 

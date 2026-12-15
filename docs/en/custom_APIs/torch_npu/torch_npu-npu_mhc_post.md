@@ -8,7 +8,7 @@
 
 ## Function
 
-- Function: performs Post Mapping on the output of the $l$-th layer $h_l^{out}$ and Res Mapping on the input of the $l$-th layer $x_l$ in the mHC (Manifold-Constrained Hyper-Connections) architecture, and then applies a residual connection to the two, obtaining the input of the $(l+1)$-th layer $x_{l+1}$. When `h_res` is `None`, Res Mapping is skipped and the residual addition is performed directly.
+- Description: performs Post Mapping on the output of the $l$-th layer $h_l^{out}$ and Res Mapping on the input of the $l$-th layer $x_l$ in the mHC (Manifold-Constrained Hyper-Connections) architecture, and then applies a residual connection to the two, obtaining the input of the $(l+1)$-th layer $x_{l+1}$. When `h_res` is `None`, Res Mapping is skipped and the residual addition is performed directly.
 - Formulas:
 
     When `h_res` is provided:

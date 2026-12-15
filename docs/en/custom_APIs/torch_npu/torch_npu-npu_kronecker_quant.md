@@ -11,7 +11,7 @@
 
 ## Function
 
-- **API function**: In inference scenarios, this API performs two matrix multiplications on the input Tensor in sequence and quantizes the matrix multiplication result to the `torch_npu.int4` type or `torch_npu.float4_e2m1fn_x2` type.
+- **API function**: In inference scenarios, this API performs two matrix multiplications on the input tensor in sequence and quantizes the matrix multiplication result to the `torch_npu.int4` type or `torch_npu.float4_e2m1fn_x2` type.
 
   pertoken quantization supports the `torch_npu.int4` output type and packs every eight values into the `torch.int32` type for output. It also outputs a `torch.float32` quantization scaling coefficient.
 
@@ -93,20 +93,20 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Source data Tensor to be quantized, `x` in the formulas. The data type can be `torch.float16` or `torch.bfloat16`. The shape is (K, M, N). The data layout can be ND.
-- **`kronecker_p1`** (`Tensor`): Required. Left multiplication matrix of `x`, `kroneckerP1` in the formulas. The data type is the same as that of `x`. The shape is (M, M). The data layout can be ND.
-- **`kronecker_p2`** (`Tensor`): Required. Right multiplication matrix of `x`, `kroneckerP2` in the formulas. The data type is the same as that of `x`. The shape is (N, N) (when `dst_dtype` is `torch_npu.float4_e2m1fn_x2`, the shape can be (0,0)). The data layout can be ND.
-- **`clip_ratio`** (`float`): **Optional**. Clipping ratio for quantization, `clipRatio` in the formulas. The data type can be `float`. The value range is (0, 1.0]. The default value is None, indicating clipping at a ratio of 1.0.
+- **`x`** (`Tensor`): Required. Source data tensor to be quantized, $x$ in the formulas. The data type can be `torch.float16` or `torch.bfloat16`. The shape is (K, M, N). The data layout can be ND.
+- **`kronecker_p1`** (`Tensor`): Required. Left multiplication matrix of `x`, $kroneckerP1$ in the formulas. The data type is the same as that of `x`. The shape is (M, M). The data layout can be ND.
+- **`kronecker_p2`** (`Tensor`): Required. Right multiplication matrix of `x`, $kroneckerP2$ in the formulas. The data type is the same as that of `x`. The shape is (N, N) (when `dst_dtype` is `torch_npu.float4_e2m1fn_x2`, the shape can be (0,0)). The data layout can be ND.
+- **`clip_ratio`** (`float`): **Optional**. Clipping ratio for quantization, $clipRatio$ in the formulas. The data type can be `float`. The value range is (0, 1.0]. The default value is `None`, indicating clipping at a ratio of 1.0.
 - **`dst_dtype`** (`ScalarType`): **Optional**. Target output type of quantization. If the output type is `torch_npu.float4_e2m1fn_x2`, this value is `torch_npu.float4_e2m1fn_x2`. If the output type is `torch.int`, this parameter does not need to be filled.
 - **`dst_type_max`** (`float`): **Optional**. Maximum value of the quantized data target. The data type can be `float`. The value range is 0.0 or 6.0-12.0. The value 0.0 indicates that this parameter is not used. The value 6.0-12.0 indicates the maximum value of the target data type. This value can be set only when the data type is `torch_npu.float4_e2m1fn_x2`.
 
 ## Return Values
 
-- **`out`** (`Tensor`): Quantized output, `out` in the formulas. The data layout can be ND.
+- **`out`** (`Tensor`): Quantized output, $out$ in the formulas. The data layout can be ND.
   - pertoken quantization: The data type can be `torch.int32`, and the shape is (K, M, N / 8).
   - pergroup quantization: The data type can be `torch_npu.float4_e2m1fn_x2`, and the shape is (K, M*N).
 
-- **`quant_scale`** (`Tensor`): Quantization scaling coefficient, `quantScale` in the formulas. The data layout can be ND.
+- **`quant_scale`** (`Tensor`): Quantization scaling coefficient, $quantScale$ in the formulas. The data layout can be ND.
   - pertoken quantization: The data type can be `torch.float32`, and the shape is (K,).
   - pergroup quantization: The data type can be `torch.float8_e8m0fnu`, and the shape is (K, ceilDiv(M*N, 64), 2). For example, if the input shape is (16, 128, 64), the shape of `out` is (16, 8192) and the shape of `quant_scale` is (16, 128, 2).
 
@@ -115,9 +115,9 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
 - This API supports inference scenarios only.
 - This API supports only single-operator mode and TorchAir graph mode.
 - Variables used in the shape description:
-  - K: Size of the first dimension of the input Tensor `x`. The value range is [1, 262144].
-  - M: Size of the middle dimension of the input Tensor `x`. The value range is [1, 256].
-  - N: Size of the last dimension of the input Tensor `x`. The value range is [1, 256], and N must be even. If the output type of `out` is `torch.int32`, N must be a multiple of 8.
+  - K: Size of the first dimension of the input tensor `x`. The value range is [1, 262144].
+  - M: Size of the middle dimension of the input tensor `x`. The value range is [1, 256].
+  - N: Size of the last dimension of the input tensor `x`. The value range is [1, 256], and N must be even. If the output type of `out` is `torch.int32`, N must be a multiple of 8.
 
 ## Examples
 

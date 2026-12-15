@@ -65,7 +65,7 @@ public:
 
 ## Constraints
 
-- To achieve better concurrency and performance, all the HCCL communication operations provided by this class are asynchronous functions. You need to call WorkHCCL::wait() or WorkHCCL::synchronize() to ensure that the task is completed.
+- To achieve better concurrency and performance, all the HCCL communication operations provided by this class are asynchronous functions. You must call `WorkHCCL::wait()` or `WorkHCCL::synchronize()` to ensure that the task is complete.
 - This class inherits from the native `c10d::Backend`. For details about the related interfaces of the basic communication operators it implements, see the [native documentation](https://docs.pytorch.org/docs/stable/distributed.html); no additional description is provided in this document. The list of basic communication operators is as follows:<br>
 broadcast<br>
 allreduce<br>

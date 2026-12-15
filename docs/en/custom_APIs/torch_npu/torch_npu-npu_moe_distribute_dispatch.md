@@ -110,14 +110,14 @@ torch_npu.npu_moe_distribute_dispatch(x, expert_ids, group_ep, ep_world_size, ep
     - Atlas A2 products: The following condition must also be met: `moe_expert_num/(ep_world_size - shared_expert_rank_num) <= 24`.
     <!-- end id7 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`scales`** (`Tensor`): **Optional**. Weights of each expert. This parameter is omitted in non-quantization scenarios and is optional in dynamic quantization scenarios. If provided, it must be 2D. When shared experts are present, the shape is `(shared_expert_num+moe_expert_num, H)`; when no shared experts are present, the shape is `(moe_expert_num, H)`. The data layout is ND. Non-contiguous tensors are not supported.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`scales`** (`Tensor`): **Optional**. Weights of each expert. This parameter is omitted in non-quantization scenarios and is optional in dynamic quantization scenarios. If provided, it must be 2D. When shared experts are present, the shape is `(shared_expert_num+moe_expert_num, H)`. When no shared experts are present, the shape is `(moe_expert_num, H)`. The data layout is ND. Non-contiguous tensors are not supported.
 
     <!-- npu="910b" id8 -->
-    - Atlas A2 products: The data type supports `torch.float32`. When `HCCL_INTRA_PCIE_ENABLE` is 1 and `HCCL_INTRA_ROCE_ENABLE` is 0, the default value must be passed.
+    - Atlas A2 products: The data type can be `torch.float32`. When `HCCL_INTRA_PCIE_ENABLE` is 1 and `HCCL_INTRA_ROCE_ENABLE` is 0, the default value must be passed.
     <!-- end id8 -->
     <!-- npu="950,A3" id9 -->
-    - Atlas A3 products, Ascend 950DT products: The data type supports `torch.float32`. When `quant_mode` is 0, this parameter does not need to be passed. When `quant_mode` is 2, valid data or null can be passed. When valid data is passed, the shape is `(H,)`, `(shared_expert_num+moe_expert_num, H)`, or `(moe_expert_num, H)`.
+    - Atlas A3 products, Ascend 950DT products: The data type can be `torch.float32`. When `quant_mode` is 0, this parameter does not need to be passed. When `quant_mode` is 2, valid data or null can be passed. When valid data is passed, the shape is `(H,)`, `(shared_expert_num+moe_expert_num, H)`, or `(moe_expert_num, H)`.
     <!-- end id9 -->
 
 - **`x_active_mask`** (`Tensor`): **Optional**. Specifies whether the tokens in `x` are valid. A value of `false` indicates invalid.
@@ -192,7 +192,7 @@ torch_npu.npu_moe_distribute_dispatch(x, expert_ids, group_ep, ep_world_size, ep
     - Atlas A2 products: This parameter is not supported currently. Use the default value.
     <!-- end id26 -->
     <!-- npu="A3" id27 -->
-    - Atlas A3 products: The value range is [0, 4]. A value of `0` indicates that there is no shared expert, and the default value is 1.
+    - Atlas A3 products: The value range is [0, 4]. A value of `0` indicates that there is no shared expert, and the default value is `1`.
     <!-- end id27 -->
     <!-- npu="950" id28 -->
     - Ascend 950DT products: In the current version, only 1 is supported, where 1 indicates one shared expert.
@@ -207,7 +207,7 @@ torch_npu.npu_moe_distribute_dispatch(x, expert_ids, group_ep, ep_world_size, ep
     - Atlas A3 products and Ascend 950DT products: The value range is [0, ep_world_size). A value of `0` indicates that there is no shared expert; a non-zero value requires `ep_world_size % shared_expert_rank_num = 0`.
     <!-- end id30 -->
 
-- **`quant_mode`** (`int`): **Optional**. Quantization mode. Valid values: `0` indicates non-quantization (default), and `2` indicates dynamic quantization. When `quant_mode` is `2`, `dynamic_scales` is not `None`; when `quant_mode` is `0`, `dynamic_scales` is `None`.
+- **`quant_mode`** (`int`): **Optional**. Quantization mode. Valid values: `0` indicates non-quantization (default), and `2` indicates dynamic quantization. When `quant_mode` is `2`, `dynamic_scales` is not `None`. When `quant_mode` is `0`, `dynamic_scales` is `None`.
 - **`global_bs`** (`int`): **Optional**. Global batch size of the EP domain.
 
     <!-- npu="910b" id31 -->
@@ -274,8 +274,8 @@ torch_npu.npu_moe_distribute_dispatch(x, expert_ids, group_ep, ep_world_size, ep
 <!-- end id41 -->
 - Variables used in the shapes of parameters are as follows:
     - `BS`: Number of tokens to be sent.
-        - For shared experts, when `global_bs` is `0`, `A=BS*shared_expert_num/shared_expert_rank_num` must be satisfied; when `global_bs` is not `0`, `A=global_bs*shared_expert_num/shared_expert_rank_num` must be satisfied.
-        - For MoE experts, when `global_bs` is `0`, `A>=BS*ep_world_size*min(local_expert_num, K)` must be satisfied; when `global_bs` is not `0`, `A>=global_bs*min(local_expert_num, K)` must be satisfied.
+        - For shared experts, when `global_bs` is `0`, `A=BS*shared_expert_num/shared_expert_rank_num` must be satisfied. When `global_bs` is not `0`, `A=global_bs*shared_expert_num/shared_expert_rank_num` must be satisfied.
+        - For MoE experts, when `global_bs` is `0`, `A>=BS*ep_world_size*min(local_expert_num, K)` must be satisfied. When `global_bs` is not `0`, `A>=global_bs*min(local_expert_num, K)` must be satisfied.
 
     - H: hidden size.
 
@@ -325,10 +325,10 @@ torch_npu.npu_moe_distribute_dispatch(x, expert_ids, group_ep, ep_world_size, ep
     Before calling this API, verify that the configured HCCL_BUFFSIZE environment variable is reasonable.
 
     > [!NOTE]
-    > CANN environment variable HCCL_BUFFSIZE: memory size occupied by a single communication domain, in MB. The default value is 200 MB if not configured.
+    > CANN environment variable HCCL_BUFFSIZE: memory size occupied by a single communication domain, in MB. The default value is `200` MB if not configured.
 
     <!-- npu="910b" id51 -->
-    - Atlas A2 products: The value must be >= 2*(BS*ep_world_size*min(local_expert_num, K)*H*sizeof(`torch.uint16`)+2MB).
+    - Atlas A2 products: The value must be >= 2*(BS*ep_world_size*min(local_expert_num, K)*H*sizeof(`torch.uint16`)+2 MB).
     <!-- end id51 -->
     <!-- npu="A3" id52 -->
     - Atlas A3 products: The value must be >=2 and must satisfy >= 2*(local_expert_num*max_bs*ep_world_size*Align512(Align32(2*H)+64)+(K+shared_expert_num)*max_bs*Align512(2*H)), where local_expert_num must be the number of experts on the current MoE expert rank.
@@ -338,7 +338,7 @@ torch_npu.npu_moe_distribute_dispatch(x, expert_ids, group_ep, ep_world_size, ep
     <!-- end id53 -->
 
 <!-- npu="910b" id54 -->
-- Atlas A2 products: Configuring the environment variables `HCCL_INTRA_PCIE_ENABLE=1` and `HCCL_INTRA_ROCE_ENABLE=0` can reduce the cross-server communication data volume and improve operator performance. In this case, the condition `HCCL_BUFFSIZE >= moe_expert_num * BS * (H * sizeof(dtypeX) + 4 * ((K + 7) / 8 * 8) * sizeof(`torch.uint32`)) + 4MB + 100MB` must be satisfied. Furthermore, for the input parameter `moe_expert_num`, only the condition `moe_expert_num % (ep_world_size - shared_expert_rank_num) == 0` must be satisfied, and the condition `moe_expert_num / (ep_world_size - shared_expert_rank_num) <= 24` is not required.
+- Atlas A2 products: Configuring the environment variables `HCCL_INTRA_PCIE_ENABLE=1` and `HCCL_INTRA_ROCE_ENABLE=0` can reduce the cross-server communication data volume and improve operator performance. In this case, the condition `HCCL_BUFFSIZE >= moe_expert_num * BS * (H * sizeof(dtypeX) + 4 * ((K + 7) / 8 * 8) * sizeof(torch.uint32)) + 4MB + 100MB` must be satisfied. Furthermore, for the input parameter `moe_expert_num`, only the condition `moe_expert_num % (ep_world_size - shared_expert_rank_num) == 0` must be satisfied, and the condition `moe_expert_num / (ep_world_size - shared_expert_rank_num) <= 24` is not required.
 <!-- end id54 -->
 - Communication domain usage constraints:
     - In a model, the `npu_moe_distribute_dispatch` and `npu_moe_distribute_combine` operators support only the same EP communication domain, and no other operator is allowed in the domain.

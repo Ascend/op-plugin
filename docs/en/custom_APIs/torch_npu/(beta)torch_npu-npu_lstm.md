@@ -36,7 +36,7 @@ torch_npu.npu_lstm(x, weight, bias, seqMask, h, c, has_biases, num_layers, dropo
 - **`has_biases`** (`bool`): If set to `True`, biases exist.
 - **`num_layers`** (`int`): Number of recurrent layers. Currently, only a single layer is supported.
 - **`dropout`** (`float`): If the value is non-zero, a dropout layer is introduced on the output of each LSTM layer except the last one, and the dropout discard probability is equal to the value of the `dropout` parameter. Currently, this parameter is not supported.
-- **`train`** (`bool`): Optional. Specifies whether training is executed inside the operator. The default value is `True`.
+- **`train`** (`bool`): Specifies whether training is executed inside the operator. The default value is `True`.
 - **`bidirectional`** (`bool`): If set to `True`, the LSTM is bidirectional. Currently, this parameter is not supported.
 - **`batch_first`** (`bool`): If set to `True`, the input and output tensors are represented as `(batch, seq, feature)`. Currently, this parameter is not supported.
 - **`flag_seq`** (`bool`): If set to `True`, the input is a `PackedSequence`. Currently, this parameter is not supported.

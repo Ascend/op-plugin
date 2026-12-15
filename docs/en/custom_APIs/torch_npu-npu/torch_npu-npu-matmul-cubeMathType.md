@@ -47,7 +47,7 @@ torch_npu.npu.matmul.cube_math_type = CubeMathType
 | CubeMathType.USE_HF32       | 3    | Enables HF32 computation mode.                  |
 | CubeMathType.USE_FP32_ADD | 4    | Enables high-precision mode.              |
 
-The `aclnnAddmv`, `aclnnAddbmm`, `aclnnInplaceAddbmm`, `aclnnBatchMatMul`, `aclnnBatchMatMulWeightNz`, `aclnnGemm`, `aclnnAddmmWeightNz`, `aclnnMv`, `aclnnTransposeBatchMatMul`, and `aclnnTransposeBatchMatMulWeightNz` operators do not support `CubeMathType=4` and will fall back to `CubeMathType=0`. 
+`CubeMathType=4` is not supported by the `aclnnAddmv`, `aclnnAddbmm`, `aclnnInplaceAddbmm`, `aclnnBatchMatMul`, `aclnnBatchMatMulWeightNz`, `aclnnGemm`, `aclnnAddmmWeightNz`, `aclnnMv`, `aclnnTransposeBatchMatMul`, and `aclnnTransposeBatchMatMulWeightNz` operators, which will fall back to `CubeMathType=0`. 
 
 ## Return Values
 

@@ -20,7 +20,7 @@
 
 ## Function
 
-Converts the format of an NPU tensor. The return value type is `Tensor`, which represents the converted Tensor.
+Converts the format of an NPU tensor. The return value type is `Tensor`, which represents the converted tensor.
 
 ## Definition File
 
@@ -40,8 +40,8 @@ at::Tensor at_npu::native::npu_format_cast(const at::Tensor& self, int64_t acl_f
 
 **`customize_dtype`** (`int64_t`): Optional. Specifies the destination data type for the format conversion. This parameter can control the C0 value. The default value is `c10::nullopt`.
 
-- If no value is passed, the default value is `c10::nullopt`; the default C0 value is 16 for the `torch.float32` and `torch.int32` data types, and 32 for the `torch.int8` data type;
-- If `3` (corresponding to int(`torch.int32`)) is passed, the C0 value in the FRACTAL_NZ format is 8.
+- If no value is passed, the default value is `c10::nullopt`. The default C0 value is 16 for the `torch.float32` and `torch.int32` data types, and 32 for the `torch.int8` data type;
+- If `3` (corresponding to int(`torch.int32`)) is passed, the C0 value in the FRACTAL_NZ data layout is 8.
 
 ## Constraints
 
@@ -52,9 +52,9 @@ For Ascend 950DT products, the behavior of converting a tensor to a private form
 <!-- end id6 -->
 
 <!-- npu="950" id7 -->
-For Ascend 950DT products, the following special scenarios are currently not supported when converting a tensor to the FRACTAL_NZ format:
+For Ascend 950DT products, the following special scenarios are currently not supported when converting a tensor to the FRACTAL_NZ data layout:
 
 - If the `dtype` of `self` is the same as that of `customize_dtype` and the data type is `torch.float16` or `torch.bfloat16`, and the dimensions of `self` are expressed as [k, n], the case where k is 1 is not supported.
-- After this API is called to convert a tensor to the FRACTAL_NZ format, operations that modify the Tensor are not supported, including `contiguous`, `pad`, `view`, `slice`, and so on.
-- If either of the last two dimensions of the shape of `self` is 1, `transpose` is not supported after the conversion to the FRACTAL_NZ format.
+- After this API is called to convert a tensor to the FRACTAL_NZ data layout, operations that modify the tensor are not supported, including `contiguous`, `pad`, `view`, `slice`, and so on.
+- If either of the last two dimensions of the shape of `self` is 1, `transpose` is not supported after the conversion to the FRACTAL_NZ data layout.
 <!-- end id7 -->

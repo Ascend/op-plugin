@@ -8,7 +8,7 @@
 
 ## Function
 
-- Function: quantizes each group at the granularity of basic blocks according to the start value of the passed group index (`group_list`), quantizing to (FP8/HiF8) and outputting the quantization parameter scale (`torch.float32`).
+- Description: quantizes each group at the granularity of basic blocks according to the start value of the passed group index (`group_list`), quantizing to (FP8/HiF8) and outputting the quantization parameter scale (`torch.float32`).
 - Formulas:
 
 $$
@@ -28,17 +28,17 @@ torch_npu.npu_grouped_dynamic_block_quant(input, group_list, *, min_scale=0.0, r
 
 - **`input`** (`Tensor`): Required. Input tensor, $input$ in the formula. The tensor must be 2D or 3D, with shape `[M, N]` or `[B, M, N]`. The data layout can be `ND`. The data type can be `torch.bfloat16` or `torch.float16`. Non-contiguous tensors are supported. Empty tensors are supported.
 - **`group_list`** (`Tensor`): Required. Start index of the quantization group. The value must be greater than or equal to 0 and must be non-decreasing, and the last value must be equal to the size of the -2 axis of `input`. Only 1D is supported. The data layout can be ND. The data type can be `torch.int32`. Non-contiguous tensors are supported. Empty tensors are supported.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`min_scale`** (`float`): Optional. Minimum value used in the scale computation, $min\_scale$ in the formulas. The value must be greater than or equal to 0. The default value is 0.0. The data type is `float32`.
-- **`round_mode`** (`str`): Optional. Approximation mode used when casting the high-bit data to the target data type at the end. The default is "rint".
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`min_scale`** (`float`): Optional. Minimum value used in the scale computation, $min\_scale$ in the formulas. The value must be greater than or equal to 0. The default value is `0.0`. The data type is `float32`.
+- **`round_mode`** (`str`): Optional. Approximation mode used when casting the high-bit data to the target data type at the end. The default value is `"rint"`.
   - When dst_type is `torch.float8_e5m2`/`torch.float8_e4m3fn`, the supported mode is "rint".
   - When dst_type is `torch_npu.hifloat8`, the supported modes are "round" and "hybrid".
 
 - **`dst_type`** (`int`): Optional. Data type of y after data conversion. The supported values are 290 (`torch_npu.hifloat8`), 291 (`torch.float8_e5m2`), and 292 (`torch.float8_e4m3fn`)/36. The default type is `torch.float8_e5m2`.
-- **`row_block_size`** (`int`): Optional. Quantization granularity on the M axis. The supported values are 1, 128, 256, and 512. The default value is 1.
-- **`col_block_size`** (`int`): Optional. Quantization granularity on the N axis. The supported values are 64, 128, 192, and 256. The default value is 128.
-- **`group_list_type`** (`int`): Optional. Function type of group_list. The default value is 0, indicating that group_list is in cumsum mode.
-- **`dst_type_max`** (`float`): Optional. Maximum positive value when the target quantization type is `torch_npu.hifloat8`. The value range is [0.0, 32768.0]. The default value is 0.0, indicating that the default maximum positive value of the `torch_npu.hifloat8` type is used.
+- **`row_block_size`** (`int`): Optional. Quantization granularity on the M axis. The supported values are 1, 128, 256, and 512. The default value is `1`.
+- **`col_block_size`** (`int`): Optional. Quantization granularity on the N axis. The supported values are 64, 128, 192, and 256. The default value is `128`.
+- **`group_list_type`** (`int`): Optional. Function type of group_list. The default value is `0`, indicating that group_list is in cumsum mode.
+- **`dst_type_max`** (`float`): Optional. Maximum positive value when the target quantization type is `torch_npu.hifloat8`. The value range is [0.0, 32768.0]. The default value is `0.0`, indicating that the default maximum positive value of the `torch_npu.hifloat8` type is used.
 
 ## Return Values
 

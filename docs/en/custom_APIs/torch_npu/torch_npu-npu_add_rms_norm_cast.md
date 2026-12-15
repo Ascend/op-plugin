@@ -35,19 +35,19 @@ torch_npu.npu_add_rms_norm_cast(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor
 
 ## Parameters
 
-- **`x1`** (`Tensor`): Required. Original data input to be normalized, $x1$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 1 to 8 dimensions.
-- **`x2`** (`Tensor`): Required. Original data input to be normalized, $x2$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The shape and data type must be the same as those of `x1`.
-- **`gamma`** (`Tensor`): Required. Weight Tensor in the normalization process, $gamma$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The data type must be the same as that of `x1`. The shape can have 1 to 8 dimensions and must be the same as the dimensions of `x1` that require normalization.
+- **`x1`** (`Tensor`): Required. Original data input to be normalized, $x1$ in the formulas. The data layout can be ND. Empty and non-contiguous tensors are supported. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 1 to 8 dimensions.
+- **`x2`** (`Tensor`): Required. Original data input to be normalized, $x2$ in the formulas. The data layout can be ND. Empty and non-contiguous tensors are supported. The shape and data type must be the same as those of `x1`.
+- **`gamma`** (`Tensor`): Required. Weight tensor in the normalization process, $gamma$ in the formulas. The data layout can be ND. Empty and non-contiguous tensors are supported. The data type must be the same as that of `x1`. The shape can have 1 to 8 dimensions and must be the same as the dimensions of `x1` that require normalization.
 - **`epsilon`** (`float`): Optional. Input $epsilon$ in the formulas, used to prevent division by zero. The data type is `double`. A small positive value is recommended. The default value is `1e-6`.
 
 ## Return Values
 
-- **`y1`** (`Tensor`): Output Tensor after normalization and type conversion, $y1$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The data type can be `torch.float32`, and the shape is the same as that of the input `x1`.
-- **`y2`** (`Tensor`): Output Tensor after normalization, $y2$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The shape and data type must be the same as those of the input `x1`.
-- **`rstd`** (`Tensor`): Standard deviation of `x`, corresponding to $RMS(x)$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The data type can be `torch.float32`. The number of dimensions must be the same as that of `x1`. The dimensions that do not require normalization have the same sizes as the corresponding dimensions of `x1`, and the dimensions that require normalization have a size of 1. When the input `x1` is an empty Tensor, `rstd` must also be an empty Tensor. Examples of the relationship among the shapes of `x1`, `gamma`, and `rstd`:
+- **`y1`** (`Tensor`): Output tensor after normalization and type conversion, $y1$ in the formulas. The data layout can be ND. Empty and non-contiguous tensors are supported. The data type can be `torch.float32`, and the shape is the same as that of the input `x1`.
+- **`y2`** (`Tensor`): Output tensor after normalization, $y2$ in the formulas. The data layout can be ND. Empty and non-contiguous tensors are supported. The shape and data type must be the same as those of the input `x1`.
+- **`rstd`** (`Tensor`): Standard deviation of `x`, $RMS(x)$ in the formulas. The data layout can be ND. Empty and non-contiguous tensors are supported. The data type can be `torch.float32`. The number of dimensions must be the same as that of `x1`. The dimensions that do not require normalization have the same sizes as the corresponding dimensions of `x1`, and the dimensions that require normalization have a size of 1. When the input `x1` is an empty tensor, `rstd` must also be an empty tensor. Examples of the relationship among the shapes of `x1`, `gamma`, and `rstd`:
   - If `x1` has shape `(2, 3, 4, 8)` and `gamma` has shape `(8,)`, `rstd` has shape `(2, 3, 4, 1)`.
   - If `x1` has shape `(2, 3, 4, 8)` and `gamma` has shape `(4, 8)`, `rstd` has shape `(2, 3, 1, 1)`.
-- **`x`** (`Tensor`): Sum of `x1` and `x2`, $x$ in the formulas. The data layout can be ND. Empty and non-contiguous Tensors are supported. The shape and data type must be the same as those of the input `x1`.
+- **`x`** (`Tensor`): Sum of `x1` and `x2`, $x$ in the formulas. The data layout can be ND. Empty and non-contiguous tensors are supported. The shape and data type must be the same as those of the input `x1`.
 
 ## Constraints
 

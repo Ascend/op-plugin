@@ -31,4 +31,4 @@ void torch::npu::synchronize(int64_t device_index = -1)
 
 ## Parameters
 
-**`device_index`** (`int64_t`): Optional. Device index used for synchronization. The default value is `-1`, which specifies to synchronize the current device.
+**`device_index`** (`int64_t`): Optional. Device index for synchronization. The value can be a device index number or `-1` (default), which means synchronizing the current device.  

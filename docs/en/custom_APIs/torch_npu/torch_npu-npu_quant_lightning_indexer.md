@@ -14,7 +14,7 @@
 
 ## Function
 
-- Function: QuantLightningIndexer is the preprocessing computation module of SparseFlashAttention (SFA) in inference scenarios. It is used to select key sparse tokens and quantize the input query and key to implement 8-bit storage and 8-bit computation for maximum benefit.
+- Description: QuantLightningIndexer is the preprocessing computation module of SparseFlashAttention (SFA) in inference scenarios. It is used to select key sparse tokens and quantize the input query and key to implement 8-bit storage and 8-bit computation for maximum benefit.
 
 - Formulas:
     $$out = \text{Top-}k\left\{[1]_{1\times g}@\left[(W@[1]_{1\times S_{k}})\odot\text{ReLU}\left(\left(Scale_Q@Scale_K^T\right)\odot\left(Q_{index}^{INT8}@{\left(K_{index}^{INT8}\right)}^T\right)\right)\right]\right\}$$
@@ -51,7 +51,7 @@ query_dtype=None, key_dtype=None) -> Tensor
 
 - **`key_quant_mode`** (`int`): Optional. Quantization mode for `key`. Currently, only Per-Token-Head quantization is supported, and only the value `0` can be specified.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`actual_seq_lengths_query`** (`Tensor`): Optional. Valid token count of `query` in different batches. The data type can be `torch.int32`. If not specified, this parameter can be set to `None`, indicating that its length is identical to the size of the S dimension in the shape of `query`. The valid token count for each batch must not exceed the size of the S dimension in `query` and must be greater than or equal to 0. This parameter must be a 1D tensor of length `B`. When `layout_query` is `TND`, this parameter must be provided, where its element count determines the batch size `B`, and each element indicates the cumulative token count of the current batch and all preceding batches, representing a prefix sum. Therefore, the value of each element must be greater than or equal to that of the preceding element. Negative values are not allowed.
 

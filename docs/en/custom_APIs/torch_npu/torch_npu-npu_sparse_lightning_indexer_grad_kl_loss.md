@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: implements the backward function of npu_lightning_indexer and fuses the loss computation. npu_lightning_indexer is used to select the Top-k items with the highest intrinsic correlation between the `query` and the `key` of Attention and store them in `sparse_indices`, reducing the Attention computation amount in long-sequence scenarios and improving training performance.
+- Description: implements the backward function of npu_lightning_indexer and fuses the loss computation. npu_lightning_indexer is used to select the Top-k items with the highest intrinsic correlation between the `query` and the `key` of Attention and store them in `sparse_indices`, reducing the Attention computation amount in long-sequence scenarios and improving training performance.
 
 - Formulas:
 
@@ -79,15 +79,15 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 
 ## Parameters
 
-- **`query`**(`Tensor`): Required. Query in Attention, corresponding to $q_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be $(B, S1, N1, D)$ or $(T1, N1, D)$.
+- **`query`**(`Tensor`): Required. Query in Attention, $q_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be $(B, S1, N1, D)$ or $(T1, N1, D)$.
 
-- **`key`**(`Tensor`): Required. Key in Attention, corresponding to $K_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be $(B, S2, N2, D)$ or $(T2, N2, D)$.
+- **`key`**(`Tensor`): Required. Key in Attention, $K_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be $(B, S2, N2, D)$ or $(T2, N2, D)$.
 
-- **`query_index`**(`Tensor`): Required. Input `query` of the forward lightning_indexer, corresponding to $\tilde{q}_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be $(B, S1, N1index, D)$ or $(T1, N1index, D)$.
+- **`query_index`**(`Tensor`): Required. Input `query` of the forward lightning_indexer, $\tilde{q}_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be $(B, S1, N1index, D)$ or $(T1, N1index, D)$.
 
-- **`key_index`**(`Tensor`): Required. Input `key` of the forward lightning_indexer, corresponding to $\tilde{K}_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be $(B, S2, N2index, D)$ or $(T2, N2index, D)$.
+- **`key_index`**(`Tensor`): Required. Input `key` of the forward lightning_indexer, $\tilde{K}_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be $(B, S2, N2index, D)$ or $(T2, N2index, D)$.
 
-- **`weights`**(`Tensor`): Required. Weight coefficient of lightning_indexer, corresponding to $W_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16`, `torch.float16`, or `torch.float32`. The shape can be $(B, S1, N1index)$ or $(T1, N1index)$.
+- **`weights`**(`Tensor`): Required. Weight coefficient of lightning_indexer, $W_{t}$ in the formulas. The data layout can be $ND$. The data type can be `torch.bfloat16`, `torch.float16`, or `torch.float32`. The shape can be $(B, S1, N1index)$ or $(T1, N1index)$.
 
 - **`sparse_indices`**(`Tensor`): Required. Token indices of the sorted `key` and `key_index`. The data layout can be $ND$. The data type can be `torch.int32`. The shape can be $(B, S1, N2index, topK)$ or $(T1, N2index, topK)$.
 
@@ -105,7 +105,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 
 - **`actual_seq_klen`**(`list[int]`): Optional. This parameter must be passed in the TND scenario. Cumulative length of each S of key. The data type can be `torch.int64`. The data layout can be $ND$. The default value is `None`.
 
-- **`layout`**(`str`): Optional. Identifies the data layout format of the input `query`. $BSND$ and $TND$ are supported currently. The default value is "BSND".
+- **`layout`**(`str`): Optional. Identifies the data layout format of the input `query`. $BSND$ and $TND$ are supported currently. The default value is `"BSND"`.
 
 - **`sparse_mode`**(`int`): Optional. Sparse mode. The data type can be `int32`. The default value is `3`.
 
@@ -130,12 +130,12 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 
 - The data types of the parameters query, key, query_index, and key_index must be the same.
 - When the parameter weights is not `torch.float32`, the data types of the parameters query, key, query_index, key_index, and weights must be the same.
-- This API does not support graph mode calls currently.
+- Graph mode calls are not currently supported by this API.
 - Specification constraints
 
   | Item | Specification | Description |
   |---------|---------------------------------------|-----------------------|
-  | B       | 1~256                                 | -                     |
+  | B       | 1–256                                 | -                     |
   | S1, S2 | S1 supports 1 to 8K, and S2 supports 1 to 128K | S1 and S2 can have different lengths |
   | N1 | 32, 64, 128 | - |
   | N1index | 8, 16, 32, 64 | - |

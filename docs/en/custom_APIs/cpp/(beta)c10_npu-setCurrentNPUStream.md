@@ -17,7 +17,7 @@
 
 ## Function
 
-Sets the current NPU stream. This function is identical to `void c10::cuda::setCurrentCUDAStream(c10::cuda::CUDAStream stream)`.
+Sets the current NPU stream. It is equivalent to `void c10::cuda::setCurrentCUDAStream(c10::cuda::CUDAStream stream)`.
 
 ## Definition File
 

@@ -77,7 +77,7 @@
       $$
       Amax(D_{fp32}^b)=max(\{|d_{i}|\}_{i=1}^{k})
       $$
-      - Map FP32 to the range representable by the target data type. When `dst_type_max` is 0, $Amax(DType)$ is the maximum value representable by the target precision; when `dst_type_max` is not 0, $Amax(DType)$ is the value passed in `dst_type_max`:
+      - Map FP32 to the range representable by the target data type. When `dst_type_max` is 0, $Amax(DType)$ is the maximum value representable by the target precision. When `dst_type_max` is not 0, $Amax(DType)$ is the value passed in `dst_type_max`:
       $$
       S_{fp32}^b = \frac{Amax(D_{fp32}^b)}{Amax(DType)}
       $$
@@ -99,24 +99,24 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Input Tensor to be quantized. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 1 to 7 dimensions. Non-contiguous Tensors are supported. The data layout can be ND.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`axis`** (`int`): Optional. Axis on which quantization occurs. The value range is [-D, D-1], where D is the number of dimensions of x. The default value is -1.
+- **`input`** (`Tensor`): Required. Input tensor to be quantized. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 1 to 7 dimensions. Non-contiguous tensors are supported. The data layout can be ND.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`axis`** (`int`): Optional. Axis on which quantization occurs. The value range is [-D, D-1], where D is the number of dimensions of x. The default value is `-1`.
 - **`round_mode`** (`str`): Optional. Data conversion mode. The default value is `"rint"`.
   - When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the supported values are `"rint"`, `"floor"`, and `"round"`.
   - When `dst_type` is `torch.float8_e4m3fn` or `torch.float8_e5m2`, only `"rint"` is supported.
 - **`dst_type`** (`int`): Optional. Data type of the quantized output y. The supported types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, and `torch_npu.float4_e1m2fn_x2`. The default value is `torch_npu.float4_e2m1fn_x2`.
-- **`block_size`** (`int`): Optional. Number of elements quantized each time. It must be a multiple of 32. The value range is (0, 1024]. The default value is 32. When `scale_alg` is 2, only 32 is supported. When the data type of `input` is `torch.float32`, only 32 is supported, and the size of the dimension corresponding to `axis` must not be less than 32.
-- **`scale_alg`** (`int`): Optional. Algorithm for calculating `mxscale`. The default value is 0. The value range is 0 (scenario 1), 1 (scenario 2), or 2 (scenario 3).
+- **`block_size`** (`int`): Optional. Number of elements quantized each time. It must be a multiple of 32. The value range is (0, 1024]. The default value is `32`. When `scale_alg` is 2, only 32 is supported. When the data type of `input` is `torch.float32`, only 32 is supported, and the size of the dimension corresponding to `axis` must not be less than 32.
+- **`scale_alg`** (`int`): Optional. Algorithm for calculating `mxscale`. The default value is `0`. The value range is 0 (scenario 1), 1 (scenario 2), or 2 (scenario 3).
   - When `dst_type` is `torch_npu.float4_e1m2fn_x2`, only 0 is supported.
   - When `dst_type` is `torch_npu.float4_e2m1fn_x2`, only 0 and 2 are supported.
   - When `dst_type` is `torch.float8_e4m3fn` or `torch.float8_e5m2`, only 0 and 1 are supported.
-- **`dst_type_max`** (`float`): Optional. Maximum representable value of the target data type. The value can be 0.0 or 6.0 to 12.0. When the value is 0.0, the maximum value representable by the target precision is used. When the value is 6.0 to 12.0, the passed value is used. The default value is 0.0. This value can be set only when `dst_type` is `torch_npu.float4_e2m1fn_x2` and `block_size` is 32.
-- **`max_low_bound`** (`float`): Optional. Lower-bound clamp value of the maximum absolute value calculated for each block. The default value is 0.0, indicating that no clamping is performed. It takes effect only when `scale_alg` is 1. When `scale_alg` is not 1, it must be 0.0. The value is a non-negative number. When the value is greater than 0, the maximum absolute value of each block is compared with `max_low_bound`, and the larger value is used for scale calculation.
+- **`dst_type_max`** (`float`): Optional. Maximum representable value of the target data type. The value can be 0.0 or 6.0 to 12.0. When the value is 0.0, the maximum value representable by the target precision is used. When the value is 6.0 to 12.0, the passed value is used. The default value is `0.0`. This value can be set only when `dst_type` is `torch_npu.float4_e2m1fn_x2` and `block_size` is 32.
+- **`max_low_bound`** (`float`): Optional. Lower-bound clamp value of the maximum absolute value calculated for each block. The default value is `0.0`, indicating that no clamping is performed. It takes effect only when `scale_alg` is 1. When `scale_alg` is not 1, it must be 0.0. The value is a non-negative number. When the value is greater than 0, the maximum absolute value of each block is compared with `max_low_bound`, and the larger value is used for scale calculation.
 
 ## Return Values
 
-- **`y`** (`Tensor`): Quantized output Tensor. When `dst_type` is `torch.float8_e4m3fn` or `torch.float8_e5m2`, the data type of y corresponds to `dst_type`, and the shape is the same as that of the input `input`. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the actual data type of y is `torch.uint8`, and the last dimension of the shape is half the last dimension of `input` (every two FP4 values are packed into one `torch.uint8`). You need to unpack it to view the specific values.
+- **`y`** (`Tensor`): Quantized output tensor. When `dst_type` is `torch.float8_e4m3fn` or `torch.float8_e5m2`, the data type of y corresponds to `dst_type`, and the shape is the same as that of the input `input`. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the actual data type of y is `torch.uint8`, and the last dimension of the shape is half the last dimension of `input` (every two FP4 values are packed into one `torch.uint8`). To view the specific values, unpack it.
 - **`mxscale`** (`Tensor`): Quantization scale corresponding to each group. The logical data type is `torch.float8_e8m0fnu`, and the actual returned data type is `torch.uint8`. The shape of `mxscale` has one more dimension than the input `input`, and the last dimension is 2. The size of the `axis` dimension is the value of the corresponding axis of `input` divided by `block_size`, rounded up and padded to an even number (the pad value is 0). When `axis` is not the last axis, the `mxscale` output must be interleaved for every two rows of data.
 
 ## Constraints

@@ -50,13 +50,13 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 
 ## Parameters
 
-- **`x1`** (`Tensor`): **Required**. Left matrix input of the fused operator and the left matrix of the Matmul computation, corresponding to x1 in the formulas. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.float4_e2m1fn_x2`. The number of dimensions can only be 2D, with shape `(BS, H1)`. The data layout can be ND. **Non-contiguous Tensors are not supported.**
-- **`x2`** (`Tensor`): **Required**. Right matrix input of the fused operator and the right matrix of the Matmul computation, corresponding to x2 in the formulas. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.float4_e2m1fn_x2`. The number of dimensions can only be 2D, with shape `(H1, H2)`. The data layout can be ND. Transposed non-contiguous Tensors are supported.
+- **`x1`** (`Tensor`): **Required**. Left matrix input of the fused operator and the left matrix of the Matmul computation, $x1$ in the formulas. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.float4_e2m1fn_x2`. The number of dimensions can only be 2D, with shape `(BS, H1)`. The data layout can be ND. **Non-contiguous tensors are not supported.**
+- **`x2`** (`Tensor`): **Required**. Right matrix input of the fused operator and the right matrix of the Matmul computation, $x2$ in the formulas. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.float4_e2m1fn_x2`. The number of dimensions can only be 2D, with shape `(H1, H2)`. The data layout can be ND. Transposed non-contiguous tensors are supported.
 - **`hcom`** (`str`): **Required**. String that identifies the column group on the host side, that is, the communication domain name. It is obtained by using the get_hccl_comm_name API.
-- **`world_size`** (`int`): **Required**. Total number of ranks in the communication domain, corresponding to rankSize in the formulas. The supported range is [2, 4, 8, 16]. CCU supports only intra-node UB-domain interconnection, while AICPU supports inter-node UB-domain interconnection.
-- **`bias`** (`Tensor`): **Optional**. Bias accumulated after the matrix multiplication, corresponding to bias in the formulas. The data type can be `torch.float32`. The number of dimensions can only be 1D, with shape `(H2)`. The data layout can be ND.
-- **`x1_scale`** (`Tensor`): **Optional**. Quantization coefficient of the left matrix, corresponding to x1Scale in the formulas. In the K-C quantization scenario, the data type can be `torch.float32`, the number of dimensions is 1D, the shape is `(BS)`, and the data layout can be ND. In the MX quantization scenario, the data type can be `torch.float8_e8m0fnu`, the number of dimensions is 3D, the shape is `(BS, ceil(H1/64), 2)`, and the data layout can be ND.
-- **`x2_scale`** (`Tensor`): **Optional**. Quantization coefficient of the right matrix, corresponding to x2Scale in the formulas. In the K-C quantization scenario, the data type can be `torch.float32`, the number of dimensions is 1D, the shape is `(H2)`, and the data layout can be ND. In the MX quantization scenario, the data type can be `torch.float8_e8m0fnu`, the number of dimensions is 3D, the shape is `(H2, ceil(H1/64), 2)`, and the data layout can be ND.
+- **`world_size`** (`int`): **Required**. Total number of ranks in the communication domain, $rankSize$ in the formulas. The supported range is [2, 4, 8, 16]. CCU supports only intra-node UB-domain interconnection, while AICPU supports inter-node UB-domain interconnection.
+- **`bias`** (`Tensor`): **Optional**. Bias accumulated after the matrix multiplication, $bias$ in the formulas. The data type can be `torch.float32`. The number of dimensions can only be 1D, with shape `(H2)`. The data layout can be ND.
+- **`x1_scale`** (`Tensor`): **Optional**. Quantization coefficient of the left matrix, $x1Scale$ in the formulas. In the K-C quantization scenario, the data type can be `torch.float32`, the number of dimensions is 1D, the shape is `(BS)`, and the data layout can be ND. In the MX quantization scenario, the data type can be `torch.float8_e8m0fnu`, the number of dimensions is 3D, the shape is `(BS, ceil(H1/64), 2)`, and the data layout can be ND.
+- **`x2_scale`** (`Tensor`): **Optional**. Quantization coefficient of the right matrix, $x2Scale$ in the formulas. In the K-C quantization scenario, the data type can be `torch.float32`, the number of dimensions is 1D, the shape is `(H2)`, and the data layout can be ND. In the MX quantization scenario, the data type can be `torch.float8_e8m0fnu`, the number of dimensions is 3D, the shape is `(H2, ceil(H1/64), 2)`, and the data layout can be ND.
 - **`common_scale`** (`Tensor`): **Optional**. Quantization coefficient for low-bit communication. Reserved parameter. In the current version, pass the default value.
 - **`x1_offset`** (`Tensor`): **Optional**. Quantization bias of the left matrix. Reserved parameter. In the current version, pass the default value.
 - **`x2_offset`** (`Tensor`): **Optional**. Quantization bias of the right matrix. Reserved parameter. In the current version, pass the default value.
@@ -83,28 +83,28 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 
 `Tensor`
 
-Final computation result, output in the formulas. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The number of dimensions is 2D, with shape `(BS*rankSize, H2/rankSize)`. The data layout can be ND. Non-contiguous Tensors are not supported. When `y_dtype` is passed and is not undefined, the data type is determined by `y_dtype`. When `y_dtype` is the default value None or is undefined, the data type defaults to `torch.float32`, indicating high precision.
+Final computation result, output in the formulas. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The number of dimensions is 2D, with shape `(BS*rankSize, H2/rankSize)`. The data layout can be ND. Non-contiguous tensors are not supported. When `y_dtype` is passed and is not undefined, the data type is determined by `y_dtype`. When `y_dtype` is the default value None or is undefined, the data type defaults to `torch.float32`, indicating high precision.
 
 ## Constraints
 
 - This API supports training and inference scenarios.
 - This API supports single-operator mode and graph mode.
-- Empty Tensors are not supported for any input or output parameter.
+- Empty tensors are not supported for any input or output parameter.
 - The communication domain name `hcom` cannot be an empty string, and its length range is [1, 127].
 - Variables used in the parameter shapes:
-  - BS: Size of the first dimension of the input left matrix, indicating the number of input sequences. The value range of BS*rankSize is [1, 2147483647].
-  - H1: Size of the second dimension of the input left matrix and the first dimension of the input right matrix, indicating the hidden layer dimension. The value range is [1, 65535].
-  - H2: Size of the second dimension of the input right matrix, indicating the length of the output sequence. The value range is [2, 2147483647], and it must be divisible by rankSize.
+  - `BS`: Size of the first dimension of the input left matrix, indicating the number of input sequences. The value range of BS*rankSize is [1, 2147483647].
+  - `H1`: Size of the second dimension of the input left matrix and the first dimension of the input right matrix, indicating the hidden layer dimension. The value range is [1, 65535].
+  - `H2`: Size of the second dimension of the input right matrix, indicating the length of the output sequence. The value range is [2, 2147483647], and it must be divisible by rankSize.
 
 - The relationship between the enum values of `x1_quant_mode`, `x2_quant_mode`, and `common_quant_mode` and the quantization modes is as follows:
-  - 0: no quantization
-  - 1: pertensor
-  - 2: perchannel
-  - 3: pertoken
-  - 4: pergroup
-  - 5: perblock
-  - 6: MX quantization
-  - 7: pertoken dynamic quantization
+  - `0`: No quantization
+  - `1`: Per-tensor
+  - `2`: Per-channel
+  - `3`: Per-token
+  - `4`: Per-group
+  - `5`: Per-block
+  - `6`: MX quantization
+  - `7`: Per-token dynamic quantization
 
 - Currently, only the combinations [3, 2] and [6, 6] of `x1_quant_mode` and `x2_quant_mode` are supported, representing K-C quantization and MX quantization respectively.
 - In the MX quantization scenario, `x2` must be transposed (that is, the .t() method must be used), and the shape after transposition must be `(H1, H2)`.

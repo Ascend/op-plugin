@@ -1,6 +1,6 @@
-# Example of Adding a Binary Blocklist
+# Example of Adding Entries to a Binary Blacklist
 
-See the following examples to set the `NPU_FUZZY_COMPILE_BLACKLIST` option to add a binary blocklist.
+See the following single-operator and multiple-operator examples to learn how to use `torch.npu.set_option` to set the `NPU_FUZZY_COMPILE_BLACKLIST` option and add operator names as entries to a binary blacklist.
 
 Example for a single operator:
 

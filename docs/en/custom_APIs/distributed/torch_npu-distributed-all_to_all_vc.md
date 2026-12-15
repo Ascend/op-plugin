@@ -27,16 +27,16 @@ torch_npu.distributed.all_to_all_vc(output, input, send_count_matrix, group=None
 
 ## Parameters
 
-- **`output`** (`Tensor`): Required. Output Tensor used to receive data. The number of elements must be equal to the sum of the receive column of the current rank (the sum of elements in column i of `send_count_matrix`, where i is the current rank).
-- **`input`** (`Tensor`): Required. Input Tensor used to send data. The number of elements must be equal to the sum of the send row of the current rank (the row corresponding to the current rank in `send_count_matrix`). The sent data is arranged contiguously in `input` by destination rank.
+- **`output`** (`Tensor`): Required. Output tensor used to receive data. The number of elements must be equal to the sum of the receive column of the current rank (the sum of elements in column i of `send_count_matrix`, where i is the current rank).
+- **`input`** (`Tensor`): Required. Input tensor used to send data. The number of elements must be equal to the sum of the send row of the current rank (the row corresponding to the current rank in `send_count_matrix`). The sent data is arranged contiguously in `input` by destination rank.
 - **`send_count_matrix`** (`List[List[int]]`): Required. Global `[group size][group size]` square matrix. `send_count_matrix[i][j]` indicates the number of elements sent from rank i to rank j. All ranks must pass the same complete matrix.
     - If the number of rows is not equal to the group size: `ValueError: send_count_matrix must have {world_size} rows (group size), got {actual row count}`.
     - If it is not a square matrix (the length of a row is not equal to the group size): `ValueError: send_count_matrix must be a square [{world_size}][{world_size}] matrix`.
     - If a negative element exists: `RuntimeError: sendCountMatrix[i][j] is negative, counts must be non-negative`.
     - If the sum of the send row of the current rank is inconsistent with the number of elements in `input`: `RuntimeError: input numel (...) must equal send row sum (...)`.
     - If the sum of the receive column of the current rank is inconsistent with the number of elements in `output`: `RuntimeError: output numel (...) must equal recv col sum (...)`.
-- **`group`** (`torch.distributed.distributed_c10d.ProcessGroup`): Optional. Distributed process group. The default value is None, which indicates the default process group (the global process group containing all processes).
-- **`async_op`** (`bool`): Optional. Whether to call asynchronously. The default value is False. If set to True, the API returns immediately and communication is performed in the background. The caller can wait for communication to complete by calling `wait()` on the returned work handle. If set to False, the API blocks until communication is complete.
+- **`group`** (`torch.distributed.distributed_c10d.ProcessGroup`): Optional. Distributed process group. The default value is `None`, which indicates the default process group (the global process group containing all processes).
+- **`async_op`** (`bool`): Optional. Specifies whether to call asynchronously. Default value: `False`. If set to `True`, the API returns immediately and communication is performed in the background. The caller can wait for communication to complete by calling `wait()` on the returned work handle. If set to `False`, the API blocks until communication is complete.
 
 ## Return Values
 
@@ -44,7 +44,7 @@ When `async_op=True`, a work handle for the computation is returned, and the act
 
 ## Constraints
 
-- `input` and `output` must be contiguous Tensors on the NPU and must have the same dtype.
+- `input` and `output` must be contiguous tensors on the NPU and must have the same dtype.
 
 - In-place operations are not supported: `input` and `output` cannot point to the same memory address (HCCL requires that the addresses configured for recvBuf and sendBuf be different).
 

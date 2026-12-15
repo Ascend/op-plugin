@@ -57,9 +57,9 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
 ## Parameters
 
 - **`input`** (`Tensor`): Required. Data to be quantized, $x_i$ in the formulas. This parameter must be 1D to 7D, and the last dimension must be even. Non-contiguous tensors are supported. The data layout can be `ND`. The data type can be `torch.bfloat16` or `torch.float16`. Empty tensors are not supported.
-- **`*`**: Position delimiter indicating preceding variables are position-dependent arguments that must be entered in order, while succeeding variables are optional keyword arguments that must be assigned using key-value pairs in any order (omitted arguments will use default values).
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`smooth_scale`** (`Tensor`): Optional. Functionality currently not supported (default value can be passed).
-- **`round_mode`** (`str`): Optional. Data conversion mode, corresponding to $round\_mode$ in the formulas. Supported values are `"rint"`, `"round"`, and `"floor"` (default value: `"rint"`).
+- **`round_mode`** (`str`): Optional. Data conversion mode, $round\_mode$ in the formulas. Supported values are `"rint"`, `"round"`, and `"floor"` (default value: `"rint"`).
 
 ## Return Values
 

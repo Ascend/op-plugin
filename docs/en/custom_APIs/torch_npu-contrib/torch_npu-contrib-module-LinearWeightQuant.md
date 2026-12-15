@@ -38,7 +38,7 @@ torch_npu.contrib.module.LinearWeightQuant(in_features, out_features, bias=True,
 - **`antiquant_offset`** (`bool`): Optional. Specifies whether to include the `antiquant_offset` parameter in the computation. The default value is `False`. If set to `False`, no offset is required during dequantization of the weight matrix.
 - **`quant_scale`** (`bool`): Optional. Specifies whether to include the `quant_scale` parameter in the computation. The default value is `False`. If set to `False`, the fake-quantization output is not quantized.
 - **`quant_offset`** (`bool`): Optional. Specifies whether to include the `quant_offset` parameter in the computation. The default value is `False`. If set to `False`, no offset is required during quantization of the fake-quantization output.
-- **`antiquant_group_size`** (`int`): Optional. Controls the group size in `pergroup` scenarios. The default value is 0. The value must be divisible by 32 in the range of `[32, K-1]`. Atlas inference products: This parameter is not supported currently.
+- **`antiquant_group_size`** (`int`): Optional. Controls the group size in `pergroup` scenarios. The default value is `0`. The value must be divisible by 32 in the range of `[32, K-1]`. Atlas inference products: This parameter is not supported currently.
     <!-- npu="310p" id4 -->
     - Atlas inference products: This parameter is not supported currently.
     <!-- end id4 -->
@@ -107,14 +107,14 @@ Represents the computation result. When `quant_scale` is present in the inputs, 
 ## Constraints
 
 - This API can be used in inference scenarios.
-- This API supports graph mode. When the input `weight` is in FRACTAL_NZ format, single-operator calls are not supported currently and only graph mode calls are supported.
+- This API supports graph mode. When the input `weight` is in FRACTAL_NZ data layout, single-operator calls are not supported currently and only graph mode calls are supported.
 - The last two dimensions of `x` and `weight` must be in (M, K) and (N, K) format. The value range of K and N is [1, 65535]. When `x` is not transposed, the value range of M is [1, 2^31-1]. When `x` is transposed, the value range of M is [1, 65535].
 - Empty tensor inputs are not supported.
 - The input shapes of `antiquant_scale` and `antiquant_offset` must be the same.
 - The input shapes of `quant_scale` and `quant_offset` must be the same, and `quant_offset` cannot exist independently of `quant_scale`.
 - When the input type of `x` is `torch.bfloat16`, the input type of `bias` is `torch.float32`. When the input type of `x` is `torch.float16`, the input type of `bias` is `torch.float16`.
 - To pass a `quant_scale` of the `torch.int64` data type, call the torch_npu.npu_trans_quant_param API in advance to convert the `quant_scale` and `quant_offset` of the `torch.float32` data type into a `quant_scale` input of the `torch.int64` data type. For details, see [Example](#section00001).
-- When the input `weight` is in FRACTAL_NZ format and of the `torch.int32` type, the perchannel scenario requires `weight` to be a transposed input; the pergroup scenario requires `x` to be a transposed input, `weight` to be a non-transposed input, `antiquant_group_size` to be 64 or 128, K to be `antiquant_group_size`-aligned, and N to be 64-aligned.
+- When the input `weight` is in FRACTAL_NZ data layout and of the `torch.int32` type, the perchannel scenario requires `weight` to be a transposed input. The pergroup scenario requires `x` to be a transposed input, `weight` to be a non-transposed input, `antiquant_group_size` to be 64 or 128, K to be `antiquant_group_size`-aligned, and N to be 64-aligned.
 
 ## Example<a name="section00001"></a>
 
@@ -182,7 +182,7 @@ Represents the computation result. When `quant_scale` is present in the inputs, 
     model.antiquant_offset.data = antiquantoffset.transpose(-1, -2)
     model.quant_scale.data = quantscale
     model.quant_offset.data = quantoffset
-    tng.experimental.inference.use_internal_format_weight(model) # Convert the ND weight input to FRACTAL_NZ format
+    tng.experimental.inference.use_internal_format_weight(model) # Convert the ND weight input to FRACTAL_NZ data layout
     model = torch.compile(model, backend=npu_backend, dynamic=False)
     out = model(x)
     ```

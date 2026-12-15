@@ -41,8 +41,8 @@ torch_npu.npu.mstx.annotate(message: str = '', stream=None, domain: str = 'defau
 
 - **`stream`** (`torch_npu.npu.Stream`): Optional. Stream used to execute the instrumentation task. The default value is `None`.
 
-  - When set to `None` or not configured, only the duration on the Host side is marked.
-  - When set to a valid stream, the durations on both the Host side and the corresponding Device side are marked.
+  - When set to `None` or not configured, only the duration on the host side is marked.
+  - When set to a valid stream, the durations on both the host side and the corresponding device side are marked.
 
 - **`domain`** (`str`): Optional. Specified domain name, indicating that an instantaneous event is marked in the specified domain. The default value is `'default'`, indicating the default domain. If not set, the default domain is used.
 
