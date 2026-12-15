@@ -17,8 +17,8 @@
 
 ## Function
 
-Provides parameters for NPU hooks as a hook parameter class.
+`NPUHooksArgs` inherits from `at::PrivateUse1HooksArgs` and is used to register NPU hooks. This structure does not declare any additional data members.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUHooksInterface.h
+torch_npu/csrc/core/npu/NPUHooksInterface.h

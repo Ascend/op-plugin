@@ -20,7 +20,7 @@
 
 ## Function
 
-Determines whether the `mm` and `bmm` operators in the `linear` module have the ND layout enabled, returning `True` if ND is enabled and `False` otherwise.
+Checks whether the `mm` and `bmm` operators in the `linear` module have enabled ND data layout. Returns `True` if ND is enabled, otherwise returns `False`.
 
 ## Prototype
 
@@ -30,13 +30,19 @@ torch_npu.npu.get_mm_bmm_format_nd()
 
 ## Return Values
 
-`bool`
+`bool`: Returns True if the mm and bmm operators in the linear module have ND data layout enabled, and returns False if not enabled.
 
 ## Example
 
 ```python
->>> import torch
->>> import torch_npu
->>> torch_npu.npu.get_mm_bmm_format_nd()
+import torch
+import torch_npu
+# Check whether the output of MM/BMM uses ND data layout. True indicates that this configuration is enabled.
+print(torch_npu.npu.get_mm_bmm_format_nd())
+```
+
+The output example is as follows:
+
+```text
 True
 ```

@@ -8,7 +8,7 @@
 
 ## Function
 
-- API function: Performs MX quantization on the input variable by using data blocks (32\*32) as basic blocks and converts the result to the target data type.
+- Description: Quantizes input variables in units of basic blocks (32*32) using MX and converts them to the target data type.
 
     In each basic block, a different scale algorithm is used according to the value of `scale_alg` to calculate the quantization parameter `scale` (1\*1) of the current block. It is broadcast to `scale1` (32\*1) and `scale2` (1\*32) for output. At the same time, each number in the basic block is divided by `scale` and converted to the corresponding `dst_type` according to `round_mode` to obtain the quantization result `y`.
 
@@ -22,7 +22,7 @@
       P_i = cast\_to\_dst\_type(V_i/scale, round\_mode), \space i\space from\space 1\space to\space 32*32
       $$
 
-    - At the same time, scale (1\*1) is broadcast to scale1 (32\*1) and scale2 (1\*32) as the output scale1 and scale2. The quantized $P_i$ is placed at the corresponding $V_i$ position to form the output y.
+    - At the same time, broadcast scale (1*1) to scale1 (32*1) and scale2 (1*32) as outputs `scale1_out` and `scale2_out`, and the quantized $P_i$ is combined according to the positions of the corresponding $V_i$ to form the output y.
 
     - emax: Exponent bit of the maximum normal number of the corresponding data type.
 
@@ -34,7 +34,7 @@
       | `torch.float8_e5m2` | 15 |
 
   - Scenario 2, when `scale_alg` is 2, only the `torch_npu.float4_e2m1fn_x2` type is involved:
-    - The input is divided into blocks, each with length k. A block scaling factor $S_{fp32}^b$ is calculated separately for each block, and all elements in the block are mapped to the target low-precision type `torch_npu.float4_e2m1fn_x2` by using the same $S_{fp32}^b$. The scale storage type is `torch.float8_e8m0fnu`. If the last block has fewer than k elements, the missing values are treated as 0 and the block is processed as a complete block.
+    - The input is still divided into 32 × 32 blocks. For each 2D block, the following formula treats it as a vector containing $k=32\times32$ elements and calculates a separate block scaling factor $S_{fp32}^b$. All elements in the block are then mapped to the target low-precision type `torch_npu.float4_e2m1fn_x2` by using the same $S_{fp32}^b$. The scale storage type is `torch.float8_e8m0fnu`. If the final block has fewer than 32 rows or columns, the missing positions are treated as `0`, and the scaling factor is calculated as for a complete block.
     - Find the maximum absolute value in the block:
 
       $$
@@ -56,8 +56,8 @@
       E_{int}^b = \begin{cases} E_{int}^b + 1, & \text{if } S_{fp32}^b \text{ is a normal number, } E_{int}^b < 254, \text{ and } M_{fixp}^b > 0 \\ E_{int}^b, & \text{otherwise} \end{cases}
       $$
 
-    - Calculate the block scaling factor: $S_{ue8m0}^b=2^{E_{int}^b}$.
-    - Calculate the block conversion factor: $R_{fp32}^b=\frac{1}{fp32(S_{ue8m0}^b)}$.
+    - Calculate the block scaling factor: $S_{ue8m0}^b=2^{E_{int}^b}$
+    - Calculate the block conversion factor: $R_{fp32}^b=\frac{1}{fp32(S_{ue8m0}^b)}$
     - Apply it to the final quantization step. For each element in the block, $d^i = DType(d_{fp32}^i \cdot R_{fp32}^b)$. The final quantization result is $\left(S^b, [d^i]_{i=1}^k\right)$, where $S^b$ represents the block scaling factor, that is, $S_{ue8m0}^b$, and $[d^i]_{i=1}^k$ represents the quantized data in the block.
 
 ## Prototype
@@ -68,41 +68,42 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Data to be quantized. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 2 or 3 dimensions. Non-contiguous Tensors are supported. The data layout can be ND. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the last dimension of `input` must be even. Empty Tensors are not supported.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
+- **`input`** (`Tensor`): Required. Data to be quantized. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 2 or 3 dimensions. Non-contiguous tensors are supported. The data layout can be ND. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the last dimension of `input` must be even. Empty tensors are not supported.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`round_mode`** (`str`): Optional. Mode for casting the quantization result to the data type of the output y. The default value is `"rint"`.
   - When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the supported values are `"rint"`, `"floor"`, and `"round"`.
   - When `dst_type` is `torch.float8_e5m2` or `torch.float8_e4m3fn`, only `"rint"` is supported.
-- **`dst_type`** (`int`): Optional. Data type of the output y. The supported types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, and `torch_npu.float4_e1m2fn_x2`. The default type is `torch_npu.float4_e2m1fn_x2`.
-- **`scale_alg`** (`int`): Optional. Scale calculation method. The default value is 0. The value range is 0 (scenario 1) or 2 (scenario 2). When `dst_type` is `torch_npu.float4_e1m2fn_x2`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, only 0 is supported.
-- **`dst_type_max`** (`float`): Optional. Maximum value of the target data type. The default value is 0.0. This value can be set only when `scale_alg`=2 and `dst_type` is `torch_npu.float4_e2m1fn_x2`. Currently, only 0.0, 6.0, and 7.0 are supported.
+- **`dst_type`** (`torch.dtype` or `int`): Optional. Specifies the data type of the output `y`. Supported types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, and `torch_npu.float4_e1m2fn_x2`. The default type is `torch_npu.float4_e2m1fn_x2`.
+- **`scale_alg`** (`int`): Optional. Scale calculation method. The default value is `0`. The value range is 0 (scenario 1) or 2 (scenario 2). When `dst_type` is `torch_npu.float4_e1m2fn_x2`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, only 0 is supported.
+- **`dst_type_max`** (`float`): Optional. Maximum value of the target data type. The default value is `0.0`. This value can be set only when `scale_alg`=2 and `dst_type` is `torch_npu.float4_e2m1fn_x2`. Currently, only 0.0, 6.0, and 7.0 are supported.
 
 ## Return Values
 
-- **`y`** (`Tensor`): Result after quantizing `input`. The data type is specified by the `dst_type` parameter, and the shape is the same as that of the input `input`. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the actual data type of y is `torch.uint8`, and you need to unpack it to view the specific values.
-- **`scale1_out`** (`Tensor`): Quantization scale corresponding to each group on the last axis. The logical data type is `torch.float8_e8m0fnu`, and the actual data type is `torch.uint8`. You need to convert it to view the specific values. The shape is the value of the last axis of `input` divided by 32, rounded up, and padded to an even number with 0.
-- **`scale2_out`** (`Tensor`): Quantization scale corresponding to each group on the second-to-last axis. The logical data type is `torch.float8_e8m0fnu`, and the actual data type is `torch.uint8`. You need to convert it to view the specific values. The shape is the value of the second-to-last axis of `input` divided by 32, rounded up, and padded to an even number with 0. The `scale2_out` output must be interleaved for every two rows of data.
+- **y** (`Tensor`): Quantization result. Generally, its shape is the same as `input`, and the data type is specified by `dst_type`. When using `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, it returns a `torch.uint8` tensor, with each element packing two FP4 values, so the last dimension is half the length of the input.
+- **`scale1_out`** (`Tensor`): Quantization scale corresponding to each group on the last axis. The logical data type is `torch.float8_e8m0fnu`, and the actual data type is `torch.uint8`. To view the specific values, convert it. The shape is the value of the last axis of `input` divided by 32, rounded up, and padded to an even number with 0.
+- **`scale2_out`** (`Tensor`): Scaling factors for each group along the -2 axis. Its logical data type is `torch.float8_e8m0fnu`, and the actual storage type is `torch.uint8`. If the `input` shape is `(..., M, N)`, the output shape will be `(..., ceil(M / 64), N, 2)`. Every 32 elements along the -2 axis correspond to one scaling factor, with every two groups interleaved. If the number of groups is odd, it is padded with 0.
 
 ## Constraints
 
-- This API supports inference scenarios.
+- This API can be used in inference scenarios.
 - This API supports single-operator mode and graph mode.
 - When the output target type is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the last dimension of `input` must be even.
 - Shape constraints between the input `input` and the outputs `scale1_out` and `scale2_out`:
   - rank(scale1_out) = rank(input) + 1
   - rank(scale2_out) = rank(input) + 1
-  - scale1_out.shape[-2] = (ceil(input.shape[-1] / 32) + 2 - 1) / 2
-  - scale2_out.shape[-3] = (ceil(input.shape[-2] / 32) + 2 - 1) / 2
+  - scale1_out.shape[-2] = ceil(ceil(input.shape[-1] / 32) / 2)
+  - scale2_out.shape[-3] = ceil(ceil(input.shape[-2] / 32) / 2)
   - scale1_out.shape[-1] = 2
   - scale2_out.shape[-1] = 2
-  - Other dimensions are the same as those of the input `input`.
-  - For example, if the shape of the input `input` is [B, M, N], the shape of y is [B, M, N], the shape of scale1_out is [B, M, (ceil(N/32)+2-1)/2, 2], and the shape of scale2_out is [B, (ceil(M/32)+2-1)/2, N, 2].
+  - Other dimensions are identical to those of `input`.
+  - Example: The shape of `input` is [B, M, N], corresponding y shape is [B, M, N], scale1_out shape is [B, M, ceil(ceil(N / 32) / 2), 2], and scale2_out shape is [B, ceil(ceil(M / 32) / 2), N, 2].
 
-## Examples
+## Example
 
 - Single-operator call
 
     ```python
+    # round_mode controls the quantization rounding, and dst_type specifies the target type for quantization. The two scales correspond to the blocks divided along the two axes.
     import torch
     import torch_npu
 
@@ -129,6 +130,7 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 - Graph mode call
 
     ```python
+    # round_mode controls the quantization rounding, and dst_type specifies the target type for quantization. The two scales correspond to the blocks divided along the two axes.
     import torch
     import torch_npu
     import torchair

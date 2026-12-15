@@ -31,29 +31,32 @@ Provides the `mstx_range` decorator to collect the execution duration of the ran
 ## Prototype
 
 ```python
-torch_npu.npu.mstx.mstx_range(msg: str='None', stream=None, domain: str='default')
+torch_npu.npu.mstx.mstx_range(message: str, stream=None, domain: str='default')
 ```
 
 ## Parameters
 
-- **`msg`** (`str`): Optional. String carrying information for the instrumentation point. The default value is `None`.
-- **`stream`** (`torch_npu.npu.Stream`): Optional. Stream used to execute the instrumentation task. The default value is `None`.
-  - If set to `None`, only instantaneous events on the host are marked.
-  - If set to a valid stream, the instantaneous events on the host and device are marked.
-- **`domain`** (`str`): Optional. Name of the domain where time segment events are marked. The default value is `'default'`, indicating the default domain. If omitted, the default domain is used.
+- **`message`** (`str`): Required. Name of the time-period event, for example `"train_one_step"`.
+- **`stream`** (`torch_npu.npu.Stream`): Optional. Stream used to execute the instrumentation task (default value: `None`).
+  - When configured as `None`, only time period events on the host side are marked.
+  - When configured as a valid stream, mark the time period events on the host side and the corresponding device side.
+- **`domain`** (`str`): Optional. Specifies the domain to which the time-period event belongs. You can use a custom string, such as `"training"`, to facilitate filtering collected records by domain. The default value is `"default"`.
 
 ## Return Values
 
-None
+Returns a decorator. When the decorated function is called, it will record the time period event of that call and return the result of the original function.
 
 ## Example
 
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 
+Provide `epochs` (number of training rounds), `steps` (steps per round), as well as the data loader, model, optimizer, and loss function in the training script, then run the following collection logic.
+
 ```python
 import torch
 import torch_npu
 
+# Mark each training step, and view this range in the results collected by mstx's profiler.
 @torch_npu.npu.mstx.mstx_range("train_one_step")
 def train_one_step(step, steps, train_loader, model, optimizer, criterion):
     # Function code
@@ -61,6 +64,7 @@ def train_one_step(step, steps, train_loader, model, optimizer, criterion):
 
 experimental_config = torch_npu.profiler._ExperimentalConfig(
     profiler_level=torch_npu.profiler.ProfilerLevel.Level_none,
+    # Enable the profiler to collect MSTX markers.
     mstx=True,
     export_type=[
         torch_npu.profiler.ExportType.Db
@@ -69,7 +73,7 @@ with torch_npu.profiler.profile(
     schedule=torch_npu.profiler.schedule(wait=1, warmup=1, active=2, repeat=1, skip_first=1),
     on_trace_ready=torch_npu.profiler.tensorboard_trace_handler("./result"),
     experimental_config=experimental_config) as prof:
-       
+
     for epoch in range(epochs):
         for step in range(steps):
             train_one_step(step, steps, train_loader, model, optimizer, criterion)

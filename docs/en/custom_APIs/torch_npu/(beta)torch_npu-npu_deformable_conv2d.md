@@ -20,37 +20,37 @@
 
 ## Function
 
-- Function: computes the output of the deformable convolution with the expected inputs.
+- Description: Computes the output of deformable convolution using the expected input.
 
 - Formulas:
 
-  Assume that the shape of the input (self) is [N, inC, inH, inW] and the shape of the output (out) is [N, outC, outH, outW]. outH and outW are computed based on the existing parameters:
+  Assume the input (self) has the shape [N, in_channels, in_height, in_width], and the output (out) has the shape [N, out_channels, out_height, out_width]. Calculate out_height and out_width based on the existing parameters:
 
   $$
-  outH = (inH + padding[0] + padding[1] - ((K\_H - 1) * dilation[2] + 1)) // stride[2] + 1
-  $$
-
-  $$
-  outW = (inW + padding[2] + padding[3] - ((K\_W - 1) * dilation[3] + 1)) // stride[3] + 1
-  $$
-
-  Sampling point subscripts of the standard convolution:
-
-  $$
-  x = -padding[2] + ow*stride[3] + kw*dilation[3], where the value of kw is (0, K\_W-1)
+  out\_height = (in\_height + padding[0] + padding[1] - ((K\_H - 1) * dilation[2] + 1)) // stride[2] + 1
   $$
 
   $$
-  y = -padding[0] + oh*stride[2] + kh*dilation[2], where the value of kh is (0, K\_H-1)
+  out\_width = (in\_width + padding[2] + padding[3] - ((K\_W - 1) * dilation[3] + 1)) // stride[3] + 1
   $$
 
-  Perform the deformable convolution based on the passed offset and compute the offset subscripts:
+  Standard convolution computes the index of the sampling point:
+
+  $$
+  x = -padding[2] + ow*stride[3] + kw*dilation[3], where kw ranges from (0, K\_W-1)
+  $$
+
+  $$
+  y = -padding[0] + oh * stride[2] + kh * dilation[2], where kh takes values (0, K\_H-1)
+  $$
+
+  Performs deformable convolution based on the provided offset and calculates the indices after applying the offset:
 
   $$
   (x,y) = (x + offsetX, y + offsetY)
   $$
 
-  Use bilinear interpolation to compute the value of the offset point:
+  Calculates the value of the offset point using bilinear interpolation:
 
   $$
   (x_{0}, y_{0}) = (int(x), int(y)) \\
@@ -68,10 +68,12 @@
   deformOut(x, y) = weight_{00} * self(x_{0}, y_{0}) + weight_{01} * self(x_{0}, y_{1}) + weight_{10} * self(x_{1}, y_{0}) + weight_{11} * self(x_{1}, y_{1})
   $$
 
-  Perform the convolution computation to obtain the final output:
+  In modulation mode, multiply each interpolation result by the corresponding mask and then store it in `deformOut`. When modulation is off, the mask is equivalent to 1.
+
+  Output is calculated using the `groups` grouping of ordinary convolution. Let the number of input channels per group $C_g = C_{\text{in}}/\text{groups}$, and output channel $j$ belongs to the grouping $g=\lfloor j/(C_{\text{out}}/\text{groups})\rfloor$:
 
   $$
-  \text{out}(N_i, C_{\text{out}_j}) = \text{bias}(C_{\text{out}_j}) + \sum_{k = 0}^{C_{\text{in}} - 1} \text{weight}(C_{\text{out}_j}, k) \star \text{deformOut}(N_i, k)
+  \text{out}(N_i, C_{\text{out}_j}) = \text{bias}(C_{\text{out}_j}) + \sum_{k = 0}^{C_g - 1} \text{weight}(C_{\text{out}_j}, k) \star \text{deformOut}(N_i, gC_g+k)
   $$
 
 ## Prototype
@@ -82,44 +84,51 @@ torch_npu.npu_deformable_conv2d(self, weight, offset, bias, kernel_size, stride,
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Input image, $self$ in the formula. This parameter must be a 4D tensor. Empty tensors are not supported. Non-contiguous tensors are supported. The data layout can be NCHW or ND. The data is stored in the order of `[batch, in_channels, in_height, in_width]`. The product of `in_height * in_width` must be less than 2147483647.
-- **`weight`** (`Tensor`): Required. Learnable filter, $weight$ in the formula. This parameter must be a 4D tensor. Empty tensors are not supported. Non-contiguous tensors are supported. The data layout can be NCHW or ND, and must be identical to that of `self`. The data is stored in the order of `[out_channels, in_channels/groups, filter_height, filter_width]`. `filter_height` indicates the height of the convolution kernel, and `filter_width` indicates the width of the convolution kernel.
-- **`offset`** (`Tensor`): Required. X-y coordinate offsets and mask, $offset$ in the formula. This parameter must be a 4D tensor. Empty tensors are not supported. Non-contiguous tensors are supported. The data layout can be NCHW or ND, and must be identical to that of `self`. When `modulated` is `True`, the data is stored in the order of `[batch, deformable_groups * filter_height * filter_width * 3, out_height, out_width]`. When `modulated` is `False`, the data is stored in the order of `[batch, deformable_groups * filter_height * filter_width * 2, out_height, out_width]`.
-- **`bias`** (`Tensor`): Optional. A 1D tensor containing the additive bias for the filter output, $bias$ in the formula. Empty tensors are not supported. Non-contiguous tensors are supported. The data layout is ND. `None` can be passed to indicate that no bias is used. If not `None`, the data is stored in the order of `[out_channels]`.
-- **`kernel_size`** (`List[int]`): Required. Kernel size, $K_H$ and $K_W$ in the formula. This parameter must be a tuple or list of 2 integers `(K_H, K_W)`. Each element must be greater than 0. The product of `K_H * K_W` must not exceed 2048. The product of `K_H * K_W * in_channels/groups` must not exceed 65535.
-- **`stride`** (`List[int]`): Required. Sliding window stride for each input dimension, $stride$ in the formula. This parameter must be a list of 4 integers. The dimension order is interpreted based on the data layout of `self`. Each element must be greater than 0. The N dimension and C dimension must be set to `1`.
-- **`padding`** (`List[int]`): Required. Number of pixels added to each side (top, bottom, left, and right) of the input, $padding$ in the formula. This parameter must be a list of 4 integers.
-- **`dilation`** (`List[int]`): Optional. Dilation factor for each input dimension, $dilation$ in the formula. This parameter must be a list of 4 integers. The dimension order is interpreted based on the data layout of `self`. Each element must be greater than 0. The N dimension and C dimension must be set to `1`. The default value is `[1, 1, 1, 1]`.
-- **`groups`** (`int`): Optional. Number of groups connecting input channels to output channels. The data type must be `int32`. Both `in_channels` and `out_channels` must be divisible by `groups`. The value of `groups` must be greater than 0. The default value is `1`.
-- **`deformable_groups`** (`int`): Optional. Number of deformable group partitions. The data type must be `int32`. `in_channels` must be divisible by `deformable_groups`. The value of `deformable_groups` must be greater than 0. The default value is `1`.
-- **`modulated`** (`bool`): Optional. Specifies whether to include a mask in `offset`. Valid values are `True` (includes a mask) or `False` (excludes a mask). The default value is `True`.
+- **`self`** (`Tensor`): Required. 4D tensor of the input image, $self$ in the formula. Empty tensors are not supported; non-contiguous tensors are supported. The data layout is $NCHW$ or $ND$, with data stored in the following order: `[batch, in_channels, in_height, in_width]`. Here, in_height \* in_width must not exceed 2147483647.
+- **`weight`** (`Tensor`): Required. A learnable 4D tensor for the convolutional kernel, $weight$ in the formula. Empty tensors are not supported; non-contiguous tensors are supported. The data layout is $NCHW$ or $ND$, and must match that of `self`. The data is stored in the following order: `[out_channels, in_channels / groups, filter_height, filter_width]`, where `filter_height` represents the height of the kernel and `filter_width` represents the width of the kernel.
+- **`offset`** (`Tensor`): Required. A 4D tensor for coordinate offsets and masks. For each sampling point, offsetX and offsetY represent the horizontal and vertical offsets, respectively, in units of input pixels. Let K = deformable_groups × filter_height × filter_width; channels [0, K) store offsetX, and channels [K, 2K) store offsetY. When modulation is enabled, the last K channels store the mask. Empty tensors are not supported, but non-contiguous tensors are supported. The data layout is $NCHW$ or $ND$, and the data layout must match that of `self`. When `modulated` is True, the data is stored in the following order: `[batch, deformable_groups * filter_height * filter_width * 3, out_height, out_width]`. When `modulated` is False, the data is stored as `[batch, deformable_groups * filter_height * filter_width * 2, out_height, out_width]`.
+- **`bias`** (`Tensor`): Optional. A 1D tensor that adds an additive bias to the filter output, $bias$ in the formula. Empty tensors are not supported, but non-contiguous tensors are supported. The data layout is $ND$. Passing `None` indicates no bias. If not `None`, the data is stored in `[out_channels]` order.
+- **`kernel_size`** (`List[int]`): Required. Kernel size, $K\_H$ and $K\_W$ in the formula. This parameter must be a tuple or list of two integers, ($K\_H$, $K\_W$). Each element must be greater than 0. $K\_H * K\_W$ must not exceed 2048, and $K\_H * K\_W * in\_channels/groups$ must not exceed 65535.
+- **`stride`** (`List[int]`): Required. A list of 4 integers representing the sliding window stride for each input dimension, $stride$ in the formula. The dimension order is interpreted according to `self`'s data format. All elements must be greater than zero, and the N and C dimensions must be set to 1.
+- **`padding`** (`List[int]`): Required. A list of 4 integers specifying the non-negative pixel padding for the four sides of the input in the order [top, bottom, left, right], $padding$ in the formula.
+- **`dilation`** (`List[int]`): Optional. A list of 4 integers representing the dilation factor for each input dimension, $dilation$ in the formula. The order of dimensions is interpreted according to `self`'s data format. All elements must be greater than zero, and N and C dimensions must be set to 1. The default value is `[1, 1, 1, 1]`.
+- **`groups`** (`int`): Optional. Of type `int32`, representing the number of groups from input channels to output channels. Both `in_channels` and `out_channels` must be divisible by the number of `groups`, and the value of `groups` must be greater than zero. The default value is `1`.
+- **`deformable_groups`** (`int`): Optional. Of type `int32`, representing the number of deformable group partitions. `in_channels` must be divisible by `deformable_groups`, and the value of `deformable_groups` must be greater than zero. The default value is `1`.
+- **`modulated`** (`bool`): Optional. Specifies whether `offset` contains a mask. Default value: `True`. If `False`, `offset` does not contain a mask.
 
 ## Return Values
 
-- **`conv_output`** (`Tensor`): Result tensor after deformable convolution processing, $out$ in the formula. Empty tensors are not supported. Non-contiguous tensors are supported. The shape is `[batch, out_channels, out_height, out_width]`. The data layout must be identical to that of `self`.
-- **`deformable_offset`** (`Tensor`): Offset tensor used to adjust sampling positions in deformable convolution, $deformOut$ in the formula. Empty tensors are not supported. Non-contiguous tensors are supported. The shape is `(batch, in_channels, out_height * K_H, out_width * K_W)`. The data layout must be identical to that of `self`.
+- **conv_output** (`Tensor`): The resulting tensor after deformable convolution, $out$ in the formula. Empty tensors are not supported, but non-contiguous tensors are supported. The shape is `[batch, out_channels, out_height, out_width]`. The data format must be the same as `self`.
+- **deformable_offset** (`Tensor`): The sampled result tensor of deformable convolution, $deformOut$ in the formula. Empty tensors are not supported; non-contiguous tensors are supported. The shape is `[batch, in_channels, out_height * K_H, out_width * K_W]`. The data format must be the same as `self`.
 
 ## Constraints
 
-- This API supports only single-operator mode calls.
+- This API supports only single-operator mode.
 
 <!-- npu="A3,910b,910,310p" id6 -->
-- Atlas A3 training products, Atlas A2 training products, Atlas inference products, and Atlas training products: All Tensor type input parameters are automatically converted to `torch.float32` regardless of the input data type. The data type of the output parameter is `torch.float32`.
+- Atlas A3 training products, Atlas A2 training products, Atlas inference products, Atlas training products: All input parameters of tensor type, regardless of the data type entered, will be automatically converted to `torch.float32`. The data type of output parameters is `torch.float32`.
 <!-- end id6 -->
 <!-- npu="950" id7 -->
-- Ascend 950PR&950DT products: The input and output data types are the same, and `torch.float16`, `torch.float32`, and `torch.bfloat16` are supported. The `modulated` parameter can only be set to True.
+- Ascend 950PR&950DT products: The input and output data types remain consistent, supporting `torch.float16`, `torch.float32`, and `torch.bfloat16`. The `modulated` parameter can only be configured as True.
 <!-- end id7 -->
 
 ## Example
 
+An example uses a 5×5 convolution kernel and 1 deformable group. Each sampling location corresponds to a horizontal offset, vertical offset, and a modulation mask, so the number of channels in `offset` is 75.
+
 ```python
->>> import torch, torch_npu
->>> x = torch.rand(16, 32, 32, 32).npu()
->>> weight = torch.rand(32, 32, 5, 5).npu()
->>> offset = torch.rand(16, 75, 32, 32).npu()
->>> output, deform_offset = torch_npu.npu_deformable_conv2d(x, weight, offset, None, kernel_size=[5, 5], stride = [1, 1, 1, 1], padding = [2, 2, 2, 2])
->>> print(output.shape)
+import torch, torch_npu
+x = torch.rand(16, 32, 32, 32).npu()
+weight = torch.rand(32, 32, 5, 5).npu()
+offset = torch.rand(16, 75, 32, 32).npu()
+output, deformable_offset = torch_npu.npu_deformable_conv2d(x, weight, offset, None, kernel_size=[5, 5], stride = [1, 1, 1, 1], padding = [2, 2, 2, 2])
+print(output.shape)
+print(deformable_offset.shape)
+```
+
+Output of one run:
+
+```text
 torch.Size([16, 32, 32, 32])
->>> print(deform_offset.shape)
 torch.Size([16, 32, 160, 160])
 ```

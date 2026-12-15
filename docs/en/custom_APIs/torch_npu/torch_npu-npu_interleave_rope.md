@@ -14,14 +14,14 @@
 
 ## Function
 
-- Function: performs rotary position embedding on a single input `x`.
+- Description: performs rotary position embedding on a single input `x`.
 - Formulas:
 
     $$q = \text{reshape}(x, [B, N, S, D/2, 2]).\text{transpose}(-1, -2).\text{reshape}([B, N, S, D])$$
 
     $$q_{\text{embed}} = q \cdot \cos + \text{RotateHalf}(q) \cdot \sin$$
 
-     Where: RotateHalf\(q\) performs the following transformation on the tensor `q` on the last dimension D:
+     Among them: RotateHalf(q) performs the following transformation on the tensor `q` along the last dimension D:
 
      1. Divide the D dimension equally into a front part and a back part. The length of the front part is $D/2$, and the length of the back part is also $D/2$.
      2. The elements of the back part are shifted forward as a whole and negated, and the elements of the front part are shifted backward as a whole, keeping their original values.
@@ -51,7 +51,7 @@ torch_npu.npu_interleave_rope(x, cos, sin) -> Tensor
     - Ascend 950PR&950DT products: the data type can be `torch.bfloat16`, `torch.float16`, or `torch.float32`, and non-contiguous tensors are supported.
     <!-- end id5 -->
 
-- **`cos`** (`Tensor`): Required. Cosine component of the RoPE rotary position embedding. This parameter must be 4D with shape `(B, N, S, D)`, where the size of the $S$ dimension can be `1` or identical to that of `x`. The data type and data format must be identical to those of `x`. Non-contiguous tensors are not supported.
+- **`cos`** (`Tensor`): Required. Cosine component of RoPE position encoding. Requirement is a 4-dimensional tensor, shape \(B, N, S, D\), S can be 1 or the same as S in `x`, and the data type and format are consistent with `x`.
 
     <!-- npu="A3,910b" id6 -->
     - Atlas A2 products and Atlas A3 products: the data type can be `torch.bfloat16` or `torch.float16`, and non-contiguous tensors are not supported.
@@ -73,7 +73,7 @@ torch_npu.npu_interleave_rope(x, cos, sin) -> Tensor
 
 `Tensor`
 
-Represents the result after rotary encoding. The shape, data type, and data layout are the same as those of the input `x`. Non-contiguous tensors are not supported.
+Represents the result after applying rotary position encoding. The shape, data type, and data format are consistent with the input `x`, and non-contiguous tensors are not supported.
 
 ## Constraints
 
@@ -96,7 +96,7 @@ Represents the result after rotary encoding. The shape, data type, and data layo
     ```python
     import torch
     import torch_npu
-    
+
     # Generate random data
     x = torch.randn(32, 32, 1, 64, dtype = torch.float16)
     cos = torch.randn(32, 1, 1, 64, dtype = torch.float16)
@@ -104,7 +104,7 @@ Represents the result after rotary encoding. The shape, data type, and data layo
     x_npu = x.npu()
     cos_npu = cos.npu()
     sin_npu = sin.npu()
-    
+
     # Call the InterleaveRope operator
     q_embed_npu = torch_npu.npu_interleave_rope(x_npu, cos_npu, sin_npu)
     ```
@@ -112,12 +112,12 @@ Represents the result after rotary encoding. The shape, data type, and data layo
 - Graph mode call
 
     ```python
-    # Graph mode approach
+    # Configure graph capture
     import torch
     import torch_npu
     import torchair
     from torchair.configs.compiler_config import CompilerConfig
-    
+
     # Generate random data
     x = torch.randn(32, 32, 1, 64, dtype = torch.float16)
     cos = torch.randn(32, 1, 1, 64, dtype = torch.float16)
@@ -125,21 +125,21 @@ Represents the result after rotary encoding. The shape, data type, and data layo
     x_npu = x.npu()
     cos_npu = cos.npu()
     sin_npu = sin.npu()
-    
+
     class Model(torch.nn.Module):
         def __init__(self):
             super().__init__()
         def forward(self, x_npu, cos_npu, sin_npu):
             return torch_npu.npu_interleave_rope(x_npu, cos_npu, sin_npu)
-    
-    # Instantiate the model
+
+    # Instantiate the model.
     model = Model().npu()
-    # Obtain the default backend provided by the NPU from TorchAir
+    # Obtain the default NPU backend from TorchAir.
     config = CompilerConfig()
     npu_backend = torchair.get_npu_backend(compiler_config=config)
-    # Use the TorchAir backend to call the compile API to compile the model
+    # Use the TorchAir backend to compile the model.
     model = torch.compile(model, backend=npu_backend)
-    
+
     # Call the InterleaveRope operator
     q_embed_npu = model(x_npu, cos_npu, sin_npu)
     ```

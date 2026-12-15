@@ -39,7 +39,7 @@ None
 
 ## Constraints
 
-- In the graph capture phase, call [torch_npu.npu.graph_task_group_begin](torch_npu-npu-graph_task_group_begin.md) and [torch_npu.npu.graph_task_group_end](torch_npu-npu-graph_task_group_end.md) together to generate a task group handle.
+- In the graph capture phase, call [torch_npu.npu.graph_task_group_begin](torch_npu-npu-graph_task_group_begin.md) and [torch_npu.npu.graph_task_group_end](torch_npu-npu-graph_task_group_end.md) in advance to generate a task group handle.
 - In the graph update phase, use this API together with [torch_npu.npu.graph_task_update_end](torch_npu-npu-graph_task_update_end.md) to mark the beginning and end of the task to be updated.
 - The stream in the graph update phase must be different from that in the graph capture phase.
 
@@ -76,6 +76,7 @@ print(f"res: {res}")
 
 with torch.no_grad():
     g = torch_npu.npu.NPUGraph()
+    # When capturing a graph, put the attention call into a task group, and obtain an updatable handle after the task group ends.
     with torch.npu.graph(g):
         stream = torch_npu.npu.current_stream()
         workspace = torch_npu._npu_fused_infer_attention_score_get_max_workspace(
@@ -93,6 +94,7 @@ with torch.no_grad():
             actual_seq_lengths=length, out=[output, softmax_lse])
         handle = torch.npu.graph_task_group_end(stream)
 
+    # Switch to the update stream and use the saved handle to update the captured tasks.
     with torch.npu.stream(update_stream):
         torch.npu.graph_task_update_begin(update_stream, handle)
         torch_npu.npu_fused_infer_attention_score.out(
@@ -102,6 +104,7 @@ with torch.no_grad():
         torch.npu.graph_task_update_end(update_stream)
         event.record(update_stream)
 
+    # Replay the graph containing the updated tasks.
     g.replay()
 
     print(f"output: {output}")

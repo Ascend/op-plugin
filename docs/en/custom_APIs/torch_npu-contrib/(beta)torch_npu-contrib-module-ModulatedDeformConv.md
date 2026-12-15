@@ -29,39 +29,50 @@ torch_npu.contrib.module.ModulatedDeformConv(in_channels, out_channels, kernel_s
 
 **Computation Parameters**
 
-- **`in_channels`** (`int`): Number of channels in the input image.
-- **`out_channels`** (`int`): Number of output channels produced by the convolution.
-- **`kernel_size`** (`int`, `tuple`): Size of the convolution kernel.
-- **`stride`** (`int`, `tuple`): Stride of the convolution. The default value is `1`.
-- **`padding`** (`int`, `tuple`): Optional. Zero-padding added to both sides of the input. The default value is `0`.
-- **`dilation`** (`int`, `tuple`): Spacing between convolution kernel elements. The default value is `1`.
-- **`groups`** (`int`): Number of blocked connections from the input channels to the output channels. The default value is `1`.
-- **`deformable_groups`** (`int`): Number of deformable groups.
-- **`bias`** (`bool`): Specifies whether to add a learnable bias to the output. The default value is `True`.
-- **`pack`** (`bool`): Optional. Specifies whether to include `conv_offset` and the mask in this module. The default value is `True`.
+- **`in_channels`** (`int`): Required. The number of channels in the input image.
+- **`out_channels`** (`int`): Required. The number of channels produced by the convolution.
+- **`kernel_size`** (`int` or `Tuple`): Required. The size of the convolution kernel.
+- **`stride`** (`int`): Optional. Convolution stride. Default value is `1`.
+- **`padding`** (`int`): Optional. Adds zero padding to both sides of the input. The default value is `0`.
+- **`dilation`** (`int`): Optional. Spacing of the kernel elements. Default value is `1`.
+- **`groups`** (`int`): Optional. The number of blocked connections from input channels to output channels. The default value is `1`.
+- **`deformable_groups`** (`int`): Optional. The number of deformable groups. The default value is `1`.
+- **`bias`** (`bool`): Optional. If set to `True`, a learnable bias is added to the output. The default value is `True`.
+- **`pack`** (`bool`): Optional. The default value is `True`. The module internally uses `conv_offset` convolution to generate offsets and masks. When set to `False`, the caller provides the offsets and masks.
 
 **Computation Input**
 
-- **`x`** (`Tensor`): Input tensor.
+- **x** (`Tensor | tuple[Tensor, Tensor, Tensor]`): When `pack=True`, it is an input tensor of shape `(N, C, H, W)`. When `pack=False`, it is `(input, offset, mask)`.
+- **offset** (`Tensor`): The 2D offset of each convolution sampling point, with shape `(N, 2 * K, H_out, W_out)`.
+- **mask** (`Tensor`): The modulation mask for each sampling point, with shape `(N, K, H_out, W_out)`. The internally generated mask is mapped to `[0, 1]` via a sigmoid function.
+
+Here, `K = deformable_groups * kernel_height * kernel_width`, and `H_out` and `W_out` are the output spatial dimensions.
 
 ## Return Values
 
 `Tensor`
 
-Convolution computation result.
+Convolution calculation result.
 
 ## Constraints
 
-`ModulatedDeformConv` supports only the `torch.float32` data type. The weights and biases in `conv_offset` must be initialized to `0`.
+ModulatedDeformConv only implements operations for the `torch.float32` data type. When `pack=True`, the module initializes the weights and biases of the internal convolution `conv_offset` to 0.
 
 ## Example
 
+Example performs deformable convolution on an input with a batch size of 2, 32 channels, and a spatial size of 5×5. The module uses a 1×1 convolution kernel to internally generate sampling offsets and modulation masks.
+
 ```python
->>> import torch, torch_npu
->>> from torch_npu.contrib.module import ModulatedDeformConv
->>> m = ModulatedDeformConv(32, 32, 1).npu()
->>> input_tensor = torch.randn(2, 32, 5, 5).npu()
->>> output = m(input_tensor)
->>> print(output.shape)
+import torch, torch_npu
+from torch_npu.contrib.module import ModulatedDeformConv
+m = ModulatedDeformConv(32, 32, 1).npu()
+input_tensor = torch.randn(2, 32, 5, 5).npu()
+output = m(input_tensor)
+print(output.shape)
+```
+
+The sample output is as follows.
+
+```text
 torch.Size([2, 32, 5, 5])
 ```

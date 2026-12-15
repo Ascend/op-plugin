@@ -28,7 +28,7 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
 - **`world_size`** (`int`): Required. Size of the communication domain. The value range is [2, 768].
 - **`token_info_table_shape`** (`List[int]`): Required. Size of the token information list. It includes the microBatch size (`MicroBatchNum`), batch size (`BS`), and the number of experts corresponding to each token (`ExpertNumPerToken`).
 - **`token_data_shape`** (`List[int]`): Required. Size of the token data list. It includes the microBatch size (`MicroBatchNum`), batch size (`BS`), the number of experts corresponding to each token (`ExpertNumPerToken`), and the length of tokens and scales (`HS`).
-- **`attn_rank_table`** (`Tensor`): Optional. Maps the rank ID corresponding to each Attention Worker. This parameter must be 1D with shape `(Y,)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. The value range of elements in the tensor is [0, attnRankNum - 1].
+- **attn\_rank\_table** (`Tensor`): Optional. Maps the card ID corresponding to each Attention Worker, requires a 1-dimensional tensor with the shape \(attnRankNum, \), each element corresponds to a device number for an Attention Worker, data type supported `torch.int32`, data layout $ND$, supports non-contiguous tensor. The value range in the tensor is \[0, attnRankNum-1]. The default value is `None`.
 
 ## Constraints<a name="en-us_topic_0000002203575833_section12345537164214"></a>
 
@@ -52,9 +52,9 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
 
     - `K`: Number of top-K experts selected. The value range is 0 < `K` ≤ 16.
 
-    - `ffnRankNum` (`int`): Optional. Number of ranks selected as FFN workers. The value range is 0 < `ffnRankNum` < `world_size`.
+    - `ffnRankNum` (`int`): Number of ranks selected as FFN workers. The value range is 0 < `ffnRankNum` < `world_size`.
 
-    - `attnRankNum`: Number of ranks selected as AttnWorkers. The value range is 0 < `attnRankNum` < `world_size`.
+    - attnRankNum: Indicates selecting attnRankNum cards as Attention Workers, with a value range of 0 < `attnRankNum` < `world_size`.
 
     - `sharedExpertNum`: Number of shared experts (a shared expert can be replicated and deployed across multiple FFN ranks). The value range is `0 ≤ sharedExpertNum ≤ 4`.
 
@@ -65,7 +65,10 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
 
 - Single-operator call
 
+  `bs` represents the number of tokens in each microBatch, and `h` represents the feature dimension of each token.
+
     ```python
+    # Demonstrate FFN returning processed tokens to Attention within a multi-rank HCCL communication domain, with each process selecting a role according to its rank.
     import os
     import math
     import torch
@@ -78,7 +81,7 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
     import time
 
     # Control mode
-    input_dtype = torch.bfloat16  # Output dtype
+    input_dtype = torch.bfloat16  # Output data type
     server_num = 1
     server_index = 0
     port = 50001
@@ -87,8 +90,8 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
     world_size = server_num * dev_num
     rank_per_dev = int(world_size / server_num)  # Number of dies per host
     micro_batch_num = 1
-    bs = 8  # Number of tokens
-    h = 7168  # Length of each token
+    bs = 8
+    h = 7168
     scale = 128
     hs = h + scale 
     k = 4
@@ -125,7 +128,7 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
         expert_offsets = expert_offsets.to(torch.int32).npu()
         actual_token_num = actual_token_num.to(torch.int64).npu()
         attn_rank_table = attn_rank_table.to(torch.int32).npu()
-        
+
         return {
             'x':x,
             'session_ids':session_ids,
@@ -211,7 +214,7 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
 - Graph mode call
 
     ```python
-    # Only static graphs are supported.
+    # Only static graphs are supported
     import os
     import math
     import torch
@@ -225,7 +228,7 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
     import time
 
     # Control mode
-    input_dtype = torch.bfloat16  # Output dtype
+    input_dtype = torch.bfloat16  # Output data type
     server_num = 1
     server_index = 0
     port = 50001
@@ -234,8 +237,8 @@ torch_npu.npu_ffn_to_attention(x, session_ids, micro_batch_ids, token_ids, exper
     world_size = server_num * dev_num
     rank_per_dev = int(world_size / server_num)  # Number of dies per host
     micro_batch_num = 1
-    bs = 8  # Number of tokens
-    h = 7168  # Length of each token
+    bs = 8
+    h = 7168
     scale = 128
     hs = h + scale 
     k = 4

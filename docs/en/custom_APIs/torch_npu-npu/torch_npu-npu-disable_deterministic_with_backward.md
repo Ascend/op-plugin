@@ -30,7 +30,7 @@ torch_npu.npu.disable_deterministic_with_backward(tensor) -> Tensor
 
 ## Parameters
 
-**`tensor`** (`Tensor`): This API transmits data transparently without data processing. The supported data types and data formats match those available for PyTorch on each chip, with zero interface-level constraints.
+**`tensor`** (`Tensor`): Required. As shown in the call example where a tensor is passed. This API is a transparent transmission API and does not process data. The supported data types and data formats are those that PyTorch supports on various chips, with no API-level constraints.
 
 ## Return Values
 
@@ -45,20 +45,17 @@ Computation result of `disable_deterministic_with_backward`.
 
 ## Example
 
-Single-operator call:
+Single-operator call
 
 ```python
 import unittest
 import torch
 import torch.nn as nn
 import torch_npu
-import torchair as tng
-from torchair.configs.compiler_config import CompilerConfig
 
-config = CompilerConfig()
-npu_backend = tng.get_npu_backend(compiler_config=config)
 
-class TorchairSt(unittest.TestCase):
+# Insert deterministic markers in the forward pass of the NPU model and check the global switch status before and after the backward computation.
+class DeterministicBackwardTest(unittest.TestCase):
     def test_enable_to_disable_deterministic_algorithms(self):
         target_dtype = torch.float16        
         class DeterministicModel(torch.nn.Module):
@@ -67,9 +64,10 @@ class TorchairSt(unittest.TestCase):
 
             def forward(self, x, y):
                 x = x + 1
+                # Forward pass tensor. This flag is used to enable determinism when backpropagating to this point.
                 x = torch_npu.npu.enable_deterministic_with_backward(x)
                 add4 = x + y
-                add1 = sum(add4)
+                add1 = add4.sum(dim=0)
                 add1 = torch_npu.npu.disable_deterministic_with_backward(add1)
                 add6 = add1 + add1
                 return add6
@@ -77,24 +75,18 @@ class TorchairSt(unittest.TestCase):
         device = torch.device("npu:0")
         model = DeterministicModel()
         npu_mode = model.to(device)
-        
+
         ins1 = torch.ones((2, 2), requires_grad=True).to(target_dtype).npu()
         ins2 = torch.ones((2, 2), requires_grad=True).to(target_dtype).npu()
         output_data = npu_mode(ins1, ins2)
         self.assertEqual(False, torch.are_deterministic_algorithms_enabled())
 
         loss_fn = nn.MSELoss()
-        target_data = torch.randn((1, 2), requires_grad=True).to(target_dtype).npu()
+        target_data = torch.randn_like(output_data)
         loss = loss_fn(output_data, target_data)
         loss.backward()
         self.assertEqual(False, torch.are_deterministic_algorithms_enabled())
 
-if __name__ == '__main__':    
+if __name__ == '__main__':
     unittest.main()
-
-# Expected output of the preceding code sample:
-----------------------------------------------------------------------
-Ran 1 test in 4.636s
-
-OK
 ```

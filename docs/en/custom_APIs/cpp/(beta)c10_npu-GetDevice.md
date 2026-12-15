@@ -21,14 +21,14 @@ Obtains the NPU device ID. The return value type is `aclError`, which is identic
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUFunctions.h
+torch_npu/csrc/core/npu/NPUFunctions.h
 
 ## Prototype
 
 ```cpp
-aclError c10_npu::GetDevice(c10::DeviceIndex* device)
+aclError c10_npu::GetDevice(int32_t* device)
 ```
 
 ## Parameters
 
-**`device`** (`DeviceIndex`): Stores the obtained device ID.
+**`device`**: a pointer of type int32_t, output parameter, memory space for storing the device ID must be pre-allocated before calling, returns the obtained device ID.

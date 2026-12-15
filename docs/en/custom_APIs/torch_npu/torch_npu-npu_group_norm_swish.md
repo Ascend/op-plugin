@@ -14,9 +14,9 @@
 
 ## Function
 
-- API function: Computes the group normalization result `y`, the mean `mean`, and the reciprocal of the standard deviation `rstd` of the input `input`, as well as the swish output.
+- API function: Performs group normalization and Swish activation on the input `input`, returning the activation result `y`, the mean `mean` of each group, and the reciprocal `rstd` of the standard deviation.
 - Formulas:
-  - GroupNorm: $x$ indicates the input tensor `input`, $E[x] = \bar{x}$ indicates the mean of $x$, and $Var[x] = \frac{1}{n} * \sum_{i=1}^{n} (x_i - E[x])^2$ indicates the variance of $x$. $\gamma$ indicates `weight` and $\beta$ indicates `bias`.
+  - GroupNorm: In the formula, $x$ represents `input`, $E[x] = \bar{x}$ represents the mean of $x$, $Var[x] = \frac{1}{n} * \sum_{i = 1}^{n} (x_i - E[x])^2$ represents the variance of $x$, $\gamma$ represents `weight`, $\beta$ represents `bias`, and the formula is as follows:
   $$
   \begin{cases}
   y & = \frac{x - E[x]}{\sqrt{{Var[x]} + eps}} * \gamma + \beta \\ 
@@ -27,12 +27,12 @@
 
   - swish: In the swish formula, $x$ is the $y$ obtained from the GroupNorm formula.
   $$
-  y = \frac{x}{1 + e^{-scale \cdot x}}
+  y = \frac{x}{1 + e^{-swish\_scale \cdot x}}
   $$
-  
+
 > [!NOTE]
->
-> The forward computation is deterministic by default.<br>
+> 
+> Forward default deterministic implementation.<br>
 > <!-- npu="A3,910b" id4 -->
 > The backward gradient is non-deterministic by default on Atlas A3 training products and Atlas A2 training products.
 > <!-- end id4 -->
@@ -49,7 +49,7 @@ torch_npu.npu_group_norm_swish(input, num_groups, weight, bias, eps=1e-5, swish_
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Data to be normalized by group. This parameter is 2D to 8D. The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`.
+- **`input`** (`Tensor`): Required. Data that needs to undergo group normalization. Supports 2-8D tensors, and the data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`.
 
 - **`num_groups`** (`int`): Required. Number of groups that the first dimension of `input` is divided into. The size of the first dimension of `input` must be divisible by `num_groups`.
   - `num_groups=1`: Equivalent to LayerNorm (layer normalization), which normalizes the entire input. It is applicable to scenarios such as sequence modeling and the stage after fully connected layers.
@@ -59,11 +59,11 @@ torch_npu.npu_group_norm_swish(input, num_groups, weight, bias, eps=1e-5, swish_
   > 
   > When the backward gradient must be computed, the result of `input.shape[1] / num_groups` must not exceed 4000. Violating this constraint may cause errors during training.
 
-- **`weight`** (`Tensor`): Required. Weight tensor. This parameter must be a 1D tensor, and the size of its 0th dimension must be identical to that of the first dimension of `input`. The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`, which must be identical to that of `input`.
+- **`weight`** (`Tensor`): Required. Weight. Supports 1D tensors, and the size of dimension 0 must be the same as dimension 1 of `input`. The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`, and it needs to be consistent with `input`.
 
-- **`bias`** (`Tensor`): Required. Bias tensor. This parameter must be a 1D tensor, and the size of its 0th dimension must be identical to that of the first dimension of `input`. The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`, which must be identical to that of `input`.
+- **`bias`** (`Tensor`): Required. Bias, supports 1D tensors, and the size of dimension 0 must be the same as dimension 1 of `input`. The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`, and it needs to be consistent with `input`.
 
-- **`eps`** (`float`): Optional. Value added to the denominator for numerical stability during group normalization computation. The default value is `1e-5`.
+- **`eps`** (`float`): Optional. Added to the variance during group normalization to improve numerical stability. The default value is `1e-5`.
 
 - **`swish_scale`** (`float`): Optional. Scaling factor for Swish computation. The default value is `1.0`.
 
@@ -83,9 +83,10 @@ torch_npu.npu_group_norm_swish(input, num_groups, weight, bias, eps=1e-5, swish_
 ## Example
 
 ```python
+# After group normalization is applied to the input, Swish is executed; mean and rstd are the mean and reciprocal standard deviation used for normalization for each group.
 import torch
 import torch_npu
- 
+
 input = torch.randn(3, 4, 6, dtype=torch.float32).npu()
 weight = torch.randn(input.size(1), dtype=torch.float32).npu()
 bias = torch.randn(input.size(1), dtype=torch.float32).npu()

@@ -33,7 +33,7 @@ torch_npu.npu.set_op_timeout_ms(timeout)
 
 ## Parameters
 
-**`timeout`** (`int`): Execution timeout for operators on the NPU, in milliseconds (ms).
+**`timeout`** (`int`): Required. No default value, indicates the operator's execution timeout, in milliseconds.
 
 ## Return Values
 
@@ -49,5 +49,6 @@ None
 import torch
 import torch_npu
 
+# Set the operator execution timeout to 1000 milliseconds.
 torch_npu.npu.set_op_timeout_ms(1000)
 ```

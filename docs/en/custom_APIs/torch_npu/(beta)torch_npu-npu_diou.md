@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_diou
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-This API implements NPU-based DIoU (Distance Intersection over Union) computation. The algorithm comprehensively considers the distance between the centers of predicted and ground-truth bounding boxes as well as the overlap ratio of bounding boxes, making bounding box regression more stable and improving object localization accuracy.
+Implements NPU-based DIoU (Distance Intersection over Union) calculation. This algorithm comprehensively considers the distance between the centers of the predicted box and the ground truth box as well as the overlap rate of the bounding boxes, making bounding box regression more stable and improving object localization accuracy.
 
 ## Prototype
 
@@ -30,32 +30,34 @@ torch_npu.npu_diou(self, gtboxes, trans=False, is_cross=False, mode=0) -> Tensor
 
 ## Parameters
 
-- **`self`** (`Tensor`): Predicted bounding boxes in `xywh` format. This parameter must be a 2D tensor with shape `(4, n)`.
-- **`gtboxes`** (`Tensor`): Ground-truth bounding boxes. This parameter must be a 2D tensor with shape `(4, n)`.
-- **`trans`** (`bool`): Optional. Indicates whether there are offsets. The default value is `False`.
-- **`is_cross`** (`bool`): Optional. Specifies whether to perform a cross operation between `box1` and `box2`. The default value is `False`.
-- **`mode`** (`int`): DIoU computation mode. Valid values are `0` (IoU) or `1` (IoF). The default value is `0`.
+- **`self`** (`Tensor`): Prediction bounding boxes in the format `xywh`, with shape `(4, n)`.
+- **`gtboxes`** (`Tensor`): Corresponding ground truth detection boxes, shape is `(4, n)`.
+- **`trans`** (`bool`): Whether there is an offset, the default value is `False`.
+- **`is_cross`** (`bool`): Whether `self` and `gtboxes` are computed pairwise. The default value is `False`, in which case computation is done pairwise according to corresponding positions.
+- **`mode`** (`int`): Select the calculation method for DIoU. 0 stands for IoU, 1 stands for IoF. The default value is `0`.
 
 ## Return Values
 
 `Tensor`
 
-DIoU computation result. When `is_cross` is `False`, the shape is `(1, n)`. When `is_cross` is `True`, the shape is `(gtboxes.shape[1], self.shape[1])`.
+DIoU calculation results. When `is_cross` is `False`, the shape is `(1, n)`. When `is_cross` is `True`, the shape is `(gtboxes.shape[1], self.shape[1])`.
 
 ## Constraints
 
-Currently, DIoU backward computation only supports `trans == True`, `is_cross == False`, and `mode == 0` ('iou') in the current version. If backward propagation is required, ensure that the parameters are correct.
+So far, DIoU backward only supports `trans==True`, `is_cross==False`, `mode==0` in the current version. If backward propagation is needed, make sure the parameters are correct.
 
 ## Example
 
+Example calculates DIoU for two sets of bounding boxes. After summing the scores into a scalar, call `backward()` to get the input gradients.
+
 ```python
-    >>> import torch
-    >>> import torch_npu
-    >>> box1 = torch.randn(4, 32).npu()
-    >>> box1.requires_grad = True
-    >>> box2 = torch.randn(4, 32).npu()
-    >>> box2.requires_grad = True
-    >>> diou = torch_npu.npu_diou(box1, box2, trans=True)
-    >>> l = diou.sum()
-    >>> l.backward()
+import torch
+import torch_npu
+box1 = torch.randn(4, 32).npu()
+box1.requires_grad = True
+box2 = torch.randn(4, 32).npu()
+box2.requires_grad = True
+diou = torch_npu.npu_diou(box1, box2, trans=True)
+l = diou.sum()
+l.backward()
 ```

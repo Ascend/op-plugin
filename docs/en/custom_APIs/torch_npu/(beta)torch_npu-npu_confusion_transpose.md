@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_confusion_transpose
 
 > [!NOTICE]  
-> This API is planned for deprecation. Use the `Tensor.view()` and `torch.permute` APIs instead.
+> This API has been deprecated and can be replaced with the `Tensor.view()` and `torch.permute` APIs.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Fuses the reshape and transpose operations.
+Fuses the `reshape` and `transpose` operations.
 
 ## Prototype
 
@@ -30,21 +30,31 @@ torch_npu.npu_confusion_transpose(self, perm, shape, transpose_first) -> Tensor
 
 ## Parameters
 
-- **`self`** (`Tensor`): Input tensor. The data type can be `torch.float16`, `torch.float32`, `torch.int8`, `torch.int16`, `torch.int32`, `torch.int64`, `torch.uint8`, `torch.uint16`, `torch.uint32`, or `torch.uint64`.
-- **`perm`** (`List[int]`): Dimension permutation of the `self` tensor.
-- **`shape`** (`List[int]`): The target shape after the reshape operation.
-- **`transpose_first`** (`bool`): If set to `True`, transpose is executed first. Otherwise, reshape is executed first.
+- **`self`** (`Tensor`): The data type can be `torch.float16`, `torch.float32`, `torch.int8`, `torch.int16`, `torch.int32`, `torch.int64`, `torch.uint8`, `torch.uint16`, `torch.uint32`, or `torch.uint64`.
+- **`perm`** (`List[int]`): Required. Specifies the order of dimensions of the tensor before transposition. When transposing first, it follows the order of the input rank. When reshaping first, it follows the order of the target shape's rank. Each dimension index appears exactly once.
+- **`shape`** (`List[int]`): The target shape after the reshape operation, with the product of all elements needing to match the total number of elements in `self`.
+- **`transpose_first`** (`bool`): If the value is `True`, perform transpose first. Otherwise, perform reshape first.
 
 ## Example
 
+The following examples demonstrate two operation orders: transposing first and then reshaping, and reshaping first and then transposing.
+
 ```python
->>> x = torch.rand(2, 3, 4, 6).npu()
->>> print(x.shape)
+import torch
+import torch_npu
+
+x = torch.rand(2, 3, 4, 6).npu()
+print(x.shape)
+y = torch_npu.npu_confusion_transpose(x, (0, 2, 1, 3), (2, 4, 18), True)
+print(y.shape)
+y2 = torch_npu.npu_confusion_transpose(x, (0, 2, 1), (2, 12, 6), False)
+print(y2.shape)
+```
+
+Output of one run:
+
+```text
 torch.Size([2, 3, 4, 6])
->>> y = torch_npu.npu_confusion_transpose(x, (0, 2, 1, 3), (2, 4, 18), True)
->>> print(y.shape)
 torch.Size([2, 4, 18])
->>> y2 = torch_npu.npu_confusion_transpose(x, (0, 2, 1), (2, 12, 6), False)
->>> print(y2.shape)
 torch.Size([2, 6, 12])
 ```

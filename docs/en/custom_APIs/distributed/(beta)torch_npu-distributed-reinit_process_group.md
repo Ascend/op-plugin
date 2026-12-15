@@ -14,26 +14,26 @@
 
 ## Function
 
-Rebuilds the `ProcessGroup` for collective communication.
+Rebuilds the `ProcessGroup` collective communication domain.
 
 ## Prototype
 
 ```python
-torch_npu.distributed.reinit_process_group(group: Optional[ProcessGroup] = None, rebuild_link: bool = True) -> None
+torch_npu.distributed.reinit_process_group(group: Optional[ProcessGroup] = None, rebuild_link: bool = True) -> Optional[ProcessGroup]
 ```
 
 ## Parameters
 
-- **`group`** (`Optional[ProcessGroup]`): Optional. Communication group. The default value is `None`.
-- **`rebuild_link`** (`bool`): Optional. When set to `True`, the framework destroys and rebuilds the communication links created by the current `ProcessGroupHCCL` instance. When set to `False`, execution reuses the existing communication links. The default value is `True`.
+- **`group`** (`Optional[ProcessGroup]`): Optional. Specifies the initialized process group. The default value `None` indicates using the default process group.
+- **`rebuild_link`** (`bool`): Optional. Default value is `True`, destroys the old communication connections of the specified HCCL process groups for rebuilding. When set to `False`, it restores the communication connections of the HCCL process groups already registered on the current device.
 
 ## Return Values
 
-None
+Returns the specified process group when `rebuild_link=True`, and returns `None` when `rebuild_link=False`.
 
 ## Constraints
 
-You must first call `torch.distributed.init_process_group` to initialize the ProcessGroup collective communication domain, and then call this API.
+You must call `torch.distributed.init_process_group` to initialize the ProcessGroup communication domain before calling this API.
 
 ## Example
 
@@ -50,7 +50,7 @@ def _do_allreduce(rank, world_size):
     dist.init_process_group(backend='hccl',
                             world_size=world_size,
                             rank=rank)
-    # Rebuild a group
+    # Rebuild group
     torch_npu.distributed.reinit_process_group()
     a = torch.ones(2,2,device=f"npu:{rank}")
     dist.all_reduce(a)

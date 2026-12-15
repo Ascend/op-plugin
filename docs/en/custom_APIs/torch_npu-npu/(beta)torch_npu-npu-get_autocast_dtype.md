@@ -20,7 +20,7 @@
 
 ## Function
 
-Obtains the data types supported by the device in the `AMP` scenario. This `dtype` is specified by `torch_npu.npu.set_autocast_dtype`. If omitted, the default data type `torch.float16` is used.
+Returns the target data type currently used by NPU automatic mixed precision (`AMP`). The default is `torch.float16`. You can change it by calling `torch_npu.npu.set_autocast_dtype`.
 
 ## Prototype
 
@@ -30,7 +30,7 @@ torch_npu.npu.get_autocast_dtype()
 
 ## Return Values
 
-`torch.dtype`
+`torch.dtype`: The target data type for the current AMP, the default value is `torch.float16`.
 
 ## Example
 
@@ -38,6 +38,7 @@ torch_npu.npu.get_autocast_dtype()
 import torch
 import torch_npu
 
+# Read the data type currently used by NPU autocast for computation.
 current_dtype = torch_npu.npu.get_autocast_dtype()
 
 ```

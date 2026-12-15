@@ -15,18 +15,18 @@
 ## Function
 
 - Performs computation during Multi-Head Latent Attention (MLA) preprocessing in inference scenarios. The main computation flow consists of five separate paths.
-    - First, input `x` is multiplied by W<sup>DQ</sup> for downsampling and processed through `RmsNorm`. This output is then split into two distinct paths. In the first path, the tensor is multiplied by W<sup>UQ</sup> and W<sup>UK</sup>, followed by two upsampling operations, to yield q<sup>N</sup>.
-    - In the second path, the tensor is multiplied by W<sup>QR</sup> and processed through rotary position embedding (`ROPE`) to yield q<sup>R</sup>.
-    - In the third path, input `x` is multiplied by W<sup>DKV</sup> for downsampling, processed through `RmsNorm`, and committed to a cache layer to yield k<sup>C</sup>.
+    - First, after downsampling and RMSNorm on the input x multiplied by W<sup>DQ</sup>, it is divided into two paths. The first path is multiplied by W<sup>UQ</sup> and W<sup>UK</sup>, and after two upsamplings, q<sup>N</sup> is obtained.
+    - After the second path is multiplied by W<sup>QR</sup>, it passes through rotary positional embedding (RoPE) to obtain q<sup>R</sup>.
+    - The third path is to input x multiplied by W<sup>DKV</sup> for downsampling and RMSNorm, then pass it into the Cache to obtain k<sup>C</sup>.
     - In the fourth path, input `x` is multiplied by W<sup>KR</sup>, processed through `ROPE`, and committed to a separate cache layer to yield k<sup>R</sup>.
     - In the fifth path, the output q<sup>N</sup> is processed through dynamic quantization (`DynamicQuant`) to generate quantization parameters.
 
 - Formulas:
-    - `RmsNorm` formula:
-        $$RmsNorm(x) = \gamma \cdot \frac{x} {\sqrt{\frac{1}{N} \sum_{i=1}^{N} x_i^2 + \epsilon}}$$
+    - RMSNorm formula
+        $$RMSNorm(x) = \gamma \cdot \frac{x} {\sqrt{\frac{1}{N} \sum_{i=1}^{N} x_i^2 + \epsilon}}$$
 
     - Query computation formulas:
-        $$c^Q = RmsNorm(x \cdot W^{DQ})$$
+        $$c^Q = RMSNorm(x \cdot W^{DQ})$$
         $$q^C = c^Q \cdot W^{UQ}$$
         $$q^N = q^C \cdot W^{UK}$$
 
@@ -36,7 +36,7 @@
 
     - Key computation formula:
 
-        $$k^C = Cache(RmsNorm(x \cdot W^{DKV}))$$
+        $$k^C = Cache(RMSNorm(x \cdot W^{DKV}))$$
 
     - Key `ROPE` rotary position embedding formula:
 
@@ -54,36 +54,36 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
 ## Parameters
 
-- **`token_x`** (`Tensor`): Required. `x` in the formulas. This parameter must be 2D or 3D, with shape `(T, He)` or `(B, S, He)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
+- **`token_x`** (`Tensor`): Required. $x$ in the formulas. This parameter must be 2D or 3D, with shape `(T, He)` or `(B, S, He)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
 - **`weight_dq`** (`Tensor`): Required. Downsampling weight matrix for query computation, W<sup>DQ</sup> in the formulas. This parameter must be 2D with shape `(He, Hcq)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be `FRACTAL_NZ`. The layout can be converted from `ND` by using `torch_npu.npu_format_cast`.
 - **`weight_uq_qr`** (`Tensor`): Required. Combined upsampling weight matrix and position embedding weight matrix for query computation, W<sup>UQ</sup> and W<sup>QR</sup> in the formulas. This parameter must be 2D with shape `(Hcq, N * (D + Dr))`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be FRACTAL\_NZ.
-- **`weight_uk`** (`Tensor`): Required. Upsampling weight matrix for key computation, corresponding to W<sup>UK</sup> in the formulas. This parameter must be 3D with shape `(N, D, Hckv)`. The data type can be `torch.bfloat16`. The data layout can be ND.
+- **`weight_uk`** (`Tensor`): Required. Upsampling weight matrix for key computation, $W^{UK}$ in the formulas. This parameter must be 3D with shape `(N, D, Hckv)`. The data type can be `torch.bfloat16`. The data layout can be ND.
 - **`weight_dkv_kr`** (`Tensor`): Required. Combined downsampling weight matrix and position embedding weight matrix for key computation, W<sup>DKV</sup> and W<sup>KR</sup> in the formulas. This parameter must be 2D with shape `(He, Hckv + Dr)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be FRACTAL\_NZ.
-- **`rmsnorm_gamma_cq`** (`Tensor`): Required. The $\gamma$ parameter in the `RmsNorm` formula for computing c<sup>Q</sup>. This parameter must be 1D with shape `(Hcq,)`. The data type can be `torch.bfloat16`. The data layout can be ND.
+- **rmsnorm\_gamma\_cq**(`Tensor`): Required. Representing the _γ_ parameter in the RMSNorm formula for calculating c<sup>Q</sup>. shape supports 1 dimension, format \(Hcq\), dtype supports `torch.bfloat16`, the data layout can be ND.
 - **`rmsnorm_gamma_ckv`** (`Tensor`): Required. The $\gamma$ parameter in the `RmsNorm` formula for computing c<sup>KV</sup>. This parameter must be 1D with shape `(Hckv,)`. The data type can be `torch.bfloat16`. The data layout can be ND.
-- **`rope_sin`** (`Tensor`): Required. Sine parameter matrix for rotary position embedding (`ROPE`) computation. This parameter must be 2D or 3D, with shape `(T, Dr)` or `(B, S, Dr)`. The data type can be `torch.bfloat16`. The data layout can be ND.
-- **`rope_cos`** (`Tensor`): Required. Cosine parameter matrix for rotary position embedding (`ROPE`) computation. This parameter must be 2D or 3D, with shape `(T, Dr)` or `(B, S, Dr)`. The data type can be `torch.bfloat16`. The data layout can be ND.
+- **`rope_sin`** (`Tensor`): Required. Sine parameter matrix for rotary position embedding (`ROPE`) computation. This parameter must be 2D or 3D with shape `(T, Dr)` or `(B, S, Dr)`. The data type can be `torch.bfloat16`. The data layout can be ND.
+- **`rope_cos`** (`Tensor`): Required. Cosine parameter matrix for rotary position embedding (`ROPE`) computation. This parameter must be 2D or 3D with shape `(T, Dr)` or `(B, S, Dr)`. The data type can be `torch.bfloat16`. The data layout can be ND.
 - **`cache_index`** (`Tensor`): Required. Paged linear slot indices for writing to `kv_cache` and `kr_cache`. This parameter must be 1D or 2D, with shape `[T]` or `[B, S]`. This parameter is of type `torch.int64`. The data layout can be `ND`. Each value must fall within the range `[0, L)`, where **`L`** represents the product of the sizes of the 0th and 1st dimensions of `kv_cache`, which must be identical to the product of the sizes of the 0th and 1st dimensions of `kr_cache`.
-- **`kv_cache`** (`Tensor`): Required. Cache tensor for key and value indexing. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Hckv)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
+- **kv\_cache**(`Tensor`): Required. Representing the Thousands used for cache indexes. shape supports 4 dimensions, formats are \(BlockNum, BlockSize, Nkv, Hckv\), dtype supports `torch.bfloat16` and `torch.int8`, the data layout can be ND.
 - **`kr_cache`** (`Tensor`): Required. Cache tensor for key rotary position embedding. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Dr)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`dequant_scale_x`** (`Tensor`): Optional. Dequantization scale parameter used after downsampling when the data type of input `token_x` is `torch.int8`. The quantization mode for `token_x` is `pertoken`. This parameter must be 2D with shape `(T, 1)` or `(BS, 1)`. The data type can be `torch.float`. The data layout can be ND.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`dequant_scale_x`** (`Tensor`): Optional. Used for the dequantization operation after downsampling when the input `token_x` is of type `torch.int8`. The quantization method of `token_x` is per-token. Its shape supports 2 dimensions, either `(T, 1)` or `(B * S, 1)`. The dtype supports `torch.float`, and the data layout can be ND.
 - **`dequant_scale_w_dq`** (`Tensor`): Optional. Parameter used for dequantization after downsampling when the input `weight_dq` is of type `torch.int8`. The quantization mode of `weight_dq` is per-channel. This parameter must be 2D with shape `[1, Hcq]`. This parameter is of type `torch.float`. The data layout can be `ND`.
 - **`dequant_scale_w_uq_qr`** (`Tensor`): Optional. Dequantization scale parameter used after the `MatmulQcQr` matrix multiplication operation. The quantization mode is `perchannel`. This parameter must be 2D with shape `(1, N * (D + Dr))`. The data type can be `torch.float`. The data layout can be ND.
 - **`dequant_scale_w_dkv_kr`** (`Tensor`): Optional. Parameter used for dequantization after matrix multiplication when the input `weight_dkv_kr` is of type `torch.int8`. The quantization mode of `weight_dkv_kr` is per-channel. This parameter must be 2D with shape `[1, Hckv + Dr]`. This parameter is of type `torch.float`. The data layout can be `ND`.
 - **`quant_scale_ckv`** (`Tensor`): Optional. Quantization scale parameter used when writing data to `kv_cache_out`. This parameter must be 2D with shape `(1, Hckv)`. The data type can be `torch.float`. The data layout can be ND.
 - **`quant_scale_ckr`** (`Tensor`): Optional. Quantization scale parameter used when writing data to `kr_cache_out`. This parameter must be 2D with shape `(1, Dr)`. The data type can be `torch.float`. The data layout can be ND.
 - **`smooth_scales_cq`** (`Tensor`): Optional. Scaling factors used for dynamic quantization of the `RmsNormCq` output. This parameter must be 2D with shape `(1, Hcq)`. The data type can be `torch.float`. The data layout can be ND.
-- **`rmsnorm_epsilon_cq`** (`float`): Optional. The $\epsilon$ parameter in the `RmsNorm` formula for computing c<sup>Q</sup>. The default value is `1e-05`.
-- **`rmsnorm_epsilon_ckv`** (`float`): Optional. The $\epsilon$ parameter in the `RmsNorm` formula for computing c<sup>KV</sup>. The default value is `1e-05`.
+- **`rmsnorm_epsilon_cq`** (`float`): Optional. Ε parameter in the RMSNorm formula for calculating c<sup>Q</sup>, with a default value of 1e-05.
+- **`rmsnorm_epsilon_ckv`** (`float`): Optional. Ε parameter in the RMSNorm formula for calculating c<sup>KV</sup>, with a default value of 1e-05.
 - **`cache_mode`** (`str`): Optional. Layout mode of `kv_cache`. The supported values are `PA_BSND` and `PA_NZ`. The default value is `PA_BSND`.
 
 ## Return Values
 
-- **`query`** (`Tensor`): Query output tensor, corresponding to q<sup>N</sup> in the formulas. This parameter must be 3D or 4D with shape `(T, N, Hckv)` or `(B, S, N, Hckv)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
+- **`query`** (`Tensor`): Query output tensor, $q^{N}$ in the formulas. This parameter must be 3D or 4D with shape `(T, N, Hckv)` or `(B, S, N, Hckv)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
 - **`query_rope`** (`Tensor`): Output tensor for query position embedding, q<sup>R</sup> in the formulas. This parameter must be 3D or 4D with shape `(T, N, Dr)` or `(B, S, N, Dr)`. The data type can be `torch.bfloat16`. The data layout can be ND.
 - **`kv_cache_out`** (`Tensor`): Tensor written to `kv_cache` through an in-place update, k<sup>C</sup> in the formulas. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Hckv)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
-- **`kr_cache_out`** (`Tensor`): Tensor written to `kr_cache` through an in-place update, corresponding to k<sup>R</sup> in the formulas. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Dr)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
+- **`kr_cache_out`** (`Tensor`): Tensor written to `kr_cache` through an in-place update, $k^{R}$ in the formulas. This parameter must be 4D with shape `(BlockNum, BlockSize, Nkv, Dr)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
 - **`dequant_scale_q_nope`** (`Tensor`): Dequantization scale parameter for the query output tensor. This parameter must be 1D or 3D. In full KV cache quantization scenarios, the shape is `(T, N, 1)` or `(B * S, N, 1)`. In other scenarios, the shape is `(1,)`. The data type can be `torch.float`. The data layout can be ND.
 
 ## Constraints
@@ -94,7 +94,6 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     - `B`: batch size, representing the input sample batch size. The value ranges from 0 to 65536.
     - `S`: seq-Length, representing the input sample sequence length. The value ranges from 0 to 16.
     - `He`: Head-Size, representing the hidden layer size. The value must be `7168`.
-
     - `Hcq`: dimension of the low-rank query matrix. The value must be `1536`.
     - `N`: head-Num, representing the attention head count. Supported values are `1`, `2`, `4`, `8`, `16`, `32`, `64`, and `128`.
 
@@ -106,10 +105,10 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     - `BlockSize`: block size in the Paged Attention scenario. Supported values are `16` and `128`.
     - `T`: size after the fusion of the `B` and `S` axes. The value ranges from 0 to 1048576.
 
-- Shape constraints:
+- Shape constraints
     - When `token_x` uses `B` and `S` axis fusion, the layout is `(T, He)`. In this configuration, the shape of `rope_sin` and `rope_cos` must be `(T, Dr)`. The shape of `cache_index` must be `(T,)`. The shape of `dequant_scale_x` must be `(T, 1)`. The shape of `query` must be `(T, N, Hckv)`. The shape of `query_rope` must be `(T, N, Dr)`. In full KV cache quantization scenarios, the shape of `dequant_scale_q_nope` must be `(T, N, 1)`. In other scenarios, the shape of `dequant_scale_q_nope` must be `(1,)`.
     - When `token_x` does not use `B` and `S` axis fusion, the layout is `(B, S, He)`. In this configuration, the shape of `rope_sin` and `rope_cos` must be `(B, S, Dr)`. The shape of `cache_index` must be `(B, S)`. The shape of `dequant_scale_x` must be `(B * S, 1)`. The shape of `query` must be `(B, S, N, Hckv)`. The shape of `query_rope` must be `(B, S, N, Dr)`. In full KV cache quantization scenarios, the shape of `dequant_scale_q_nope` must be `(B * S, N, 1)`. In other scenarios, the shape of `dequant_scale_q_nope` must be `(1,)`.
-    - One or more of `B`, `S`, `T`, and `Skv` can be`0`. That is, inputs whose shapes depend on these values can be empty tensors. Other inputs must not be empty tensors.
+    - One or more of `B`, `S`, `T`, and `Skv` can be `0`. That is, inputs whose shapes depend on these values can be empty tensors. Other inputs must not be empty tensors.
         - If `B`, `S`, or `T` is set to `0`, `query`, `query_rope`, and `dequant_scale_q_nope` output empty tensors. `kv_cache`, `kr_cache`, `kv_cache_out`, and `kr_cache_out` are not updated.
         - If `Skv` is set to `0`, `query`, `query_rope`, and `dequant_scale_q_nope` are computed normally. `kv_cache`, `kr_cache`, `kv_cache_out`, and `kr_cache_out` are not updated and output empty tensors.
 
@@ -130,13 +129,13 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     </td>
     <td class="cellrowborder" valign="top" width="18.18%" headers="mcps1.1.4.1.1 "><p id="en-us_topic_0000002313328922_p9145842144313"><a name="en-us_topic_0000002313328922_p9145842144313"></a><a name="en-us_topic_0000002313328922_p9145842144313"></a><code>kv_cache</code> non-quantized</p>
     </td>
-    <td class="cellrowborder" valign="top" width="73.04%" headers="mcps1.1.4.1.2 "><p id="en-us_topic_0000002313328922_p18277152811188"><a name="en-us_topic_0000002313328922_p18277152811188"></a><a name="en-us_topic_0000002313328922_p18277152811188"></a>Inputs: <code>weight_uq_qr</code> is <code>per-token</code> quantized data. Other inputs are non-quantized data.</p>
+    <td class="cellrowborder" valign="top" width="73.04%" headers="mcps1.1.4.1.2 "><p id="en-us_topic_0000002313328922_p18277152811188"><a name="en-us_topic_0000002313328922_p18277152811188"></a><a name="en-us_topic_0000002313328922_p18277152811188"></a>Input parameters: weight_uq_qr passes in per-channel quantized data, and other input parameters pass in non-quantized data.</p>
     <p id="en-us_topic_0000002313328922_p8284162318619"><a name="en-us_topic_0000002313328922_p8284162318619"></a><a name="en-us_topic_0000002313328922_p8284162318619"></a>Outputs: All output parameters are non-quantized data.</p>
     </td>
     </tr>
     <tr id="en-us_topic_0000002313328922_row6013117434"><td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="en-us_topic_0000002313328922_p714610427438"><a name="en-us_topic_0000002313328922_p714610427438"></a><a name="en-us_topic_0000002313328922_p714610427438"></a><code>kv_cache</code> quantized</p>
     </td>
-    <td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="en-us_topic_0000002313328922_p4752029876"><a name="en-us_topic_0000002313328922_p4752029876"></a><a name="en-us_topic_0000002313328922_p4752029876"></a>Inputs: <code>weight_uq_qr</code> is <code>pertoken</code> quantized data. <code>kv_cache</code> and <code>kr_cache</code> are <code>perchannel</code> quantized data. Other inputs are non-quantized data.</p>
+    <td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="en-us_topic_0000002313328922_p4752029876"><a name="en-us_topic_0000002313328922_p4752029876"></a><a name="en-us_topic_0000002313328922_p4752029876"></a>Input parameters: pass per-channel quantized data for weight_uq_qr, kv_cache, and kr_cache, and pass non-quantized data for all other input parameters.</p>
     <p id="en-us_topic_0000002313328922_p4262738101812"><a name="en-us_topic_0000002313328922_p4262738101812"></a><a name="en-us_topic_0000002313328922_p4262738101812"></a>Outputs: <code>kv_cache_out</code> and <code>kr_cache_out</code> are <code>perchannel</code> quantized data. Other outputs are non-quantized data.</p>
     </td>
     </tr>
@@ -150,8 +149,8 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     </tr>
     <tr id="en-us_topic_0000002313328922_row576033534319"><td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="en-us_topic_0000002313328922_p1714664220437"><a name="en-us_topic_0000002313328922_p1714664220437"></a><a name="en-us_topic_0000002313328922_p1714664220437"></a><code>kv_cache</code> quantized</p>
     </td>
-    <td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="en-us_topic_0000002313328922_p14760153518431"><a name="en-us_topic_0000002313328922_p14760153518431"></a><a name="en-us_topic_0000002313328922_p14760153518431"></a>Inputs: <code>token_x</code> is <code>pertoken</code> quantized data. <code>weight_dq</code>, <code>weight_uq_qr</code>, and <code>weight_dkv_kr</code> are <code>perchannel</code> quantized data. Other inputs are non-quantized data.</p>
-    <p id="en-us_topic_0000002313328922_p1280815811110"><a name="en-us_topic_0000002313328922_p1280815811110"></a><a name="en-us_topic_0000002313328922_p1280815811110"></a>Outputs: <code>query</code> is <code>pertoken_head</code> dynamic quantized data. <code>kv_cache_out</code> is <code>pertensor</code> quantized data. Other outputs are non-quantized data.</p>
+    <td class="cellrowborder" valign="top" headers="mcps1.1.4.1.1 "><p id="en-us_topic_0000002313328922_p14760153518431"><a name="en-us_topic_0000002313328922_p14760153518431"></a><a name="en-us_topic_0000002313328922_p14760153518431"></a>    Input parameters: `token_x` receives per-token quantized data, `weight_dq`, `weight_uq_qr`, `weight_dkv_kr` receive per-channel quantized data, `kv_cache` receives per-channel quantized data, and other input parameters receive non-quantized data.</p>
+    <p id="en-us_topic_0000002313328922_p1280815811110"><a name="en-us_topic_0000002313328922_p1280815811110"></a><a name="en-us_topic_0000002313328922_p1280815811110"></a>Output parameters: query returns data dynamically quantized for each head of each token, kv_cache_out returns per-channel quantized data, other output parameters return non-quantized data.</p>
     </td>
     </tr>
     </tbody>
@@ -763,7 +762,7 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     import torch_npu
     import math
     torch.npu.config.allow_internal_format = True
-    # Generate random data and send it to the NPU
+    # Generate random data and send it to the NPU.
     B = 8
     He = 7168
     Hcq = 1536
@@ -778,7 +777,8 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     BlockNum = 64
     token_x = torch.rand(B, S, He, dtype=torch.bfloat16).npu()
     w_dq = torch.rand(He, Hcq, dtype=torch.bfloat16).npu()
-    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), 29)
+    FRACTAL_NZ = 29
+    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
     w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
@@ -795,15 +795,19 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     rmsnorm_epsilon_cq = 1.0e-5
     rmsnorm_epsilon_ckv = 1.0e-5
     cache_mode = "PA_BSND"
-    
+
     # Call the MlaProlog operator.
     query_mla, query_rope_mla, kv_cache_out_mla, kr_cache_out_mla, dequant_scale_q_nope_mla = torch_npu.npu_mla_prolog_v2(token_x, w_dq_cast, w_uq_qr_cast, w_uk, w_dkv_kr_cast, rmsnorm_gamma_cq, rmsnorm_gamma_ckv, rope_sin, rope_cos, cache_index, kv_cache, kr_cache, rmsnorm_epsilon_cq=rmsnorm_epsilon_cq, rmsnorm_epsilon_ckv=rmsnorm_epsilon_ckv, cache_mode=cache_mode)
     print(query_mla)
-    # Expected output of the preceding code sample:
+    ```
+
+    The output example is as follows:
+
+    ```text
     tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
-            ..
+            ...
             [ 0.0177,  0.0194, -0.0060,  ...,  0.0226,  0.0029, -0.0039],
             [ 0.0180,  0.0186, -0.0067,  ...,  0.0204, -0.0045, -0.0164],
             [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],
@@ -818,10 +822,10 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     import torch_npu
     import math
     import torchair as tng
-    
+
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
-    
+
     # Configure logging and debug settings for graph capture
     import logging
     from torchair.core.utils import logger
@@ -831,7 +835,7 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     npu_backend = tng.get_npu_backend(compiler_config=config)
     from torch.library import Library, impl
     torch.npu.config.allow_internal_format = True
-    
+
     # Generate data
     B = 8
     He = 7168
@@ -847,7 +851,8 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     BlockNum = 64
     token_x = torch.rand(B, S, He, dtype=torch.bfloat16).npu()
     w_dq = torch.rand(He, Hcq, dtype=torch.bfloat16).npu()
-    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), 29)
+    FRACTAL_NZ = 29
+    w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
     w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
@@ -877,11 +882,15 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
         query_mla, query_rope_mla, kv_cache_out_mla, kr_cache_out_mla, dequant_scale_q_nope_mla = torch_npu.npu_mla_prolog_v2(token_x, w_dq_cast, w_uq_qr_cast, w_uk, w_dkv_kr_cast, rmsnorm_gamma_cq,rmsnorm_gamma_ckv, rope_sin, rope_cos, cache_index, kv_cache, kr_cache, rmsnorm_epsilon_cq=rmsnorm_epsilon_cq, rmsnorm_epsilon_ckv=rmsnorm_epsilon_ckv, cache_mode=cache_mode)
         print("single op output:", query_mla)
         print("graph output:", graph_output)
-        
+
     if __name__ == "__main__":
         MetaInfershape()
-    
-    # Expected output of the preceding code sample:
+
+    ```
+
+    The output example is as follows:
+
+    ```text
     single op output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
@@ -890,7 +899,7 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
             [ 0.0180,  0.0186, -0.0067,  ...,  0.0204, -0.0045, -0.0164],
             [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],
             device='npu:0', dtype=torch.bfloat16)
-    
+
     graph output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
             [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
             [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],

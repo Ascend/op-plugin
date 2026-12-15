@@ -24,40 +24,44 @@ torch_npu.npu_prefetch(input, dependency, max_size, offset=0) -> None
 - **`input`** (`Tensor`): Weights to be prefetched. No data processing is performed. This parameter is independent of data type and data layout. The input must not contain a null pointer.
 - **`dependency`** (`Tensor`): Node that specifies the start of prefetching. This parameter does not take effect in single-operator mode and can be set to `None`. In graph capture mode, this parameter must not be `None`. No data processing is performed. This parameter is independent of data type and data layout.
 - **`max_size`** (`int`): Maximum size of weights to prefetch. The value must be greater than 0. When the size of the weights exceeds this value, it is set to the maximum size of the weights. The data type can be `int32` or `int64`.
-- **`offset`** (`int`): The default value is 0. The value must be greater than or equal to 0. It indicates the memory address offset for weight prefetching and must not exceed the weight address range. The data type can be `int32` or `int64`.
+- **`offset`** (`int`): The default value is `0`. The value must be greater than or equal to 0. It indicates the memory address offset for weight prefetching and must not exceed the weight address range. The data type can be `int32` or `int64`.
 
 ## Return Values
 
-None.
+None
 
 ## Constraints
 
 This API supports graph mode.
 
-## Examples
+## Example
 
 - Single-operator multi-stream concurrent call
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>>
-    >>> s_cmo = torch.npu.Stream()
-    >>> x = torch.randn(10000, 10000, dtype=torch.float32).npu()
-    >>> y = torch.randn(10000, 1, dtype=torch.float32).npu()
-    tensor_size = Number of elements × Number of bytes per element
-            = (10000 × 1) × 4    # float32 occupies 4 bytes
-            = 40000 bytes
-    >>> add = torch.add(x, 1)
-    >>>
-    >>> with torch.npu.stream(s_cmo):
-    ...     torch_npu.npu_prefetch(y, None, 40000)
-    ...     torch_npu.npu_prefetch(y, None, 20000, offset=20000)
-    ...
-    >>> abs = torch.abs(add)
-    >>> mul = torch.matmul(abs, abs)
-    >>> out = torch.matmul(mul, y)
-    >>> print(out)
+    import torch
+    import torch_npu
+
+    s_cmo = torch.npu.Stream()
+    x = torch.randn(10000, 10000, dtype=torch.float32).npu()
+    y = torch.randn(10000, 1, dtype=torch.float32).npu()
+    # y has 10,000 float32 elements, occupying a total of 40,000 bytes.
+    add = torch.add(x, 1)
+
+    with torch.npu.stream(s_cmo):
+        torch_npu.npu_prefetch(y, None, 40000)
+        torch_npu.npu_prefetch(y, None, 20000, offset=20000)
+
+    abs = torch.abs(add)
+    mul = torch.matmul(abs, abs)
+    out = torch.matmul(mul, y)
+    print(out)
+    print(out.shape)
+    ```
+
+    The output example is as follows:
+
+    ```text
     [W428 20:51:15.589252880 ToKernelNpu.cpp:41] Warning: Device do not support double dtype now, dtype cast replace with float. (function operator())
     tensor([[-993366.4375],
             [-987970.6250],
@@ -66,13 +70,13 @@ This API supports graph mode.
             [-992221.5625],
             [-980903.0000],
             [-999433.1875]], device='npu:0')
-    >>> print(out.shape)
     torch.Size([10000, 1])
     ```
 
 - Graph mode call
 
     ```python
+    # The 10,000 float32 elements of y occupy a total of 40,000 bytes. The two calls demonstrate prefetching all the data and prefetching starting from offset 20,000, respectively.
     import torch
     import torch_npu
     import torchair as tng
@@ -106,8 +110,11 @@ This API supports graph mode.
     output = model(x, y)
     print(output)
     print(output.shape)
+    ```
 
-    # Expected output of the preceding code sample:   
+    The output example is as follows:
+
+    ```text
     tensor([[-516592.8438],
             [-510890.9375],
             [-518402.5938],

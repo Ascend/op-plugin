@@ -11,11 +11,11 @@
 
 ## Function
 
-Manages the NPU device stream within its execution scope. This guard is identical to `c10::cuda::CUDAStreamGuard`.
+NPU device stream Guard ensures that the device stream within the scope is the same as `c10::cuda::CUDAStreamGuard`.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUGuard.h
+torch_npu/csrc/core/npu/NPUGuard.h
 
 ## Prototype
 

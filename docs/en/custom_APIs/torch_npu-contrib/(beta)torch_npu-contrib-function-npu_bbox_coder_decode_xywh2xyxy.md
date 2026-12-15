@@ -17,40 +17,47 @@
 
 ## Function
 
-Performs NPU-based bounding box format decoding, converting the format from `xywh` to `xyxy`.
+Applies the predicted offsets to the base boxes to obtain bounding boxes in the `(x1, y1, x2, y2)` format.
 
 ## Prototype
 
 ```python
-torch_npu.contrib.function.npu_bbox_coder_decode_xywh2xyxy(bboxes, pred_bboxes, means=None, stds=None, max_shape=[9999, 9999], wh_ratio_clip=16 / 1000)
+torch_npu.contrib.function.npu_bbox_coder_decode_xywh2xyxy(bboxes, pred_bboxes, means=None, stds=None, max_shape=None, wh_ratio_clip=16 / 1000)
 ```
 
 ## Parameters
 
-- **`bboxes`** (`Tensor`): Base bounding boxes. This parameter must be 2D with shape `(N, 4)`. The data type can be `torch.float` or `torch.half`.
-- **`pred_bboxes`** (`Tensor`): Encoded bounding boxes. This parameter must be 2D with shape `(N, 4)`. The data type can be `torch.float` or `torch.half`.
-- **`means`** (`List[float]`): Optional. Mean parameter used to denormalize the target delta coordinates. The default value is `None`. This parameter must be aligned with the encoding parameters.
-- **`stds`** (`List[float]`): Standard deviations used to denormalize delta coordinates. The default value is `None`. This parameter must match the encoding parameters.
-- **`max_shape`** (`Tuple[int]`): Optional. Maximum bounding box shape `(H, W)`, which typically corresponds to the size of the original image. The default value is `[9999, 9999]`, indicating no restriction.
-- **`wh_ratio_clip`** (`float`): Optional. Maximum allowed aspect ratio. The default value is `16/1000`.
+- **`bboxes`** (`Tensor`): Base boxes, with shape `(N, 4)`, each row providing the coordinates of two diagonal vertices in the order (x1, y1, x2, y2). Supported data types are `torch.float` and `torch.half`.
+- **`pred_bboxes`** (`Tensor`): Predicted offsets, with a shape of `(N, 4)`. They represent, in order, the horizontal and vertical center offsets, and the log-scale values of width and height. Supported data types are `torch.float` and `torch.half`.
+- **`means`** (`List[float]`): The mean parameters for denormalizing the target delta coordinates, the default value is `None`. This parameter needs to align with the encoding parameters.
+- **`stds`** (`List[float]`): The target unnormalized standard deviation of the delta coordinates. The default value is `None`. This parameter needs to align with the encoding parameters.
+- **`max_shape`** (`tuple[int, int] | list[int] | None`): Optional. Specifies the image height and width as `(H, W)`, and decoding coordinates are cropped to this size. The default value is `None`, internally uses `[9999, 9999]`.
+- **`wh_ratio_clip`** (`float`): Optional. Allowable aspect ratio clipping threshold, used to limit the variation in width and height of decoded boxes. The value must be greater than 0, and the default value is 16/1000 (that is, 0.016).
 
 ## Return Values
 
 `Tensor`
 
-Bounding boxes with shape `(N, 4)`, where `4` represents `tl_x`, `tl_y`, `br_x`, and `br_y`.
+Represents a box with shape `(N, 4)`, where 4 indicates `tl_x`, `tl_y`, `br_x`, `br_y`.
 
 ## Example
 
+The example uses 1024 base boxes and the corresponding regression offsets as input, clipping the decoded coordinates to the 512×512 image range.
+
 ```python
->>> import torch, torch_npu
->>> from torch_npu.contrib.function import npu_bbox_coder_decode_xywh2xyxy
->>> A = 1024
->>> max_shape = 512
->>> bboxes = (torch.rand(A, 4) * max_shape).npu()
->>> pred_bboxes = torch.randn(A, 4).npu()
->>> out = npu_bbox_coder_decode_xywh2xyxy(bboxes, pred_bboxes, max_shape=(max_shape, max_shape))
->>> torch.npu.synchronize()
->>> print('npu_bbox_coder_decode_xywh2xyxy done. output shape is ', out.shape)
-npu_bbox_coder_decode_xywh2xyxy done. output shape is torch.Size([1024, 4])
+import torch, torch_npu
+from torch_npu.contrib.function import npu_bbox_coder_decode_xywh2xyxy
+A = 1024
+max_shape = 512
+bboxes = (torch.rand(A, 4) * max_shape).npu()
+pred_bboxes = torch.randn(A, 4).npu()
+out = npu_bbox_coder_decode_xywh2xyxy(bboxes, pred_bboxes, max_shape=(max_shape, max_shape))
+torch.npu.synchronize()
+print(out.shape)
+```
+
+The sample output is as follows.
+
+```text
+torch.Size([1024, 4])
 ```

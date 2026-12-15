@@ -29,31 +29,34 @@ torch_npu.contrib.module.LabelSmoothingCrossEntropy(num_classes=1000, smooth_fac
 
 **Computation Parameters**
 
-- **`num_classes`** (`float`): Number of classes for one-hot encoding.
-- **`smooth_factor`** (`float`): Label smoothing factor. You are advised to set this parameter to `0.1` when label smoothing is enabled. The value range of this parameter is [0, 1]. The default value is `0`.
+- **num_classes** (`int`): Used to calculate the smoothing weight for non-target classes as `smooth_factor / (num_classes - 1)`. Should be an integer greater than 1 and consistent with `pred.size(1)`. The default value is `1000`.
+- **`smooth_factor`** (`float`): If Label Smoothing is being used, you are advised to set it to 0.1. The value range for this parameter is [0, 1]. The default value is `0`.
 
 **Computation Input**
 
-- **`pred`** (`Tensor`): Model prediction tensor.
-- **`target`** (`Tensor`): Ground truth label tensor.
+- **`pred`** (`Tensor`): Required. Unnormalized classification scores with shape `(N, num_classes)`. The example uses `torch.float32`.
+- **`target`** (`Tensor`): Required. A class index with shape `(N,)`, on the same device as `pred`. The index is an integer within the range `[0, num_classes - 1]`.
 
 ## Return Values
 
 `Tensor`
 
-Cross entropy computation result.
+Cross-entropy calculation result.
 
 ## Example
 
+The example provides 10 class scores and the true class index for each of the 2 samples. During construction, 10 classes and a label smoothing factor of 0.1 are set, and backpropagation is performed on the loss.
+
 ```python
->>> import torch, torch_npu
->>> from torch_npu.contrib.module import LabelSmoothingCrossEntropy
->>> pred = torch.randn(2, 10).npu()
->>> target = torch.randint(0, 10, size=(2,)).npu()
->>> pred.requires_grad = True
->>> m = LabelSmoothingCrossEntropy(10)
->>> npu_output = m(pred, target)
->>> npu_output.backward()
->>> print(npu_output)
-tensor(1.9443, device='npu:0', grad_fn=<MeanBackward1>)
+import torch, torch_npu
+from torch_npu.contrib.module import LabelSmoothingCrossEntropy
+pred = torch.randn(2, 10).npu()
+target = torch.randint(0, 10, size=(2,)).npu()
+pred.requires_grad = True
+m = LabelSmoothingCrossEntropy(10, smooth_factor=0.1)
+npu_output = m(pred, target)
+npu_output.backward()
+print(npu_output)
 ```
+
+The output is a float32 scalar tensor, and `backward()` writes the gradient into `pred.grad`.

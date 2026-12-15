@@ -1,6 +1,6 @@
 # Adaptation Development and Usage (Ascend C-based)
 
-This document describes the complete adaptation development workflow for calling custom Ascend C operators through the TorchNPU framework by using C++ extensions. It shows how to integrate Ascend C operators into the Ascend for PyTorch ecosystem to achieve efficient NPU-accelerated computation.
+This sample demonstrates how to integrate custom operators implemented in Ascend C into TorchNPU through a C++ extension and call them in Python.
 
 ## Operator Adaptation Development
 
@@ -9,7 +9,7 @@ This document describes the complete adaptation development workflow for calling
 Before getting started, ensure that you have completed the installation of the following environments:
 
 1. Install the NPU driver, firmware, and CANN software (Toolkit, ops, and NNAL) by referring to [CANN Software Installation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum).
-2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/installation_guide/building_from_source.md).
+2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/installation_guide/references/building_from_source.md).
 
 ### Adaptation File Structure
 
@@ -36,13 +36,14 @@ Before getting started, ensure that you have completed the installation of the f
 The following steps use the `Add` operator as an example.
 
 1. Write the C++ operator code and adaptation code in `*.asc` files (such as `add_custom.asc`) in the `csrc` directory. Then, register the custom operator schema and bind it to its specific implementation. A namespace named `cpp_extension_asc` is defined in `add_custom.asc`, where the `ascendc_add` function is registered. Within the `ascendc_add` function, the current NPU stream is obtained through `c10_npu::getCurrentNPUStream()`, and the custom kernel function `add_custom` is launched by using the kernel launch syntax `<<<>>>` to execute the operator on the NPU. PyTorch provides the `TORCH_LIBRARY` macro to define a new namespace and register the schema within the namespace. Note that the namespace name must be unique. The code sample is as follows:
-    <!-- The code does not contain const c10::OptionalDeviceGuard device_guard(device_of(Tensor)). Should it be added? -->
+
     > [!NOTE]
     >
     > In multi-device scenarios, you must add `const c10::OptionalDeviceGuard device_guard(device_of(Tensor))` to the adaptation code to ensure proper cross-device access. This statement can be omitted in single-device scenarios.
 
     ```cpp
     constexpr uint32_t BUFFER_NUM = 2;  //tensor num for each queue
+    // Implement element-wise addition on Ascend C. x and y are inputs, and z stores their sum.
     class KernelAdd {
     public:
         __aicore__ inline KernelAdd() {}
@@ -51,6 +52,7 @@ The following steps use the `Add` operator as an example.
             this->blockLength = totalLength / AscendC::GetBlockNum();
             this->tileNum = 8;
             this->tileLength = this->blockLength / this->tileNum / BUFFER_NUM;
+            // Locate the data segment responsible for this core according to the current core number.
             xGm.SetGlobalBuffer((__gm__ int32_t *)x + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
             yGm.SetGlobalBuffer((__gm__ int32_t *)y + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
             zGm.SetGlobalBuffer((__gm__ int32_t *)z + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
@@ -62,6 +64,7 @@ The following steps use the `Add` operator as an example.
         {
             int32_t loopCount = this->tileNum * BUFFER_NUM;
             for (int32_t i = 0; i < loopCount; i++) {
+                // Each tile is sequentially moved from global memory, computed, and written back.
                 CopyIn(i);
                 Compute(i);
                 CopyOut(i);
@@ -159,7 +162,7 @@ The following steps use the `Add` operator as an example.
 
 2. Add the operator call logic and load the `.so` file in the `__init__.py` and `_load.py` files under the `cpp_extension_asc` directory. The code sample is as follows:
 
-    ```Python
+    ```python
     # __init__.py
     from ._load import _load_opextension_so
     _load_opextension_so()
@@ -178,7 +181,7 @@ The following steps use the `Add` operator as an example.
         atb_so_path = str(so_files[0])
         torch.ops.load_library(atb_so_path)
     ```
-        
+
 ## Usage Example
 
 After completing the operator adaptation development, you can call the custom operator through C++ extensions.
@@ -202,7 +205,7 @@ After completing the operator adaptation development, you can call the custom op
 
     The following output indicates successful execution:
 
-    ```bash
+    ```output
     Ran xx tests in xx s
     OK
     ```
@@ -214,13 +217,13 @@ After completing the operator adaptation development, you can call the custom op
 - Function
 
   Adds two input tensors and returns the result. The corresponding operator prototype is as follows:
-  
-  ```python
+
+  ```text
   ascendc_add(Tensor x, Tensor y) -> Tensor
   ```
 
 - Specifications
-  
+
   <table>
    <tr><td rowspan="1" align="center">Kernel Function Name</td><td colspan="4" align="center">add_custom</td></tr>
   <tr><td rowspan="3" align="center">Operator input</td><td align="center">Name</td><td align="center">Shape</td><td align="center">Data Type</td><td align="center">Data Layout</td></tr>
@@ -234,8 +237,8 @@ After completing the operator adaptation development, you can call the custom op
 - Function
 
   The input parameters of this operator are `x`, `out_sin`, and `out_cos`. After the operator is called, `out_sin` is modified in place to store the result of `sin(x)`, `out_cos` is modified in place to store the result of `cos(x)`, and the result of `tan(x)` is returned. The corresponding operator prototype is as follows:
-  
-  ```python
+
+  ```text
   ascendc_trig(Tensor x, Tensor(a!) out_sin, Tensor(b!) out_cos) -> Tensor
   ```
 

@@ -17,7 +17,7 @@
 
 ## Function
 
-Provides the base class for tensor fusion optimizers. This class implements basic optimizer functions such as gradient zeroing and gradient updating. Users can inherit from this class to implement custom fused optimizers.
+Base class for fused optimizers, responsible for common operations such as merging parameters and gradients, and zeroing gradients. Custom fused optimizers can be written by inheriting this class and implementing grouped update logic.
 
 ## Prototype
 
@@ -28,7 +28,7 @@ class torch_npu.optim.NpuFusedOptimizerBase(params, default)
 ## Parameters
 
 - **`params`** (`iterable`): Required. Model parameters or parameter groups.
-- **`default`** (`dict`): Dictionary containing all other parameters.
+- **`default`** (`dict`): Required. The key is the parameter group option name, and the value is the default value of the option, for example, {"lr": 0.01, "momentum": 0.0}. Each parameter group can override the default value.
 
 ## Return Values
 
@@ -39,6 +39,8 @@ Object of the `NpuFusedOptimizerBase` type.
 `NpuFusedOptimizerBase` is a base class and cannot be used independently. Users must inherit from this subclass to implement a fused optimizer with specific functionalities.
 
 ## Example
+
+For fused SGD, after the constructor validates parameters such as learning rate and momentum, the default values are handed over to the base class for management. When the state is loaded, `__setstate__` fills in the `nesterov` option for old parameter groups.
 
 ```python
 import math

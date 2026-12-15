@@ -1,6 +1,6 @@
 # Adaptation Development and Usage (Basic Sample)
 
-This document describes the complete adaptation development workflow for calling custom operators through the TorchNPU framework by using C++ extensions and single-operator APIs. The workflow covers operator definition, operator adaptation, and ATen IR registration and binding, enabling calls to custom operators.
+This sample demonstrates how to use the TorchNPU single-operator API to implement a custom operator, register it with PyTorch, and call it through `torch.ops`.
 
 ## Operator Adaptation Development
 
@@ -9,7 +9,7 @@ This document describes the complete adaptation development workflow for calling
 Before getting started, ensure that you have completed the installation of the following environments:
 
 1. Install the NPU driver, firmware, and CANN software (Toolkit, ops, and NNAL) by referring to [CANN Software Installation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum).
-2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/installation_guide/building_from_source.md).
+2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/installation_guide/references/building_from_source.md).
 
 ### Adaptation File Structure
 
@@ -31,7 +31,7 @@ Before getting started, ensure that you have completed the installation of the f
 
     > [!NOTE]
     >
-    > In multi-device scenarios, you must add `const c10::OptionalDeviceGuard device_guard(device_of(Tensor))` to the adaptation code to ensure proper cross-device access.
+    > In multi-device scenarios, you must add `const c10::OptionalDeviceGuard device_guard(device_of(self))` in the adapted code to ensure cross-device access.
 
     ```cpp
     // Register forward implementation for NPU devices
@@ -48,7 +48,7 @@ Before getting started, ensure that you have completed the installation of the f
         return result;
     }
 
-    // Forward and backward registration for NPU devices
+    // Register forward and backward implementations for NPU devices
     // NPU devices use PrivateUse1 in PyTorch 2.1 and later versions, and XLA in earlier versions (change PrivateUse1 to XLA for earlier versions)
     TORCH_LIBRARY_IMPL(cpp_extension_base, PrivateUse1, m) {
         m.impl("add_custom", &add_custom_impl_npu);
@@ -63,12 +63,14 @@ Before getting started, ensure that you have completed the installation of the f
 
     ```Python
     # __init__.py
+    # Public Python wrapper for custom operators.
     __all__ = ['ops', 'add_custom']
     from .ops import add_custom
     import pathlib
     import torch
     def _load_opextension_so():
         so_dir = pathlib.Path(__file__).parents[0]
+        # Search for the compiled shared library in the current package directory, and report an error immediately if the library is not generated.
         so_files = list(so_dir.glob('custom_ops_lib*.so'))
 
         if not so_files:
@@ -88,7 +90,7 @@ Before getting started, ensure that you have completed the installation of the f
 
 After completing the operator adaptation development, you can call the custom operator through C++ extensions.
 
-1. Complete the custom operator project creation, development, compilation, and deployment workflow. For details, see [CANN Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md).
+1. Complete the custom operator project creation, development, compilation, and deployment workflow. For details, see [CANN Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.3.0/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md).
 2. Download the code sample.
 
     ```bash
@@ -99,7 +101,7 @@ After completing the operator adaptation development, you can call the custom op
     ```
 
 3. Complete operator adaptation. For details, see [Operator Adaptation Development](#operator-adaptation-development).
-4. Run the following command to build, install, and run the test script:
+4. Run the following command to compile, install, and execute the test script:
 
     ```bash
     bash build_and_run.sh
@@ -107,7 +109,7 @@ After completing the operator adaptation development, you can call the custom op
 
     The following output indicates successful execution:
 
-    ```bash
+    ```text
     Ran xx tests in xx s
     OK
     ```

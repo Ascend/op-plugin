@@ -12,7 +12,7 @@
 ## Function
 
 - Uses binary search to locate the position of the last row processed by each expert in Mixture-of-Experts (MOE) computation.
-- Formula:
+- Formulas:
 
     $$
     expertTokens_i = BinarySearch(sortedExpertForSourceRow,i), \quad i \in [0,numExpert)
@@ -26,7 +26,7 @@ torch_npu.npu_moe_compute_expert_tokens(sorted_expert_for_source_row, num_expert
 
 ## Parameters
 
-- **`sorted_expert_for_source_row`** (`Tensor`): Required. Expert index corresponding to each source row after sorting, $\mathrm{sortedExpertForSourceRow}$ in the formula. This parameter must be a 1D tensor. The data type must be `torch.int32`. The data layout must be `ND`. The number of elements must be less than $2^{24}$.
+- **`sorted_expert_for_source_row`** (`Tensor`): Required. The expert index for each source row after sorting, $sortedExpertForSourceRow$ in the formula. It must be a 1-dimensional tensor, with a data type of `torch.int32` and a data layout of $ND$. The values should be in the range [0, `num_expert`-1] and arranged in non-decreasing order. The number of tensor elements must be less than $2^{24}$.
 
 - **`num_expert`** (`int`): Required. Total number of experts, $numExpert$ in the formula. The value range is (0, 2048].
 
@@ -34,18 +34,19 @@ torch_npu.npu_moe_compute_expert_tokens(sorted_expert_for_source_row, num_expert
 
 `Tensor`
 
- $expertTokens$ in the formula. This tensor must be a 1D tensor. The data type must be identical to that of `sorted_expert_for_source_row`.
+$expertTokens$ in the formula. This tensor must be a 1D tensor. The data type must be identical to that of `sorted_expert_for_source_row`.
 
 ## Constraints
 
 - This API can be used in inference scenarios.
 - This API supports graph mode.
 
-## Examples
+## Example
 
 - Single-operator call
 
     ```python
+    # Input sorted_experts are the sorted expert IDs, output records the token count information corresponding to each expert segment.
     import torch
     import torch_npu
     sorted_experts = torch.tensor([0,0,0,1,1,2], dtype=torch.int32)
@@ -56,6 +57,7 @@ torch_npu.npu_moe_compute_expert_tokens(sorted_expert_for_source_row, num_expert
 - Graph mode call
 
     ```python
+    # Input sorted_experts are the sorted expert IDs, output records the token count information corresponding to each expert segment.
     import torch
     import torch.nn as nn
     import torch_npu
@@ -66,7 +68,7 @@ torch_npu.npu_moe_compute_expert_tokens(sorted_expert_for_source_row, num_expert
     class GMMModel(nn.Module):
         def __init__(self):
             super().__init__()
-        
+
         def forward(self, sorted_experts, num_experts):
             return torch_npu.npu_moe_compute_expert_tokens(sorted_experts, num_experts)
     def main():
@@ -74,7 +76,7 @@ torch_npu.npu_moe_compute_expert_tokens(sorted_expert_for_source_row, num_expert
         num_experts = 3
         model = GMMModel().npu()
         model = torch.compile(model, backend=npu_backend, dynamic=False)
-        custom_output = model(sorted_experts, num_experts)
+        custom_output = model(sorted_experts.npu(), num_experts)
     if __name__ == '__main__':
         main()
     ```

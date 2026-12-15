@@ -51,24 +51,24 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 ## Parameters
 
 - **`gmm_x`** (`Tensor`): **Required**. Left matrix of the GroupedMatMul computation. The data type can be `torch.float16` or `torch.bfloat16`. Two dimensions are supported, the shape is (A, H1), and the data layout can be $ND$.
-- **`gmm_weight`** (`Tensor`): **Required**. Right matrix of the GroupedMatMul computation. The data type must be the same as that of `gmm_x`. Three dimensions are supported, the shape is (e, H1, N1), and the data layout can be $ND$.
+- **`gmm_weight`** (`Tensor`): **Required**. Right matrix for GroupedMatMul. The data type must be identical to that of `gmm_x`. This parameter must be 3D with shape `(e, H1, N1)`. The data layout can be ND.
 - **`hcom`** (`str`): **Required**. Communicator name for expert parallelism. The string length must fall within the range of (0, 128).
-- **`ep_world_size`** (`int`): **Required**. Size of the EP communication domain. CCU supports only intra-node UB domain interconnection, while the AICPU supports inter-node UB domain interconnection.
+- **`ep_world_size`** (`int`): **Required**. Size of the EP communication domain. CCU supports only intra-node UB-domain interconnection, whereas AICPU supports inter-node UB-domain interconnection.
 
     <!-- npu="A3" id3 -->
-    - Atlas A3 products: the supported values are 8, 16, 32, 64, and 128.
+    - Atlas A3 products: the supported values are `8`, `16`, `32`, `64`, and `128`.
     <!-- end id3 -->
     <!-- npu="950" id4 -->
-    - Ascend 950DT products: the supported values are 2, 4, 8, 16, 32, 64, 128, and 256.
+    - Ascend 950DT products: the supported values are `2`, `4`, `8`, `16`, `32`, `64`, `128`, and `256`.
     <!-- end id4 -->
 
-- **`send_counts`** (`List[int]`): **Required**. Number of tokens sent to other devices. The data type can be int. The value size is e\*`ep_world_size` and the maximum is 256. The input type must be list.
-- **`recv_counts`** (`List[int]`): **Required**. Number of tokens received from other devices. The data type can be int. The value size is e\*`ep_world_size` and the maximum is 256. The input type must be list.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`send_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`, the shape is (e\*ep\_world\_size,), and the data layout can be $ND$. **This parameter is not supported in the current version.** Use the default value.
-- **`recv_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`, the shape is (e\*ep\_world\_size,), and the data layout can be $ND$. **This parameter is not supported in the current version.** Use the default value.
-- **`mm_x`** (`Tensor`): **Optional**. Left matrix in the shared-expert MatMul computation. When the shared-expert matrix computation must be fused, this parameter is required. Two dimensions are supported, and the shape is (BS, H2).
-- **`mm_weight`** (`Tensor`): **Optional**. Right matrix in the shared-expert MatMul computation. When the shared-expert matrix computation must be fused, this parameter is required. Two dimensions are supported, and the shape is (H2, N2).
+- **`send_counts`** (`List[int]`): **Required**. Number of tokens sent to other devices. The data type can be `int`. The list length is `e * ep_world_size`, and the maximum value is `256`.
+- **`recv_counts`** (`List[int]`): **Required**. Number of tokens received from other devices. The data type can be `int`. The list length is `e * ep_world_size`, and the maximum value is 256.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`send_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`. The shape of this parameter is `(e * ep_world_size,)`. The data layout can be ND. **This parameter is not supported in the current version**. Retain the default value.
+- **`recv_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`. The shape of this parameter is `(e * ep_world_size,)`. The data layout can be ND. **This parameter is not supported in the current version**. Retain the default value.
+- **mm\_x**(`Tensor`): **Optional**. Shared left matrix in expert MatMul calculations. This parameter is required when fusing shared expert matrix calculations, supports 2 dimensions, shape \(BS, H2\). Data type matches `gmm_x`, the data layout can be $ND$.
+- **mm\_weight**(`Tensor`): **Optional**. Shares the right matrix in expert MatMul calculations. This parameter is required when fusing and sharing expert matrix calculations, supports 2 dimensions, shape is \(H2, N2\). Data type is consistent with `gmm_x`, and the data layout can be $ND$.
 - **`trans_gmm_weight`** (`bool`): **Optional**. Specifies whether the right matrix of the GroupedMatMul needs to be transposed. `true` indicates that it needs to be transposed, and `false` indicates that it does not.
 - **`trans_mm_weight`** (`bool`): **Optional**. Specifies whether the right matrix of the shared-expert MatMul needs to be transposed. `true` indicates that it needs to be transposed, and `false` indicates that it does not.
 - **`comm_mode`** (`str`): **Optional**. Communication engine mode. The default value is `None`.
@@ -83,11 +83,10 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 ## Return Values
 
 - **`y`** (`Tensor`): Final computation result. The data type must be identical to that of `gmm_x`. This parameter must be 2D with shape `(BSK, N1)`.
-- **`mm_y`** (`Tensor`): Output of the shared-expert MatMul. The data type is the same as that of `mm_x`. Two dimensions are supported, and the shape is (BS, N2). It is output only when `mm_x` and `mm_weight` are passed.
+- **mm\_y**(`Tensor`): Output of shared expert MatMul, data type consistent with `mm_x`, supports 2 dimensions, shape \(BS, N2\). Returns this tensor when both `mm_x` and `mm_weight` are passed. Otherwise, returns `None`.
 
 ## Constraints
 
-- This API can be used in inference scenarios.
 - This API supports single-operator mode and TorchAir graph mode.
 - **Single-device communication volume requirement**:
 
@@ -98,8 +97,8 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
   - Ascend 950DT products: there is no constraint on the single-device communication volume.
   <!-- end id8 -->
 
-- Description of the variables used in the shapes of the input parameter Tensors:
-  - BSK: number of tokens received by the current device (BS\*K=BSK), which is the accumulated sum of the recv\_counts parameters. The value range is (0, 52428800).
+- Variables used in input parameter tensor shapes:
+  - BSK: The number of tokens received by this card, equal to the sum of all elements in `recv_counts`, with a range of (0, 52428800).
   - H1: hidden layer size of routed experts. The value range is (0, 65536).
   - H2: hidden layer size of shared experts. The value range is (0, 12288].
   - e: number of experts on a single device. e<=32, and the maximum supported value of e\*ep\_world\_size is 256.
@@ -110,13 +109,14 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
   - A: number of tokens sent by the current device, which is the accumulated sum of the send\_counts parameters.
   - The accumulated sum of the A parameters on all devices in the EP communication domain is equal to the accumulated sum of the BSK parameters on all devices.
 
-- When CCU communication is used, the data volume of a single AlltoAllv collective communication cannot exceed 256 MB, and the total data volume cannot exceed 16 \* 256 MB. Because the shapes differ, the operator implementation may differ, and the actual supported total communication volume may be slightly less than this value.
+- When performing CCU communication, the maximum communication data per AlltoAllv collective communication should not exceed 256 MB, and the total data volume should not exceed 8 \* 256 MB. Due to different shapes, there may be differences in the implementation within the operator, and the actual supported total communication volume may be slightly less than this value.
 
 ## Example
 
 - Single-operator call
 
     ```python
+    # Each process initializes the HCCL communication domain and describes the amount of expert token exchange through send_counts and recv_counts.
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -169,6 +169,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - Graph mode call
 
     ```python
+    # Each process initializes the HCCL communication domain and describes the amount of expert token exchange through send_counts and recv_counts.
     import torch
     import torch_npu
     import torch.distributed as dist

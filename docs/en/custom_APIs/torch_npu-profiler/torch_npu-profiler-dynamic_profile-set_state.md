@@ -30,9 +30,9 @@ torch_npu.profiler.dynamic_profile.set_state(state_step: dict)
 
 ## Return Values
 
-None.
+None
 
-## Examples
+## Example
 
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 
@@ -44,7 +44,7 @@ dp.set_state({"cur_step": 10})
 dp.init("/data/test")
 for t in range(50):
     if t <= 10:    # Simulate the number of training steps already executed when training is interrupted
-       continue
+        continue
     train_one_step()
     # Divide training into steps. The code to be profiled must be placed between dp.start() and dp.step().
     dp.step()

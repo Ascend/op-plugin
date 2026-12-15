@@ -26,11 +26,13 @@ torch_npu.npu.Event().recorded_time() -> int
 
 This member function can be called only on NPU `Event` objects.
 
+- **`enable_timing`** (`bool`, default `False`): Parameter passed when creating the `Event` object. When set to `True`, event timing is enabled and `recorded_time()` returns a microsecond-level timestamp. When set to `False`, calling `recorded_time()` raises a `RuntimeError`.
+
 ## Return Values
 
-- An integer (`torch.uint64`) representing the recorded timestamp in microseconds.
+- **int**: The timestamp when the event is recorded, in microseconds.
 
-- If "INTERNALError" is returned, it indicates that the `Event` object must be recorded before its timestamp is obtained.
+- If the `Event` has not been recorded, calling it will throw a `RuntimeError`.
 
 ## Constraints
 
@@ -41,8 +43,9 @@ When an `Event` object is created, the `enable_timing` parameter must be set to 
 ```python
 import torch
 import torch_npu
- 
+
 event = torch_npu.npu.Event(enable_timing=True)
+# First record the Event with timing enabled, then read its recorded timestamp (microseconds).
 event.record()
 res = event.recorded_time()
 ```

@@ -17,7 +17,7 @@
 
 ## Function
 
-Specifies whether to enable JIT compilation.
+Sets whether to enable JIT compilation.
 
 ## Prototype
 
@@ -27,19 +27,22 @@ torch_npu.npu.set_compile_mode(jit_compile = bool)
 
 ## Parameters
 
-**`jit_compile`** (`bool`): If the value is True, JIT compilation is enabled. If the value is False, JIT compilation is disabled.
+**`jit_compile`** (`bool`): Set to `True` to enable JIT compilation, set to `False` to disable JIT compilation.
 
 > [!NOTE]  
 >
 ><!-- npu="910,310p" id5 -->
->- For Atlas training products and Atlas inference products, the default value is `jit_compile=True`, that is, JIT compilation is enabled.
+>- The Atlas training products / Atlas inference products have `jit_compile=True` by default, that is, JIT compilation is enabled.
 ><!-- end id5 -->
 ><!-- npu="A3,910b" id6 -->
->- For Atlas A2 training products and Atlas A3 training products, the default value is `jit_compile=False`, that is, JIT compilation is disabled.
+>- The Atlas A2 training products / Atlas A3 training products default to `jit_compile=False`, that is, JIT compilation is turned off.
 ><!-- end id6 -->
 
-## Examples
+## Example
 
 ```python
->>> torch_npu.npu.set_compile_mode(jit_compile=False)
+import torch_npu
+
+# Disable JIT compilation. jit_compile=False disables JIT compilation.
+torch_npu.npu.set_compile_mode(jit_compile=False)
 ```

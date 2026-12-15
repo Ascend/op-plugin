@@ -27,25 +27,33 @@ torch_npu.contrib.NpuFairseqDropout(p, module_name=None)
 
 ## Parameters
 
-- **`p`** (`float`): Probability that elements are zeroed.
-- **`module_name`** (`str`): Optional. Module name used to identify the module to which the current Dropout belongs. The default value is `None`. This parameter is used only as an identifier and does not participate in the actual computation logic.
+- **`p`** (`float`): Required. The probability of an element being zeroed, ranging from 0 to 1. The higher the value, the greater the probability that the element will be zeroed.
+- **`module_name`** (`str`): Optional. The name of the module, used to identify the module to which the current Dropout belongs. The default value is `None`. This parameter is for identification purposes only and does not participate in actual computation logic.
 
 ## Constraints
 
-Dynamic shapes are not supported.
+Dynamic shape is not supported.
 
 ## Example
 
+`enable_dropout_ensemble(model)` registers hooks for the model to generate and cache random masks. The example first runs a forward pass with inputs of the same shape to prepare masks for the next forward pass.
+
 ```python
->>> import torch
->>> import torch.nn as nn
->>> import torch_npu
->>> from torch_npu.contrib import NpuFairseqDropout
->>> dropout = NpuFairseqDropout(0.5)
->>> model = nn.Sequential(dropout).npu()
->>> NpuFairseqDropout.enable_dropout_ensemble(model)
->>> x = torch.randn(2, 3, 4, 4).npu()
->>> _ = model(x)
->>> output = model(x)
->>> print(output.shape)
+import torch
+import torch.nn as nn
+import torch_npu
+from torch_npu.contrib import NpuFairseqDropout
+dropout = NpuFairseqDropout(0.5)
+model = nn.Sequential(dropout).npu()
+NpuFairseqDropout.enable_dropout_ensemble(model)
+x = torch.randn(2, 3, 4, 4).npu()
+_ = model(x)
+output = model(x)
+print(output.shape)
+```
+
+The sample output is as follows.
+
+```text
+torch.Size([2, 3, 4, 4])
 ```

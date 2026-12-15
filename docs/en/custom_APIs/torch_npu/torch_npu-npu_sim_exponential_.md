@@ -30,7 +30,7 @@ torch_npu.npu_sim_exponential_(input, lambd=1, *, generator=None) -> Tensor
 
 - **`lambd`** (`double`): Optional. Parameter of the exponential distribution, $λ$ in the formula. This parameter can be set to any positive real number. The default value is `1`.
 
-- **`generator`** (`Generator`): Optional. Used to generate seed and offset for the `aclnnSimThreadExponential` operator. The default value is `None`.
+- **`generator`** (`Generator`): Optional. Generator used to generate the seed and offset for the `aclnnSimThreadExponential` operator. The default value is `None`.
 
 ## Return Values
 

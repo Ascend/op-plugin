@@ -19,7 +19,7 @@
    | Atlas A3 training products | Atlas 800T A3 training server |
    |  | Atlas 900 A3 SuperPoD |
     
-   Ascend inference devices include the following models, all of which can be used as the inference environment for large models.
+   Ascend inference devices include the following models, all of which can be used as the inference environment for foundation models.
        
    | Product Series | Product Model |
    |-----------------------|----------------------------------|
@@ -91,7 +91,7 @@ _{code_path}_ indicates the path of the OpPlugin source code. Replace it accordi
 > - To run OpPlugin on the NPU environment in the container, ensure that the driver exists on the host (you can confirm this using the `npu-smi` command) and mount the driver when starting the container. For details, see the README in this directory (op-plugin/docker/devel).
 > - In container scenarios, images and source code are obtained from external networks. For network problems related to proxy configuration, see the [official Docker documentation](https://docs.docker.com/engine/cli/proxy/).
 
-In physical machine and virtual machine scenarios, you need to install the system dependencies and the official PyTorch framework yourself. For dependency installation guidance, see [TorchNPU](https://gitcode.com/Ascend/pytorch/tree/master#from-source).
+In physical machine and virtual machine scenarios, you must install the system dependencies and the official PyTorch framework yourself. For dependency installation guidance, see [TorchNPU](https://gitcode.com/Ascend/pytorch/tree/master#from-source).
  
 ## Procedure
  

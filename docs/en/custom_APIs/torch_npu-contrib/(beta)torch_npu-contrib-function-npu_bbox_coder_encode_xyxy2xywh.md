@@ -1,4 +1,4 @@
-# (beta) torch_npu.contrib.function.npu_bbox_coder_encode_xyxy2xywh
+# (beta) torch\_npu.contrib.function.npu\_bbox\_coder\_encode\_xyxy2xywh
 
 ## Supported Products
 
@@ -17,7 +17,7 @@
 
 ## Function
 
-Applies an NPU-based bounding box format encoding operation to convert format from `xyxy` to `xywh`.
+Calculates the center position and width-height offsets from the candidate box to the ground truth box, and normalizes them using `means` and `stds`.
 
 ## Prototype
 
@@ -27,33 +27,42 @@ torch_npu.contrib.function.npu_bbox_coder_encode_xyxy2xywh(bboxes,gt_bboxes, mea
 
 ## Parameters
 
-- **`bboxes`** (`Tensor`): Bounding boxes to be converted. This parameter must be 2D with shape (N, 4). The data type can be `torch.float` or `torch.half`.
-- **`gt_bboxes`** (`Tensor`): Ground truth bounding boxes used as a reference. This parameter must be 2D with shape (N, 4). The data type can be `torch.float` or `torch.half`.
-- **`means`** (`List[float]`): Optional. Mean used to denormalize the target delta coordinates. The default value is `None`.
-- **`stds`** (`List[float]`): Standard deviations used to denormalize delta coordinates. The default value is `None`.
-- **`is_normalized`** (`bool`): Indicates whether the coordinate values have been normalized. The default value is `False`.
-- **`normalized_scale`** (`float`): Normalization scale used to restore coordinates. The default value is `10000`.
+- **`bboxes`** (`Tensor`): The box to be converted, with shape \(N, 4\). Supported data types are `torch.float` and `torch.half`.
+- **`gt_bboxes`** (`Tensor`): gt\_bboxes used as a reference, with shape \(N, 4\). Supported data types are `torch.float` and `torch.half`.
+- **`means`** (`List[float]`): The de-normalized mean of the four delta components. When providing a list, use the first four items. The default value is `None`, corresponding to four zeros.
+- **`stds`** (`List[float]`): The unnormalized standard deviations of the four delta components. When providing a list, use the first four items. The default value is `None`, corresponding to four 1s.
+- **`is_normalized`** (`bool`): Specifies whether the coordinate values have been normalized. Default value: `False`.
+- **`normalized_scale`** (`float`): Sets the normalization scale for coordinate recovery, default value is `10000`.
 
 ## Return Values
 
 `Tensor`
 
-Bounding box transformation deltas.
+Box transformation deltas.
 
 ## Constraints
 
-Dynamic shapes are not supported. Due to operator semantic limitations, only 2D scenarios with shape (N, 4) are supported. The shapes and data types of `bboxes` and `gt_bboxes` must be identical. The data type must be `torch.float16` or `torch.float32`. The third input (`stride`) must be a 1D tensor, and its first dimension must match that of the first input (`bboxes`).
+The API call `torch_npu.npu_bounding_box_encode` has been marked as deprecated and may issue a deprecation warning at runtime.
+
+Dynamic shapes are not supported. Due to operator semantic limitations, only 2D (n, 4) scenarios are supported. The shapes and dtypes of `bboxes` and `gt_bboxes` must be the same, and the dtype can only be `torch.float16` or `torch.float32`.
 
 ## Example
 
+Each example encodes each pair of source box and ground truth box as four regression deltas. Both input sets contain 1024 boxes each.
+
 ```python
->>> import torch, torch_npu
->>> from torch_npu.contrib.function import npu_bbox_coder_encode_xyxy2xywh
->>> A = 1024
->>> bboxes = torch.randint(0, 512, size=(A, 4)).float().npu()
->>> gt_bboxes = torch.randint(0, 512, size=(A, 4)).float().npu()
->>> out = npu_bbox_coder_encode_xyxy2xywh(bboxes, gt_bboxes)
->>> torch.npu.synchronize()
->>> print('npu_bbox_coder_encode_xyxy2xywh done. output shape is ', out.shape)
-npu_bbox_coder_encode_xyxy2xywh done. output shape is torch.Size([1024, 4])
+import torch, torch_npu
+from torch_npu.contrib.function import npu_bbox_coder_encode_xyxy2xywh
+A = 1024
+bboxes = torch.randint(0, 512, size=(A, 4)).float().npu()
+gt_bboxes = torch.randint(0, 512, size=(A, 4)).float().npu()
+out = npu_bbox_coder_encode_xyxy2xywh(bboxes, gt_bboxes)
+torch.npu.synchronize()
+print(out.shape)
+```
+
+The sample output is as follows.
+
+```text
+torch.Size([1024, 4])
 ```

@@ -1,7 +1,7 @@
-# (beta) torch_npu.npu_sign_bits_unpack
+# (beta) torch\_npu.npu\_sign\_bits\_unpack
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,16 +20,16 @@
 
 ## Function
 
-- Unpacks a `torch.uint8` type input into a `torch.float` type output. Each `torch.uint8` value is decoded into eight floating-point numbers from its eight binary bits, where `0` is decoded as `-1.0`, and `1` is decoded as `1.0`. The decoded values are returned in little-endian order.
+- Description: Unpacks `torch.uint8` input from least significant bit to most significant bit, decoding each byte into 8 floating-point numbers, where 0 decodes to -1.0 and 1 decodes to 1.0. The output type is specified by `dtype` and supports `torch.float16` and `torch.float32`.
 
 - Equivalent computation logic:
-    
-     `sign_unpack` can be used as an equivalent replacement for `torch_npu.npu_sign_bits_unpack`. The computation logic of the two operators is identical.
-     
+
+     `sign_unpack` can be used as an equivalent replacement for `torch_npu.npu_sign_bits_unpack`. The computational logic of the two is the same.
+
      ```python
     import torch
     import numpy as np
-    
+
     def sign_unpack(in_data, size, dtype):
         unpack_data = np.unpackbits(in_data, bitorder="little")
         unpack_data = unpack_data.astype(dtype)
@@ -46,20 +46,22 @@ torch_npu.npu_sign_bits_unpack(x, size, dtype) -> Tensor
 ## Parameters
 
 - **`x`** (`Tensor`): Required. 1D `torch.uint8` tensor.
-- **`size`** (`int`): Required. Used to reshape the first dimension of the output tensor.
-- **`dtype`** (`torch.dtype`): Required. If set to `torch.float16`, the output data type is `torch.float16`. If set to `torch.float32`, the output data type is `torch.float32`.
+- **`size`** (`int`): Required. Reshapes the first dimension of the output tensor.
+- **`dtype`** (`torch.dtype`): Required. When the value is `torch.float16`, the output type is set to `torch.float16`. When the value is `torch.float32`, the output type is set to `torch.float32`.
 
 ## Return Values
 
 `Tensor`
 
-Unpacked tensor.
+The tensor after unpacking.
 
 ## Constraints
 
-`size` must be divisible by the unpacked `torch.uint8` output size of `x`. The unpacked `torch.uint8` output size of `x` is $(\text{size of } x) * 8$.
+The unpacked output size of `x` in `torch.uint8` should be divisible by `size`. The unpacked output size of `x` in `torch.uint8` is (size of x) \* 8.
 
 ## Example
+
+The example expands the sign bit in a uint8 tensor, then rearranges the output according to the size and converts it to the selected floating-point type.
 
 ```python
 >>> import torch, torch_npu

@@ -54,6 +54,8 @@ event = torch_npu.npu.ExternalEvent()
 default_stream = torch_npu.npu.current_stream()
 stream = torch.npu.Stream()
 
+# Register on the current stream and wait until another stream records this event.
 event.wait(default_stream)
+# Record events on another stream so that the waiting party can continue execution after the events arrive.
 event.record(stream)
 ```

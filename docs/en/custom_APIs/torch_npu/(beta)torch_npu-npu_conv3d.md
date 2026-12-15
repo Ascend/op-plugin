@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_conv3d
 
 > [!NOTICE]  
-> This API is planned for deprecation. Use the `torch.nn.functional.conv3d` API instead.
+> This API has been deprecated and can be replaced with the `torch.nn.functional.conv3d` API.
 
 ## Supported Products
 
@@ -30,10 +30,10 @@ torch_npu.npu_conv3d(input, weight, bias, stride, padding, dilation, groups) -> 
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Input tensor with shape `(minibatch, in_channels, iT, iH, iW)`.
-- **`weight`** (`Tensor`): Required. Filter tensor with shape `(out_channels, in_channels/groups, kT, kH, kW)`.
-- **`bias`** (`Tensor`): Optional. Bias tensor with shape `(out_channels)`. The default value is `None`.
-- **`stride`** (`List[int]`): Optional. Convolution kernel stride. The default value is `[1, 1, 1]`.
-- **`padding`** (`List[int]`): Optional. Implicit padding on both sides of the input. The default value is `[1, 1, 1]`.
-- **`dilation`** (`List[int]`): Optional. Spacing between kernel elements. The default value is `[1, 1, 1]`.
-- **`groups`** (`int`): Optional. Number of groups into which the input is divided. `in_channels` must be divisible by `groups`. The default value is `1`.
+- **`input`** (`Tensor`): Required. Input tensor, with shape `(minibatch, in_channels, iT, iH, iW)`.
+- **`weight`** (`Tensor`): Required. Convolution kernel tensor, with shape `(out_channels, in_channels/groups, kT, kH, kW)`.
+- **`bias`** (`Tensor`): Required. Can be set to `None`. When passing a tensor, the shape should be (out_channels,).
+- **`stride`** (`List[int]`): Required. Specifies the convolution stride in depth, height, and width, with each element being a positive integer.
+- **`padding`** (`List[int]`): Required. Specifies the amount of padding on both sides of the input for depth, height, and width, with each element being a non-negative integer.
+- **`dilation`** (`List[int]`): Required. Specifies the spacing of convolution kernel elements in depth, height, and width, with each element being a positive integer.
+- **`groups`** (`int`): Required. Must be a positive integer. The number of input and output channels must be divisible by groups.

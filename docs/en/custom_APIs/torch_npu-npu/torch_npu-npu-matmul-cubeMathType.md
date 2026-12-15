@@ -20,9 +20,9 @@
 
 ## Function
 
-Sets or queries the cube computation type for matmul operators.
+Sets or query the Cube computation type of matmul class operators.
 
-`torch_npu.npu.matmul.cube_math_type` sets or queries the computation precision type of matmul operators. Setting different `CubeMathType` enumeration values controls the mathematical computation mode of the operators.
+Setting different `CubeMathType` enumeration values switches the Cube computation type of matmul-class operators.
 
 ## Prototype
 
@@ -30,11 +30,11 @@ Sets or queries the cube computation type for matmul operators.
 torch_npu.npu.matmul.cube_math_type = CubeMathType
 ```
 
-`CubeMathType` is an enumeration class that can be imported through `torch_npu.npu.CubeMathType` or `from torch_npu.npu import CubeMathType` to query and set configurations.
+`CubeMathType` is an enumeration class, which can be imported and used to query and set through `torch_npu.npu.CubeMathType` or `from torch_npu.npu import CubeMathType`.
 
 ## Parameters
 
-**`cube_math_type`**: Cube computation type. The options are defined in the following table.
+**CubeMathType**: Set the Cube calculation type, with the following optional values
 
 | Enumeration Value                     | Value  | Description                              |
 | --------------------------- | ---- | ---------------------------------- |
@@ -42,13 +42,13 @@ torch_npu.npu.matmul.cube_math_type = CubeMathType
 | CubeMathType.ALLOW_FP32_DOWN_PRECISION | 1    | Allows `torch.float32` precision reduction.                    |
 | CubeMathType.USE_FP16       | 2    | Enables `torch.float16` computation mode.                  |
 | CubeMathType.USE_HF32       | 3    | Enables HF32 computation mode.                  |
-| CubeMathType.USE_FP32_ADD | 4    | Enables high-precision mode.              |
+| CubeMathType.USE_FP32_ADD | 4 | High-precision mode using FP32 addition |
 
-The `aclnnAddmv`, `aclnnAddbmm`, `aclnnInplaceAddbmm`, `aclnnBatchMatMul`, `aclnnBatchMatMulWeightNz`, `aclnnGemm`, `aclnnAddmmWeightNz`, `aclnnMv`, `aclnnTransposeBatchMatMul`, and `aclnnTransposeBatchMatMulWeightNz` operators do not support `CubeMathType=4` and will fall back to `CubeMathType=0`. 
+Operators `aclnnAddmv`, `aclnnAddbmm`, `aclnnInplaceAddbmm`, `aclnnBatchMatMul`, `aclnnBatchMatMulWeightNz`, `aclnnGemm`, `aclnnAddmmWeightNz`, `aclnnMv`, `aclnnTransposeBatchMatMul`, and `aclnnTransposeBatchMatMulWeightNz` do not currently support `CubeMathType=4` and will fall back to `CubeMathType=0`.
 
 ## Return Values
 
-The `CubeMathType` enumeration type.
+Returns `None` when not set, and returns the `CubeMathType` enum type when set.
 
 ## Example
 
@@ -60,9 +60,9 @@ The `CubeMathType` enumeration type.
 None
 
 >>>torch_npu.npu.matmul.cube_math_type = CubeMathType.USE_HF32
->>>print(torch_npu.npu.matmul.cube_math_type)
-_CubeMathType.USE_HF32
->>>torch_npu.npu.matmul.cube_math_type = torch_npu.npu.CubeMathType.KEEP_DTYPE
->>>print(torch_npu.npu.matmul.cube_math_type)
-_CubeMathType.KEEP_DTYPE
+>>>print(int(torch_npu.npu.matmul.cube_math_type))
+3
+>>>torch_npu.npu.matmul.cube_math_type = CubeMathType.KEEP_DTYPE
+>>>print(int(torch_npu.npu.matmul.cube_math_type))
+0
 ```

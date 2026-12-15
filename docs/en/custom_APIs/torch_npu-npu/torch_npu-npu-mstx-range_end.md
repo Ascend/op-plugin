@@ -38,8 +38,8 @@ torch_npu.npu.mstx.range_end(range_id: int, domain: str='default') -> None
 
 ## Parameters
 
-- **`range_id`** (`int`): Required. Unique identifier returned by the `torch_npu.npu.mstx.range_start` API.
-- **`domain`** (`str`): Optional. Name of the domain where the end of a time segment event is marked. This parameter must match the `domain` configuration specified in the [torch_npu.npu.mstx.range_start](./torch_npu-npu-mstx-range_start.md) API.
+- **`range_id`** (`int`): Required. Pass in the ID returned by the `torch_npu.npu.mstx.range_start` API. The value range is the valid IDs returned by the range_start API. Do not pass in other values not returned by the API.
+- **`domain`** (`str`): Optional. Specifies the domain name, the default value is `'default'`, indicating the end of a time period event within the specified domain. It needs to be consistent with the domain configuration of the `torch_npu.npu.mstx.range_start` API.
 
 ## Return Values
 
@@ -50,7 +50,9 @@ None
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 
 ```python
+# Record the starting point of the dataloader code segment on the host side.
 id = torch_npu.npu.mstx.range_start("dataloader", None)
 dataloader()
+# Return the same scope ID and end this logging session.
 torch_npu.npu.mstx.range_end(id)
 ```

@@ -1,6 +1,6 @@
 # Adaptation Development and Usage (Complete Module Sample)
 
-This document describes how to adapt and call a single-operator API through TorchNPU using C++ extensions. The forward and backward bindings are registered through the `forward` and `backward` methods of a Python class.
+This sample demonstrates how to use the TorchNPU single-operator API to implement a custom operator, and how to wrap the `forward` and `backward` computations in Python using `torch.autograd.Function`.
 
 ## Operator Adaptation Development
 
@@ -9,7 +9,7 @@ This document describes how to adapt and call a single-operator API through Torc
 Before getting started, ensure that you have completed the installation of the following environments:
 
 1. Install the NPU driver, firmware, and CANN software (Toolkit, ops, and NNAL) by referring to [CANN Software Installation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum).
-2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/installation_guide/building_from_source.md).
+2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/installation_guide/references/building_from_source.md).
 
 ### Adaptation File Structure
 
@@ -52,7 +52,7 @@ Before getting started, ensure that you have completed the installation of the f
         std::tuple<at::Tensor, at::Tensor> add_custom_backward_impl_npu(const at::Tensor& grad)
         {
             const c10::OptionalDeviceGuard device_guard(device_of(grad));
-            at::Tensor result = grad; // Allocate output memory
+            at::Tensor result = grad; // Reuse upstream gradient
 
             return {result, result};
         }
@@ -104,8 +104,8 @@ Before getting started, ensure that you have completed the installation of the f
         so_files = list(so_dir.glob('custom_ops_lib*.so'))
         if not so_files:
             raise FileNotFoundError(f"not find custom_ops_lib*.so in {so_dir}")
-        atb_so_path = str(so_files[0])
-        torch.ops.load_library(atb_so_path)
+        custom_ops_so_path = str(so_files[0])
+        torch.ops.load_library(custom_ops_so_path)
     _load_opextension_so()
 
     # ops.py
@@ -119,6 +119,8 @@ Before getting started, ensure that you have completed the installation of the f
 3. Implement the forward and backward bindings in the test script `test_add_custom.py` to define the forward computation and backward gradient computation of the operator using Python methods. The code sample is as follows:
 
     ```Python
+    import torch
+
     class AddCustomFunction(torch.autograd.Function):
         @staticmethod
         def forward(ctx, x, y):
@@ -126,7 +128,7 @@ Before getting started, ensure that you have completed the installation of the f
             ctx.save_for_backward(x, y)
             # Execute forward computation
             return torch.ops.cpp_extension_full.add_custom(x, y)
-        
+
         @staticmethod
         def backward(ctx, grad_output):
             # Retrieve the saved tensors
@@ -156,8 +158,8 @@ After completing the operator adaptation development, you can call the custom op
     ```
 
     The following output indicates successful execution:
-    
-    ```bash
+
+    ```output
     Ran xx tests in xx s
     OK
     ```

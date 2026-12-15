@@ -14,7 +14,7 @@
 
 ## Function
 
-- Function: prerequisite API of `npu_dense_lightning_indexer_grad_kl_loss`. It reduces the memory usage of the API by computing the Softmax maximum and sum of the Lightning Indexer component in advance.
+- Description: prerequisite API of `npu_dense_lightning_indexer_grad_kl_loss`. It reduces the memory usage of the API by computing the Softmax maximum and sum of the Lightning Indexer component in advance.
 
 - Formulas:
 
@@ -30,7 +30,7 @@ $$
 sumIndex=\text{ReduceSum}\left(\text{exp}\left(res-maxIndex\right)\right)
 $$
 
-$maxIndex$ and $sumIndex$ are passed to the npu_dense_lightning_indexer_grad_kl_loss API as outputs and used as inputs for computing the Softmax.
+$maxIndex$ and $sumIndex$ are passed as outputs to the API `npu_dense_lightning_indexer_grad_kl_loss` and used as inputs for calculating Softmax.
 
 ## Prototype
 
@@ -40,7 +40,7 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 ## Parameters
 
-- **`query_index`** (`Tensor`): Required. Forward input query of the Lightning Indexer, $\tilde{Q}$ in the formula. The data layout can be ND. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be `(B, S1, N1index, D)` or `(T1, N1index, D)`.
+- **`query_index`** (`Tensor`): Required. Forward input query of the Lightning Indexer, $\tilde{Q}$ in the formula. The data layout can be $ND$, and the data type can be `torch.bfloat16` or `torch.float16`. The shapes supported are $(B, S1, N1index, D)$ and $(T1, N1index, D)$. Here, B represents the batch size, S1 represents the length of the query sequence, T1 represents the number of merged query tokens, N1index represents the number of index heads, and D represents the feature dimension of each head.
 
 - **`key_index`** (`Tensor`): Required. Forward input key of the Lightning Indexer, $\tilde{K}$ in the formula. The data layout can be ND. The data type can be `torch.bfloat16` or `torch.float16`. The shape can be `(B, S2, N2index, D)` or `(T2, N2index, D)`.
 
@@ -52,7 +52,7 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 - **`layout`** (`str`): Optional. Data layout format of the input `query_index`. Valid values are `BSND` or `TND`. The default value is `BSND`.
 
-- **`sparse_mode`** (`int`): Optional. Sparse mode. The data type can be `int32`. The default value is `3`. Currently, only mode `3` is supported.
+- **`sparse_mode`** (`int`): Optional. Sparse mode. The data type can be `int32`, and the default value is `3`. Currently, only mode `3` is supported, which uses a right-bottom aligned causal mask (`rightDownCausal`).
 
 - **`pre_tokens`** (`int`): Optional. Number of preceding tokens to associate in attention computation for sparse computation. The data type can be `int64`. The default value is $2^{63}-1$.
 
@@ -60,8 +60,8 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 ## Return Values
 
-- **`softmax_max_index`** (`Tensor`): Maximum value used in Softmax computation, $maxIndex$ in the formulas. The data layout can be ND. The data type can be `torch.float32`.
-- **`softmax_sum_index`** (`Tensor`): Sum value used in Softmax computation, $sumIndex$ in the formula. The data layout can be ND. The data type can be `torch.float32`.
+- **`softmax_max_index`**(`Tensor`): Maximum value used in the softmax calculation, $maxIndex$ in the formula. The data layout can be $ND$, and the data type can be `torch.float32`.
+- **`softmax_sum_index`**(`Tensor`): Sum used in the softmax calculation, $sumIndex$ in the formula. The data layout can be $ND$, and the data type can be `torch.float32`.
 
 ## Constraints
 
@@ -71,7 +71,7 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 | Item | Specification | Description |
 |-----------|------------|-----------------|
-| B         | 1~256      | -               |
+| B         | 1–256      | -               |
 | S1, S2 | 1 to 128K | S1 and S2 can have different lengths. When `layout` is BSND, S1 <= S2. When `layout` is TND, the `actual_seq_qlen` value must be less than or equal to the `actual_seq_klen` value at the same index position, and S1 <= S2 at the same index position. |
 | N1index | 8, 16, 32, 64 | - |
 | N2index   | 1          | -               |
@@ -82,6 +82,7 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 - Single-operator call
 
     ```python
+    # gen_inputs constructs the query, key, and weights for the indexer. The API outputs the maximum value of softmax and the sum of exponentials required for subsequent calculations.
     import torch
     import torch_npu
 
@@ -110,8 +111,8 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
             actual_seq_klen = None
 
         sparse_mode = 3
-        pre_tokens = 9223372036854775807
-        next_tokens = 9223372036854775807
+        pre_tokens = torch.iinfo(torch.int64).max
+        next_tokens = torch.iinfo(torch.int64).max
 
         return query_index, key_index, weights, actual_seq_qlen, actual_seq_klen, layout, sparse_mode, pre_tokens, next_tokens
 

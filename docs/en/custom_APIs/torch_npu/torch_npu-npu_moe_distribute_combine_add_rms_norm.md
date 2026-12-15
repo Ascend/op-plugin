@@ -9,9 +9,9 @@
 - <term>Atlas A3 products</term>: Supported
 <!-- end id2 -->
 
-## Function<a name="en-us_topic_0000002322738573_section1470016430218"></a>
+## Function
 
-- **API function**: Fuses moe_distribute_combine, add, and rms_norm. It must be used together with [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). It is equivalent to returning along the same path on which the npu_moe_distribute_dispatch_v2 operator collects data and then performing the add_rms_norm operation on the data. For the parameter pairing relationship with [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md), see [Parameter Description](#en-us_topic_0000002322738573_section187018431529) and [Constraints](#en-us_topic_0000002322738573_section470214314214).
+- **API function**: Fuses `moe_distribute_combine`, `add`, and `rms_norm`. This API must be used together with [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). It returns data along the same path used by `npu_moe_distribute_dispatch_v2` to collect data and then performs the `add_rms_norm` operation. For the parameter pairing relationship with [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md), see [Parameters](#parameters) and [Constraints](#constraints).
 
 > [!NOTE]
 > If the pairing relationship is not followed, route recovery errors or communication result errors may occur.
@@ -28,7 +28,7 @@
         $$
 
         $$
-        combine\_out = Sum(expert\_scales * ata\_out + expert\_scales * shared\_expert\_x)
+        combine\_out = Sum(expert\_scales * ata\_out) + shared\_expert\_x
         $$
 
         $$
@@ -43,105 +43,105 @@
         - Zero expert scenario (`zero_expert_num ≠ 0`):
 
             $$
-            Moe(ori\_x)=0
+            MoE(ori\_x)=0
             $$
 
         - Copy-expert scenario (`copy_expert_num ≠ 0`):
 
             $$
-            Moe(ori\_x)=ori\_x
+            MoE(ori\_x)=ori\_x
             $$
 
         - Constant-expert scenario (`const_expert_num ≠ 0`):
 
             $$
-            Moe(ori\_x)=const\_expert\_alpha\_1*ori\_x+const\_expert\_alpha\_2*const\_expert\_v
+            MoE(ori\_x)=const\_expert\_alpha\_1*ori\_x+const\_expert\_alpha\_2*const\_expert\_v
             $$
 
-## Prototype<a name="en-us_topic_0000002322738573_section470115437220"></a>
+## Prototype
 
 ```python
 torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_idx, ep_send_counts, expert_scales, residual_x, gamma, group_ep, ep_world_size, ep_rank_id, moe_expert_num, *, tp_send_counts=None, x_active_mask=None, activation_scale=None, weight_scale=None, group_list=None, expand_scales=None, shared_expert_x=None, elastic_info=None, ori_x=None, const_expert_alpha_1=None, const_expert_alpha_2=None, const_expert_v=None, group_tp="", tp_world_size=0, tp_rank_id=0, expert_shard_type=0, shared_expert_num=1, shared_expert_rank_num=0, global_bs=0, out_dtype=0, comm_quant_mode=0, group_list_type=0, comm_alg="", norm_eps=1e-06, zero_expert_num=0, copy_expert_num=0, const_expert_num=0) -> (Tensor, Tensor, Tensor)
 ```
 
-## Parameters<a name="en-us_topic_0000002322738573_section187018431529"></a>
+## Parameters
 
-- **`expand_x`** (`Tensor`): **Required**. Token features expanded according to `expert_ids`. This parameter must be 2D with shape `(max(tp_world_size, 1) * A, H)`. The data type can be `torch.bfloat16`. The data layout can be ND. Non-contiguous tensors are supported.
-- **`expert_ids`** (`Tensor`): **Required**. Top-K expert indices for each token. This parameter must be 2D with shape `(BS, K)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `expert_ids` input of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). The value range of elements inside the tensor is [0, `moe_expert_num`), and the $K$ values within the same row must be unique.
+- **`expand_x`** (`Tensor`): **Required**. Token features expanded according to `expert_ids`. This parameter must be 2D with shape `(A, H)`. The data type can be `torch.bfloat16`. The data layout can be ND. Non-contiguous tensors are supported.
+- **`expert_ids`** (`Tensor`): **Required**. Top-K expert indices for each token. This parameter must be 2D with shape `(BS, K)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `expert_ids` input of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). Each element must be in the range `[0, moe_expert_num)`, and the $K$ values in the same row must be unique.
 - **`expand_idx`** (`Tensor`): **Required**. Number of tokens dispatched to each expert. This parameter must be 1D with shape `(A * 128,)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `assist_info_for_combine` output of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md).
-- **`ep_send_counts`** (`Tensor`): **Required**. Data amount sent from each expert on the current rank to each rank within the Expert Parallelism (EP) communication domain. This parameter must be a 1D tensor. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `ep_recv_counts` output of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). EP is a parallelism method specific to MoE models, in which different experts are distributed across different devices, with each device holding only a subset of the complete set of experts. Each token is routed to the experts that need to process it and sent to the devices hosting those experts through All-to-All communication for computation.
-- **`expert_scales`** (`Tensor`): **Required**. Weights of the top-K experts for each token. This parameter must be 2D with shape `(BS, K)`. Shared-expert configurations do not require a weight factor and are summed directly. The data type can be `torch.float`. The data layout can be ND. Non-contiguous tensors are supported.
+- **`ep_send_counts`** (`Tensor`): **Required**. Amount of data sent from each expert on the current rank to each rank in the Expert Parallelism (EP) communication domain. This parameter must be 1D with shape `(ep_world_size * local_expert_num,)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `ep_recv_counts` output of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). EP is a parallelism method specific to MoE models, in which different experts are distributed across different devices, with each device holding only a subset of the complete set of experts. Each token is routed to the experts that need to process it and sent to the devices hosting those experts through All-to-All communication for computation.
+- **`expert_scales`** (`Tensor`): **Required**. Weights of the top-K experts for each token. This parameter must be 2D with shape `(BS, K)`. Shared-expert configurations do not require a weight coefficient and are summed directly. The data type can be `torch.float`. The data layout is ND. Non-contiguous tensors are supported.
 - **`residual_x`** (`Tensor`): **Required**. Residual parameter to be added to the processed tokens. This parameter must be 3D with shape `(BS, 1, H)`. The data type can be `torch.bfloat16`. The data layout can be ND. Non-contiguous tensors are supported.
 - **`gamma`** (`Tensor`): **Required**. Weight parameter for `rms_norm`. This parameter must be 1D with shape `(H,)`. The data type can be `torch.bfloat16`. The data layout can be ND. Non-contiguous tensors are supported.
 - **`group_ep`** (`str`): **Required**. EP communication domain name used for expert parallelism. The string length value range is [1, 128). The value of this parameter must differ from `group_tp`.
 - **`ep_world_size`** (`int`): **Required**. Size of the EP communication domain. The value range is [2, 768].
-- **`ep_rank_id`** (`int`): **Required**. Rank ID of the current rank within the EP communication domain. The value range is [0, `ep_world_size`). The `ep_rank_id` values of all ranks within the identical EP communication domain must be unique.
+- **`ep_rank_id`** (`int`): **Required**. Rank ID of the current rank within the EP communication domain. The value range is [0, `ep_world_size`). The `ep_rank_id` values of all ranks within the same EP communication domain must be unique.
 - **`moe_expert_num`** (`int`): **Required**. Number of MoE experts. The value range is [1, 1024], and the condition `moe_expert_num % (ep_world_size - shared_expert_rank_num) == 0` must be satisfied.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`tp_send_counts`** (`Tensor`): **Optional**. Amount of data sent from each expert on the current rank to each rank within the Tensor Parallelism (TP) communication domain. This is a reserved parameter that is not supported in the current version. Pass the default value `None`.
-- **`x_active_mask`** (`Tensor`): **Optional**. Specifies whether a token participates in communication. By default, all tokens participate in communication. This parameter must be 1D or 2D. When the input is 1D, the shape is `(BS,)`; when the input is 2D, the shape is `(BS, K)`. The data type can be `torch.bool`. The data layout must be ND. Non-contiguous tensors are supported. When the input is 1D, the value `true` indicates that the corresponding token participates in communication, and all `true` values must precede any `false` values. For example, `{true, false, true}` is an invalid input. When the input is 2D, the value `true` indicates that the `expert_ids` entry corresponding to the current token participates in communication. If all K `torch.bool` values for a token are `false`, the token does not participate in communication. When the `BS` values differ across ranks, all tokens must be valid.
-- **`activation_scale`** (`Tensor`): **Optional**. **Reserved parameter, currently not used. Retain the default value.**
-- **`weight_scale`** (`Tensor`): **Optional**. **Reserved parameter, currently not used. Retain the default value.**
-- **`group_list`** (`Tensor`): **Optional**. **Reserved parameter, currently not used. Retain the default value.**
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`tp_send_counts`** (`Tensor`): **Optional**. Amount of data sent from each expert on this rank to each rank in the Tensor Parallelism (TP) communication domain. This is a reserved parameter; use the default value `None`.
+- **`x_active_mask`** (`Tensor`): **Optional**. Specifies whether a token participates in communication. By default, all tokens participate in communication. This parameter must be 1D or 2D. When the input is 1D, the shape is `(BS,)`. When the input is 2D, the shape is `(BS, K)`. The data type can be `torch.bool`. The data layout must be ND. Non-contiguous tensors are supported. When the input is 1D, `True` indicates that the corresponding token participates in communication, and all `True` values must precede any `False` values. For example, `{True, False, True}` is invalid. When the input is 2D, the value `true` indicates that the `expert_ids` entry corresponding to the current token participates in communication. If all `K` `torch.bool` values for a token are `False`, the token does not participate in communication. When the `BS` values differ across ranks, all tokens must be valid.
+- **`activation_scale`** (`Tensor`): **Optional**. Reserved parameter, can use the default value.
+- **`weight_scale`** (`Tensor`): **Optional**. Reserved parameter, can use the default value.
+- **`group_list`** (`Tensor`): **Optional**. Reserved parameter, can use the default value.
 - **`expand_scales`** (`Tensor`): **Optional**. This parameter corresponds to the `expand_scales` output of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). This parameter is not supported currently. Use the default value.
 - **`shared_expert_x`** (`Tensor`): **Optional**. The data type must be identical to that of `expand_x`. This parameter is the shared-expert token data that must be added during the combine operation. Use it only when the number of shared-expert devices `shared_expert_rank_num` is `0`.
-- **`elastic_info`** (`Tensor`): **Optional**. Reserved parameter, currently not used. Retain the default value `None`.
-- **`ori_x`** (`Tensor`): **Optional**. Token data before FFN processing. This parameter is required when `copy_expert` or `const_expert` is enabled. You can choose to pass a valid tensor or a null pointer. When `copy_expert_num` or `const_expert_num` is not 0, a valid tensor must be provided. This parameter must be 2D with shape `(BS, H)`. The data type must be identical to that of `expand_x`. The data layout must be ND. Non-contiguous tensors are supported.
+- **`elastic_info`** (`Tensor`): **Optional**. Reserved parameter. Use the default value `None`.
+- **`ori_x`** (`Tensor`): **Optional**. Token data before FFN processing. This parameter is required when `copy_expert` or `const_expert` is enabled. You can pass either a valid tensor or `None`. When `copy_expert_num` or `const_expert_num` is not 0, a valid tensor must be provided. This parameter must be 2D with shape `(BS, H)`. The data type must be identical to that of `expand_x`. The data layout must be ND. Non-contiguous tensors are supported.
 - **`const_expert_alpha_1`** (`Tensor`): **Optional**. Calculation coefficient required when `const_expert` is enabled. You can choose to pass a valid tensor or `None`. When `const_expert_num` is not 0, a valid tensor must be provided. This parameter must be 2D with shape `(const_expert_num, H)`. The data type must be identical to that of `expand_x`. The data layout must be ND. Non-contiguous tensors are supported.
 - **`const_expert_alpha_2`** (`Tensor`): **Optional**. Calculation coefficient required when `const_expert` is enabled. You can choose to pass a valid tensor or `None`. When `const_expert_num` is not 0, a valid tensor must be provided. This parameter must be 2D with shape `(const_expert_num, H)`. The data type must be identical to that of `expand_x`. The data layout must be ND. Non-contiguous tensors are supported.
 - **`const_expert_v`** (`Tensor`): **Optional**. Calculation coefficient required when `const_expert` is enabled. You can choose to pass a valid tensor or `None`. When `const_expert_num` is not 0, a valid tensor must be provided. This parameter must be 2D with shape `(const_expert_num, H)`. The data type must be identical to that of `expand_x`. The data layout must be ND. Non-contiguous tensors are supported.
-- **`group_tp`** (`str`): **Optional**. Communication domain name used for tensor parallelism. This parameter is required only when TP domain communication is involved.
-- **`tp_world_size`** (`int`): **Optional**. Size of the TP communication domain. This is a reserved parameter that is not supported in the current version. Pass the default value 0.
-- **`tp_rank_id`** (`int`): **Optional**. Rank ID of the current rank within the TP communication domain. This is a reserved parameter that is not supported in the current version. Pass the default value 0.
+- **`group_tp`** (`str`): **Optional**. TP communication domain name for tensor parallelism. This is a reserved parameter; use the default value `""`.
+- **`tp_world_size`** (`int`): **Optional**. Size of the TP communication domain. This is a reserved parameter; use the default value `0`.
+- **`tp_rank_id`** (`int`): **Optional**. Rank ID in the TP communication domain. This is a reserved parameter; use the default value `0`.
 - **`expert_shard_type`** (`int`): **Optional**. Layout type of shared-expert ranks. Currently, only `0` is supported, indicating that shared-expert ranks are placed before MoE expert ranks.
-- **`shared_expert_num`** (`int`): **Optional**. Number of shared experts, where a shared expert can be replicated and deployed across multiple ranks. **Reserved parameter, currently not used. Only the default value 0 is supported.**
-- **`shared_expert_rank_num`** (`int`): **Optional**. **Reserved parameter, currently not used. Only the default value `0` is supported.**
+- **`shared_expert_num`** (`int`): **Optional**. Number of shared experts. The default value of the API is `1`. The current scenario supports only `0`. When calling this API, explicitly pass `shared_expert_num=0`.
+- **`shared_expert_rank_num`** (`int`): **Optional**. Number of shared-expert ranks. This is a reserved parameter; use the default value `0`.
 - **`global_bs`** (`int`): **Optional**. Global batch size within the EP domain. When the BS values of each rank are different, `max_bs*ep_world_size` can be passed, where `max_bs` indicates the maximum BS of a single rank. When the BS values of each rank are the same, the value can be 0 or `BS*ep_world_size`.
-- **`out_dtype`** (`int`): **Optional**. **Reserved parameter, currently not used. Retain the default value.**
-- **`comm_quant_mode`** (`int`): **Optional**. Communication quantization type. **Reserved parameter, currently not used. Retain the default value.**
-- **`group_list_type`** (`int`): **Optional**. **Reserved parameter, currently not used. Retain the default value.**
-- **`comm_alg`** (`str`): **Optional**. **Reserved parameter, currently not used. Retain the default value.**
+- **`out_dtype`** (`int`): **Optional**. Reserved parameter. Use the default value.
+- **`comm_quant_mode`** (`int`): **Optional**. Communication quantization type. This is a reserved parameter; use the default value.
+- **`group_list_type`** (`int`): **Optional**. Reserved parameter. Use the default value.
+- **`comm_alg`** (`str`): **Optional**. Reserved parameter. Use the default value.
 - **`norm_eps`** (`float`): **Optional**. Epsilon value used to prevent division-by-zero errors in `add_rms_norm`. The default value is `1e-6`.
-- **`zero_expert_num`** (`int`): **Optional**. Number of zero experts. The value range is [0, `MAX_INT32`), where the value of `MAX_INT32` is 2147483647. Valid zero-expert ID values are in the range [`moe_expert_num`, `moe_expert_num + zero_expert_num`).
-- **`copy_expert_num`** (`int`): **Optional**. Number of copy experts. The value range is [0, `MAX_INT32`), where the value of `MAX_INT32` is `2147483647`. Valid copy-expert ID values are in the range [`moe_expert_num + zero_expert_num`, `moe_expert_num + zero_expert_num + copy_expert_num`).
-- **`const_expert_num`** (`int`): **Optional**. Number of constant experts. The value range is [0, `MAX_INT32`), where the value of `MAX_INT32` is `2147483647`. Valid constant-expert ID values are in the range [`moe_expert_num` + `zero_expert_num + copy_expert_num, moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num`).
+- **`zero_expert_num`** (`int`): **Optional**. Number of zero experts, with a default value of `0` and a value range of `[0, MAX_INT32)`, where `MAX_INT32` is `2147483647`. The valid expert ID range is `[moe_expert_num, moe_expert_num + zero_expert_num)`.
+- **`copy_expert_num`** (`int`): **Optional**. Indicates the number of copied experts. The default value is `0`, and the value range is `[0, MAX_INT32)`, where `MAX_INT32` is `2147483647`. The valid expert ID range is `[moe_expert_num + zero_expert_num, moe_expert_num + zero_expert_num + copy_expert_num)`.
+- **`const_expert_num`** (`int`): **Optional**. Indicates the number of constant experts, with a default value of `0` and a value range of `[0, MAX_INT32)`, where `MAX_INT32` is `2147483647`. The valid expert ID range is `[moe_expert_num + zero_expert_num + copy_expert_num, moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num)`.
 
-## Return Values<a name="en-us_topic_0000002322738573_section1370204314220"></a>
+## Return Values
 
 - **`y`** (`Tensor`): Result of applying `add_rms_norm` to the token after combine processing. This parameter must be 3D with shape `(BS, 1, H)`. The data type must be identical to that of the input `residual_x`. The data layout can be ND. Non-contiguous tensors are not supported.
 - **`rstd_out`** (`Tensor`): Output of `add_rms_norm`. This parameter must be 3D with shape `(BS, 1, 1)`. The data type can be `torch.float`. The data layout can be ND. Non-contiguous tensors are not supported.
 - **`x`** (`Tensor`): Result of the add operation performed on the token after combine processing. This parameter must be 3D with shape `(BS, 1, H)`. The data type must be identical to that of the input `residual_x`. The data layout can be ND. Non-contiguous tensors are not supported.
 
-## Constraints<a name="en-us_topic_0000002322738573_section470214314214"></a>
+## Constraints
 
 - This API can be used in inference scenarios.
 <!-- npu="950" id9 -->
-- This API supports graph mode.
+- Communication mode constraints:
     - Ascend 950DT products: Only UB Memory communication is supported.
 <!-- end id9 -->
 
 - This API supports single-operator mode and static graph mode.
-- The values of `expert_ids`, `x_active_mask`, `elastic_info`, `group_ep`, `ep_world_size`, `moe_expert_num`, `group_tp`, `tp_world_size`, `expert_shard_type`, `shared_expert_num`, `shared_expert_rank_num`, `global_bs`, `comm_quant_mode`, `zero_expert_num`, `copy_expert_num`, `const_expert_num`, and `HCCL_BUFFSIZE`, must be identical across all ranks during API execution. These values must also remain consistent across different layers of the network and match the corresponding parameters of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md).
-- moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num < MAX_INT32, where the value of MAX_INT32 is 2147483647.
+- The values of `expert_ids`, `x_active_mask`, `elastic_info`, `group_ep`, `ep_world_size`, `moe_expert_num`, `group_tp`, `tp_world_size`, `expert_shard_type`, `shared_expert_num`, `shared_expert_rank_num`, `global_bs`, `comm_alg`, `zero_expert_num`, `copy_expert_num`, `const_expert_num`, and `HCCL_BUFFSIZE`, must be identical across all ranks during API execution. These values must also remain consistent across different layers of the network and match the corresponding parameters of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md).
+- `moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num < MAX_INT32`, where `MAX_INT32` is `2147483647`.
 
 <!-- npu="A3" id10 -->
 - Atlas A3 products: In this scenario, a single rank contains dual dies. Therefore, "this rank" in the parameter description indicates a single die.
 <!-- end id10 -->
 - Variables used in parameter tensor shapes:
     - `A`: Maximum number of tokens that can be received by the current rank. The value range is as follows:
-        - When the value of `global_bs` is `0`, the condition `A >= bs * ep_world_size * min(local_expert_num, K)` must be satisfied.
-        - When the value of `global_bs` is not `0`, the condition `A >= global_bs * min(local_expert_num, K)` must be satisfied.
+        - For shared experts, `A=global_bs*shared_expert_num/shared_expert_rank_num` must be satisfied.
+        - For MoE experts, when `global_bs` is `0`, `A>=BS*ep_world_size*min(local_expert_num, K)` must be satisfied. When `global_bs` is not `0`, `A>=global_bs*min(local_expert_num, K)` must be satisfied.
 
     - Atlas A3 training products/Atlas A3 inference products: The value range is [1024, 8192].
     - Atlas A3 training products/Atlas A3 inference products: The value range is 0 < `BS` <= 512.
-    - K: number of top-K experts selected. The value range is 0 < K <= 16, and 0 < K <= moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num must also be satisfied.
-    - `K`: Number of top-K experts selected. The value range is 0 < `K` <= 8, and the condition 0 < `K` <= `moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num` must be satisfied.
+    - `K`: Number of top-K experts selected. The value range is `0 < K <= 16`, and `K <= moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num` must also be satisfied.
+    - `local_expert_num`: Number of experts on the current rank.
         - For shared-expert ranks, `local_expert_num = 1`.
         - For MoE expert ranks, `local_expert_num = moe_expert_num / (ep_world_size - shared_expert_rank_num)`. When `local_expert_num > 1`, communication in the TP domain is not supported.
 
 - HCCL communication domain buffer size:
 
-    Before calling this API, check whether the value of the `HCCL_BUFFSIZE` environment variable is appropriate. This environment variable specifies the amount of memory occupied by a single communication domain, in MB, and defaults to 200 MB when not configured. In this scenario, the communication domain buffer size can be configured through the `HCCL_BUFFSIZE` environment variable or through [`hccl_buffer_size`](https://gitcode.com/Ascend/ModelZoo-PyTorch/blob/master/PyTorch/docs/en/performance_tuning/performance_tuning_methods/communication_basics_overview.md#hccl_buffer_size).
+    Before calling this API, you must check whether the value of the `HCCL_BUFFSIZE` environment variable is reasonable. This environment variable indicates the memory size occupied by a single communication domain, in MB. If not configured, it defaults to 200 MB. The communication domain buffer size in this scenario can be configured through the HCCL_BUFFSIZE environment variable, or through `hccl_buffer_size` (refer to the 'hccl_buffer_size' section in 'Performance Optimization > Communication Optimization > Optimization Methods' in [PyTorch Training Model Migration and Tuning](https://hiascend.com/document/redirect/canncommercial-ptmigr)).
 
     - Within the EP communication domain: The value must be greater than or equal to 2 and be greater than or equal to `2 * (local_expert_num * max_bs * ep_world_size * Align512(Align32(2 * H) + 64) + (K + shared_expert_num) * max_bs * Align512(2 * H))`, where `local_expert_num` is the number of experts on a local MoE expert rank.
     - The alignment functions are defined as follows: $Align480(x) = ((x + 480 - 1) / 480) * 512$, $Align512(x) = ((x + 512 - 1) / 512) * 512$, $Align32(x) = ((x + 32 - 1) / 32) * 32$.
@@ -152,7 +152,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
     - Atlas A3 products: Nodes in a communication domain must reside within the same SuperPoD. Cross-SuperPoD deployment is not supported.
     <!-- end id13 -->
 
-## Examples<a name="en-us_topic_0000002322738573_section9702174311218"></a>
+## Example
 
 - Single-operator call
 
@@ -166,7 +166,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
     import torch.distributed as dist
     from torch.distributed import ReduceOp
 
-    import time
+    # Control mode
     quant_mode = 2                       # 2 indicates dynamic quantization
     is_dispatch_scales = True            # For dynamic quantization, you can choose whether to pass scales
     input_dtype = torch.bfloat16         # Output data type
@@ -243,7 +243,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
         else:
             scales = None
 
-        expand_x, dynamic_scales, expand_idx, expert_token_nums, ep_recv_counts, tp_recv_counts, expand_scales = torch_npu.npu_moe_distribute_dispatch(
+        expand_x, dynamic_scales, assist_info_for_combine, expert_token_nums, ep_recv_counts, tp_recv_counts = torch_npu.npu_moe_distribute_dispatch_v2(
             x=x,
             expert_ids=expert_ids,
             group_ep=ep_hcomm_info,
@@ -263,7 +263,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
 
         bs_local = expert_ids.shape[0]
         torch.manual_seed(42)
-        residual_x = torch.rand((bs_local, h), dtype=torch.bfloat16).npu()
+        residual_x = torch.rand((bs_local, 1, h), dtype=torch.bfloat16).npu()
         torch.manual_seed(random_seed)
         gamma = torch.ones(h).to(input_dtype).npu()
         norm_eps = 1e-6
@@ -273,7 +273,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
             gamma=gamma,
             norm_eps=norm_eps,
             expert_ids=expert_ids,
-            expand_idx=expand_idx,
+            expand_idx=assist_info_for_combine,
             ep_send_counts=ep_recv_counts,
             expert_scales=expert_scales,
             group_ep=ep_hcomm_info,
@@ -339,7 +339,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
     import torch.distributed as dist
     from torch.distributed import ReduceOp
 
-    import time
+    # Control mode
     quant_mode = 2                         # 2 indicates dynamic quantization
     is_dispatch_scales = True              # For dynamic quantization, you can choose whether to pass scales
     input_dtype = torch.bfloat16           # Output data type
@@ -371,7 +371,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
         def forward(self, x, expert_ids, group_ep, group_tp, ep_world_size, tp_world_size,
                     ep_rank_id, tp_rank_id, expert_shard_type, shared_expert_rank_num, moe_expert_num,
                     scales, quant_mode, global_bs, expert_scales, residual_x, gamma, norm_eps):
-            output_dispatch_npu = torch_npu.npu_moe_distribute_dispatch(x=x,
+            output_dispatch_npu = torch_npu.npu_moe_distribute_dispatch_v2(x=x,
                                                                         expert_ids=expert_ids,
                                                                         group_ep=group_ep,
                                                                         group_tp=group_tp,
@@ -386,12 +386,12 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
                                                                         quant_mode=quant_mode,
                                                                         global_bs=global_bs)
 
-            expand_x_npu, _, expand_idx_npu, _, ep_recv_counts_npu, tp_recv_counts_npu, expand_scales = output_dispatch_npu
+            expand_x_npu, _, assist_info_for_combine_npu, _, ep_recv_counts_npu, tp_recv_counts_npu = output_dispatch_npu
             if expand_x_npu.dtype == torch.int8:
                 expand_x_npu = expand_x_npu.to(input_dtype)
             y, rstd_out, x = torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x=expand_x_npu,
                                                                                expert_ids=expert_ids,
-                                                                               expand_idx=expand_idx_npu,
+                                                                               expand_idx=assist_info_for_combine_npu,
                                                                                ep_send_counts=ep_recv_counts_npu,
                                                                                expert_scales=expert_scales,
                                                                                group_ep=group_ep,

@@ -14,9 +14,11 @@
 
 ## Function
 
-- API function: Gradient operator for cross-entropy loss computation in vocabulary-parallel scenarios. It computes the gradients of the leaf nodes `input` and `weight`. The related outputs of npu_fused_linear_online_max_sum and npu_fused_cross_entropy_loss_with_max_sum must be obtained as inputs to this API. It supports the high-performance mode (passing Softmax) and the memory-saving mode (passing `logits_max` and `sum_exp_logits`).
+- API function: Gradient operator for cross-entropy loss computation in vocabulary-parallel scenarios. It computes the gradients of the leaf nodes `input` and `weight`. The related outputs of `npu_fused_linear_online_max_sum` and `npu_fused_cross_entropy_loss_with_max_sum` must be obtained as inputs to this API. It supports the high-performance mode (passing Softmax) and the memory-saving mode (passing `logits_max` and `sum_exp_logits`).
 
 - Formulas:
+
+  First, unpack `target_mask` from low bit to high bit and take the first `BT` flag bits to obtain `target_mask_unpacked`. The $i$-th flag bit is `(target_mask[i // 8] >> (i % 8)) & 1`, where a value of 1 indicates that the target word for that token is not within the vocabulary range of this card.
 
 &emsp;&emsp;High-performance mode (`softmax` is not None):
 
@@ -29,7 +31,7 @@ $$
 $$
 
 $$
-\text{softmax\_update} = \mathbf{1} - \text{target\_mask}.view(-1) \in \mathbb{R}^{BT}
+\text{softmax\_update} = \mathbf{1} - \text{target\_mask\_unpacked} \in \mathbb{R}^{BT}
 $$
 
 $$
@@ -79,11 +81,11 @@ $$
 $$
 
 $$
-\text{softmax\_update} = 1 - \text{target\_mask}.view(-1) \quad \in \mathbb{R}^{BT}
+\text{softmax\_update} = 1 - \text{target\_mask\_unpacked} \quad \in \mathbb{R}^{BT}
 $$
 
 $$
-\text{grad\_2d}[\text{arange\_1d}, \text{masked\_target\_1d}] \gets \text{grad\_2d}[\text{arange\_1d}, \text{masked\_target\_1d}] - \text{softmax\_update}
+\text{grad\_2d}[\text{arange\_1d}, \text{masked\_target}] \gets \text{grad\_2d}[\text{arange\_1d}, \text{masked\_target}] - \text{softmax\_update}
 $$
 
 $$
@@ -106,15 +108,15 @@ torch_npu.npu_fused_linear_cross_entropy_loss_with_max_sum_backward(grad, input,
 
 ## Parameters
 
-- **`grad`** (`Tensor`): Required. Gradient of the current node. A 1D Tensor. The data type can be `torch.float32`. The data layout can be ND. Empty Tensors are supported.
-- **`input`** (`Tensor`): Required. Input matrix of the matrix multiplication. A 2D Tensor. The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND. The length of dimension 0 must be the same as that of `grad`. Empty Tensors are supported.
-- **`weight`** (`Tensor`): Required. Weight matrix of the matrix multiplication. A 2D Tensor. The data type must be the same as that of `input`. The data layout can be ND. The length of dimension 0 must not be less than 128, and the length of dimension 1 must be the same as that of dimension 1 of `input`.
-- **`target_mask`** (`Tensor`): Required. Bit mask indicating whether the target word ID is within the range. A 1D Tensor. The data type can be `torch.uint8`. The data layout can be ND. Each bit represents one Boolean value, and the shape length multiplied by 8 must not be less than the length of `grad`.
-- **`masked_target`** (`Tensor`): Required. Local index to which the target word ID is mapped on the current device. A 1D Tensor. The data type can be `torch.int32` or `torch.int64`. The data layout can be ND. The shape length must be the same as that of `grad`.
-- **`label_smoothing`** (`float`): Optional. Label smoothing coefficient. Currently, only 0.0 is supported. The default value is 0.0.
-- **`logits_max`** (`Tensor`): Optional. Global maximum logits value. A 1D Tensor. The data type can be `torch.float32`. It must be provided when `softmax` is None. The default value is None.
-- **`sum_exp_logits`** (`Tensor`): Optional. Processed logits. A 1D Tensor. The data type can be `torch.float32`. It must be provided when `softmax` is None. The default value is None.
-- **`softmax`** (`Tensor`): Optional. Softmax computation result. A 2D Tensor. The data type can be `torch.float32`. When it is passed, the high-performance mode is used. When it is not passed, the memory-saving mode is used (`logits_max` and `sum_exp_logits` must be provided). The default value is None.
+- **`grad`** (`Tensor`): Required. Gradient of the current node. A 1D tensor. The data type can be `torch.float32`. The data layout can be ND. Empty tensors are supported.
+- **`input`** (`Tensor`): Required. Input matrix of the matrix multiplication. A 2D tensor. The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND. The length of dimension 0 must be the same as that of `grad`. Empty tensors are supported.
+- **`weight`** (`Tensor`): Required. Weight matrix of the matrix multiplication. A 2D tensor. The data type must be the same as that of `input`. The data layout can be ND. The length of dimension 0 must not be less than 128, and the length of dimension 1 must be the same as that of dimension 1 of `input`.
+- **`target_mask`** (`Tensor`): Required. Bit mask indicating whether the target word ID is within the range. A 1D tensor. The data type can be `torch.uint8`. The data layout can be ND. Each bit represents one Boolean value, and the shape length multiplied by 8 must not be less than the length of `grad`.
+- **`masked_target`** (`Tensor`): Required. Local index to which the target word ID is mapped on the current device. A 1D tensor. The data type can be `torch.int32` or `torch.int64`. The data layout can be ND. The shape length must be the same as that of `grad`.
+- **`label_smoothing`** (`float`): Optional. Label smoothing coefficient. Currently, only 0.0 is supported. The default value is `0.0`.
+- **`logits_max`** (`Tensor`): Optional. The global maximum value of logits, a 1-dimensional tensor, the shape length must be consistent with `grad`. The data type can be `torch.float32`, and the data layout can be ND. Must be provided when `softmax` is None. The default value is `None`.
+- **`sum_exp_logits`** (`Tensor`): Optional. The result of summing exp(logits - logits_max) along the vocabulary dimension in memory-saving mode, a 1-dimensional tensor. The data type can be `torch.float32`. Must be provided when `softmax` is None. The default value is `None`.
+- **`softmax`** (`Tensor`): Optional. Softmax computation result. A 2D tensor. The data type can be `torch.float32`. When it is passed, the high-performance mode is used. When it is not passed, the memory-saving mode is used (`logits_max` and `sum_exp_logits` must be provided). The default value is `None`.
 
 ## Return Values
 
@@ -127,11 +129,12 @@ torch_npu.npu_fused_linear_cross_entropy_loss_with_max_sum_backward(grad, input,
 - When `softmax` is None, `logits_max` and `sum_exp_logits` must be provided at the same time.
 - When `softmax` is not None, `logits_max` and `sum_exp_logits` are invalid.
 
-## Examples
+## Example
 
 - High-performance mode (passing Softmax):
 
 ```python
+# Forward the pre-generated softmax, and directly calculate the input gradients and weight gradients.
 import torch
 import torch_npu
 
@@ -155,6 +158,7 @@ input_grad, weight_grad = torch_npu.npu_fused_linear_cross_entropy_loss_with_max
 - Memory-saving mode (passing logits_max and sum_exp_logits):
 
 ```python
+# Only keep statistics such as logits_max and sum_exp_logits, and restore the intermediate data related to softmax as needed during backpropagation.
 import torch
 import torch_npu
 

@@ -33,7 +33,7 @@ Value description:
 
 - `"CANN"`: Compute Architecture for Neural Networks (CANN) is a heterogeneous computing architecture launched by Ascend for AI scenarios.
 
-- `"RUNTIME"`: Runtime component
+- "RUNTIME": Runtime component.
 
 - `"COMPILER"`: Compiler
 

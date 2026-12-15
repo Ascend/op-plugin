@@ -17,7 +17,11 @@
 
 ## Function
 
-After TorchNPU is installed, the `NPU` field is supported for the Device type, allowing a device to be specified using a string description.
+Adds support for the NPU field to the Device type after TorchNPU is installed, allowing a device to be specified using a string description.
+
+## Definition File
+
+`c10/core/Device.h` (PyTorch header file)
 
 ## Prototype
 
@@ -27,4 +31,4 @@ at::Device(const std::string &device_string)
 
 ## Parameters
 
-**`device_string`** (`string`): Input string that must be provided in the format `(npu)[:<device-index>]`, where `npu` specifies the device type and `<device-index>` (optional) specifies the device index.
+**`device_string`** (`const std::string&`): Required. The device string format is `npu` or `npu:<device-index>`. For example, `at::Device("npu:0")` specifies the 0th visible NPU, and `at::Device(`npu`)` only specifies the device type. When accessing a device with an explicit index, the index must satisfy `0 <= device-index < c10_npu::device_count()`.

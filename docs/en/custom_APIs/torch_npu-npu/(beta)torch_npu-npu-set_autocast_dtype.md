@@ -20,7 +20,7 @@
 
 ## Function
 
-Controls the data types supported by the device in the AMP scenario.
+Sets the data types supported by the device in the AMP scenario.
 
 ## Prototype
 
@@ -30,12 +30,13 @@ torch_npu.npu.set_autocast_dtype(dtype)
 
 ## Parameters
 
-**`dtype`**: Data type.
+**`dtype`** (`torch.dtype`): Required. Specifies the target data type for AMP, such as `torch.float16`.
 
 ## Example
 
 ```python
->>> import torch
->>> import torch_npu
->>> torch_npu.npu.set_autocast_dtype(torch.float16)
+import torch
+import torch_npu
+# Set the target data type of NPU autocast to float16.
+torch_npu.npu.set_autocast_dtype(torch.float16)
 ```

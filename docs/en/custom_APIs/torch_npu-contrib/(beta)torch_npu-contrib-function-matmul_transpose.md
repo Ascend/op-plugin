@@ -27,31 +27,38 @@ torch_npu.contrib.function.matmul_transpose(tensor1, tensor2)
 
 ## Parameters
 
-- **`tensor1`** (`Tensor`): Required. First input tensor for matrix multiplication.
-- **`tensor2`** (`Tensor`): Required. Second input tensor for matrix multiplication.
+- **`tensor1`** (`Tensor`): Required. The first tensor to be multiplied, with the last dimension size needing to match `tensor2`.
+- **`tensor2`** (`Tensor`): Required. The second tensor to be multiplied. Before computation, its last two dimensions are swapped, and then it is multiplied with `tensor1`.
 
 ## Return Values
 
 `Tensor`
 
-Output tensor.
+Represents the output tensor.
 
 ## Constraints
 
-In dynamic shape scenarios, box transformation deltas are not supported due to operator limitations.
+Broadcasting is not supported in dynamic shape scenarios. The batch dimensions of the two input tensors must be consistent.
 
 ## Example
 
+The last two dimensions of the two input tensors are both `(75, 16)`. The API first transposes the last two dimensions of the second input and then performs matrix multiplication. The example also sums the output and computes the input gradients.
+
 ```python
->>> import torch
->>> import torch_npu
->>> from torch_npu.contrib.function import matmul_transpose
->>> tensor1 = torch.randn(68, 5, 75, 16).npu()
->>> tensor1.requires_grad = True
->>> tensor2 = torch.randn(68, 5, 75, 16).npu()
->>> tensor2.requires_grad = True
->>> output = matmul_transpose(tensor1, tensor2)
->>> output.sum().backward()
->>> print(output.shape)
+import torch
+import torch_npu
+from torch_npu.contrib.function import matmul_transpose
+tensor1 = torch.randn(68, 5, 75, 16).npu()
+tensor1.requires_grad = True
+tensor2 = torch.randn(68, 5, 75, 16).npu()
+tensor2.requires_grad = True
+output = matmul_transpose(tensor1, tensor2)
+output.sum().backward()
+print(output.shape)
+```
+
+The sample output is as follows.
+
+```text
 torch.Size([68, 5, 75, 75])
 ```

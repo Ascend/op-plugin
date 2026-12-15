@@ -27,33 +27,38 @@ torch_npu.contrib.function.npu_single_level_responsible_flags(featmap_size, gt_b
 
 ## Parameters
 
-- **`featmap_size`** (`Tuple[int]`): Size of the feature map.
+- **`featmap_size`** (`tuple[int, int] | list[int]`): The size of the feature map.
 - **`gt_bboxes`** (`Tensor`): Ground truth bounding boxes.
-- **`stride`** (`Tuple[int]`): Stride of the current level.
+- **`stride`** (`tuple[int, int] | list[int]`): The stride at the current level.
 - **`num_base_anchors`** (`int`): Number of base anchors.
 
 ## Return Values
 
 `Tensor` 
 
-The valid flags for all anchors in the single feature map. The output has shape `(featmap_size[0] * featmap_size[1] * num_base_anchors,)`.
+Represents the valid flag for each anchor point in a single-layer feature map. The output size is [featmap\_size[0] \* featmap_size[1] \* num\_base\_anchors].
+
+> [!NOTE]
+>
+> The `torch_npu.npu_anchor_response_flags` called by this API has been marked as deprecated and may trigger deprecation warnings at runtime.
 
 ## Example
 
-```python
->>> import torch
->>> from torch_npu.contrib.function import npu_single_level_responsible_flags
->>> featmap_sizes = [[10, 10], [20, 20], [40, 40]]
->>> stride = [[32, 32], [16, 16], [8, 8]]
->>> gt_bboxes = torch.randint(0, 512, size=(128, 4))
->>> num_base_anchors = 3
->>> featmap_level = len(featmap_sizes)
->>> for i in range(featmap_level):
-...     gt_bboxes = gt_bboxes.npu()
-...     out = npu_single_level_responsible_flags(featmap_sizes[i],gt_bboxes,stride[i],num_base_anchors)
-...     print(out.shape, out.max(), out.min())
-torch.Size([300]) tensor(1, device='npu:0', dtype=torch.uint8) tensor(0, device='npu:0', dtype=torch.uint8)
-torch.Size([1200]) tensor(1, device='npu:0', dtype=torch.uint8) tensor(0, device='npu:0', dtype=torch.uint8)
-torch.Size([4800]) tensor(1, device='npu:0', dtype=torch.uint8) tensor(0, device='npu:0', dtype=torch.uint8)
+Example calculates anchor box matching labels for feature maps of three different resolutions separately. The image boxes are input as a `(128, 4)` tensor, with 3 base anchor boxes set at each position.
 
+```python
+import torch
+import torch_npu
+from torch_npu.contrib.function import npu_single_level_responsible_flags
+featmap_sizes = [[10, 10], [20, 20], [40, 40]]
+stride = [[32, 32], [16, 16], [8, 8]]
+gt_bboxes = torch.randint(0, 512, size=(128, 4))
+num_base_anchors = 3
+featmap_level = len(featmap_sizes)
+for i in range(featmap_level):
+    gt_bboxes = gt_bboxes.npu()
+    out = npu_single_level_responsible_flags(featmap_sizes[i],gt_bboxes,stride[i],num_base_anchors)
+    print(out.shape, out.max(), out.min())
 ```
+
+The lengths of the three outputs are 300, 1200, and 4800, respectively, with each element represented by `0` or `1` to indicate whether the anchor box matches.

@@ -25,20 +25,19 @@ Applies NPU-based tensor fusion to merge multiple NPU tensors into a single memo
 ## Prototype
 
 ```python
-torch_npu.utils.npu_combine_tensors(list_of_tensor, require_copy_value=True) -> Tensor
+torch_npu.utils.npu_combine_tensors(list_of_tensor, require_copy_value=True) -> Tensor | None
 ```
 
 ## Parameters
 
-- **`list_of_tensor`** (`List[Tensor]`): List of tensors to be fused.
-- **`require_copy_value`** (`bool`): Specifies whether to copy the values of the original tensors to the corresponding offset addresses of the fused tensor. The default value is `True`.
+- **`list_of_tensor`** (`List[Tensor]`): Required. The list of tensors to be fused.
+- **`require_copy_value`** (`bool`): Optional. Specifies whether to copy the original tensor values to the corresponding offsets in the fused tensor. The default value is `True`.
 
 ## Return Values
+`Tensor | None`
 
-`Tensor`
-
-Fused new tensor.
+Returns `None` if the input list is empty or the total storage size of all input tensors is 0. Otherwise, returns the new fused tensor.
 
 ## Constraints
 
-All tensors in the `list_of_tensor` list must be memory-contiguous NPU tensors. The data types of these tensors must be identical.
+All elements in the `list_of_tensor` list must be NPU tensors that are contiguous in memory and have the same dtype.

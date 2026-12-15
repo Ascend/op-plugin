@@ -17,7 +17,7 @@
 
 ## Function
 
-Computes YOLO-style bounding box regression transformation deltas from source bounding boxes (`bboxes`) to target bounding boxes (`gt_bboxes`) through an NPU operator.
+Calculates YOLO bounding box regression offsets based on the anchor box, ground truth box, and stride.
 
 ## Prototype
 
@@ -27,27 +27,34 @@ torch_npu.contrib.function.npu_bbox_coder_encode_yolo(bboxes, gt_bboxes, stride)
 
 ## Parameters
 
-- **`bboxes`** (`Tensor`): Source bounding boxes, such as anchor boxes. The data type can be `torch.float` or `torch.half`.
-- **`gt_bboxes`** (`Tensor`): Target bounding boxes, such as ground truth bounding boxes. The data type can be `torch.float` or `torch.half`.
-- **`stride`** (`Tensor`): Bounding box stride. Only `torch.int` tensors are supported.
+- **`bboxes`** (`Tensor`): Required. Source boxes with shape `(N, 4)`, such as anchor boxes, supports `torch.float32` and `torch.float16`.
+- **`gt_bboxes`** (`Tensor`): Required. The target boxes to be transformed, such as ground truth boxes. The shape and data type must be consistent with `bboxes`.
+- **`stride`** (`Tensor`): Required. A stride tensor with shape `(N,)`, with each box corresponding to a stride. The operator accepts `torch.int32`. The wrapper will convert the input strides to `torch.int32`.
 
 ## Return Values
 
 `Tensor`
 
-Bounding box transformation deltas.
+Box transformation deltas.
 
 ## Example
 
+An example provides a step size for each of the 1024 pairs of bounding boxes and calculates the four encoding increments for each pair of boxes.
+
 ```python
->>> import torch, torch_npu
->>> from torch_npu.contrib.function import npu_bbox_coder_encode_yolo
->>> A = 1024
->>> bboxes = torch.randn((A, 4), dtype=torch.float32).npu()
->>> gt_bboxes = torch.randn((A, 4), dtype=torch.float32).npu()
->>> stride = torch.randint(0, 32, size=(A,)).npu()
->>> out = npu_bbox_coder_encode_yolo(bboxes, gt_bboxes, stride)
->>> torch.npu.synchronize()
->>> print('npu_bbox_coder_encode_yolo done. output shape is ', out.shape)
-npu_bbox_coder_encode_yolo done. output shape is torch.Size([1024, 4])
+import torch, torch_npu
+from torch_npu.contrib.function import npu_bbox_coder_encode_yolo
+A = 1024
+bboxes = torch.randn((A, 4), dtype=torch.float32).npu()
+gt_bboxes = torch.randn((A, 4), dtype=torch.float32).npu()
+stride = torch.randint(1, 32, size=(A,), dtype=torch.int32).npu()
+out = npu_bbox_coder_encode_yolo(bboxes, gt_bboxes, stride)
+torch.npu.synchronize()
+print(out.shape)
+```
+
+The sample output is as follows.
+
+```text
+torch.Size([1024, 4])
 ```

@@ -17,7 +17,7 @@
 
 ## Function
 
-Registers a custom operator handler, enabling custom operators to support dynamic shape updates and replay in `NPUGraph` mode. In `NPUGraph` mode, when you call `g.update()` with new parameters, the TorchNPU framework maps the data to operator inputs through the registered handler.
+Registers custom operator handlers, enabling custom operators to support dynamic shape updates and playback functions in `NPUGraph`. In NPUGraph mode, when the user calls `g.update()` with new parameters, the TorchNPU framework maps the data to the operator input positions through the registered handlers.
 
 Core mechanism:
 
@@ -85,7 +85,7 @@ def register_npu_graph_handler(op_names: str | list[str]): ...
 
 ### register_npu_graph_handler Decorator
 
-**`op_names`** (`str` or `list[str]`): Required. Operator name corresponding to `func.__name__`. You are advised to register both `op_name` and `op_name.default`.
+**`op_names`** (`str` or `list[str]`): Operator name corresponding to `func.__name__`. You are advised to register both the operator name and its `.default` variant, for example `["my_custom_op", "my_custom_op.default"]`.
 
 ## Return Values
 
@@ -93,11 +93,11 @@ def register_npu_graph_handler(op_names: str | list[str]): ...
 
 #### 1. prepare_capture
 
-The processed `func`, `args`, and `kwargs`. It is used for output preallocation or operator variant replacement. By default, inputs are transparently transmitted. In the source code, this method is commonly used to switch `.default` to `.out` and preallocate the workspace.
+Returns the processed `func`, `args`, and `kwargs` for output pre-allocation or operator variant replacement. If the subclass does not override this method, the default behavior passes the values through. In the source code, it is commonly used to switch from `.default` to `.out` and pre-allocate workspace.
 
 #### 2. postprocess_result
 
-Processed result. It is used to adjust the format of the return value. By default, `result` is returned. In the source code, this method is commonly used to convert a C++ `TensorList` to a Python `list`.
+Return the processed `result`. It is used to adjust the return value format. By default, it returns result. In the source code, it is often used to convert a C++ `TensorList` to a Python `list`.
 
 #### 3. update_args
 
@@ -109,7 +109,7 @@ The processed value. It is used to customize how `kwargs` are stored. By default
 
 ### register_npu_graph_handler Decorator
 
-The original decorated class.
+Return the original class that has been decorated.
 
 ## Example
 
@@ -135,13 +135,13 @@ class ComprehensiveOpHandler(NpuGraphOpHandler):
         # 1. Switch to the out operator and preallocate the output
         func_out = torch.ops.my_namespace.my_custom_op.out
         if "out" not in kwargs:
-            # Define the pre-allocation logic, such as allocating space based on the input shape
+            # Example preallocates tensors for the two outputs of the operator respectively.
             kwargs["out"] = [torch.empty_like(args[0]) for _ in range(2)]
         return func_out, args, kwargs
 
     @classmethod
     def postprocess_result(cls, result, kwargs):
-        # 2. Adjust the return value format and convert the underlying C++ TensorList to a Python list
+        # 2. Adjust the return value format, converting the underlying TensorList to a Python list
         return kwargs["out"]
 
     @classmethod

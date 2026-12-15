@@ -42,7 +42,7 @@ None
 
 `bool`
 
-`True` (enabled) or `False` (disabled).
+`True` means enabled, `False` means not enabled.
 
 ## Constraints
 
@@ -53,6 +53,7 @@ None
 ```python
 >>> import torch
 >>> import torch_npu
+>>> # Enable the compatible implementation (use_compatible_impl), then query the switch status. The expected result is True.
 >>> torch_npu.npu.use_compatible_impl(True)
 >>> torch_npu.npu.are_compatible_impl_enabled()
 True

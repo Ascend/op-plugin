@@ -14,12 +14,12 @@
 
 ## Function
 
-- API function: MoE (Mixture of Experts) permute computation. It broadcasts and sorts tokens according to the indices.
+- API function: Mixture of Experts (MoE) permute computation. It broadcasts and sorts tokens according to the indices.
 
 - Formulas: When `padded_mode` is `False` (currently only `False` is supported), the formulas are as follows, where `topK` is the number of experts selected by one token. When `indices` has 2 dimensions, `topK` is the size of the last dimension of `indices`. When `indices` has 1 dimension, `topK` is 1:
 
   $$
-  sortedIndicesFirst=argSort(flatten(Indices))
+  sortedIndicesFirst=argSort(flatten(indices))
   $$
 
   $$
@@ -53,7 +53,7 @@ torch_npu.npu_moe_token_permute(tokens, indices, num_out_tokens=None, padded_mod
 
 ## Parameters
 
-- **`tokens`** (`Tensor`): Required. Input token features. A 2D Tensor with shape (num_tokens, hidden_size), where the size of the first dimension is num_tokens. Empty Tensors are supported. The data layout can be ND. Non-contiguous Tensors are supported.
+- **`tokens`** (`Tensor`): Required. Input token features. It must be a 2D tensor with shape (num_tokens, hidden_size), where the first dimension size is num_tokens. Empty tensors are supported. The data layout can be $ND$ and non-contiguous tensors.
 
   <!-- npu="950" id4 -->
   - Ascend 950PR&950DT products: The data type can be `torch.float16`, `torch.bfloat16`, `torch.float32`, or `torch.int8`. `torch.int8` is processed in a non-quantized manner.
@@ -65,7 +65,7 @@ torch_npu.npu_moe_token_permute(tokens, indices, num_out_tokens=None, padded_mod
   - Atlas A2 products: The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`.
   <!-- end id6 -->
 
-- **`indices`** (`Tensor`): Required. Input indices. A 1D or 2D Tensor. Empty Tensors are supported. The data type can be `torch.int32` or `torch.int64`. The data layout can be ND. Non-contiguous Tensors are supported.
+- **`indices`** (`Tensor`): Required. Input indices. A 1D or 2D tensor. Empty tensors are supported. The data type can be `torch.int32` or `torch.int64`. The data layout can be ND. Non-contiguous tensors are supported.
   - When `padded_mode` is `False`, it indicates the topK processing expert indices corresponding to each input token. When the number of dimensions is 2, the shape is (num_tokens, topK). When the number of dimensions is 1, the shape is (num_tokens), and topK is considered to be 1.
   - When `padded_mode` is `True`, it indicates the token indices selected by each expert (currently not supported).
   - The number of elements must be less than 16777215, and element values must be greater than or equal to 0 and less than 16777215.
@@ -79,26 +79,26 @@ torch_npu.npu_moe_token_permute(tokens, indices, num_out_tokens=None, padded_mod
   - When the value is greater than `0`, the tokens sorted by expert are sliced according to num_out_tokens, and the first num_out_tokens tokens are retained.
   - When the value is less than `0`, it is processed as a negative slice index.
 
-- **`padded_mode`** (`bool`): Optional. Whether to use padded mode. The default value is `False`.
+- **`padded_mode`** (`bool`): Optional. Specifies whether to use padded mode. Default value: `False`.
   - `False`: Non-padded mode. The indices are sorted.
   - `True`: Padded mode. The indices have been padded to represent the token indices selected by each expert, and the indices are not sorted (currently not supported).
 
 ## Return Values
 
-- **`permuted_tokens`** (`Tensor`): Tokens expanded and sorted according to the indices. A 2D Tensor. The data type is the same as that of `tokens`. The data layout can be ND. Non-contiguous Tensors are not supported. The size of the first dimension is min(num_tokens \* topK, num_out_tokens). When `num_out_tokens` is `None` or `0`, the size of the first dimension is num_tokens \* topK. When `num_out_tokens` is less than `0`, it is processed as a negative slice index. The sizes of the other dimensions are the same as those of `tokens`.
-- **`sorted_indices`** (`Tensor`): Mapping between `permuted_tokens` and `tokens`. A 1D Tensor with shape (num_tokens * topK), that is, the number of elements in `indices`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous Tensors are not supported. sorted_indices[i] indicates the position of row i // topK of `tokens` in `permuted_tokens`, that is, permuted_tokens[sorted_indices[i]] = tokens[i // topK]. It can be used with `torch_npu.npu_moe_token_unpermute` to restore the data to the original order.
+- **`permuted_tokens`** (`Tensor`): Tokens that have been expanded and sorted according to the indices. It is required to be a 2D tensor, with a data type consistent with `tokens`. The data layout can be $ND$, but non-contiguous tensors are not supported. The size of the first dimension is min(num_tokens \* topK, num_out_tokens). If `num_out_tokens` is `None` or `0`, the size of the first dimension is num_tokens \* topK. If `num_out_tokens` is less than `0`, it is treated as a negative slice index. All other dimensions, except the first, should match the size of `tokens`.
+- **`sorted_indices`** (`Tensor`): Mapping between `permuted_tokens` and `tokens`. A 1D tensor with shape (num_tokens \* topK), that is, the number of elements in `indices`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are not supported. sorted_indices[i] indicates the position of row i // topK of `tokens` in `permuted_tokens`, that is, permuted_tokens[sorted_indices[i]] = tokens[i // topK]. It can be used with `torch_npu.npu_moe_token_unpermute` to restore the data to the original order.
 
 ## Constraints
 
 - This API supports inference and training scenarios.
-- This API supports graph mode only.
+- This API supports both single-operator mode and graph mode.
 - This API uses deterministic computation.
 - The data types of `tokens` and `permuted_tokens` must be the same.
 <!-- npu="950" id8 -->
 - `tokens` and `permuted_tokens` of the `torch.int8` type are supported only on Ascend 950PR&950DT products.
 <!-- end id8 -->
 
-## Examples
+## Example
 
 - Single-operator call
 
@@ -148,7 +148,6 @@ torch_npu.npu_moe_token_permute(tokens, indices, num_out_tokens=None, padded_mod
     import torch
     import torch_npu
     import torchair
-    import numpy
 
     class Model(torch.nn.Module):
         def __init__(self):
@@ -163,7 +162,7 @@ torch_npu.npu_moe_token_permute(tokens, indices, num_out_tokens=None, padded_mod
     # Use the TorchAir backend to compile the model.
     model = torch.compile(model, backend=npu_backend)
 
-    # Generate random data and send it to the NPU.
+    # Construct the input data and send it to the NPU.
     tokens = torch.tensor([[1, 1], [2, 2], [3, 3], [4, 4]], dtype=torch.float16).npu()
     indices = torch.tensor([[0, 1], [1, 0], [0, 2], [2, 0]], dtype=torch.int32).npu()
 

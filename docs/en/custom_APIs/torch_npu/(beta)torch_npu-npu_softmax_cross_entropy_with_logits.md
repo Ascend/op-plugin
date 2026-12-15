@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_softmax_cross_entropy_with_logits
 
-> [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> [!NOTICE]
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -22,12 +22,12 @@
 
 - Computes the cross-entropy loss for softmax.
 
-- Formula:
+- Formulas:
 
 $$
-     loss = -\sum_{i=1}^{N}y_i * log(softmax(x_i))
+     \mathrm{loss}_i = -\sum_{c=1}^{C} y_{i,c}\log\left(\mathrm{softmax}(x_{i,:})_c\right)
 $$
-$x_i$ represents to the input `features`, $y_i$ represents to the input `labels`, and $N$ represents the length of the input features.
+Here, $x$ represents the `features`, and $y$ represents the `labels`. For each row i, softmax is computed along the last dimension over the C classes.
 
 ## Prototype
 
@@ -37,33 +37,41 @@ torch_npu.npu_softmax_cross_entropy_with_logits(features, labels) -> Tensor
 
 ## Parameters
 
-- **`features`** (`Tensor`): Required. Input features, $x_i$ in the formula. This parameter must be a matrix with shape `(1, batch_size * num_classes)`. The data layout can be ND. Non-contiguous tensors are supported. This parameter can be up to 2D. Empty tensors are supported. The data type can be `torch.float`, `torch.float16`, or `torch.bfloat16`.
+- **`features`** (`Tensor`): Required. Input features. The shape of the 2D logits is `[batch_size, num_classes]`. The data layout can be $ND$ and non-contiguous tensors. The input supports a maximum of 2 dimensions. Empty tensors are supported. The data type can be `torch.float`, `torch.float16`, or `torch.bfloat16`.
 
   <!-- npu="910,310p" id5 -->
-  - Atlas training products and Atlas inference products: The `torch.bfloat16` data type is not supported.
+  - Atlas training products, Atlas inference products: `torch.bfloat16` is not supported.
   <!-- end id5 -->
 
-- **`labels`** (`Tensor`): Required. Input labels, $y_i$ in the formula. The shape and data type must be identical to those of `features`. The data layout can be ND. Non-contiguous tensors are supported. This parameter can be up to 2D. Empty tensors are supported. The data type can be `torch.float`, `torch.float16`, or `torch.bfloat16`.
+- **`labels`** (`Tensor`): Required. Input labels, with shape and data type consistent with `features`. Each row provides the target class distribution for the corresponding sample. The data layout can be $ND$ and non-contiguous tensors. Input supports up to 2 dimensions. Empty tensors are supported. Data types supported include `torch.float`, `torch.float16`, and `torch.bfloat16`.
 
   <!-- npu="910,310p" id6 -->
-  - Atlas training products and Atlas inference products: The `torch.bfloat16` data type is not supported.
+  - Atlas training products, Atlas inference products: `torch.bfloat16` is not supported.
   <!-- end id6 -->
 
 ## Return Values
 
 `Tensor`
 
-Output tensor representing the cross-entropy loss computation results of softmax and cross entropy, $loss$ in the formula.
+$loss$ in the corresponding formula represents the calculation result of the softmax cross-entropy loss.
 
 ## Example
 
+Use logits and one-hot labels of 4 samples. Return the cross-entropy loss for each sample.
+
 ```python
->>> import torch, torch_npu
->>> batch_size = 4
->>> num_classes = 12
->>> features = torch.rand(1, batch_size * num_classes).npu()
->>> labels = torch.rand(1, batch_size * num_classes).npu()
->>> output = torch_npu.npu_softmax_cross_entropy_with_logits(features, labels)
->>> print(output)
-tensor([97.9450], device='npu:0')
+import torch
+import torch_npu
+
+features = torch.rand(4, 12, device="npu")
+targets = torch.tensor([0, 3, 7, 11])
+labels = torch.nn.functional.one_hot(targets, num_classes=12).to(features)
+loss = torch_npu.npu_softmax_cross_entropy_with_logits(features, labels)
+print(loss.shape)
+```
+
+Output:
+
+```text
+torch.Size([4])
 ```

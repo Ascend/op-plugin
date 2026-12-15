@@ -1,6 +1,6 @@
 # Custom Operator C++ Extension Development Sample
 
-This sample demonstrates how to implement a custom operator kernel using Ascend C, integrate it into PyTorch through a C++ extension (`cpp_extension`), and finally call it from Python. It covers the complete workflow of project structure, compilation, installation, and testing.
+This sample demonstrates how to write operator kernels using Ascend C, provide a Python call interface through pybind11, and compare different kernel launch methods. It covers the steps for compiling, installing, and testing the extension package.
 
 ## Directory Structure
 
@@ -10,7 +10,7 @@ This sample demonstrates how to implement a custom operator kernel using Ascend 
 |   │   ├── csrc
 |   │   │   ├── add_custom.asc          # Add operator implementation (comparison of five correct launch methods)
 |   │   │   ├── trig_inplace_custom.asc # In-place trigonometric operator implementation
-|   │   │   └── pybind11.asc            # pybind binding for custom operators
+|   │   │   └── pybind11.asc            # Bind custom operators through pybind11
 |   |   ├── op_extension/
 |   |   │   ├── __init__.py             # Extension loading logic
 |   |   │   └── ops/
@@ -31,8 +31,8 @@ Taking `add_custom.asc` as an example, the file contains three parts.
 
 | Component | Description |
 |------|------|
-| `KernelAdd` class | Device-side implementation of the operator, including `Init` / `Process` / `CopyIn` / `Compute` / `CopyOut` |
-| `add_custom` kernel function | Device entry point decorated with `__global__ __vector__` |
+| `KernelAdd` class | The device-side implementation of the operator, including `Init`, `Process`, `CopyIn`, `Compute`, and `CopyOut` |
+| `add_custom` kernel function | The device entry point decorated with `__global__ __vector__` |
 | `ascendc_add1/2/3/4/5` | Five correct host-side launch modes, comparing different stream acquisition and queue management strategies |
 
 **Comparison of the five launch modes**
@@ -145,16 +145,16 @@ USE_NINJA=1 python setup.py bdist_wheel  # enable ninja acceleration
       cd dist
       pip install *.whl
       ```
-  
-  3. Run the sample.
+
+  ### 3. Run the sample
 
       ```bash
       cd test
       python test.py
-      ``` 
+      ```
 
 ## Frequently Asked Questions (FAQ)
- 
+
 ### 1. Compilation Error: "bisheng Command Not Found"
 
 **Cause**: The `bisheng` compiler is not installed on the system, or environment variables are not correctly configured.
@@ -163,7 +163,7 @@ USE_NINJA=1 python setup.py bdist_wheel  # enable ninja acceleration
 - Ensure that the CANN toolkit is correctly installed.
 - Run `source /usr/local/Ascend/ascend-toolkit/set_env.sh` to configure environment variables.
 - Verify whether the `bisheng` compiler is available by running `bisheng --version`.
- 
+
 ### 2. Runtime Error: "ModuleNotFoundError: No module named 'op_extension'"
 
 **Cause**: The custom extension package is not installed correctly.
@@ -174,19 +174,19 @@ USE_NINJA=1 python setup.py bdist_wheel  # enable ninja acceleration
 - Try reinstalling the wheel package through `pip install --force-reinstall *.whl`.
 
 ## Precautions
- 
+
 ### 1. Data Type Support
 
 - The current implementation only supports the `int32` data type.
 - To support other data types (such as `float32` or `float16`), you must modify the kernel implementation.
 - When modifying the implementation, pay attention to the byte size and alignment requirements for data types.
- 
+
 ### 2. Hardware Compatibility
 
 - This sample is developed based on Ascend NPUs and supports only Ascend hardware.
 - Different Ascend NPU models may require adjustments to compilation parameters.
 - You must specify the correct NPU architecture during compilation, such as `--npu-arch=dav-2201`.
- 
+
 ### 3. Version Compatibility
 
 - Ensure that the PyTorch, TorchNPU, and CANN versions are compatible.

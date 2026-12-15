@@ -17,15 +17,15 @@
 
 ## Function
 
-Defines the profile data collection level, Enum type. It serves as the `profiler_level` parameter of the `_ExperimentalConfig` class.
+Collection level, used as the `profiler_level` parameter of the `_ExperimentalConfig` class.
 
-## Prototype
+## Class Signature
 
 ```python
 torch_npu.profiler.ProfilerLevel
 ```
 
-## Parameters
+## Member Description
 
 - **`torch_npu.profiler.ProfilerLevel.Level_none`**: Optional. Disables collection of all level-controlled data, which disables `profiler_level`.
 

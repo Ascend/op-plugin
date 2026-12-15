@@ -20,22 +20,23 @@
 
 ## Function
 
-Queries the ACLNN operator version information. For details about ACLNN operators, see the "<a href="https://gitcode.com/cann/docs/blob/9.2.0/docs/en/ops-lib/introduction.md">Introduction</a>" section in the *CANN Operator Library*.
+Returns `None` for the reserved aclnn operator version query API. For details about aclnn operators, see the "<a href="https://gitcode.com/cann/docs/blob/9.2.0/docs/en/ops-lib/introduction.md">Introduction</a>" chapter in the "CANN Operator Library".
 
 ## Prototype
 
 ```python
-torch_npu.npu.aclnn.version(): -> None
+torch_npu.npu.aclnn.version()
 ```
 
 ## Constraints
 
-Currently, ACLNN does not support version queries and returns None by default. After ACLNN supports version queries, the correct version information can be returned.
+Querying versions is not currently supported by aclnn, and `None` is returned by default. After aclnn supports version querying, the correct version information can be returned.
 
-## Examples
+## Example
 
 ```python
->>> import torch
->>> import torch_npu
->>> res = torch_npu.npu.aclnn.version()
+import torch
+import torch_npu
+# The current version does not provide an aclnn version number, so the return value here is None.
+res = torch_npu.npu.aclnn.version()
 ```

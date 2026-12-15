@@ -1,6 +1,6 @@
 # Adaptation Development and Usage (Structured)
 
-This document describes the complete process of custom NPU operator adaptation development using the TorchNPU single-operator API through C++ extensions. This process covers operator definition, operator adaptation, and ATen IR registration and binding. This sample focuses on the structured kernel adaptation method, which is applicable to scenarios where the ACLNN API semantics are consistent with the ATen IR and the adaptation layer logic is only responsible for output tensor allocation.
+This sample demonstrates how to complete the structured adaptation of a custom NPU operator through YAML configuration. This method is suitable for scenarios where the aclnn interface is consistent with ATen IR semantics, and the adaptation layer only needs to allocate the output tensor.
 
 ## Operator Adaptation Development
 
@@ -9,7 +9,7 @@ This document describes the complete process of custom NPU operator adaptation d
 Before getting started, ensure that you have completed the installation of the following environments:
 
 1. Install the NPU driver, firmware, and CANN software (Toolkit, ops, and NNAL) by referring to [CANN Software Installation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum).
-2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/installation_guide/building_from_source.md).
+2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/installation_guide/references/building_from_source.md).
 
 ### Adaptation File Structure
 
@@ -42,6 +42,8 @@ cpp_extension_structured/
     - `gen_opapi`: Input tensor (such as `self` or `grad`) used to deduce the shape (`size`) and data type (`dtype`) of the output tensor.
 
     - `exec`: Name of the underlying ACLNN call to be called.
+
+    - `op_api`: Specifies the range of PyTorch versions that enable this operator interface. `all_version` indicates all the versions listed in the configuration.
 
     The code sample is as follows:
 
@@ -104,7 +106,7 @@ After completing the operator adaptation development, you can call the custom op
 
     The following output indicates successful execution:
 
-    ```bash
+    ```output
     Ran xx tests in xx s
     OK
     ```

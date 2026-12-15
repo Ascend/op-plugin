@@ -17,7 +17,7 @@
 
 ## Function
 
-- Function: performs quantization on the input tensor.
+- Description: performs quantization on the input tensor.
 - Formulas:
     - If `div_mode` is `True`:
         $$
@@ -38,7 +38,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Source data tensor to be quantized, corresponding to `self` in the formulas. The data layout can be $ND$. Empty tensors are supported. Non-contiguous tensors are supported. When `div_mode` is `False` and `dtype` is `torch.quint4x2`, the last dimension must be divisible by 8.
+- **`self`** (`Tensor`): Required. Source data tensor to be quantized, $self$ in the formulas. The data layout can be $ND$. Empty tensors are supported. Non-contiguous tensors are supported. When `div_mode` is `False` and `dtype` is `torch.quint4x2`, the last dimension must be divisible by 8.
 
     <!-- npu="310p" id5 -->
     - Atlas inference products: The data type can be `torch.float` or `torch.float16`.
@@ -60,7 +60,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         - Atlas A2 products and Atlas A3 products: The data type can be `torch.float` or `torch.bfloat16`.
         <!-- end id9 -->
 
-    - When `div_mode` is `False`, the data layout can be $ND$. 1D or multiple dimensions are supported (for 1D, the size of the corresponding axis must be equal to the `axis` dimension of `self` or equal to 1; for multiple dimensions, the shape of `scales` must have the same number of dimensions as the shape of `self`, all dimensions other than the one specified by `axis` must be 1, and the dimension specified by `axis` must be equal to the corresponding dimension of `self` or equal to 1). The data type and data layout must be the same as those of `self`.
+    - When `div_mode` is `False`, the data layout can be $ND$. It supports 1-dimensional or multi-dimensional data. The actual quantization axis is determined according to the `axis` entry: for 1-dimensional input, the length should be the size of that axis or 1. For multi-dimensional input, it should match the dimensions of `self`, with the quantization axis size being the size of the corresponding axis in `self` or 1, and the sizes of the other axes all being 1. The data type and data layout need to be consistent with the data type and data layout of `self`.
 
         <!-- npu="310p" id10 -->
         - Atlas inference products: The data type can be `torch.float` or `torch.float16`.
@@ -69,7 +69,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         - Atlas A2 products and Atlas A3 products: The data type can be `torch.float`, `torch.float16`, or `torch.bfloat16`. When the data layout is NZ, all elements in `scales` must be identical to `1`.
         <!-- end id11 -->
 
-- **`zero_points`** (`Tensor`): Required. Offset tensor for `input`, $zero_points$ in the formulas. This parameter can be set to `None`. Empty tensors are supported. Non-contiguous tensors are supported.
+- **`zero_points`** (`Tensor`): Required. Offset tensor for `input`, $zero\_points$ in the formulas. This parameter can be set to `None`. Empty tensors are supported. Non-contiguous tensors are supported.
     - When `div_mode` is `True`:
 
         <!-- npu="310p" id12 -->
@@ -79,7 +79,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         - Atlas A2 products and Atlas A3 products: The data type can be `torch.int8`, `torch.uint8`, `torch.int32`, or `torch.bfloat16`.
         <!-- end id13 -->
 
-    - When `div_mode` is `False`, the data layout can be $ND$. 1D or multiple dimensions are supported (for 1D, the size of the corresponding axis must be equal to the `axis` dimension of `self` or equal to 1; for multiple dimensions, the shape of `scales` must have the same number of dimensions as `self`, all dimensions other than the one specified by `axis` must be 1, and the dimension specified by `axis` must be equal to the corresponding dimension of `self`). The shape and dtype of `zero_points` must be the same as those of `scales`.
+    - When `div_mode` is `False`, the data layout can be $ND$. It supports 1D or multi-dimensional inputs. The actual quantization axis is determined by the `axis` entry: for 1D input, the length should be the size of that axis or 1. For multi-dimensional input, it should match the dimensions of `self`, with the quantization axis size being the size of the corresponding axis in `self` or 1, and the sizes of the remaining axes all being 1. The shape and dtype of `zero_points` need to be consistent with `scales`.
 
         <!-- npu="310p" id14 -->
         - Atlas inference products: The data type can be `torch.float` or `torch.float16`.
@@ -88,7 +88,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         - Atlas A2 products and Atlas A3 products: The data type can be `torch.float`, `torch.float16`, or `torch.bfloat16`. When the data layout of `input` is NZ, this value is empty.
         <!-- end id15 -->
 
-- **`dtype`** (`int`): Required. Data type of the output parameter.
+- **`dtype`** (`torch.dtype` or `int`): Required. Specifies the data type of the output tensor.
     - When `div_mode` is `True`:
 
         <!-- npu="310p" id16 -->
@@ -107,25 +107,25 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         - Atlas inference products: the supported types are `torch.qint8` and `torch.int8`.
         <!-- end id19 -->
         <!-- npu="A3,910b" id20 -->
-        - Atlas A2 products and Atlas A3 products: the supported types are `torch.qint8`, `torch.int8`, and `torch.quint4x2`. When `dtype` is `torch.quint4x2`, the output tensor type is `torch.int32`, which is formed by concatenating eight `torch_npu.int4` values.
+        - Atlas A2 products, Atlas A3 products: Types supported include `torch.qint8`, `torch.int8`, `torch.quint4x2`. When `dtype` is `torch.quint4x2`, the output tensor type is `torch.int32`, composed of 8 `torch_npu.int4` concatenated.
         <!-- end id20 -->
         <!-- npu="950" id21 -->
-        - Ascend 950PR&950DT products: the supported types are `torch.qint8`, `torch.int8`, `torch.quint4x2`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, and `torch_npu.hifloat8`. When `dtype` is `torch.quint4x2`, the output tensor type is `torch.int32`, which is formed by concatenating eight `torch_npu.int4` values.
+        - Ascend 950PR&950DT products: Types supported include `torch.qint8`, `torch.int8`, `torch.quint4x2`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, and `torch_npu.hifloat8`. When `dtype` is `torch.quint4x2`, the output tensor type is `torch.int32`, formed by concatenating 8 `torch_npu.int4`.
         <!-- end id21 -->
 
 - **`axis`** (`int`): Optional. Quantized element-wise axis. Other axes are broadcast. The default value is `1`.
 
     - When `div_mode` is `True`, negative values that are less than the number of dimensions of the input `self` and greater than or equal to the negative of the number of dimensions of `self` are supported. When the sizes of the input `scales` and `zero_points` are both 1, this parameter is not actually used.
 
-    - When `div_mode` is `False`, the value range of `axis` is [-2, +\u221e), and the specified axis must not exceed the number of dimensions of the input `self`. If `axis` is -2, the element-wise axis of quantization is the second-to-last axis of the input `self`; if `axis` is greater than -2, the element-wise axis of quantization is the last axis of the input (that is, when axis>-2, the -1 axis is specified).
+    - When `div_mode` is `False`, the range of `axis` is [-2, ∞), and the specified axis cannot exceed the number of dimensions of the input `self`. If `axis` is -2, it means the element-wise quantization axis is the second-to-last axis of the input `self`. If `axis` is greater than -2, the element-wise quantization axis is the last axis of the input (that is, when `axis` > -2, it always specifies the -1 axis).
 
-- **`div_mode`** (`bool`): Optional. Computation mode for `scales`, `div_mode` in the formulas. Valid values are `True` (`scales` is computed through division) or `False` (`scales` is computed through multiplication). The default value is `True`.
+- **`div_mode`** (`bool`): Optional. Specifies whether to calculate `scales` by division. When `True`, `scales` are calculated by division. When `False`, `scales` are calculated by multiplication. Default value: `True`.
 
 ## Return Values
 
 `Tensor`
 
-Corresponds to `result` in the formulas. The data type is specified by the parameter `dtype`. If the parameter `dtype` is `torch.quint4x2`, the `dtype` of the output is `torch.int32`, the last dimension of the shape is 1/8 of the last dimension of the shape of `self`, and the other dimensions of the shape are the same as the other dimensions of the shape of `self`. If the parameter `dtype` is not `torch.quint4x2`, the shape is the same as the shape of the input `self`. The data layout of the output is the same as that of the input `self`, and when the data layout is $NZ$, the data type can only be `torch.int32`. Empty tensors are supported. Non-contiguous tensors are supported.
+Corresponds to `result` in the formula. The data type is determined by the `dtype` parameter. `torch.qint8` corresponds to a `torch.int8` output, and `torch.quint8` corresponds to a `torch.uint8` output. If the `dtype` parameter is `torch.quint4x2`, the output `dtype` is `torch.int32`, the last dimension of the shape is 1/8 of the last dimension of `self`'s shape, and the other dimensions of the shape remain the same as those of `self`. If the `dtype` parameter is not `torch.quint4x2`, the shape remains the same as that of the input `self`. The output data format remains consistent with the input `self`'s data format, and when the data format is $NZ$, only `torch.int32` is supported as the data type. Supports empty tensors and non-contiguous tensors.
 
 <!-- npu="950" id22 -->
 - Ascend 950PR&950DT products:
@@ -137,7 +137,7 @@ Corresponds to `result` in the formulas. The data type is specified by the param
 
 - This API can be used in inference scenarios.
 - This API supports single-operator mode and TorchAir graph mode.
-- When the data layout of `self` is $NZ$, the input shape of `self` can be 3D in the form of (e, k, n), where k is a multiple of 256 and n is a multiple of 8. The input shape of `scales` can be 1D or 3D, the input of `zero_points` is None, and `dtype` is `torch.quint4x2`.
+- When the `self` data format is $NZ$, `self` inputs shape supports 3 dimensions, such as \(e, k, n\), where k is a multiple of 256 and n a multiple of 8. `scales` input shape supports 1D or 3D, `zero_points` is None, and `dtype` is `torch.quint4x2`.
 - When `div_mode` is `False`:
 
     <!-- npu="910b" id23 -->
@@ -215,6 +215,7 @@ Corresponds to `result` in the formulas. The data type is specified by the param
 - Graph mode call
 
     ```python
+    # Encapsulate quantized calls into a model and compile it with TorchAir. The scale and zero_points in the calls control the quantization mapping.
     import torch
     import torch_npu
     import torchair as tng
@@ -245,10 +246,11 @@ Corresponds to `result` in the formulas. The data type is specified by the param
     print("shape of output_data:", output_data.shape)
     print("x:", x)
     print("output_data:", output_data)
+    ```
 
+    The output example is as follows:
 
-
-    # Expected output of the preceding code sample:
+    ```text
     shape of x: torch.Size([2, 3, 12])
     shape of output_data: torch.Size([2, 3, 12])
     x: tensor([[[ 0.2600,  0.6782,  0.5024,  0.9492,  0.6089,  0.7461,  1.5332,
@@ -265,7 +267,7 @@ Corresponds to `result` in the formulas. The data type is specified by the param
             [-0.3147, -0.4446, -1.0508,  0.8325,  1.4590,  0.2096, -0.9961,
             0.6089, -0.2460,  1.1543,  0.9277,  0.1079]]], device='npu:0',
         dtype=torch.float16)
-        
+
     output_data: tensor([[[ 1,  2,  2,  3,  2,  2,  5, -1,  2, -3, -2, -2],
             [-1,  1,  0,  0,  1, -2,  2, -1,  5,  4, -1,  5],
             [-2,  2,  1,  3, -4, -2,  2, -2,  2, -6, -3, -4]],
@@ -274,5 +276,4 @@ Corresponds to `result` in the formulas. The data type is specified by the param
             [ 2, -3, -3,  3, -2,  0,  1, -2,  1,  4, -5,  3],
             [-1, -1, -3,  2,  4,  1, -3,  2, -1,  3,  3,  0]]], device='npu:0',
         dtype=torch.int8)
-
     ```

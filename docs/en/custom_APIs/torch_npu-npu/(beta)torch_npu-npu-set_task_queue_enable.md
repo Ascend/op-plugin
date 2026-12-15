@@ -41,7 +41,7 @@ torch_npu.npu.set_task_queue_enable(mode)
 
 ## Parameters
 
-**`mode`** (`int`): TaskQueue optimization level. The value can be 0, 1, or 2. A RuntimeError is thrown for any other value.
+**`mode`** (`int`): Required. TaskQueue optimization level. Valid values are `0`, `1`, and `2`. By default, the value of the `TASK_QUEUE_ENABLE` environment variable is used (the default value is `1`). A `RuntimeError` is raised for any other value.
 
 ## Examples
 

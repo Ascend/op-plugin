@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_random_choice_with_mask
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Obtains the indices of non-zero elements and outputs the shuffled results.
+Obtains the indexes of non-zero elements and outputs them after shuffling.
 
 ## Prototype
 
@@ -30,24 +30,31 @@ torch_npu.npu_random_choice_with_mask(x, count=256, seed=0, seed2=0) -> (Tensor,
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Input tensor. Only the `torch.bool` data type is supported.
-- **`count`** (`int`): Optional. Output count. The default value is `256`. If set to `0`, all non-zero elements are output.
-- **`seed`** (`int`): Optional. Random seed value. The default value is `0`. The data type can be `int32` or `int64`.
-- **`seed2`** (`int`): Optional. Random seed value. The default value is `0`. The data type can be `int32` or `int64`.
+- **`x`** (`Tensor`): Required. Input tensor, data type only supports `torch.bool`.
+- **`count`** (`int`): Optional. The number of outputs, default value is `256`. If the value is 0, all non-zero elements are output.
+- **`seed`** (`int`): Optional. Random seed value, the default value is `0`, the data type can be `int32` or `int64`.
+- **`seed2`** (`int`): Optional. One of the random seed values, which together with seed determines the random result. The default value is `0`, and the data type can be `int32` or `int64`.
 
 ## Return Values
 
-- **`y`** (`Tensor`): Indices of non-zero elements. This parameter must be a 2D tensor.
-- **`mask`** (`Tensor`): Determines whether the corresponding index is valid. This parameter must be a 1D tensor.
+- **y** (`Tensor`): 2D tensor, indices of non-zero elements.
+- **`mask`** (`Tensor`): A 1D tensor that determines whether the corresponding index is valid.
 
 ## Example
 
+Sample from the True positions of the input boolean tensor. `count` specifies the number of samples, the seed is used to control random selection, and it returns coordinates and a valid position mask.
+
 ```python
->>> import torch, torch_npu
->>> x = torch.tensor([1, 0, 1, 0], dtype=torch.bool).to("npu")
->>> result, mask = torch_npu.npu_random_choice_with_mask(x, 2, 1, 0)
->>> print(result)
+import torch, torch_npu
+x = torch.tensor([1, 0, 1, 0], dtype=torch.bool).to("npu")
+result, mask = torch_npu.npu_random_choice_with_mask(x, 2, 1, 0)
+print(result)
+print(mask)
+```
+
+Output of one run:
+
+```text
 tensor([[0],[2]], device='npu:0', dtype=torch.int32)
->>> print(mask)
 tensor([True, True], device='npu:0')
 ```

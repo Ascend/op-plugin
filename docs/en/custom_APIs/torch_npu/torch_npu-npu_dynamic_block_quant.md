@@ -14,7 +14,7 @@
 
 ## Function
 
-- Function: divides the input tensor into multiple data blocks according to the given `row_block_size` and `col_block_size`, and performs quantization at the granularity of data blocks. In each block, the quantization parameter `scale` corresponding to the current block is computed first, and the input is quantized according to `scale`. The final quantization result and the quantization parameter `scale` of each block are output.
+- Description: Divides the input tensor into multiple data blocks according to the given `row_block_size` and `col_block_size`, and performs quantization at the granularity of data blocks. In each block, the quantization parameter `scale` corresponding to the current block is computed first, and the input is quantized according to `scale`. The final quantization result and the quantization parameter `scale` of each block are output.
 
 - Formulas:
   $$
@@ -24,9 +24,9 @@
   $$
   scale =
   \begin{cases}
-  min(input\_max / FP8\_MAX, 1 / min\_scale), & dst\_type \text{ is specified as FP8} \\
-  min(input\_max / HiF8\_MAX, 1 / min\_scale), & dst\_type \text{ is specified as HiF8} \\
-  min(input\_max / INT8\_MAX, 1 / min\_scale), & dst\_type \text{ is specified as INT8}
+  clip\_scale(input\_max / FP8\_MAX), & dst\_type \text{ specified as FP8} \\
+  clip\_scale(input\_max / HiF8\_MAX), & dst\_type \text{ specified as HiF8} \\
+  clip\_scale(input\_max / INT8\_MAX), & dst\_type \text{ specified as INT8}
   \end{cases}
   $$
 
@@ -34,6 +34,7 @@
   y = cast\_to\_[FP8/HiF8/INT8](x / scale)
   $$
 
+  When `min_scale=0`, $clip\_scale(s)=s$. When `min_scale>0`, $clip\_scale(s)=\min(s, 1/min\_scale)$.
   In the formula, $block\_reduce\_max$ indicates the maximum value in each `block`. `FP8_MAX`, `HiF8_MAX`, and `INT8_MAX` respectively indicate the maximum positive values representable by the FP8, HiF8, and INT8 target quantization types, which are determined by `dst_type`. When `dst_type_max` is not 0, the value of `dst_type_max` is used as the maximum value of the target type.
   FP8, HiF8, and INT8 are all 8-bit low-precision quantization target types, respectively indicating the FP8 floating-point, HiF8 floating-point, and INT8 integer formats. The currently supported maximum values are as follows.
 
@@ -46,13 +47,13 @@
 ## Prototype
 
 ```python
-torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_type=1, row_block_size=1, col_block_size=128, dst_type_max=0.0) -> (Tensor, Tensor)
+torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_type=torch.int8, row_block_size=1, col_block_size=128, dst_type_max=0.0) -> (Tensor, Tensor)
 ```
 
 ## Parameters
 
 - **`x`** (`Tensor`): Required. Input tensor to be quantized. The data type can be `torch.float16` or `torch.bfloat16`. Non-contiguous tensors are supported. The data layout can be ND. The shape of this parameter must have two or three dimensions. Empty tensors are not supported.
-- **`min_scale`** (`float`): Optional. Minimum scale threshold value participating in the `scale` computation. The value must be greater than or equal to 0.
+- **`min_scale`** (`float`): Optional. Controls the threshold for the upper limit of `scale`, with a default value of 0.0. When set to 0, the computed `scale` is used directly. When greater than 0, its reciprocal is used as the upper limit of `scale`.
 - **`round_mode`** (`str`): Optional. Rounding conversion mode used when casting to the output format. Currently, only `rint` is supported.
 
     <!-- npu="A3,910b" id4 -->
@@ -64,13 +65,13 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
       - When `dst_type` is `torch_npu.hifloat8`, only `"round"` is supported.
     <!-- end id5 -->
 
-- **`dst_type`** (`int`): Optional. Target data type of the output tensor `y`. Currently, only the value `1` is supported, indicating that the data type of the output `y` is `torch.int8`.
+- **`dst_type`** (`torch.dtype` or `int`): Optional. Specifies the data type of the output `y`, the default value is `torch.int8`.
 
     <!-- npu="A3,910b" id6 -->
-    - Atlas A2 products and Atlas A3 products: the data type can be `torch.int8`.
+    - Atlas A2 products and Atlas A3 products: The data type can be `torch.int8`.
     <!-- end id6 -->
     <!-- npu="950" id7 -->
-    - Ascend 950PR&950DT products: the data type can be `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`.
+    - Ascend 950PR&950DT products: The data type can be `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`.
     <!-- end id7 -->
 
 - **`row_block_size`** (`int`): Optional. Row size of a single quantization data block. Currently, only `1` is supported.
@@ -91,7 +92,7 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
     - Ascend 950PR&950DT products: 64, 128, 192, and 256 are supported.
     <!-- end id11 -->
 
-- **`dst_type_max`** (`float`): Optional. Maximum value of the target data type. The default value is 0.0. When the value is 0.0, the original maximum value of the data type is used.
+- **`dst_type_max`** (`float`): Optional. Maximum value of the target data type. The default value is `0.0`. When the value is 0.0, the original maximum value of the data type is used.
 
     <!-- npu="A3,910b" id12 -->
     - Atlas A2 products and Atlas A3 products: this parameter is not supported currently.
@@ -114,7 +115,7 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
 
 ## Constraints
 
-- This API can be used in inference and training scenarios.
+- This API supports inference and training scenarios.
 - This API supports single-operator mode and TorchAir graph mode.
 
 ## Example
@@ -122,22 +123,27 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
 - Single-operator call
 
     ```python
-  >>> import torch
-  >>> import torch_npu
-  
-  >>> x = torch.rand(3, 4).to("npu").to(torch.float16)
-  >>> min_scale = 0
-  >>> dst_type = 1
-  >>> row_block_size = 1
-  >>> col_block_size = 128
-  
-  >>> y, scale = torch_npu.npu_dynamic_block_quant(x, min_scale=min_scale, dst_type=dst_type, row_block_size=row_block_size, col_block_size=col_block_size)
-  >>> print(y)
-  tensor([[ 92,  65,  15, 127],
+    import torch
+    import torch_npu
+
+    x = torch.rand(3, 4).to("npu").to(torch.float16)
+    min_scale = 0
+    dst_type = 1
+    row_block_size = 1
+    col_block_size = 128
+
+    y, scale = torch_npu.npu_dynamic_block_quant(x, min_scale=min_scale, dst_type=dst_type, row_block_size=row_block_size, col_block_size=col_block_size)
+    print(y)
+    print(scale)
+    ```
+
+    The output example is as follows:
+
+    ```text
+      tensor([[ 92,  65,  15, 127],
           [100, 127, 116,  64],
           [ 95,  15,  87, 127]], device='npu:0', dtype=torch.int8)
-  >>> print(scale)
-  tensor([[0.0063],
+      tensor([[0.0063],
           [0.0076],
           [0.0073]], device='npu:0')
   ```

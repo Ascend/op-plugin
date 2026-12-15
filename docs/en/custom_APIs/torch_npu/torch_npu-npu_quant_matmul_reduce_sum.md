@@ -13,7 +13,7 @@
 
 - Performs quantized grouped matrix multiplication, sums up the matrix multiplication results of all groups, and outputs the result.
 
-- Formula:
+- Formulas:
 
 $$
 out = \sum_{i=0}^{batch - 1}(x1_i @ x2_i) * x1Scale_i * x2Scale
@@ -27,19 +27,19 @@ torch_npu.npu_quant_matmul_reduce_sum(x1, x2, *, x1_scale=None, x2_scale=None) -
 
 ## Parameters
 
-- **`x1`** (`Tensor`): Required. The data type can be `torch.int8`. The data layout can be ND. This parameter must be 3D with shape `(batch, m, k)`.
+- **`x1`** (`Tensor`): Required. Left matrix of the batched matrix multiplication. The data type can be `torch.int8`, the data layout can be ND, and this parameter must be 3D with shape `(batch, m, k)`.
 
-- **`x2`** (`Tensor`): Required. The data type can be `torch.int8`. The data layout must be NZ. The parameter can be 3D with shape `(batch, k, n)`. If the input data is in ND layout, `x2` in ND layout can be converted to NZ using `x2 = torch_npu.npu_format_cast(x2.contiguous(), 29)`, where `29` is the enumeration value for the NZ layout.
+- **`x2`** (`Tensor`): Required. The data type can be `torch.int8`. The data layout must be NZ. This parameter must be 3D with shape `(batch, k, n)`. If the input data is in ND layout, `x2` in ND layout can be converted to NZ using `x2 = torch_npu.npu_format_cast(x2.contiguous(), 29)`, where `29` is the enumeration value for the NZ layout.
 
-- **`x1_scale`** (`Tensor`): Required keyword parameter, $x1Scale$ in the formula. The data type can be `torch.float32`. The data layout can be ND. This parameter must be 2D with shape `(batch, m)`. During actual computation, `x1_scale` is broadcast to `(batch, m, n)`.
+- **`x1_scale`** (`Tensor`): Required keyword argument. Corresponds to $x1Scale$ in the formula. The data type can be `torch.float32`, the data layout can be ND, and this parameter must be 2D with shape `(batch, m)`. During computation, `x1_scale` is broadcast to `(batch, m, n)`.
 
-- **`x2_scale`** (`Tensor`): Required keyword parameter, $x2Scale$ in the formula. The data type can be `torch.bfloat16`. The data layout can be ND. This parameter must be 1D with shape `(n,)`. During actual computation, `x2_scale` is broadcast to `(batch, m, n)`.
+- **`x2_scale`** (`Tensor`): Required keyword argument. Corresponds to $x2Scale$ in the formula. The data type can be `torch.bfloat16`, the data layout can be ND, and this parameter must be 1D with shape `(n,)`. During computation, `x2_scale` is broadcast to `(batch, m, n)`.
 
 ## Return Values
 
 `Tensor`
 
-Computation result of the operator, $out$ in the formula. The output data type is `torch.bfloat16`. The data layout can be ND. This output tensor must be 2D with shape `(m, n)`.
+Computation result, corresponding to $out$ in the formula. The output data type is `torch.bfloat16`, the data layout can be ND, and the output tensor must be 2D with shape `(m, n)`.
 
 ## Constraints
 
@@ -52,11 +52,12 @@ Computation result of the operator, $out$ in the formula. The output data type i
   |------|------|---------|----------|----------|
   | `torch.int8` | `torch.int8` | `torch.float32` | `torch.bfloat16` | `torch.bfloat16` |
 
-## Examples
+## Example
 
 - Single-operator call
 
   ```python
+  # Select and quantize the scaling tensor matching the input, and fuse matrix multiplication and reduction into a single operator call.
   import torch
   import torch_npu
 
@@ -73,20 +74,19 @@ Computation result of the operator, $out$ in the formula. The output data type i
 
 - Graph mode call
 
+  The graph mode example sets `ENABLE_ACLNN` to `"false"` and compiles the model by using the configured NPU backend.
+
   ```python
   import torch
   import torch_npu
+  import os
   import torchair as tng
-  from torchair.ge_concrete_graph import ge_apis as ge
   from torchair.configs.compiler_config import CompilerConfig
   import logging
   from torchair.core.utils import logger
 
   logger.setLevel(logging.DEBUG)
-  import os
-  import numpy as np
 
-  # ENABLE_ACLNN specifies whether to use ACLNN. Valid values: true (uses ACLNN execution) or false (uses online compilation).
   os.environ["ENABLE_ACLNN"] = "false"
   config = CompilerConfig()
   npu_backend = tng.get_npu_backend(compiler_config=config)
@@ -94,7 +94,7 @@ Computation result of the operator, $out$ in the formula. The output data type i
   class MyModel(torch.nn.Module):
       def __init__(self):
           super().__init__()
- 
+
       def forward(self, x1, x2, scale, pertoken_scale):
           return torch_npu.npu_quant_matmul_reduce_sum(x1, x2, x1_scale=pertoken_scale, x2_scale=scale)
 

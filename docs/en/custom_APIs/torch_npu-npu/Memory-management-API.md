@@ -1,5 +1,7 @@
 # Memory Management APIs
 
+This document describes the memory management APIs provided by TorchNPU, covering memory allocation and release, memory statistics queries, memory cache clearing, and other capabilities, suitable for developers using the `torch_npu.npu` APIs for memory management.
+
 **Table 1** Memory management APIs
 
 <a name="table683971665519"></a>
@@ -11,7 +13,7 @@
 </thead>
 <tbody><tr id="row12860101605513"><td class="cellrowborder" valign="top" width="63.61%" headers="mcps1.2.3.1.1 "><p id="p486019163553"><a name="p486019163553"></a><a name="p486019163553"></a>(<span id="ph168289415199"><a name="ph168289415199"></a><a name="ph168289415199"></a>beta</span>) torch_npu.npu.caching_allocator_alloc</p>
 </td>
-<td class="cellrowborder" rowspan="18" valign="top" width="36.39%" headers="mcps1.2.3.1.2 "><p id="p6146131084320"><a name="p6146131084320"></a><a name="p6146131084320"></a>Memory management-related APIs provided by TorchNPU. For details, see <a href="https://gitcode.com/Ascend/pytorch/blob/master/docs/en/api/native_api/pytorch_2-7-1/torch-cuda.md">torch.cuda</a>.</p>
+<td class="cellrowborder" rowspan="18" valign="top" width="36.39%" headers="mcps1.2.3.1.2 "><p id="p6146131084320"><a name="p6146131084320"></a><a name="p6146131084320"></a>TorchNPU provides some APIs related to memory management. For details, see <a href="https://gitcode.com/Ascend/pytorch/blob/master/docs/en/api/native_api/pytorch_2-14-0/torch-cuda.md">torch.cuda</a>.</p>
 </td>
 </tr>
 <tr id="row0860131635519"><td class="cellrowborder" valign="top" headers="mcps1.2.3.1.1 "><p id="p19860111610554"><a name="p19860111610554"></a><a name="p19860111610554"></a>(<span id="ph1545853943420"><a name="ph1545853943420"></a><a name="ph1545853943420"></a>beta</span>) torch_npu.npu.caching_allocator_delete</p>

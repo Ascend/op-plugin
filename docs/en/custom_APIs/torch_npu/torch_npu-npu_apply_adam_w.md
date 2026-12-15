@@ -8,7 +8,7 @@
 
 ## Function
 
-- API function: Implements parameter update computation for the AdamW optimizer. AdamW decouples weight decay from the gradient update on top of Adam and applies it directly to the parameters to be optimized. It is commonly used for parameter optimization in large-model training. This API updates the first moment `m` and the second moment `v` while updating the parameters `var` to be optimized in place. It optionally supports AMSGrad correction and maximize (negating the gradient to maximize the objective).
+- API function: Implements parameter update computation for the AdamW optimizer. AdamW decouples weight decay from the gradient update on top of Adam and applies it directly to the parameters to be optimized. It is commonly used for parameter optimization in foundation model training. This API updates the first moment `m` and the second moment `v` while updating the parameters `var` to be optimized in place. It optionally supports AMSGrad correction and maximize (negating the gradient to maximize the objective).
 - Formulas:
 
   Let the parameters to be optimized be $var$, the first moment be $m$, the second moment be $v$, and the current gradient be $grad$. The intermediate gradient $g_t$ is:
@@ -47,41 +47,42 @@ torch_npu.npu_apply_adam_w(beta1_power, beta2_power, lr, weight_decay, beta1, be
 
 ## Parameters
 
-- **`beta1_power`** (`Scalar`): Required. Power of the exponential decay rate `beta1` of the first moment, corresponding to $\beta_1^{power}$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
-- **`beta2_power`** (`Scalar`): Required. Power of the exponential decay rate `beta2` of the second moment, corresponding to $\beta_2^{power}$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
-- **`lr`** (`Scalar`): Required. Learning rate, corresponding to $lr$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
-- **`weight_decay`** (`Scalar`): Required. Weight decay coefficient, corresponding to $weight\_decay$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
-- **`beta1`** (`Scalar`): Required. Exponential decay rate of the first moment estimate, corresponding to $\beta_1$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
-- **`beta2`** (`Scalar`): Required. Exponential decay rate of the second moment estimate, corresponding to $\beta_2$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
-- **`epsilon`** (`Scalar`): Required. Term added to the denominator to improve numerical stability, corresponding to $\epsilon$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
-- **`grad`** (`Tensor`): Required. Current gradient, corresponding to $grad$ in the formulas. The data layout can be ND. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
-- **`max_grad_norm`** (`Tensor`): **Optional**. Maximum historical second moment required for AMSGrad correction, corresponding to $max\_grad\_norm$ in the formulas. The data layout can be ND. The shape and data type must be the same as those of `grad`. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`. The default value is `None`. When `amsgrad` is `True`, this parameter must be passed.
+- **`beta1_power`** (`Scalar`): Required. Power of the exponential decay rate `beta1` of the first moment, $\beta_1^{power}$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+- **`beta2_power`** (`Scalar`): Required. Power of the exponential decay rate `beta2` of the second moment, $\beta_2^{power}$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+- **`lr`** (`Scalar`): Required. Learning rate, $lr$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+- **`weight_decay`** (`Scalar`): Required. Weight decay coefficient, $weight\_decay$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+- **`beta1`** (`Scalar`): Required. Exponential decay rate of the first moment estimate, $\beta_1$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+- **`beta2`** (`Scalar`): Required. Exponential decay rate of the second moment estimate, $\beta_2$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+- **`epsilon`** (`Scalar`): Required. Term added to the denominator to improve numerical stability, $\epsilon$ in the formulas. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+- **`grad`** (`Tensor`): Required. Current gradient, $grad$ in the formulas. The data layout can be ND. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+- **`max_grad_norm`** (`Tensor`): **Optional**. Maximum historical second moment required for AMSGrad correction, $max\_grad\_norm$ in the formulas. The data layout can be ND. The shape and data type must be the same as those of `grad`. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`. The default value is `None`. When `amsgrad` is `True`, this parameter must be passed.
 - **`amsgrad`** (`bool`): **Optional**. Whether to use AMSGrad correction. The default value is `None` (equivalent to `False`). The current version supports only `False`.
 - **`maximize`** (`bool`): **Optional**. Whether to maximize the optimization objective (equivalent to negating the gradient `grad`). The default value is `None` (equivalent to `False`).
-- **`out`** (`tuple(Tensor, Tensor, Tensor)`): **Required**. Specifies the output Tensors `(var, m, v)`. The computation results are written back to these Tensors in place:
-  - **`var`** (`Tensor`): Parameters to be optimized, corresponding to $var$ in the formulas. The data layout can be ND. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
-  - **`m`** (`Tensor`): First moment, corresponding to $m$ in the formulas. The shape and data type are the same as those of `var`.
-  - **`v`** (`Tensor`): Second moment, corresponding to $v$ in the formulas. The shape and data type are the same as those of `var`.
+- **`out`** (`tuple(Tensor, Tensor, Tensor)`): **Required**. Specifies the output tensors `(var, m, v)`. The computation results are written back to these tensors in place:
+  - **`var`** (`Tensor`): Parameters to be optimized, $var$ in the formulas. The data layout can be ND. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`.
+  - **`m`** (`Tensor`): First moment, $m$ in the formulas. The shape and data type are the same as those of `var`.
+  - **`v`** (`Tensor`): Second moment, $v$ in the formulas. The shape and data type are the same as those of `var`.
 
 ## Return Values
 
-- **`var`** (`Tensor`): Updated parameters to be optimized, corresponding to $var_{out}$ in the formulas. The data layout can be ND. The shape and data type are the same as those of the input `var`.
-- **`m`** (`Tensor`): Updated first moment, corresponding to $m_{out}$ in the formulas. The shape and data type are the same as those of the input `m`.
-- **`v`** (`Tensor`): Updated second moment, corresponding to $v_{out}$ in the formulas. The shape and data type are the same as those of the input `v`.
+- **`var`** (`Tensor`): Updated parameters to be optimized, $var_{out}$ in the formulas. The data layout can be ND. The shape and data type are the same as those of the input `var`.
+- **`m`** (`Tensor`): Updated first moment, $m_{out}$ in the formulas. The shape and data type are the same as those of the input `m`.
+- **`v`** (`Tensor`): Updated second moment, $v_{out}$ in the formulas. The shape and data type are the same as those of the input `v`.
 
 > [!NOTICE]
-> The returned `(var, m, v)` are the same objects as the three Tensors passed in `out`. The computation results are updated in place.
+> The returned `(var, m, v)` are the same objects as the three tensors passed in `out`. The computation results are updated in place.
 
 ## Constraints
 
 - The shapes of `var`, `m`, `v`, and `grad` must be the same.
-- When `amsgrad` is `True`, `max_grad_norm` must be passed; otherwise, the API reports an error. In the current version, `amsgrad` supports only `False`.
+- When `amsgrad` is `True`, `max_grad_norm` must be passed. Otherwise, the API reports an error. In the current version, `amsgrad` supports only `False`.
 - This API supports only training scenarios.
 - This API supports only Eager mode.
 
-## Examples
+## Example
 
 ```python
+# Perform one step of AdamW with the given gradients and optimizer state, updating parameters as well as the first- and second-order moments.
 import torch
 import torch_npu
 

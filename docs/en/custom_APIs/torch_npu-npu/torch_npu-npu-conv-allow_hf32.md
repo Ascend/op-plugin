@@ -22,6 +22,10 @@
 
 Enables the capability to support the HF32 data type for convolution operators.
 
+> [!NOTICE]
+>
+> When enabled, convolution operators that support HF32 can use HF32 computation for FP32 inputs. This may improve performance and may increase numerical error. FP16 and BF16 inputs are not affected by this switch. The default value is `True`. If numerical precision is critical, set this switch to `False`.
+
 The functionality and calling method of `torch_npu.npu.conv.allow_hf32` are similar to those of `torch.backends.cudnn.allow_tf32`. For details about `torch.backends.cudnn.allow_tf32`, see [https://pytorch.org/docs/stable/backends.html\#torch.backends.cudnn.allow_tf32](https://pytorch.org/docs/stable/backends.html#torch.backends.cudnn.allow_tf32).
 
 ## Prototype
@@ -37,14 +41,20 @@ Boolean configuration attribute with no return value. Assign a value directly to
 ## Example
 
 ```python
->>>import torch
->>>import torch_npu
->>>print(torch_npu.npu.conv.allow_hf32)
+import torch
+import torch_npu
+print(torch_npu.npu.conv.allow_hf32)
+# Disable hf32 for convolution operators.
+torch_npu.npu.conv.allow_hf32=False
+print(torch_npu.npu.conv.allow_hf32)
+torch_npu.npu.conv.allow_hf32=True
+print(torch_npu.npu.conv.allow_hf32)
+```
+
+The output example is as follows:
+
+```text
 True
->>>torch_npu.npu.conv.allow_hf32=False
->>>print(torch_npu.npu.conv.allow_hf32)
 False
->>>torch_npu.npu.conv.allow_hf32=True
->>>print(torch_npu.npu.conv.allow_hf32)
 True
 ```

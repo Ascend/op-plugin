@@ -1,8 +1,10 @@
 # Adaptation Development and Usage
 
+This document describes how to develop and call custom operators by using PyTorch C++ extensions, including operator registration and invocation in eager and `torch.compile` modes. It is intended for users who need to develop custom operator adaptations.
+
 ## Overview
 
-This sample demonstrates how to register a custom operator for both eager mode and `torch.compile` mode using native PyTorch `cpp_extension` features. For details about eager mode and `torch.compile` mode, see [Link](https://docs.pytorch.org/docs/2.13/generated/torch.compile.html).
+This sample demonstrates how to register custom operators through PyTorch's C++ extensions and call them in both eager and `torch.compile` modes. For the graph compilation interface, please refer to the [`torch.compile` documentation](https://docs.pytorch.org/docs/stable/generated/torch.compile.html).
 
 ## Directory Structure
 
@@ -89,7 +91,7 @@ Before running this sample, complete preparations by referring to [Building the 
   - Execute the sample.
 
     The execution workflow automatically generates test data, runs the PyTorch test cases, and validates the outputs. For details, see the `build_and_run.sh` script.
-    
+
     ```bash
     bash build_and_run.sh
     ```

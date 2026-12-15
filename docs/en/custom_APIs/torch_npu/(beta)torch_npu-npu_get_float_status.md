@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_get_float_status
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -30,19 +30,26 @@ torch_npu.npu_get_float_status(self) -> Tensor
 
 ## Parameters
 
-**`self`** (`Tensor`): A tensor containing the data memory address. The data type is `torch.float32`.
+**`self`** (`Tensor`): input tensor, with data type `torch.float32`.
 
 ## Return Values
 
 `Tensor`
 
-Returns the detection result.
+Returns the test results.
 
-## Examples
+## Example
+
+Read the device floating-point overflow status and print the status tensor returned by the API.
 
 ```python
->>> import torch, torch_npu
->>> x = torch.rand(2).npu()
->>> torch_npu.npu_get_float_status(x)
+import torch, torch_npu
+x = torch.rand(2).npu()
+torch_npu.npu_get_float_status(x)
+```
+
+Output of one run:
+
+```text
 tensor([0, 0, 0, 0, 0, 0, 0, 0], device='npu:0', dtype=torch.int32)
 ```

@@ -20,7 +20,7 @@
 
 ## Function
 
-Controls whether to enable AMP on the device.
+Turns AMP on or off on the device.
 
 ## Prototype
 
@@ -30,12 +30,13 @@ torch_npu.npu.set_autocast_enabled(bool)
 
 ## Parameters
 
-**`bool`**: Valid values are `True` (enables AMP on the device) or `False` (disables AMP).
+**`bool`**: Required. Valid values are `True` and `False`. `True` enables AMP on the device; `False` disables it.
 
 ## Example
 
 ```python
 import torch
 import torch_npu
+# Enable AMP on the device. Pass True to enable and False to disable.
 torch_npu.npu.set_autocast_enabled(True)
 ```

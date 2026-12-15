@@ -1,4 +1,4 @@
-# (beta) torch_npu.npu.get_task_queue_enable
+# (beta) torch\_npu.npu.get\_task\_queue\_enable
 
 ## Supported Products
 
@@ -23,9 +23,9 @@
 
 ## Function
 
-This API queries the currently effective TaskQueue optimization level and returns the mode currently in effect for `torch_npu.npu.set_task_queue_enable` or the `TASK_QUEUE_ENABLE` environment variable.
+This API returns the currently effective TaskQueue optimization level. It returns `0` when the process is running with blocking dispatch enabled. In other cases, it primarily uses the level set by `torch_npu.npu.set_task_queue_enable`, and if not called, it reads the `TASK_QUEUE_ENABLE` environment variable.
 
-`ASCEND_LAUNCH_BLOCKING=1` is the synchronous execution mode used for fault locating and is mutually exclusive with the TaskQueue asynchronous pipeline mechanism. When this mode is enabled, this API always returns 0 regardless of the TaskQueue mode setting.
+`ASCEND_LAUNCH_BLOCKING=1` is a synchronous execution mode (used for fault localization) and is mutually exclusive with the asynchronous pipeline mechanism of the TaskQueue. When this mode is enabled, regardless of the TaskQueue optimization level setting, this API always returns 0.
 
 ## Prototype
 
@@ -35,22 +35,22 @@ torch_npu.npu.get_task_queue_enable()
 
 ## Return Values
 
-**int**: Currently effective TaskQueue optimization level. The values are as follows:
+**int**: The currently effective TaskQueue optimization level, with the following meanings:
 
-- 0: TaskQueue optimization is disabled.
-- 1: Level 1 optimization.
+- 0: TaskQueue optimization disabled.
+- 1: Level 1 Optimization.
 - 2: Level 2 optimization.
 
-## Examples
+## Example
 
 ```python
 import torch
 import torch_npu
 
-# Query the current mode (defaults to 1 when not set).
+# Query the current mode (the default value is 1 if not set)
 print(torch_npu.npu.get_task_queue_enable())  # 1
 
-# Query the mode after dynamic switching.
+# Query After Dynamic Switching
 torch_npu.npu.set_task_queue_enable(2)
 print(torch_npu.npu.get_task_queue_enable())  # 2
 ```

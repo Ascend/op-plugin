@@ -11,16 +11,17 @@
 
 ## Function
 
-ProcessGroupHCCL inherits from `c10d::Backend` and implements the related interfaces of the `HCCL` backend, which are used to invoke communication operators.
+ProcessGroupHCCL inherits from `c10d::Backend` and implements the related APIs of the `HCCL` backend, which are used to invoke communication operators.
 
 ## Definition File
 
-torch_npu\csrc\distributed\ProcessGroupHCCL.hpp
+torch_npu/csrc/distributed/ProcessGroupHCCL.hpp
 
 ## Prototype
 
 ```cpp
-class c10d_npu::ProcessGroupHCCL : public c10d::Backend {
+namespace c10d_npu {
+class ProcessGroupHCCL : public c10d::Backend {
 public:
     struct Options : c10d::Backend::Options {
         explicit Options(bool is_high_priority_stream = false);
@@ -61,12 +62,23 @@ public:
         std::vector<int64_t>& outputSplitSizes, std::vector<int64_t>& inputSplitSizes,
         const c10d::AllToAllOptions& opts = c10d::AllToAllOptions()) override;
 };
+} // namespace c10d_npu
 ```
+
+## Parameters
+
+- **`store`** (`c10::intrusive_ptr<c10d::Store>`): Required. The Store used by the process group to exchange communication initialization information.
+- **`rank`** (`int`): Required. The current process's number within the group, satisfying `0 <= rank < size`.
+- **`size`** (`int`): Required. The number of processes in the group, must be a positive integer.
+- **`options`** (`c10::intrusive_ptr<Options>`): Optional. Default value is `Options::create()`.
+- **is_high_priority_stream** (`bool`): Optional. Parameter of `Options::create`. Specifies whether to use a high-priority stream. Default value: `false`.
+- **timeout** (`std::chrono::milliseconds`): A reserved parameter of `Options::create`, with a default value of `kNoTimeout`. The current implementation sets the process group timeout through `options->timeout`.
+- **opTimeout** (`std::chrono::milliseconds`): A member of `Options`, representing the communication operation timeout, with an initial value of `10000` milliseconds.
 
 ## Constraints
 
-- To achieve better concurrency and performance, all the HCCL communication operations provided by this class are asynchronous functions. You need to call WorkHCCL::wait() or WorkHCCL::synchronize() to ensure that the task is completed.
-- This class inherits from the native `c10d::Backend`. For details about the related interfaces of the basic communication operators it implements, see the [native documentation](https://docs.pytorch.org/docs/stable/distributed.html); no additional description is provided in this document. The list of basic communication operators is as follows:<br>
+- To achieve better concurrency and performance, all the HCCL communication operations provided by this class are asynchronous functions. You must call `WorkHCCL::wait()` or `WorkHCCL::synchronize()` to ensure that the task is complete.
+- This class inherits from the native `c10d::Backend`. For details about the related APIs of the basic communication operators it implements, see the [native documentation](https://docs.pytorch.org/docs/stable/distributed.html); no additional description is provided in this document. The communication operators declared in the function prototypes of this class and the basic communication operators provided by native `c10d::Backend` are listed as follows:<br>
 broadcast<br>
 allreduce<br>
 allreduce_coalesced<br>
@@ -77,10 +89,9 @@ allgather_into_tensor_coalesced<br>
 reduce_scatter<br>
 reduce_scatter_tensor_coalesced<br>
 barrier<br>
-gather<br>
 scatter<br>
 send<br>
 recv<br>
-recv_anysource<br>
+recvAnysource<br>
 alltoall_base<br>
 alltoall<br>

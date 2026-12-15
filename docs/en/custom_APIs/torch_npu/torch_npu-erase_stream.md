@@ -16,9 +16,9 @@
 
 - Removes the marker indicating that a `Tensor` has been used by a stream, which was added to the memory pool by using `record_stream`.
 
-- Memory can be reused across multiple streams. By default, the memory pool is marked by using `record_stream` to prevent the reused memory from being returned to the memory pool prematurely, which causes memory corruption. During each memory allocation, the memory pool determines whether the operator has finished execution and can be safely released by querying events on the device. However, this coordination mechanism between the host and the device introduces a side effect: when the host issues commands much faster than the device executes them, it may drive up the peak memory because the device has not finished execution when the host performs the query.
+- Memory between multiple streams can be reused. By default, the memory pool is marked through `record_stream` to prevent memory that should not be reused from being returned to the pool prematurely, which could cause conflicts. The memory pool, during each memory allocation, uses events on the device to check whether the operators have finished executing, allowing safe memory release. However, this combination of host and device mechanisms can have side effects: if the host issues commands much faster than the device can execute them, it may lead to higher peak memory usage, because when the host queries, the device has not yet finished execution.
 
-- This API provides an `erase_stream` capability to return memory to the memory pool ahead of time by actively erasing and freeing the memory after an event wait. Since subsequent operators must be executed after the event wait, this memory returned to the memory pool in advance will not be corrupted by subsequent operators.
+- The current API provides an `erase_stream` capability, which achieves early return to the memory pool by actively erasing and releasing memory after the event wait. Since subsequent operators are guaranteed to execute only after the event wait, the memory released early back to the memory pool will not be trampled by the subsequent operators.
 
 ## Prototype
 
@@ -44,25 +44,30 @@ This API must be used in combination with an event wait to ensure that the marke
 ## Example
 
 ```python
->>> import torch
->>> import torch_npu
->>> stream1 = torch_npu.npu.Stream()
->>> stream2 = torch_npu.npu.Stream()
->>> event = torch_npu.npu.Event()
->>> with torch_npu.npu.stream(stream2):
-...     matrix1 = torch.ones(1000, 1000, device='npu')
-...     matrix2 = torch.ones(1000, 1000, device='npu')
-...     tensor1 = torch.matmul(matrix1, matrix2)
-...     data_ptr1 = tensor1.data_ptr()
-...     print(data_ptr1)
-...     tensor1.record_stream(stream1)
-...     event.record(stream2)  # Records the event
-...     event.wait(stream1)    # Waits for the event to complete, ensuring that the operator has finished execution
-...     torch_npu.erase_stream(tensor1, stream1)
-...     del tensor1
-...     tensor2 = torch.ones(1000, 1000, device='npu')
-...     print(tensor2.data_ptr())
-...
+# Record an Event on a computation stream, register a wait on another stream, and then remove the association between the tensor and the recorded stream.
+import torch
+import torch_npu
+stream1 = torch_npu.npu.Stream()
+stream2 = torch_npu.npu.Stream()
+event = torch_npu.npu.Event()
+with torch_npu.npu.stream(stream2):
+    matrix1 = torch.ones(1000, 1000, device='npu')
+    matrix2 = torch.ones(1000, 1000, device='npu')
+    tensor1 = torch.matmul(matrix1, matrix2)
+    data_ptr1 = tensor1.data_ptr()
+    print(data_ptr1)
+    tensor1.record_stream(stream1)
+    event.record(stream2)  # Record event
+    event.wait(stream1)    # Wait for the event to complete, ensuring the operation has finished
+    torch_npu.erase_stream(tensor1, stream1)
+    del tensor1
+    tensor2 = torch.ones(1000, 1000, device='npu')
+    print(tensor2.data_ptr())
+```
+
+The output example is as follows:
+
+```text
 20616943637504
 20616943637504
 ```

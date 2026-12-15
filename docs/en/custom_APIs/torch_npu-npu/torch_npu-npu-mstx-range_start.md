@@ -49,7 +49,7 @@ torch_npu.npu.mstx.range_start(message: str='None', stream=None, domain: str='de
   - If set to `None` or not specified, only instantaneous events on the host are marked.
   - If set to a valid stream, the instantaneous events on the host and device are marked.
 
-- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is 'default', indicating the default domain. If omitted, the default domain is used.
+- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is `'default'`, indicating the default domain. If omitted, the default domain is used.
 
 ## Return Values
 
@@ -60,7 +60,9 @@ torch_npu.npu.mstx.range_start(message: str='None', stream=None, domain: str='de
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 
 ```python
+# Record the starting point of the dataloader code segment on the host side.
 id = torch_npu.npu.mstx.range_start("dataloader", None)
 dataloader()
+# Return the same scope ID and end this logging session.
 torch_npu.npu.mstx.range_end(id)
 ```

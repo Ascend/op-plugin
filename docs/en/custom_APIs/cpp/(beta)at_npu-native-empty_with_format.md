@@ -21,20 +21,20 @@ Obtains an empty NPU tensor in a specified format. The return value type is `Ten
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUFormat.h
+torch_npu/csrc/core/npu/NPUFormat.h
 
 ## Prototype
 
 ```cpp
-at::Tensor at_npu::native::empty_with_format(c10::IntArrayRef sizes, const c10::TensorOptions& options, int64_t acl_format, bool keep_format = false)
+at::Tensor at_npu::native::empty_with_format(c10::IntArrayRef sizes, const c10::TensorOptions& options, int64_t format, bool keep_format = false)
 ```
 
 ## Parameters
 
-- **`sizes`** (`IntArrayRef`): Shape dimensions of the tensor to be obtained.
+- **`sizes`** (`IntArrayRef`): Required. Dimensions of the tensor. Each dimension must be a non-negative integer, for example `{2, 3}`.
 
-- **`options`** (`TensorOptions`): Optional configuration attributes of the tensor, such as `dtype` or `device`.
+- **`options`** (`TensorOptions`): Optional information about the tensor, such as `dtype` and `device`.
 
-- **`acl_format`** (`int64_t`): Format of the tensor.
+- **`format`** (`int64_t`): Required. Storage format of the tensor. The value must be a format enumeration supported by the NPU, such as `ACL_FORMAT_ND`, `ACL_FORMAT_NCHW`, or `ACL_FORMAT_NHWC`.
 
-- **`keep_format`** (`bool`): Optional. Specifies whether to enforce the requested format. Valid values are `true` (enforces the specified format) or `false` (allows the tensor format to be adjusted based on the actual operator execution requirements).
+- **`keep_format`** (`bool`): Specifies whether to retain the specified format. If `true`, the tensor format is fixed. If `false`, the format can be adjusted according to the operator requirements.

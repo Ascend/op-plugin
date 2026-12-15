@@ -37,26 +37,27 @@ torch_npu.npu.mstx.annotate(message: str = '', stream=None, domain: str = 'defau
 
   When this API is called using a `with` statement, this parameter is required. When this API is called as a decorator, this parameter is optional, and the function name is used as the `message` by default.
 
-  The length of the `message` string must not exceed 255 bytes in msPTI scenarios.
+  Length of the `message` string must not exceed 255 bytes in msPTI scenarios.
 
-- **`stream`** (`torch_npu.npu.Stream`): Optional. Stream used to execute the instrumentation task. The default value is `None`.
+- **`stream`** (`torch_npu.npu.Stream`): Optional. Stream used to execute the instrumentation task (default value: `None`).
 
-  - When set to `None` or not configured, only the duration on the Host side is marked.
-  - When set to a valid stream, the durations on both the Host side and the corresponding Device side are marked.
+  - When set to `None` or not configured, only the duration on the host side is marked.
+  - When set to a valid stream, the durations on both the host side and the corresponding device side are marked.
 
-- **`domain`** (`str`): Optional. Specified domain name, indicating that an instantaneous event is marked in the specified domain. The default value is `'default'`, indicating the default domain. If not set, the default domain is used.
+- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is `'default'`, indicating the default domain. If omitted, the default domain is used.
 
 ## Return Values
 
-None.
+None
 
-## Examples
+## Example
 
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 
 - Using a `with` statement
 
   ```python
+  # Mark a code range named my_code_range on the specified stream and collect its execution duration.
   with torch_npu.npu.mstx.annotate('my_code_range', cur_stream):
       my_code()
   ```
@@ -69,8 +70,8 @@ The following code sample demonstrates the key steps and is for reference only. 
   @torch_npu.npu.mstx.annotate()
   def my_code():
       print("my_code start")
-      my_code()
+      # Execute the business code that needs to be marked here.
       print("my_code end")
   ```
-  
-  In the preceding example, the name of the decorated function is used as the message for the instrumentation task by default.
+
+  As shown in the example above, the decorated function name is used as the message for this logging task by default.

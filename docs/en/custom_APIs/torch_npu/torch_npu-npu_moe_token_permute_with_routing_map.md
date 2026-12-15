@@ -14,14 +14,14 @@
 
 ## Function
 
-- API function: MoE permute computation. The token and expert labels are passed as routing_map, and tokens and optional probs are broadcast and sorted according to routing_map.
+- Description: The permute computation of Mixture of Experts (MoE), which passes the token and expert labels as a routing_map, and sorts the tokens after broadcasting them with the optional probs according to the routing_map.
 
 - Formulas: tokens_num is the size of dimension 0 of routing_map, and experts_num is the size of dimension 1 of routing_map.
 
   When drop_and_pad is `False`:
 
   $$
-  expertIndex=arange(tokens\_num).expand(expert\_num,-1)
+  expertIndex=arange(tokens\_num).expand(experts\_num, -1)
   $$
 
   $$
@@ -33,7 +33,7 @@
   $$
 
   $$
-  topK = numOutTokens // tokens\_num
+  topK = num\_out\_tokens // tokens\_num
   $$
 
   $$
@@ -41,7 +41,7 @@
   $$
 
   $$
-  permuteTokensOut[sortedIndicesOut[i]]=tokens[i//topK]
+  permutedTokensOut[sortedIndicesOut[i]]=tokens[i//topK]
   $$
 
   If probs is not None:
@@ -53,33 +53,33 @@
   When drop_and_pad is `True`:
 
   $$
-  capacity = numOutTokens // expert\_num
+  capacity = num\_out\_tokens // experts\_num
   $$
 
   $$
-  outToken = capacity * expert\_num
+  outToken = capacity * experts\_num
   $$
 
   $$
-  sortedIndicesOut = argsort[routingMap.T,dim=-1](:, :capacity)
+  sortedIndicesOut = argsort(routingMap.T, dim=-1, descending=True, stable=True)[:, :capacity]
   $$
 
   $$
-  permutedTokensOut = tokens.index\_select(0, sortedIndicesOut)
+  permutedTokensOut = tokens.index\_select(0, sortedIndicesOut.reshape(-1))
   $$
 
   If probs is not None:
 
   $$
-  probs\_T\_1D = probsOptional.T.view(-1)
+  probs\_T\_1D = probsOptional.T.reshape(-1)
   $$
 
   $$
-  indices\_dim0 = arange(expert\_num).view(expert\_num, 1)
+  indices\_dim0 = arange(experts\_num).view(experts\_num, 1)
   $$
 
   $$
-  indices\_dim1 = sortedIndicesOut.view(expert\_num, capacity)
+  indices\_dim1 = sortedIndicesOut.view(experts\_num, capacity)
   $$
 
   $$
@@ -103,38 +103,38 @@ torch_npu.npu_moe_token_permute_with_routing_map(tokens, routing_map, *, probs=N
 
 ## Parameters
 
-- **`tokens`** (`Tensor`): Required. Input token features. A 2D Tensor with shape (tokens_num, hidden_size). Empty Tensors are supported. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. Non-contiguous Tensors are supported.
-- **`routing_map`** (`Tensor`): Required. Mapping between tokens and experts. A 2D Tensor with shape (tokens_num, experts_num). Empty Tensors are supported. The data type can be `torch.int8` or `torch.bool`: when the data type is `torch.int8`, the values can be 0 or 1; when the data type is `torch.bool`, the values can be true or false. The data layout can be ND. Non-contiguous Tensors are supported.
+- **`tokens`** (`Tensor`): Required. Input token features. It must be a 2D tensor with shape (tokens_num, hidden_size). Empty tensors are supported. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`, and data layouts supported are $ND$. Non-contiguous tensors are also supported.
+- **`routing_map`** (`Tensor`): Required. Mapping from tokens to experts. It should be a 2D tensor with shape (tokens_num, experts_num). Empty tensors are supported. The data type can be `torch.int8` or `torch.bool`: when the data type is `torch.int8`, values can be 0 or 1. When the data type is `torch.bool`, values can be true or false. The data layout can be $ND$ and non-contiguous tensors are supported.
   - In non-drop_and_pad mode, the number of 1 or true values in each row must be fixed. This number is recorded as topK.
 
-- **`*`**: Syntax separator used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
-- **`probs`** (`Tensor`): Optional. Probability values corresponding to routing_map. The default value is `None`. Empty Tensors are supported. The number of elements must be the same as that of routing_map (shape (tokens_num, experts_num)). The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`: only when the data type of probs is `torch.float32` and the data type of tokens is `torch.bfloat16` can the data type of probs differ from that of tokens; in other scenarios, the data type of probs must be the same as that of tokens. The data layout can be ND. Non-contiguous Tensors are supported. When probs is `None`, the output permuted_probs is empty.
+- **`probs`** (`Tensor`): Optional. Probability value corresponding to the routing_map, default value is `None`. Supports null tensor. The number of elements must be the same as routing_map (shape is (tokens_num, experts_num)). The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`: Only when probs data type is `torch.float32` and tokens is `torch.bfloat16` can the probs data type differ from tokens; other scenarios require probs data type to match tokens. The data layout can be $ND$ and non-contiguous tensor. When probs is `None`, the output permuted_probs is null.
 
-- **`num_out_tokens`** (`int`): Optional. Number of valid output tokens, used to calculate topK and capacity. The default value is `None`, which is equivalent to tokens_num. The value range is [0, tokens_num * experts_num].
-  - In non-drop_and_pad mode, topK = num_out_tokens // tokens_num, and the actual number of output tokens outToken = topK * tokens_num.
-  - In drop_and_pad mode, capacity = num_out_tokens // experts_num, and the actual number of output tokens outToken = capacity * experts_num.
+- **`num_out_tokens`** (`int`): Optional. Number of valid output tokens, used to calculate topK and capacity. The default value is `None`, which is equivalent to tokens_num. The value range is [0, tokens_num \* experts_num].
+  - In non-drop_and_pad mode, topK = num_out_tokens // tokens_num, and the actual number of output tokens outToken = topK \* tokens_num.
+  - In drop_and_pad mode, capacity = num_out_tokens // experts_num, and the actual number of output tokens outToken = capacity \* experts_num.
 
-- **`drop_and_pad`** (`bool`): Optional. Whether to enable dropAndPad mode. The default value is `False`.
+- **`drop_and_pad`** (`bool`): Optional. Specifies whether to enable dropAndPad mode. Default value: `False`.
   - `False`: Non-dropAndPad mode.
   - `True`: dropAndPad mode. Each expert selects tokens according to a fixed capacity, and the insufficient part is padded.
 
 ## Return Values
 
-- **`permuted_tokens`** (`Tensor`): Tokens expanded, sorted, and filtered according to routing_map. A 2D Tensor with shape (outToken, hidden_size). The data type is the same as that of tokens. The data layout can be ND.
-- **`permuted_probs`** (`Tensor`): Probs sorted and filtered according to routing_map. The shape is (outToken), and the data type is the same as that of probs. When probs is `None`, this output is empty.
-- **`sorted_indices`** (`Tensor`): Mapping between permuted_tokens and tokens. A 1D Tensor with shape (outToken). The data type can be `torch.int32`. The data layout can be ND. In non-drop_and_pad mode, sorted_indices[i] indicates the position of row i // topK of tokens in permuted_tokens, that is, permuted_tokens[sorted_indices[i]] = tokens[i // topK].
+- **`permuted_tokens`** (`Tensor`): Tokens that have been expanded, sorted, and filtered according to the routing_map. It is required to be a 2D tensor with shape (outToken, hidden_size). The data type is the same as tokens, and the data layout can be $ND$.
+- **`permuted_probs`** (`Tensor`): `probs` sorted and filtered according to `routing_map`. This parameter must be a 1D tensor with shape `(outToken)` and has the same data type as `probs`. This output is empty when `probs` is `None`.
+- **`sorted_indices`** (`Tensor`): the mapping between permuted_tokens and tokens. It is required to be a 1D tensor with shape (outToken), data type supporting `torch.int32`, and data layout supporting $ND$. In non-drop_and_pad mode, sorted_indices[i] indicates the position of the (i // topK)-th row of tokens in permuted_tokens, that is, permuted_tokens[sorted_indices[i]] = tokens[i // topK].
 
 ## Constraints
 
 - This API supports inference and training scenarios.
-- This API supports graph mode only.
+- This API supports both single-operator mode and graph mode.
 - This API uses deterministic computation.
 
 - Because lossless float-to-int conversion is required, tokens_num and experts_num must be less than 16777215.
-- When drop_and_pad is `False`, the number of 1 or true values in each row of routing_map must be fixed and less than 512, topK (num_out_tokens // tokens_num) must be less than 512, and topK * tokens_num must be less than 16777215.
+- When drop_and_pad is `False`, the number of 1 or true values in each row of routing_map must be fixed and less than 512, topK (num_out_tokens // tokens_num) must be less than 512, and topK \* tokens_num must be less than 16777215.
 
-## Examples
+## Example
 
 - Single-operator call
 

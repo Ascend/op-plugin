@@ -20,15 +20,15 @@
 
 ## Function
 
-- API function: RMSNorm is a normalization operation commonly used in foundation models. Compared with LayerNorm, it removes the mean subtraction.
+- Description: The RMSNorm operator is a normalization operation commonly used in foundation models. Compared to the LayerNorm operator, it removes the part that subtracts the mean.
 - Formulas:
 
   $$
-  \operatorname{RmsNorm}(x_i)=\frac{x_i}{\operatorname{Rms}(\mathbf{x})} g_i
+  \operatorname{RMSNorm}(x_i)=\frac{x_i}{\operatorname{RMS}(\mathbf{x})} g_i
   $$
 
   $$
-  \operatorname{Rms}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+eps}
+  \operatorname{RMS}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+eps}
   $$
 
 ## Prototype
@@ -39,38 +39,38 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Input for the normalization computation. It corresponds to $x$ in the formulas. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 2 to 8 dimensions. The data layout can be ND. Non-contiguous Tensors and empty Tensors are supported.
-- **`gamma`** (`Tensor`): Required. Scaling factor (weight) for the normalization computation. It corresponds to $g$ in the formulas. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 2 to 8 dimensions. The data layout can be ND. The shape must satisfy gamma_shape = self_shape[n:], n < self_shape.dims(), and is usually the last dimension of `self`. Non-contiguous Tensors and empty Tensors are supported.
-- **`epsilon`** (`float`): Optional. Used to prevent division by zero. It corresponds to `eps` in the formulas. The data type is `double`. The default value is 1e-6.
+- **`self`** (`Tensor`): Required. Input for normalization computation, corresponding to $x$ in the calculation formula. Supported data types are `torch.float16`, `torch.bfloat16`, `torch.float32`, supported shapes range from 2-8 dimensions, and the data layout can be $ND$. Non-contiguous tensors and empty tensors are supported.
+- **`gamma`** (`Tensor`): Required. Scaling factor (weight) used for normalization calculations, $g$ in the formula. Supported data types are `torch.float16`, `torch.bfloat16`, `torch.float32`. Supported shapes are 1 to 8 dimensions, and supported data layouts are $ND$. The shape must meet gamma_shape = self_shape[n:], with n < self_shape.dims(), usually the last dimension of `self`. Non-contiguous tensors and empty tensors are supported.
+- **`epsilon`** (`float`): Optional. Prevents division by zero, corresponding to `eps` in the calculation formula, with a default value of `1e-6`.
 
 ## Return Values
 
-- **`yOut`** (`Tensor`): Final output after normalization, corresponding to the final output $RmsNorm(x)$ in the formulas. The data type and shape are the same as those of the input `self`. Non-contiguous Tensors and empty Tensors are supported.
-- **`rstdOut`** (`Tensor`): Reciprocal of the standard deviation after normalization. It is an intermediate result of rms_norm, corresponding to the reciprocal of $Rms(x)$ in the formulas, and is used for backward computation. The data type is `torch.float32`. The shape is the same as the first several dimensions of the shape of the input parameter `self`, where the first several dimensions refer to the dimensions of `self` minus the dimensions of `gamma`, indicating the dimensions that do not require normalization. Non-contiguous Tensors and empty Tensors are supported.
+- **`yOut`**(`Tensor`): Final output after normalization, corresponding to the final output of the calculation formula $RMSNorm(x)$. The data type and shape match the input `self`. Supports non-contiguous tensor, empty tensor.
+- **`rstdOut`** (`Tensor`): The reciprocal of the root mean square, $1/RMS(x)$ in the formula, used for backpropagation. The data type is `torch.float32`. Its dimensions are the same as `self`, with the lengths of the last `gamma.ndim` dimensions being 1, and the lengths of the other dimensions the same as `self`.
 
 ## Constraints
 
-- This API supports single-operator mode.
+- This API supports calling in single operator mode.
 
 <!-- npu="950" id6 -->
-- Ascend 950PR&950DT products: This API also supports TorchAir graph mode.
+- Ascend 950PR&950DT products: This API also supports TorchAir image mode calls.
 <!-- end id6 -->
 <!-- npu="310p" id7 -->
-- Atlas inference products: The tail axis length of the `self` and `gamma` inputs must be greater than or equal to 32 Bytes.
+- Atlas inference products: The size of the last dimension of the `self` and `gamma` inputs must be greater than or equal to 32 bytes.
 <!-- end id7 -->
 - Boundary value scenarios:
 
   <!-- npu="310p" id8 -->
-  - Atlas inference products: The input cannot contain Inf or NaN.
+  - Atlas inference products: Inf and NaN are not supported in the input.
   <!-- end id8 -->
   <!-- npu="950,A3,910b" id9 -->
-  - Atlas A3 products, Atlas A2 products, and Ascend 950PR&950DT products: When the input is Inf, the output is Inf. When the input is NaN, the output is NaN.
+  - Atlas A3 products, Atlas A2 products, Ascend 950PR&950DT products: When the input is Inf, the output is Inf. When the input is NaN, the output is NaN.
   <!-- end id9 -->
 
-- Data types supported by each product and their mappings:
+- Explanation of supported data types and corresponding relationships for each product
 
   <!-- npu="950,A3,910b" id10 -->
-  - Atlas A3 products, Atlas A2 products, and Ascend 950PR&950DT products
+  - Atlas A3 products, Atlas A2 products, Ascend 950PR&950DT products
 
     | `self` Data Type | `gamma` Data Type | `yOut` Data Type | `rstdOut` Data Type |
     | -------- | -------- | -------- | -------- |
@@ -81,7 +81,7 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
     | `torch.float32` | `torch.float32`  | `torch.float32` | `torch.float32` |
   <!-- end id10 -->
   <!-- npu="910,310p" id11 -->
-  - Atlas inference products and Atlas training products
+  - Atlas inference products, Atlas Training products
 
     | `self` Data Type | `gamma` Data Type | `yOut` Data Type | `rstdOut` Data Type |
     | -------- | -------- | -------- | -------- |
@@ -89,7 +89,9 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
     | `torch.float32` | `torch.float32` | `torch.float32` | `torch.float32` |
   <!-- end id11 -->
 
-## Examples
+## Example
+
+Example normalizes along the last dimension of the input. The length of `gamma` is the same as the last dimension of the input. The operator returns the scaled result and the intermediate statistics used for normalization.
 
 - Single-operator call
 
@@ -103,13 +105,12 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
     ```
 
 <!-- npu="950" id12 -->
-- Graph mode call: This example is supported only on Ascend 950PR&950DT products.
+- Graph mode invocation: This example only supports Ascend 950PR&950DT products.
 
     ```python
     import torch
     import torch_npu
     import torchair
-    import numpy as np
 
 
     class NetModel(torch.nn.Module):
@@ -126,4 +127,5 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
     model = torch.compile(model, backend=npu_backend, dynamic=True)
     y, rstd = model(x, gamma, 1e-5)
     ```
+
 <!-- end id12 -->

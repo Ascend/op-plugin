@@ -21,7 +21,7 @@ Sets the NPU device. It specifies the NPU device to be used by the current threa
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUFunctions.h
+torch_npu/csrc/core/npu/NPUFunctions.h
 
 ## Prototype
 
@@ -31,4 +31,9 @@ aclError c10_npu::SetDevice(c10::DeviceIndex device)
 
 ## Parameters
 
-**`device`** (`DeviceIndex`): NPU device ID to be set.
+**`device`** (`DeviceIndex`): Required. ID of the NPU device to be set. The value range is 0 to <total number of NPU devices - 1>. A negative device ID triggers a parameter exception.
+
+## Return Values
+
+- Returns `ACL_ERROR_NONE` on success.
+- Returns the corresponding `aclError` if setting the device fails at runtime.

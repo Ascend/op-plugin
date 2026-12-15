@@ -14,13 +14,13 @@
 
 ## Function
 
-- **API function**: In TP split scenarios, this API fuses the Matmul computation and the ReduceScatter communication, computing first and then communicating. The fused operator implements computation and communication pipeline parallelism internally.
+- **API function**: In TP sharding (tensor parallelism) scenarios, it completes the fusion of Matmul computation and ReduceScatter communication, computing first and communicating later. The fusion operator internally implements parallel pipelining of computation and communication.
     <!-- npu="A3,910b" id4 -->
     - The following two quantization modes are supported (quantization scenarios are supported only by Atlas A2 products and Atlas A3 products):
-      - Fuses matrix multiplication (MatMul) and reduce_scatter collective communication operations in tensor parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication. The following quantization modes are supported:
+      - Fuses matrix multiplication (MatMul) and reduce_scatter collective communication operations in Tensor Parallelism (TP) scenarios. The fused kernel implements pipelined parallelism between computation and communication. The following quantization modes are supported:
       - `perchannel` quantization: For weight tensors, an independent scale factor and zero point are maintained for each channel along the output channel dimension (`Output Channel`).
     <!-- end id4 -->
-- Calculation formulas:
+- Formulas:
     `x1` (that is, `input`) represents the left matrix of the Matmul computation, `x2` represents the right matrix of the Matmul computation, and `bias` represents the bias of the Matmul computation. The scenario is determined jointly by `comm_mode` and the data type of `input`:
 
     <!-- npu="A3,910b" id5 -->
@@ -64,7 +64,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 
 ## Parameters
 
-- **`input`** (`Tensor`): **Required**. Left matrix input for the Matmul computation. The data layout supports ND. The input shape supports 2 dimensions, in the form `(m, k)`.
+- **`input`** (`Tensor`): **Required**. Left matrix input for the Matmul computation. The data layout can be ND. The input shape supports 2 dimensions, in the form `(m, k)`.
 
     <!-- npu="A3,910b" id7 -->
     - Atlas A2 products, Atlas A3 products: The data type can be `torch.float16`, `torch.bfloat16`, or `torch.int8`.
@@ -76,17 +76,17 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 - **`x2`** (`Tensor`): **Required**. The data type must be identical to that of `input`. The data layout can be `ND` or `NZ`. `NZ` is supported only when `comm_mode` is set to `aiv`. This parameter must be 2D with shape `(k, n)`. The axes must satisfy the input requirements of the MatMul operator, with the `k` dimensions equal (that is, the last dimension of `input` must equal the first dimension of `x2`). The value of `k` must be in the range `[256, 65535)`, and the `m` dimension of `input` must be divisible by `world_size`.
 
     <!-- npu="A3,910b" id9 -->
-    - Atlas A2 products, Atlas A3 products: The data layout supports ND and NZ. NZ is supported only when `comm_mode` is `aiv`.
+    - Atlas A2 products and Atlas A3 products: the data layout can be $ND$ or $NZ$. $NZ$ is supported only when `comm_mode` is `aiv`.
     <!-- end id9 -->
     <!-- npu="950" id10 -->
     - Ascend 950PR&950DT products: Only the ND data layout is supported.
     <!-- end id10 -->
 
-- **`hcom`** (`str`): **Required**. Communicator handle name obtained by calling the `get_hccl_comm_name` API.
+- **`hcom`**(`str`): **Required**. The string on the host side identifying the communication group, that is, the communication domain handle name, obtained via the get\_hccl\_comm\_name API.
 - **`world_size`** (`int`): **Required**. Total number of ranks within the communication domain.
 
     <!-- npu="910b" id11 -->
-    - Atlas A2 products: Configurations of 2, 4, and 8 ranks are supported. All-mesh networking over HCCS links is supported, where each rank is connected to every other rank.
+    - Atlas A2 products: 2, 4, and 8 devices are supported, and all-mesh HCCS link networking is supported (each device is connected to every other device).
     <!-- end id11 -->
     <!-- npu="A3" id12 -->
     - Atlas A3 products: Configurations of 2, 4, 8, 16, and 32 ranks are supported. Double-ring networking over HCCS links is supported, where multiple ranks form a ring sequentially and each rank connects only to its adjacent left and right ranks.
@@ -95,15 +95,15 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
     - Ascend 950PR&950DT products: 2, 4, 8, 16, 32, and 64 devices are supported. CCU supports only intra-node UB domain interconnection, while the AICPU supports inter-node UB domain interconnection.
     <!-- end id13 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`reduce_op`** (`str`): **Optional**. Type of the reduce operation. Only the default value `'sum'` is supported.
-- **`bias`** (`Tensor`): **Optional**. Bias for the Matmul computation. The data type can be `torch.float16` or `torch.bfloat16`, and must be the same as that of `input`. The data layout can be ND. This parameter must be a 1D tensor, and its size must be identical to that of the 1st dimension of `output`.
+- **bias** (`Tensor`): **Optional**. Bias for the Matmul calculation. The data type can be `torch.float16` or `torch.bfloat16`, and it needs to be consistent with `input`. The data layout can be $ND$. `bias` only supports one-dimensional tensors, and its size must match the last dimension of `output`.
 
     <!-- npu="A3,910b" id14 -->
-    - Atlas A2 products, Atlas A3 products: **The scenario where the `bias` input is non-zero is not supported currently.**
+    - Atlas A2 products and Atlas A3 products: **the scenario where the `bias` input is non-zero is not supported in the current version.**
     <!-- end id14 -->
     <!-- npu="950" id15 -->
-    - Ascend 950PR&950DT products: The scenario where the `bias` input is non-zero is supported.
+    - Ascend 950PR&950DT products: the scenario where the `bias` input is non-zero is supported.
     <!-- end id15 -->
 
 - **`x1_scale`** (`Tensor`): **Optional**. Dequantization parameter for the left matrix of the MatMul operation. The data type can be `torch.float32`. The data layout can be ND. The shape of this parameter is `(m, 1)`. `pertoken` quantization is supported.
@@ -112,23 +112,23 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
     - Atlas A2 products, Atlas A3 products: The data type can be `torch.float32`.
     <!-- end id16 -->
     <!-- npu="950" id17 -->
-    - Ascend 950PR&950DT products: **This parameter is not supported currently.**
+    - Ascend 950PR&950DT products: **this parameter is not supported currently.**
     <!-- end id17 -->
 
-- **`x2_scale`** (`Tensor`): **Optional**. Dequantization parameter for the right matrix of mm. The data dimension is `(1, n)`, and perchannel quantization is supported. The data layout supports ND.
+- **`x2_scale`** (`Tensor`): **Optional**. Dequantization parameter for the right matrix of mm. The data dimension is `(1, n)`, and perchannel quantization is supported. The data layout can be ND.
 
     <!-- npu="A3,910b" id18 -->
     - Atlas A2 products, Atlas A3 products: The data type can be `torch.float32` or `torch.int64`. To pass the `torch.int64` data type, call torch_npu.npu_trans_quant_param in advance to obtain `x2_scale` of the `torch.int64` data type.
     <!-- end id18 -->
     <!-- npu="950" id19 -->
-    - Ascend 950PR&950DT products: **This parameter is not supported currently.**
+    - Ascend 950PR&950DT products: **this parameter is not supported currently.**
     <!-- end id19 -->
 
 - **`comm_turn`** (`int`): **Optional**. Communication splitting granularity between ranks. The default value is `0`, indicating the default splitting mode. Currently, only the value `0` is supported.
 - **`output_dtype`** (`ScalarType`): **Optional**. Output data type. This parameter can be specified as `torch.bfloat16` or `torch.float16` only in quantization scenarios where both `x1_scale` and `x2_scale` are `torch.float32`. The default value is `torch.bfloat16`.
 
     <!-- npu="950" id20 -->
-    - Ascend 950PR&950DT products: **This parameter is not supported currently.**
+    - Ascend 950PR&950DT products: **this parameter is not supported currently.**
     <!-- end id20 -->
 
 - **`comm_mode`** (`str`): **Optional**. Communication mode. Valid values are `ai_cpu` or `aiv`. The `ai_cpu` mode supports only the basic scenario. The `aiv` mode supports both the basic scenario and the quantization scenario. The default value is `ai_cpu`.
@@ -147,7 +147,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 The shape of the output tensor is `(m // world_size, n)`.
 
 <!-- npu="A3,910b" id23 -->
-- Atlas A2 products, Atlas A3 products: In the basic scenario, the data type is the same as that of `input`. In quantization scenarios, when `x2_scale` is `torch.int64`, the output data type is `torch.float16`; when both `x1_scale` and `x2_scale` are `torch.float32`, the output data type is specified by `output_dtype`, and the default is `torch.bfloat16`.
+- Atlas A2 products, Atlas A3 products: In the basic scenario, the data type is the same as that of `input`. In quantization scenarios, when `x2_scale` is `torch.int64`, the output data type is `torch.float16`. When both `x1_scale` and `x2_scale` are `torch.float32`, the output data type is specified by `output_dtype`, and the default value is `torch.bfloat16`.
 <!-- end id23 -->
 <!-- npu="950" id24 -->
 - Ascend 950PR&950DT products: Only the basic scenario is supported. The data type is the same as that of `input`.
@@ -156,15 +156,15 @@ The shape of the output tensor is `(m // world_size, n)`.
 ## Constraints
 
 - This API supports single-operator mode and TorchAir graph mode.
-- `input` does not support transposed input. If `x2` is transposed, the size of its first dimension must match the last dimension of `input`, satisfying the requirements of the MatMul operation.
+- Transposed input is not supported for `input`. If `x2` is transposed, the size of its first dimension must match the last dimension of `input`, satisfying the requirements of the MatMul operation.
 - `world_size` must equal the total number of ranks in the actual communication domain, and the `m` dimension of `input` must be divisible by `world_size`.
-- **Communication Mode Constraints**
+- **Communication mode constraints**:
 
   <!-- npu="A3,910b" id25 -->
   - Atlas A2 products, Atlas A3 products: `comm_mode` supports the `ai_cpu` and `aiv` modes. The `ai_cpu` mode is used only in training scenarios, and the `aiv` mode can be used in both training and inference scenarios.
   <!-- end id25 -->
   <!-- npu="950" id26 -->
-  - Ascend 950PR&950DT products: `comm_mode` supports the `ai_cpu` and `ccu` modes, and both modes are used only in training scenarios. The total data volume of the ReduceScatter collective communication must not exceed 16*256MB under `ccu` mode. The total collective communication data volume is calculated as m \* n \* sizeof(output_dtype). Due to different shapes, the internal implementation of the operator may differ, and the actually supported total communication volume may be slightly smaller than this value.
+  - Ascend 950PR&950DT products: `comm_mode` supports the `ai_cpu` and `ccu` modes, and both modes are used only in training scenarios. The total data volume of the ReduceScatter collective communication must not exceed 16*256 MB under `ccu` mode. The total collective communication data volume is calculated as m \* n \* sizeof(output_dtype). Due to different shapes, the internal implementation of the operator may differ, and the actually supported total communication volume may be slightly smaller than this value.
   <!-- end id26 -->
 
 - **`comm_mode` support matrix**:
@@ -172,35 +172,35 @@ The shape of the output tensor is `(m // world_size, n)`.
   <!-- npu="A3,910b" id27 -->
   - Atlas A2 products, Atlas A3 products:
     - Scenario: Basic scenario
-    - `comm_mode`: `ai_cpu`
+    - `comm_mode`:`ai_cpu`
     - `input` data type: `torch.float16` / `torch.bfloat16`
     - Supported: Yes
   <!-- end id27 -->
   <!-- npu="A3,910b" id28 -->
   - Atlas A2 products, Atlas A3 products:
     - Scenario: Quantization scenario
-    - `comm_mode`: `ai_cpu`
+    - `comm_mode`:`ai_cpu`
     - `input` data type: `torch.int8`
     - Supported: No
   <!-- end id28 -->
   <!-- npu="A3,910b" id29 -->
   - Atlas A2 products, Atlas A3 products:
     - Scenario: Basic scenario
-    - `comm_mode`: `aiv`
+    - `comm_mode`:`aiv`
     - `input` data type: `torch.float16` / `torch.bfloat16`
     - Supported: Yes
   <!-- end id29 -->
   <!-- npu="A3,910b" id30 -->
   - Atlas A2 products, Atlas A3 products:
     - Scenario: Quantization scenario
-    - `comm_mode`: `aiv`
+    - `comm_mode`:`aiv`
     - `input` data type: `torch.int8`
     - Supported: Yes
   <!-- end id30 -->
   <!-- npu="950" id31 -->
-  - Ascend 950PR&950DT products:
+  - Ascend 950PR&950DT products
     - Scenario: Basic scenario
-    - `comm_mode`: `ai_cpu` / `ccu`
+    - `comm_mode`:`ai_cpu` / `ccu`
     - `input` data type: `torch.float16` / `torch.bfloat16`
     - Supported: Yes
   <!-- end id31 -->
@@ -212,15 +212,16 @@ The shape of the output tensor is `(m // world_size, n)`.
     | Basic scenario |    Not passed    |  Not passed     |   Same as `input` |
     | Quantization scenario |  Not passed      | `torch.float32` |  Specified by `output_dtype`, default `torch.bfloat16` |
     | Quantization scenario | `torch.float32` | `torch.float32` |  Specified by `output_dtype`, default `torch.bfloat16` |
-    | Quantization scenario | `torch.float32` |  `torch.int64`  |  Specified by `output_dtype`, default `torch.bfloat16` |
-    | Quantization scenario |  Not passed     |  `torch.int64`  |   Specified by `output_dtype`, default `torch.bfloat16` |
+    | Quantization Scenario | `torch.float32` | `torch.int64` | `torch.float16` |
+    | Quantization Scenario | Not Passed | `torch.int64` | `torch.float16` |
 <!-- end id33 -->
 
-## Examples
+## Example
 
 - Single-operator call
 
     ```python
+    # Perform matrix multiplication and ReduceScatter using HCCL communication identifiers, and return the output shard for the current rank.
     import torch
     import torch_npu
     import torch.distributed as dist

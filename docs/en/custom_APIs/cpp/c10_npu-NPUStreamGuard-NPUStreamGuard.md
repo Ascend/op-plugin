@@ -11,11 +11,11 @@
 
 ## Function
 
-Creates a stream guard. This sets the current NPU device to the device associated with the provided stream, and configures the current NPU stream. Upon destruction, the guard automatically restores the NPU device and stream to their pre-construction states. This ensures the original context is recovered when the scope exits.
+Creates an `NPUStreamGuard`. This sets the current NPU device to the device associated with the provided stream, and configures the current NPU stream. Upon destruction, the guard automatically restores the NPU device and stream to their pre-construction states. This ensures the original context is recovered when the scope exits.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUGuard.h
+torch_npu/csrc/core/npu/NPUGuard.h
 
 ## Prototype
 
@@ -25,7 +25,7 @@ c10_npu::NPUStreamGuard::NPUStreamGuard(c10::Stream stream)
 
 ## Parameters
 
-`stream` (`c10::Stream`): Required. Stream managed by the guard.
+**`stream`** (`c10::Stream`): Required. Stream managed by the `NPUStreamGuard`.
 
 ## Return Values
 
@@ -33,4 +33,4 @@ None
 
 ## Constraints
 
-None
+The constructor requires an NPU stream; passing a stream of another device type will cause an error.

@@ -1,7 +1,7 @@
 # torch_npu.npu.ExternalEvent().reset()
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API has been deprecated. When reusing a legacy `ExternalEvent`, reset the event according to the constraints of this API. On platforms that support native external events, new code can use `torch.npu.Event(external=True)` instead and does not need to call `reset()`.
 
 ## Supported Products
 
@@ -29,7 +29,7 @@
 
 ## Function
 
-Resets an event. In event reuse scenarios, this API resets the flag bit set after the `record` operation completes.
+Resets the flag set when the `record` task completes in Event reuse scenarios.
 
 ## Prototype
 
@@ -62,7 +62,10 @@ event = torch.npu.ExternalEvent()
 default_stream = torch_npu.npu.current_stream()
 stream = torch.npu.Stream()
 
+# Register on the current stream and wait until another stream records this event.
 event.wait(default_stream)
+# Reset the event on the current stream to the unrecorded state.
 event.reset(default_stream)
+# Record events on another stream so that the waiting party can continue execution after the events arrive.
 event.record(stream)
 ```

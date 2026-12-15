@@ -169,13 +169,10 @@
     - [torch.npu.set_device_limit](./torch_npu/torch_npu-set_device_limit.md)
     - [torch.npu.get_device_limit](./torch_npu/torch_npu-get_device_limit.md)
     - [torch.npu.set_stream_limit](./torch_npu/torch_npu-set_stream_limit.md)
-    - [torch_npu.npu_moe_token_permute](./torch_npu/torch_npu-npu_moe_token_permute.md)
-    - [torch_npu.npu_moe_token_permute_with_routing_map](./torch_npu/torch_npu-npu_moe_token_permute_with_routing_map.md)
-    - [torch_npu.npu_moe_token_unpermute](./torch_npu/torch_npu-npu_moe_token_unpermute.md)
-    - [torch_npu.npu_moe_token_unpermute_with_routing_map](./torch_npu/torch_npu-npu_moe_token_unpermute_with_routing_map.md)
-    - [torch_npu.npu_dynamic_mx_quant](torch_npu/torch_npu-npu_dynamic_mx_quant.md)
     - [torch.npu.reset_stream_limit](./torch_npu/torch_npu-reset_stream_limit.md)
     - [torch.npu.get_stream_limit](./torch_npu/torch_npu-get_stream_limit.md)
+    - [torch_npu.npu_moe_token_permute_with_routing_map](./torch_npu/torch_npu-npu_moe_token_permute_with_routing_map.md)
+    - [torch_npu.npu_moe_token_unpermute_with_routing_map](./torch_npu/torch_npu-npu_moe_token_unpermute_with_routing_map.md)
     - [torch_npu.npu_sim_exponential_](./torch_npu/torch_npu-npu_sim_exponential_.md)
     - [torch_npu.npu_dense_lightning_indexer_softmax_lse](./torch_npu/torch_npu-npu_dense_lightning_indexer_softmax_lse.md)
     - [torch_npu.npu_dense_lightning_indexer_grad_kl_loss](./torch_npu/torch_npu-npu_dense_lightning_indexer_grad_kl_loss.md)
@@ -193,18 +190,18 @@
     - [torch_npu.save_npugraph_tensor](./torch_npu/torch_npu-save_npugraph_tensor.md)
     - [torch_npu.print_npugraph_tensor](./torch_npu/torch_npu-print_npugraph_tensor.md)
     - [torch_npu.npu_apply_rotary_pos_emb](./torch_npu/torch_npu-apply_rotary_pos_emb.md)
-    - [torch_npu.npu_add_quant_matmul_](torch_npu/torch_npu-npu_add_quant_matmul_.md)
-    - [torch_npu.npu_dynamic_dual_level_mx_quant](torch_npu/torch_npu-npu_dynamic_dual_level_mx_quant.md)
-    - [torch_npu.npu_fused_causal_conv1d](torch_npu/torch_npu-npu_fused_causal_conv1d.md)
-    - [torch_npu.npu_grouped_dynamic_block_quant](torch_npu/torch_npu-npu_grouped_dynamic_block_quant.md)
-    - [torch_npu.npu_mhc_post](torch_npu/torch_npu-npu_mhc_post.md)
-    - [torch_npu.npu_mhc_pre](torch_npu/torch_npu-npu_mhc_pre.md)
-    - [torch_npu.npu_mhc_sinkhorn](torch_npu/torch_npu-npu_mhc_sinkhorn.md)
-    - [torch_npu.npu_transpose_quant_batchmatmul](torch_npu/torch_npu-npu_transpose_quant_batchmatmul.md)
+    - [torch_npu.npu_add_quant_matmul_](./torch_npu/torch_npu-npu_add_quant_matmul_.md)
+    - [torch_npu.npu_dynamic_dual_level_mx_quant](./torch_npu/torch_npu-npu_dynamic_dual_level_mx_quant.md)
+    - [torch_npu.npu_fused_causal_conv1d](./torch_npu/torch_npu-npu_fused_causal_conv1d.md)
+    - [torch_npu.npu_grouped_dynamic_block_quant](./torch_npu/torch_npu-npu_grouped_dynamic_block_quant.md)
+    - [torch_npu.npu_mhc_post](./torch_npu/torch_npu-npu_mhc_post.md)
+    - [torch_npu.npu_mhc_pre](./torch_npu/torch_npu-npu_mhc_pre.md)
+    - [torch_npu.npu_mhc_sinkhorn](./torch_npu/torch_npu-npu_mhc_sinkhorn.md)
+    - [torch_npu.npu_transpose_quant_batchmatmul](./torch_npu/torch_npu-npu_transpose_quant_batchmatmul.md)
     - [torch_npu.npu_fused_linear_online_max_sum](./torch_npu/torch_npu-npu_fused_linear_online_max_sum.md)
     - [torch_npu.npu_fused_cross_entropy_loss_with_max_sum](./torch_npu/torch_npu-npu_fused_cross_entropy_loss_with_max_sum.md)
     - [torch_npu.npu_fused_linear_cross_entropy_loss_with_max_sum_backward](./torch_npu/torch_npu-npu_fused_linear_cross_entropy_loss_with_max_sum_backward.md)
-        
+
   - [torch_npu.contrib](./torch_npu-contrib/torch_npu-contrib.md)
     - [torch_npu.contrib APIs](./torch_npu-contrib/torch_npu-contrib_list.md)
     - [(beta) torch_npu.contrib.npu_fused_attention](./torch_npu-contrib/(beta)torch_npu-contrib-npu_fused_attention.md)
@@ -240,11 +237,11 @@
     - [torch_npu.contrib.module.LinearQuant](./torch_npu-contrib/torch_npu-contrib-module-LinearQuant.md)
     - [torch_npu.contrib.module.LinearWeightQuant](./torch_npu-contrib/torch_npu-contrib-module-LinearWeightQuant.md)
     - [torch_npu.contrib.module.QuantConv2d](./torch_npu-contrib/torch_npu-contrib-module-QuantConv2d.md)
-    
+
   - [torch_npu.jit](./torch_npu-jit/torch_npu-jit.md)
     - [torch_npu.jit APIs](./torch_npu-jit/torch_npu-jit_list.md)
     - [(beta) torch_npu.jit.optimize](./torch_npu-jit/(beta)torch_npu-jit-optimize.md)
-    
+
   - [torch_npu.npu](./torch_npu-npu/torch_npu-npu-1.md)
     - [torch_npu.npu APIs](./torch_npu-npu/torch_npu-npu_list.md)
     - [torch_npu.npu](./torch_npu-npu/torch_npu-npu-2.md)
@@ -298,7 +295,7 @@
       - [(beta) torch_npu.npu.set_autocast_enabled](./torch_npu-npu/(beta)torch_npu-npu-set_autocast_enabled.md)
       - [(beta) torch_npu.npu.get_autocast_dtype](./torch_npu-npu/(beta)torch_npu-npu-get_autocast_dtype.md)
       - [(beta) torch_npu.npu.set_autocast_dtype](./torch_npu-npu/(beta)torch_npu-npu-set_autocast_dtype.md)
-    
+
     - [Random Number Generator](./torch_npu-npu/Random-Number-Generator.md)
     - [NPU Device](./torch_npu-npu/NPU-Device.md)
     - [Memory management](./torch_npu-npu/Memory-management.md)
@@ -307,10 +304,10 @@
       - [torch_npu.npu.NPUPluggableAllocator](./torch_npu-npu/torch-npu-npu-NPUPluggableAllocator.md)
       - [torch_npu.npu.change_current_allocator](./torch_npu-npu/torch-npu-npu-change_current_allocator.md)
       - [torch_npu.npu.host_empty_cache](./torch_npu-npu/torch_npu-npu-host_empty_cache.md)
-    
+
     - [aoe](./torch_npu-npu/aoe.md)
       - [(beta) torch_npu.npu.set_aoe](./torch_npu-npu/(beta)torch_npu-npu-set_aoe.md)
-    
+
     - [profiler](./torch_npu-npu/profiler.md)
       - [torch_npu.npu.mstx](./torch_npu-npu/torch_npu-npu-mstx.md)
       - [torch_npu.npu.mstx.mark](./torch_npu-npu/torch_npu-npu-mstx-mark.md)
@@ -318,13 +315,13 @@
       - [torch_npu.npu.mstx.range_pop](./torch_npu-npu/torch_npu-npu-mstx-range_pop.md)
       - [torch_npu.npu.mstx.range_start](./torch_npu-npu/torch_npu-npu-mstx-range_start.md)
       - [torch_npu.npu.mstx.range_end](./torch_npu-npu/torch_npu-npu-mstx-range_end.md)
-      - [torch_npu.npu.mstx.mstx.annotate](./torch_npu-npu/torch_npu-npu-mstx-annotate.md)
+      - [torch_npu.npu.mstx.annotate](./torch_npu-npu/torch_npu-npu-mstx-annotate.md)
       - [torch_npu.npu.mstx.mstx_range](./torch_npu-npu/torch_npu-npu-mstx-mstx_range.md)
-            
+
     - [torch_npu Storage](./torch_npu-npu/torch_npu-Storage.md)
-        
+
     - [(beta) NPU Tensor](./torch_npu-npu/(beta)NPU-Tensor.md)
-        
+
   - [torch_npu.npu.amp](./torch_npu-npu-amp/torch_npu-npu-amp.md)
   - [torch_npu.optim](./torch_npu-optim/torch_npu-optim.md)
     - [torch_npu.optim APIs](./torch_npu-optim/torch_npu-optim_list.md)
@@ -338,7 +335,7 @@
     - [torch_npu.optim.NpuFusedBertAdam](./torch_npu-optim/torch_npu-optim-NpuFusedBertAdam.md)
     - [torch_npu.optim.NpuFusedRMSprop](./torch_npu-optim/torch_npu-optim-NpuFusedRMSprop.md)
     - [torch_npu.optim.NpuFusedRMSpropTF](./torch_npu-optim/torch_npu-optim-NpuFusedRMSpropTF.md)
-    
+
   - [torch_npu.profiler](./torch_npu-profiler/torch_npu-profiler.md)
     - [torch_npu.profiler APIs](./torch_npu-profiler/torch_npu-profiler_list.md)
     - [torch_npu.profiler.profile](./torch_npu-profiler/torch_npu-profiler-profile.md)
@@ -364,7 +361,7 @@
     - [torch_npu.profiler.profile.disable_profiler_in_child_thread](./torch_npu-profiler/torch_npu-profiler-profile-disable_profiler_in_child_thread.md)
     - [set_custom_trace_id_callback](./torch_npu-profiler/set_custom_trace_id_callback.md)
     - [get_trace_id](./torch_npu-profiler/get_trace_id.md)
-    
+
   - [torch_npu.utils](./torch_npu-utils/torch_npu-utils.md)
     - [torch_npu.utils APIs](./torch_npu-utils/torch_npu-utils_list.md)
     - [(beta) torch_npu.utils.save_async](./torch_npu-utils/(beta)torch_npu-utils-save_async.md)
@@ -375,7 +372,7 @@
     - [torch_npu.utils.set_thread_affinity](./torch_npu-utils/torch_npu-utils.set_thread_affinity.md)
     - [torch_npu.utils.reset_thread_affinity](./torch_npu-utils/torch_npu-utils.reset_thread_affinity.md)
     - [torch_npu.utils.get_cann_version](./torch_npu-utils/torch_npu-utils-get_cann_version.md)
-    
+
   - [Distributed](./distributed/Distributed.md)
     - [Distributed APIs](./distributed/Distributed_list.md)
     - [(beta) torch.distributed.is_hccl_available](./distributed/(beta)torch-distributed-is_hccl_available.md)
@@ -385,6 +382,7 @@
     - [(beta) torch_npu.distributed.reduce_scatter_tensor_uneven](./distributed/torch_npu-distributed-reduce_scatter_tensor_uneven.md)
     - [(beta) torch_npu.distributed.all_gather_into_tensor_uneven](./distributed/(beta)torch_npu-distributed-all_gather_into_tensor_uneven.md)
     - [(beta) torch_npu.distributed.all_to_all_vc](./distributed/torch_npu-distributed-all_to_all_vc.md)
+    - [(beta) torch_npu.distributed.functional_all_reduce](./distributed/torch_npu-distributed-functional_all_reduce.md)
 - [C++ APIs<a npu_parse_enabled="true"></a>](./cpp/C_interface.md)
   - [C++ APIs](./cpp/C_list.md)
   - [(beta) torch_npu::init_npu](./cpp/(beta)torch_npu-init_npu.md)

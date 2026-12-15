@@ -6,7 +6,7 @@
 - <term>Ascend 950PR&950DT products</term>: Supported
 <!-- end id1 -->
 <!-- npu="A3" id2 -->
-- <term>Atlas A3 products</term>: Supported
+- <term>Atlas A3 training products</term>: Supported
 <!-- end id2 -->
 <!-- npu="910b" id3 -->
 - <term>Atlas A2 products</term>: Supported
@@ -27,7 +27,7 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
 
 ## Parameters
 
-- **`data`** (`Tensor`): Required. Original data before the update. This parameter must be 2D to 8D, and the dimensions must match those of `updates`. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are not supported.
+- **`data`** (`Tensor`): Required. Original data before the update. `data` only supports 2-8 dimensions, and the number of dimensions must match `updates`; supports non-contiguous tensors. The data layout can be $ND$; empty tensors are not supported.
 
     <!-- npu="910b" id5 -->
     - Atlas A2 products: The data type can be `torch.int8`, `torch.float16`, `torch.float32`, `torch.bfloat16`, or `torch.int32`.
@@ -42,8 +42,8 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
     - Ascend 950PR&950DT products: The data type can be `torch.int8`, `torch.uint8`, `torch.float16`, `torch.float32`, `torch.bfloat16`, or `torch.int32`.
     <!-- end id8 -->
 
-- **`indices`** (`Tensor`): Required. Indices used for the update. The data type can be `torch.int32` or `torch.int64`. This parameter must be 1D or 2D. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are not supported. Only non-negative indices are supported, and out-of-range indices are not supported.
-- **`updates`** (`Tensor`): Required. Data used for the update. The dimensions of `updates` must match those of `data`. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are not supported.
+- **`indices`** (`Tensor`): Required. Indices tensor. The data type can be `torch.int32` or `torch.int64`. The tensor can be a 0D scalar, 1D, or 2D. Non-contiguous tensors are supported. The data layout can be ND. Empty tensors are not supported. Only non-negative and in-range indices are supported.
+- **`updates`** (`Tensor`): Required. Data used for the update. Except for dimension 0 and the `axis` dimension, each dimension size must match the corresponding size of `data`. Non-contiguous tensors are supported. The data layout can be ND. Empty tensors are not supported.
 
     <!-- npu="910b" id9 -->
     - Atlas A2 products: The data type can be `torch.int8`, `torch.float16`, `torch.float32`, `torch.bfloat16`, or `torch.int32`.
@@ -64,7 +64,7 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
 
 `Tensor`
 
-Computes the output. Only 2D to 8D tensors are supported, and the dimension sizes must be the same as those of `data`. Non-contiguous tensors are supported. The data layout can be $ND$. Empty tensors are not supported.
+Computation output. The output must have 2 to 8 dimensions and match the dimension sizes of `data`. Non-contiguous tensors are supported. The data layout can be ND. Empty tensors are not supported.
 
 <!-- npu="910b" id13 -->
 - Atlas A2 products: The data type can be `torch.int8`, `torch.float16`, `torch.float32`, `torch.bfloat16`, or `torch.int32`.
@@ -83,7 +83,7 @@ Computes the output. Only 2D to 8D tensors are supported, and the dimension size
 
 - This API supports single-operator mode and TorchAir graph mode.
 - `data` and `updates` must have the same rank.
-- Out-of-range indices are not supported. The user must ensure that the indices are valid; the framework does not perform bounds checking.
+- Out-of-range indices are not supported. The user must ensure that the indices are valid. The framework does not perform bounds checking.
 - When the operation is update and `indices` contains duplicates, the result at the duplicate positions is not guaranteed.
 - The 0th axis of the `updates` shape must be the same as the 0th axis of the `indices` shape.
 - When `indices` is 0D, the 0th axis of the `updates` shape is 1.
@@ -96,11 +96,12 @@ Computes the output. Only 2D to 8D tensors are supported, and the dimension size
 - Single-operator call
 
     ```python
+    # 'indices' specifies the positions to write to, and 'updates' are the replacement values; scatter_update returns the updated result.
     import torch
     import torch_npu
     import numpy as np
     data = torch.tensor([[[[1,1,1,1,1,1,1,1],[2,2,2,2,2,2,2,2]]]], dtype = torch.float32).npu()
-    indices = torch.tensor ([1],dtype = torch.int64).npu()
+    indices = torch.tensor([1], dtype=torch.int64).npu()
     updates = torch.tensor([[[[3,3,3,3,3,3,3,3]]]], dtype = torch.float32).npu()
     out = torch_npu.scatter_update(data, indices, updates, axis = -2)
     ```
@@ -116,7 +117,6 @@ Computes the output. Only 2D to 8D tensors are supported, and the dimension size
     import torch.nn as nn
     import torch
     import numpy as np
-    import numpy
     torch_npu.npu.set_compile_mode(jit_compile = True)
 
     os.environ["ENABLE_ACLNN"] = "false"
@@ -140,7 +140,7 @@ Computes the output. Only 2D to 8D tensors are supported, and the dimension size
     axis = 1
 
     data_x = np.random.uniform(0, 1, x).astype(dtype)
-    data_indices = np.random.uniform(0, 10, indices).astype(dtype)
+    data_indices = np.random.randint(0, 10, size=indices, dtype=np.int32)
     data_update = np.random.uniform(0, 1, update).astype(dtype)
 
     tensor_x = torch.from_numpy(data_x).to(torch.float32)

@@ -8,7 +8,9 @@
 
 ## Function<a name="en-us_topic_0000001742717129_section14441124184110"></a>
 
-Implements fused computation of the transformer attention score. Computation formula:
+Implements fused computation of the Transformer attention score and supports graph mode.
+
+The calculation formula implemented is as follows:
 
 $$
 attention\_out = Dropout(Softmax(Mask(scale*(pse+query*key^T), atten\_mask)), keep\_prob)*value
@@ -24,21 +26,21 @@ torch_npu.npu_fusion_attention_v3(query, key, value, head_num, input_layout, pse
 
 ## Parameters<a name="en-us_topic_0000001742717129_section112637109429"></a>
 
-- **`query`** (`Tensor`): Required. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
-- **`key`** (`Tensor`): Required. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
-- **`value`** (`Tensor`): Required. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
-- **`head_num`** (`int`): Required. Number of heads. Pass this value as a Python `int`. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
-- **`input_layout`** (`str`): Required. Data layout of the input `query`, `key`, and `value`. Supported layouts: `BSH`, `SBH`, `BSND`, `BNSD`, and `TND` (`actual_seq_qlen` and `actual_seq_kvlen` must both be provided; when `input_layout` is `TND`, the varlen scenario is enabled). In subsequent sections, unless otherwise specified, `S` indicates the sequence length of `query`, `key`, or `value`, `Sq` indicates the sequence length of `query`, `Skv` indicates the sequence length of `key` and `value`, and `SS` indicates the product of `Sq` and `Skv`.
+- **`query`** (`Tensor`): The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
+- **`key`** (`Tensor`): The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
+- **`value`** (`Tensor`): The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
+- **head_num** (`int`): Number of heads, passed in as a Python `int`. For overall constraints, please see [Constraint Description](#en-us_topic_0000001742717129_section12345537164214).
+- **`input_layout`** (`str`): Data layout of the input `query`, `key`, and `value`. Supported layouts: `BSH`, `SBH`, `BSND`, `BNSD`, and `TND` (`actual_seq_qlen` and `actual_seq_kvlen` must both be provided. When `input_layout` is `TND`, the varlen scenario is enabled). In subsequent sections, unless otherwise specified, `S` indicates the sequence length of `query`, `key`, or `value`, `Sq` indicates the sequence length of `query`, `Skv` indicates the sequence length of `key` and `value`, and `SS` indicates the product of `Sq` and `Skv`.
 - **`pse`** (`Tensor`): Optional. Position embedding configuration. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout can be ND.
      - In non-varlen scenarios, four-dimensional input shapes are supported, including `BNSS`, `BN1Skv`, and `1NSS` formats.
-     - ALiBi position embedding compression can be enabled in non-varlen scenarios where `Sq` is greater than 1024, or in varlen scenarios where `Sq` and `Skv` of each batch are of equal length and a lower-triangular mask scenario is applied where `sparse_mode` is `0`, `2`, or `3`. In this case, only the last 1024 rows of the original `pse` tensor are required for memory optimization, following the assignment: `alibi_compress = ori_pse[:, :, -1024:, :]`. When parameters differ across batches, the input shape must be `BNHSkv` where `H` equals 1024; when parameters are identical across batches, the input shape must be `1NHSkv` where `H` equals 1024.
+     - ALiBi position embedding compression can be enabled in non-varlen scenarios where `Sq` is greater than 1024, or in varlen scenarios where `Sq` and `Skv` of each batch are of equal length and a lower-triangular mask scenario is applied where `sparse_mode` is `0`, `2`, or `3`. In this case, only the last 1024 rows of the original `pse` tensor are required for memory optimization, following the assignment: `alibi_compress = ori_pse[:, :, -1024:, :]`. When parameters differ across batches, the input shape must be `BNHSkv` where `H` equals 1024. When parameters are identical across batches, the input shape must be `1NHSkv` where `H` equals 1024.
 - **`padding_mask`** (`Tensor`): This parameter is not supported currently.
 - **`atten_mask`** (`Tensor`): Optional. A value of `1` (or `True`) indicates that the position is masked and excluded from computation, while a value of `0` (or `False`) indicates that the position is retained and included in computation. The data type can be `torch.bool` or `torch.uint8`. The data layout can be ND. Supported input shapes include `BNSS`, `B1SS`, `11SS`, and `SS`. In varlen scenarios, only the `SS` format is supported, where `S` corresponds to `maxSq` and `maxSkv`, respectively. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
 - **`scale`** (`float`): Optional. Scaling factor used as a scalar value for multiplication operations in the computation flow. The data type must be `float`. The default value is `1`.
-- **`keep_prob`** (`float`): Optional. Dropout keep probability, representing the ratio of retained elements. The value range is `(0, 1]`. The data type must be `float`. The default value is `1.0`, indicating all elements are retained.
+- **keep\_prob**(`float`): Optional. Representing the ratio of 1 in Dropout, with a value range of \(0, 1\). The data type can be `float`, default value is `1`, meaning all are retained.
 - **`pre_tockens`** (`int`): Optional. Parameter used for sparse computation. The data type can be `int64`. The default value is `2147483647`. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
 - **`next_tockens`** (`int`): Optional. Parameter used for sparse computation. The data type can be `int64`. The default value is `2147483647`. For the relationship between `next_tockens`, `pre_tockens`, and `atten_mask`, see the `sparse_mode` parameter. Any inconsistency between the parameter value and the actual `atten_mask` distribution will cause precision degradation. For details about the overall constraints, see [Constraints](#en-us_topic_0000001742717129_section12345537164214).
-- **`inner_precise`** (`int`): Optional. Used to improve precision. The data type can be `int64`. The default value is `0`.
+- **`inner_precise`** (`int`): Improves precision. The data type can be `int64`. The default value is `0`.
 
     > [!NOTE]  
     > Values of `0` and `1` are currently reserved. A value of `2` enables invalid row computation, which prevents precision loss caused by fully masked rows during computation, but can degrade performance.
@@ -145,8 +147,8 @@ Six outputs are generated in the following types: `Tensor`, `Tensor`, `Tensor`, 
 - The second output is a `Tensor` representing the intermediate maximum value of the softmax computation, used for backward computation. The data type can be `torch.float`.
 - The third output is a `Tensor` representing the intermediate sum value of the softmax calculation, used for backward computation. The data type can be `torch.float`.
 - The fourth output is a reserved `Tensor`, which is currently not used.
-- The fifth output is a `Tensor` representing the seed of the Philox algorithm in DSA dropout mask generation. In `aclgraph` scenarios, an NPU `Tensor` is returned. In non-`aclgraph` scenarios, a CPU `Tensor` is returned.
-- The sixth output is a `Tensor` representing the offset of the Philox algorithm in DSA dropout mask generation. In `aclgraph` scenarios, an NPU `Tensor` is returned. In non-`aclgraph` scenarios, a CPU `Tensor` is returned.
+- The 5th output is a `Tensor`, the seed of the Philox algorithm used by DSA to generate the dropout mask. In the aclgraph scenario, it is returned as an NPU tensor, while in non-aclgraph scenarios, it is returned as a CPU tensor.
+- The 6th output is a `Tensor`, the offset of the Philox algorithm in generating the dropout mask for DSA. In the aclgraph scenario, it is returned as an NPU tensor, while in the non-aclgraph scenario, it is returned as a CPU tensor.
 
 ## Constraints<a name="en-us_topic_0000001742717129_section12345537164214"></a>
 
@@ -155,7 +157,7 @@ Six outputs are generated in the following types: `Tensor`, `Tensor`, `Tensor`, 
 - The `input_layout` of `query`, `key`, and `value` must be identical.
 - Shape descriptions for `query`, `key`, and `value`:
     - The shapes of `key` and `value` must be identical.
-    - `B`: The batch size must be identical across inputs. In non-varlen scenarios, the value ranges from 1 to 2M. In varlen scenarios, the value ranges from 1 to 2K.
+    - B: The batch size must be equal; in non-varlen scenarios, B ranges from 1 to 2M; in varlen scenarios, B ranges from 1 to 2k.
     - `D`: head dimension. `Dq` must equal `Dk` and `Dk` must be greater than or equal to `Dv`. The value ranges from 1 to 768.
     - `S`: sequence length. The value ranges from 1 to 1M.
 
@@ -175,7 +177,7 @@ Six outputs are generated in the following types: `Tensor`, `Tensor`, `Tensor`, 
     - When `sparse_mode` is set to `7` or `8`, the optional parameter `pse` is not supported.
 
 - In prefix sparse computation scenarios, `B` must be less than or equal to 32. In varlen scenarios, uncompressed prefix configurations are not supported, meaning `sparse_mode` cannot be `5`. When `Sq` is greater than `Skv`, the `N` dimension of `prefix` falls in the range of `[0, Skv]`. When `Sq` is less than or equal to `Skv`, the `N` dimension of `prefix` falls in the range of `[Skv - Sq, Skv]`.
-- The length of `S` for a batch in `actual_seq_qlen` can be `0`. If `S` is `0`, `pse` is not supported. For example, if the actual sequence lengths are `[2, 2, 0, 2, 2]`, then the provided `actual_seq_qlen` must be `[2, 4, 4, 6, 8]`. The length of `actual_seq_qlen` must be 1 to 2K, and the maximum supported length in varlen scenarios is 1K.
+- Support for a batch in `actual_seq_qlen` where the S length is 0. If there is a case where S is 0, `pse` input is not supported. For example, if the actual S lengths are [2, 2, 0, 2, 2], then the passed `actual_seq_qlen` is [2, 4, 4, 6, 8]. The length of `actual_seq_qlen` ranges from 1 to 2k, and in varlen scenarios, the maximum supported length is 1k.
 - In `TND` layouts, trailing batches can be excluded from computation by providing the corresponding number of trailing zeros in `actual_seq_qlen` and `actual_seq_kvlen`. For example, if the actual sequence lengths are `[2, 3, 4, 5, 6]` and the last two batches do not participate in computation, the provided `actual_seq_qlen` must be `[2, 5, 9, 0, 0]`.
 - Excessively large computational workloads can cause operator execution timeouts, raising an AI Core error (`errorStr`: "timeout or trap error"). In this case, axis partitioning is recommended. The computational workload is determined by parameters including `B`, `S`, `N`, and `D`. Larger parameter values result in higher computational workload.
 
@@ -184,6 +186,7 @@ Six outputs are generated in the following types: `Tensor`, `Tensor`, `Tensor`, 
 Single-operator call
 
 ```python
+# Perform reference attention and NPU fusion implementations on the same Q/K/V separately, and compare the outputs of each sparse pattern.
 import math
 import unittest
 import numpy as np
@@ -211,6 +214,8 @@ class TestNPUFlashAttention(TestCase):
             atten_mask_u = torch.triu(mask, diagonal=sparse_params[1] + 1)
             atten_mask_l = torch.tril(mask, diagonal=-sparse_params[2] - 1)
             atten_mask = atten_mask_u | atten_mask_l
+        if sparse_params[0] == 1:
+            atten_mask = torch.zeros(query.size(-2), key.size(-2), dtype=torch.bool, device=query.device)
         if sparse_params[0] == 2 or sparse_params[0] == 3 or sparse_params[0] == 4:
             atten_mask = torch.triu(torch.ones(2048, 2048, dtype=torch.bool, device='npu'), diagonal=1)
         return torch_npu.npu_fusion_attention_v3(
@@ -279,91 +284,91 @@ if __name__ == "__main__":
 
 `atten_mask` masks the product of `query` (Q) and the transposed `key` (K) at positions where the mask is `True`, as shown in the following figure.
 
-![](../../figures/figure_10.png)
+![Schematic diagram of atten_mask masking principle: After the Query and Key transposed matrices are multiplied, the positions where the mask is True are masked, indicating the correspondence between Q, K, and the resulting matrix](../../figures/figure_10.png)
 
 The QK<sup>T</sup> matrix is masked at positions where `atten_mask` is `True`, as shown in the following figure.
 
-![](../../figures/figure_10-0.png)
+![Illustration of the effect after masking the QK transpose matrix with atten_mask, the blue area represents the retained calculated values, and the shaded area represents the masked values](../../figures/figure_10-0.png)
 
 **Note: In the following figures, blue indicates retained values that must be configured as `False` in `atten_mask`, and shaded regions indicate masked values that must be configured as `True` in `atten_mask`.**
 
 - When `sparse_mode` is set to `0`, `defaultMask` mode is enabled.
     - Omitted mask: If `atten_mask` is omitted, no masking operation is performed. The value of `atten_mask` defaults to `None`, and the values of `pre_tockens` and `next_tockens` are ignored. The following figure shows the masked QK<sup>T</sup> matrix.
 
-        ![](../../figures/mode0.png)
+        ![Illustration of the Masked QK transpose matrix when sparse_mode is 0 and no atten_mask is passed, all positions in the matrix participate in computation](../../figures/mode0.png)
 
     - When `next_tockens` is set to `0` and `pre_tockens` is greater than or equal to `Sq`, causal sparse attention is enabled. A lower-triangular matrix must be provided for `atten_mask`, and the region between `pre_tockens` and `next_tockens` is computed. The following figure shows the masked QK<sup>T</sup> matrix.
 
-        ![](../../figures/1.png)
+        ![Schematic of Masked QK transpose matrix in a causal scenario, the upper-right triangular area along the diagonal is masked, and the lower-left triangular area is retained for computation](../../figures/1.png)
 
         The following figure shows the lower-triangular matrix for `atten_mask`.
 
-        ![](../../figures/1-1.png)
+        ![Illustration of the lower triangular atten_mask matrix that should be passed in for a causal scenario, where all positions above the diagonal in the upper right triangle are set to True, meaning they are masked](../../figures/1-1.png)
 
     - When `pre_tockens` is less than `Sq`, `next_tockens` is less than `Skv`, and both are greater than or equal to `0`, band attention is enabled. The region between `pre_tockens` and `next_tockens` is computed. The following figure shows the masked QK<sup>T</sup> matrix.
 
-        ![](../../figures/1-2.png)
+        ![Schematic of the Masked QK transpose matrix for the band scenario, only retaining the band area near the diagonal, with areas outside the band masked](../../figures/1-2.png)
 
         The following figure shows the band shape matrix for `atten_mask`.
 
-        ![](../../figures/1-3.png)
+        ![Schematic of the band-shaped atten_mask matrix that should be passed in for the band scene, with the strip area near the diagonal set to False and the rest set to True](../../figures/1-3.png)
 
     - When `next_tockens` is negative, taking `pre_tockens=9` and `next_tockens=-3` as an example, the region between `pre_tockens` and `next_tockens` is computed. The following figure shows the masked QK<sup>T</sup> matrix.
 
         **When `next_tockens` is negative, the value of `pre_tockens` must be greater than or equal to the absolute value of `next_tockens`, and the absolute value of `next_tockens` must be less than `Skv`.**
 
-        ![](../../figures/1-4.png)
+        ![Schematic of the Masked QK transpose matrix when next_tockens take negative values, the banded region between pre_tockens and next_tockens participates in the calculation](../../figures/1-4.png)
 
     - When `pre_tockens` is negative, taking `next_tockens=7` and `pre_tockens=-3` as an example, the region between `pre_tockens` and `next_tockens` is computed. The following figure shows the masked QK<sup>T</sup> matrix.
 
         **When `pre_tockens` is negative, the value of `next_tockens` must be greater than or equal to the absolute value of `pre_tockens`, and the absolute value of `pre_tockens` must be less than `Sq`.**
 
-        ![](../../figures/1-5.png)
+        ![Schematic of the Masked QK transpose matrix when pre_tokens take negative values. The banded area below the diagonal participates in the calculation, while the rest of the positions are masked](../../figures/1-5.png)
 
 - When `sparse_mode` is set to `1`, `allMask` mode is enabled. A complete `atten_mask` matrix must be provided.
 
     In this scenario, the values of `next_tockens` and `pre_tockens` are ignored. The following figure shows the masked QK<sup>T</sup> matrix.
 
-    ![](../../figures/1-6.png)
+    ![Illustration of the transposed Masked QK matrix with sparse_mode set to 1 (allMask); a complete mask matrix needs to be passed in, and the values of pre and next are ignored](../../figures/1-6.png)
 
 - When `sparse_mode` is set to `2`, `leftUpCausal` mode is enabled. This configuration corresponds to a lower-triangular scenario with the upper-left vertex as the origin. In this scenario, the values of `pre_tockens` and `next_tockens` are ignored. The following figure shows the masked QK<sup>T</sup> matrix.
 
-    ![](../../figures/1-7.png)
+    ![Illustration of the transposed Masked QK matrix in sparse_mode 2 (leftUpCausal), where the lower triangular region divided by the top-left vertex participates in the calculation](../../figures/1-7.png)
 
     The input `atten_mask` is an optimized compressed lower-triangular matrix with shape `(2048, 2048)`. The following figure shows the compressed lower-triangular matrix structure.
 
-    ![](../../figures/1-8.png)
+    ![Illustration of the compressed lower triangular atten_mask matrix passed in the leftUpCausal scenario, with only the lower left triangular data retained after optimization](../../figures/1-8.png)
 
 - When `sparse_mode` is set to `3`, `rightDownCausal` mode is enabled. This configuration corresponds to a lower-triangular scenario with the lower-right vertex as the origin. In this scenario, the values of `pre_tockens` and `next_tockens` are ignored. The `atten_mask` is an optimized compressed lower-triangular matrix with shape `(2048, 2048)`. The following figure shows the masked QK<sup>T</sup> matrix.
 
-    ![](../../figures/1-9.png)
+    ![Schematic of the Masked QK transpose matrix for sparse_mode 3 (rightDownCausal), with the parameter starting point at the bottom right corner, and the lower triangular area involved in computation](../../figures/1-9.png)
 
 - When `sparse_mode` is set to `4`, band attention is enabled. This mode computes the region between `pre_tockens` and `next_tockens`. The origin is the lower-right vertex, and an intersection must exist between `pre_tockens` and `next_tockens`. The `atten_mask` is an optimized compressed lower-triangular matrix with shape `(2048, 2048)`. The following figure shows the masked QK<sup>T</sup> matrix.
 
-    ![](../../figures/1-10.png)
+    ![Schematic of the Masked QK transpose matrix with sparse_mode set to 4 (band), starting from the bottom right corner, with only the banded region between pre and next participating in the computation](../../figures/1-10.png)
 
 - When `sparse_mode` is set to `5`, the prefix non-compressed mode is enabled. In this mode, a matrix with length `Sq` and width `N` is appended to the left side of the `rightDownCausal` layout. The value of `N` is obtained from the optional parameter `prefix`. For example, in a `batch=2` scenario, the input `prefix` array can be `[4,5]`, and the value of `N` can differ across batch axes. The origin is the upper-left vertex.
 
     In this scenario, the values of `pre_tockens` and `next_tockens` are ignored. The `atten_mask` matrix data format must be `BNSS` or `B1SS`. The following figure shows the masked QK<sup>T</sup> matrix.
 
-    ![](../../figures/1-11.png)
+    ![Schematic of the Masked QK transpose matrix with sparse_mode set to 5 (prefix uncompressed), matrix of width N overlaid on the left side of the lower triangular in rightDownCausal](../../figures/1-11.png)
 
     The following figure shows the provided matrix layout for `atten_mask`.
 
-    ![](../../figures/1-12.png)
+    ![Schematic of the atten_mask matrix that should be passed when sparse_mode is 5, with the prefix rectangular area concatenated to the left side of the lower triangular in rightDownCausal](../../figures/1-12.png)
 
-- When `sparse_mode` is set to `6`, the prefix compressed mode is enabled. In this case, `atten_mask` is an optimized compressed matrix combining a lower-triangular matrix and a rectangular matrix with shape `(3072, 2048)`. The upper part is a lower-triangular matrix with shape `(2048, 2048)`. The lower part is a rectangular matrix with shape `(1024, 2048)` where the left half is entirely filled with `0` and the right half is entirely filled with `1`. In this scenario, the values of `pre_tockens` and `next_tockens` are ignored.
+- When `sparse_mode` is 6, it represents the prefix compression scenario. That is, in the prefix scenario, `atten_mask` is an optimized compressed lower-triangular rectangular matrix (3072*2048): the upper part [2048, 2048] is a lower-triangular matrix, and the lower part [1024, 2048] is a rectangular matrix, with the left half of the rectangular matrix being all 0s and the right half being all 1s. `atten_mask` should be passed in as illustrated by the matrix. In this scenario, the values of `pre_tockens` and `next_tockens` are ignored.
 
-    ![](../../figures/1-13.png)
+    ![Illustration of the atten_mask matrix to be passed when sparse_mode is 6 (prefix compression). The upper half is the compressed lower triangle, and the lower half is the rectangular combination](../../figures/1-13.png)
 
 - When `sparse_mode` is set to `7`, a varlen scenario with long-sequence out-of-model splitting is enabled. That is, long sequences are sliced along the query sequence length across multiple ranks in the model script. Users must ensure that `sparse_mode=3` is applied before slicing. In this mode, `pre_tockens` and `next_tockens` must be configured explicitly with the origin at the lower-right vertex. The parameter values must be mathematically correct to prevent accuracy degradation.
 
     The following figure shows the masked QK<sup>T</sup> matrix. In this configuration, `query` is split in the second batch while `key` and `value` are not split. This layout causes a mask matrix with shape `(4, 6)` to be partitioned into two masks with shape `(2, 6)` computed on rank 1 and rank 2, respectively.
 
     - On rank 1, the final mask block is a band-type mask. Configure `pre_tockens=6` (ensuring it is greater than or equal to the final `Skv` value), `next_tockens=-2`, `actual_seq_qlen={3,5}`, and `actual_seq_kvlen={3,9}`.
-    - On rank 2, the mask structure type remains unchanged after slicing. Configure `sparse_mode=3`, `actual_seq_qlen={`2,7,11}, and `actual_seq_kvlen={6,11,15}`.
+    - On rank 2, the mask structure type remains unchanged after slicing. Configure `sparse_mode=3`, `actual_seq_qlen={2,7,11}`, and `actual_seq_kvlen={6,11,15}`.
 
-    ![](../../figures/1-14.png)
+    ![Illustration of an extrapolation scenario for a long sequence with sparse_mode set to 7; in the second batch, the mask matrix is split into two parts according to the query and computed on separate cards](../../figures/1-14.png)
 
     > [!NOTE]  
     > - If `sparse_mode` is set to `7` but only one batch exists, configure the parameters based on the requirements of the band attention mode. When `sparse_mode` is set to `7`, a lower-triangular mask with shape `(2048, 2048)` must be provided as the input for this fused operator.
@@ -377,9 +382,9 @@ The QK<sup>T</sup> matrix is masked at positions where `atten_mask` is `True`, a
     The following figure shows the masked QK<sup>T</sup> matrix. In this configuration, `query` is split in the second batch while `key` and `value` are not split. This layout causes a mask matrix with shape `(5, 4)` to be partitioned into a mask with shape `(2, 4)` and a mask with shape `(3, 4)` computed on rank 1 and rank 2, respectively.
 
     - On rank 1, the mask structure type remains unchanged after splitting. Configure `sparse_mode=2`, `actual_seq_qlen={3,5}`, and `actual_seq_kvlen={3,7}`.
-    - On rank 2, the first mask block is a band-type mask. Configure `pre_tockens=4` (ensuring it is greater than or equal to the initial `Skv` value), `next_tockens=1`, `actual_seq_qlen={3,8,12}`, and `actual_seq_kvlen={`4,9,13}.
+    - On rank 2, the first mask block is a band-type mask. Configure `pre_tockens=4` (ensuring it is greater than or equal to the initial `Skv` value), `next_tockens=1`, `actual_seq_qlen={3,8,12}`, and `actual_seq_kvlen={4,9,13}`.
 
-    ![](../../figures/1-15.png)
+    ![Illustration of an extrapolation scenario for a long sequence with sparse_mode set to 8. The mask matrix is split into two parts in the second batch, and calculations are then performed according to the original mode](../../figures/1-15.png)
 
     > [!NOTE]   
     > - If `sparse_mode` is set to `8` but only one batch exists, configure the parameters based on the requirements of the band attention mode. When `sparse_mode` is set to `8`, a lower-triangular mask with shape `(2048, 2048)` must be provided as the input for this fused operator.

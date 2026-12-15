@@ -6,28 +6,28 @@
 - <term>Atlas A2 products</term>: Supported
 <!-- end id1 -->
 <!-- npu="310p" id2 -->
-- <term>Atlas inference products</term>: Supported
+- <term>Atlas inference products</term>: supported
 <!-- end id2 -->
 
 ## Function
 
-Releases resources of the Privacy and Model Confidential Computing (PMCC) obfuscation engine by disconnecting the socket connection from the Client Application (CA) module in the normal OS.
-For the PMCC service, either of the following results is expected:
+Releases resources of the Privacy and Model Confidential Computing (PMCC) model obfuscation engine, that is, to disconnect the socket connection with the PMCC obfuscation engine CA (Client Application in a regular OS).
+This API is for PMCC business, and both of the following results meet expectations:
 
 * If the PMCC feature is deployed, this API returns a response result.
-* If the PMCC feature is not deployed, this API returns error code `507018`.
+* When the PMCC feature is not deployed, calling this API will return error code 507018.
 
-The PMCC deployment workflow is as follows:
+The deployment process for PMCC characteristics is as follows:
 
-1. Ensure that the NPU driver and firmware are installed in the environment.
-2. Install the AI obfuscation SDK and run the quick deployment script, which automatically performs the following tasks:
+1. NPU drivers and firmware exist in the environment.
+2. Install the AI obfuscation SDK and run the one-click deployment script, which will automatically complete the following tasks:
    * Configure `kmsAgent`.
-   * Deliver the NPU certificate.
-   * Generate the `obf_sdk` client certificate.
-   * Generate the PSK private key bound to the obfuscation factor.
+   * Issue NPU certificate.
+   * Generate `obf_sdk` client certificate.
+   * Generate a PSK private key bound to the obfuscation factor.
 3. Execute the obfuscation factor registration script.
 
-For detailed deployment instructions, refer to the corresponding deployment guide.
+For the detailed deployment process of PMCC features, see the corresponding deployment guide manual.
 
 ## Prototype
 
@@ -37,13 +37,13 @@ torch_npu.npu.obfuscation_finalize(fd_to_close) -> Tensor
 
 ## Parameters
 
-**`fd_to_close`** (`Tensor`): Socket file descriptor returned by the [obfuscation_initialize]((beta)torch_npu-npu-obfuscation_initialize.md) API. The data type is `torch.int32`.
+**`fd_to_close`** (`Tensor`): Required. Fill in the socket descriptor returned by calling the [obfuscation_initialize]((beta)torch_npu-npu-obfuscation_initialize.md) API. The data type is `torch.int32`. Only the return value of this API is supported; custom values are not supported.
 
 ## Return Values
 
 `Tensor`
 
-Result of closing the socket connection. This is a 1D tensor with shape `(1)` and data type `torch.int32`.
+Represents the result after closing the socket connection, 1D, shape `(1)`, data type `torch.int32`.
 
 ## Example
 
@@ -63,5 +63,6 @@ i = 0
 hidden_states = torch.randn((1024,3584), dtype=torch.bfloat16, device=device)
 obf_cft = 1.0
 fd = torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type=data_type, thread_num= thread_num, obf_coefficient=obf_cft)
+# Release connection resources using the socket descriptor returned by initialization.
 torch_npu.npu.obfuscation_finalize(fd)
 ```

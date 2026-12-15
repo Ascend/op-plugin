@@ -14,7 +14,7 @@
 
 ## Function
 
-- API function: In MoE computation, applies Sigmoid, Softmax, or SqrtSoftplus to input `x`, sorts the computed results by group, and selects top-k experts based on the group sorting result. Two modes are supported:
+- API function: Applies Sigmoid, Softmax, or SqrtSoftplus to input `x` in MoE computation, groups and sorts the computed results, and selects Top-K experts based on the group sorting result. Two modes are supported:
   - **TopK mode**: Selects experts by performing TopK sorting on `normValue`.
   - **Hash mode**: Obtains precomputed expert indices from the `tid2eid` mapping table based on `input_ids`, skips the sorting step, and outputs the indices directly.
 - Formulas:
@@ -23,20 +23,20 @@
 
     **Step 1: Normalization**
 
-    Normalize input `x` based on `norm_type`:
+    Normalizes input `x` based on `norm_type`:
 
     $$
     normOut =
     \begin{cases}
-        \text{SoftMax}(x),      & norm\_type = 0 \\
-        \text{Sigmoid}(x),      & norm\_type = 1\ or\ 3 \\
-        \sqrt{\text{Softplus}(x)},     & norm\_type = 2
+        \text{Softmax}(x), & norm\_type = 0 \\
+        \text{Sigmoid}(x), & norm\_type = 1\ or\ 3 \\
+        \sqrt{\text{Softplus}(x)}, & norm\_type = 2
     \end{cases}
     $$
 
     **Step 2: Add bias**
 
-    If `bias` is not empty, add the bias to obtain the values used for selection:
+    If `bias` is not empty, adds the bias to obtain the values used for selection:
 
     $$
     normValue = normOut + bias
@@ -46,7 +46,7 @@
 
     **Step 3: Group filtering** (performed only when `group_count > 1`)
 
-    Divide `normValue` into groups by `group_count`, and calculate the score of each group based on `group_select_mode`:
+    Divides `normValue` into groups by `group_count` and calculates the score of each group based on `group_select_mode`:
 
     $$
     groupedValue = Reshape(normValue,\ [batch,\ group\_count,\ -1])
@@ -59,7 +59,7 @@
     \end{cases}
     $$
 
-    Select the `k_group` groups with the highest scores, and set the corresponding positions of unselected groups to $-\infty$:
+    Selects the `k_group` groups with the highest scores and sets the corresponding positions of unselected groups to $-\infty$:
 
     $$
     groupIdx = TopK(groupScore,\ k=k\_group).indices
@@ -71,15 +71,15 @@
 
     **Step 4: Top-K expert selection**
 
-    Perform Top-K on `normValue` to obtain expert indices. Only `expertIdxOut` is needed here:
+    Performs Top-K selection on the expert dimension for each sample. If group filtering has been performed, it first merges the masked group dimension with the expert dimension within the group and retains the original expert indices.
 
     $$
-    y, expertIdxOut = TopK(normValue[groupIdx, :],\ k=k)
+    y, expertIdxOut = TopK(Reshape(normValue, [batch, -1]),\ k=k,\ dim=-1)
     $$
 
     **Step 5: Renorm and scaling**
 
-    Obtain the scores of the corresponding k experts from `normOut` based on `expertIdxOut`:
+    Obtains the scores of the corresponding k experts from `normOut` based on `expertIdxOut`:
 
     $$
     gathered = normOut[\text{expertIdxOut}]
@@ -105,7 +105,7 @@
 
     **Step 6: Optional output**
 
-    If `out_flag` is `True`, the third output is `normOut`; otherwise, it is empty.
+    The third output has the same shape as `x`. It contains a valid normalized result only when `out_flag=True`; when this parameter is set to `False`, ignore this output.
 
   **Hash mode:**
 
@@ -113,30 +113,30 @@
 
     **Step 1: Normalization**
 
-    Normalize input `x` based on `norm_type` (the same as in TopK mode):
+    Normalizes input `x` based on `norm_type` (the same as in TopK mode):
 
     $$
     normOut =
     \begin{cases}
-        \text{SoftMax}(x),      & norm\_type = 0 \\
-        \text{Sigmoid}(x),      & norm\_type = 1\ or\ 3 \\
-        \sqrt{\text{Softplus}(x)},     & norm\_type = 2
+        \text{Softmax}(x), & norm\_type = 0 \\
+        \text{Sigmoid}(x), & norm\_type = 1\ or\ 3 \\
+        \sqrt{\text{Softplus}(x)}, & norm\_type = 2
     \end{cases}
     $$
 
     **Step 2: Hash index lookup**
 
-    Obtain expert indices from the `tid2eid` mapping table based on `input_ids`:
+    Obtains expert indices from the `tid2eid` mapping table based on `input_ids`:
 
     $$
     expertIdxOut = tid2eid[input\_ids, :]
     $$
 
-    The shape of `tid2eid` is `[numKeys, k]`, and the shape of `input_ids` is `[batch]` (equal to the first dimension of `x`). Each value in `input_ids` corresponds to the k expert indices in one row of `tid2eid`.
+    The shape of `tid2eid` is `[num_keys, k]`, and the shape of `input_ids` is `[batch]` (equal to the first dimension of `x`). Each value in `input_ids` corresponds to the k expert indices in one row of `tid2eid`.
 
     **Step 3: Gather and scaling**
 
-    Obtain the scores of the corresponding k experts from `normOut` based on `expertIdxOut`:
+    Obtains the scores of the corresponding k experts from `normOut` based on `expertIdxOut`:
 
     $$
     gathered = normOut[\text{expertIdxOut}]
@@ -166,8 +166,8 @@
     import torch
     import numpy
 
-    def moe_gating_top_k_numpy(x: torch.tensor, k: int, *, bias: torch.tensor = None, input_ids: torch.tensor = None,
-                                tid2eid: torch.tensor = None, k_group: int = 1, group_count: int = 1,
+    def moe_gating_top_k_numpy(x: torch.Tensor, k: int, *, bias: torch.Tensor = None, input_ids: torch.Tensor = None,
+                                tid2eid: torch.Tensor = None, k_group: int = 1, group_count: int = 1,
                                 group_select_mode: int = 0, renorm: int = 0, norm_type: int = 0, out_flag: bool = False,
                                 routed_scaling_factor: float = 1.0, eps: float = 1e-20) -> tuple:
         dtype = x.dtype
@@ -231,7 +231,7 @@
     out_flag = False
     routed_scaling_factor = 1.0
     eps = 1e-20
-        
+
 
     x = numpy.random.uniform(-2, 2, (8, 256)).astype(numpy.float32)
     bias = numpy.random.uniform(-2, 2, (256,)).astype(numpy.float32)
@@ -268,21 +268,21 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Input to be processed. It must be a 2D Tensor. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout must be ND. Non-contiguous tensors are supported. The size of the last dimension (the expert count) must be less than or equal to `2048`.
+- **`x`** (`Tensor`): Required. Input to be processed. It must be a 2D tensor. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The data layout must be `ND`. Non-contiguous tensors are supported. The size of the last dimension (the expert count) must be less than or equal to `2048`.
 
-- **`k`** (`int`): Required. Number of experts finally selected for each token. The data type is `int64`. The condition `1 <= k <= x_shape[-1] / group_count * k_group` must be satisfied.
+- **`k`** (`int`): Required. Final number of experts selected for each token. The data type is `int64`. It must satisfy `1 <= k <= x.shape[-1] / group_count * k_group`.
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
- 
-- **`bias`** (`Tensor`): Optional. Bias used together with the input `x` in the computation. It must be a 1D Tensor whose shape matches the last dimension of `x`. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`, and must be the same as that of `x`. The data layout must be ND. Non-contiguous tensors are supported.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
-- **`input_ids`** (`Tensor`): Optional. Input indices in Hash mode, used to look up expert indices from `tid2eid`. It must be a 1D Tensor whose shape matches the first dimension of `x`. The data type can be `torch.int32` or `torch.int64`. The data layout must be ND. Non-contiguous tensors are supported.
+- **`bias`** (`Tensor`): Optional. Bias used with input `x` in the computation. It must be 1D with a size equal to the last dimension of `x`. Its data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`, and must match that of `x`. The data layout must be `ND`. Non-contiguous tensors are supported.
 
-- **`tid2eid`** (`Tensor`): Optional. Hash mapping table that stores precomputed expert indices. It must be a 2D Tensor, and its last dimension must be equal to `k`. The data type can be `torch.int32` or `torch.int64`. The data layout must be ND. Non-contiguous tensors are supported.
+- **`input_ids`** (`Tensor`): Optional. Input indices for Hash mode, used to look up expert indices from `tid2eid`. The shape is `[x.shape[0]]`. Each index points to a row in `tid2eid` and ranges from `0` to `tid2eid.shape[0] - 1`. The supported data types are `torch.int32` and `torch.int64`. The data layout must be `ND`. Non-contiguous tensors are supported.
 
-- **`k_group`** (`int`): Optional. Number of expert groups selected during group filtering for each token. The data type is `int64`, and the default value is `1`. The conditions `1 <= k_group <= group_count` and `k_group * x_shape[-1] / group_count >= k` must be satisfied.
+- **`tid2eid`** (`Tensor`): Optional. Hash mapping table that stores precomputed expert indices. Its shape is `[num_keys, k]`, where `num_keys` is the number of rows in the mapping table. The supported data types are `torch.int32` and `torch.int64`. The data layout must be `ND`. Non-contiguous tensors are supported.
 
-- **`group_count`** (`int`): Optional. Number of groups into which all experts are divided. The data type is `int64`, and the default value is `1`. `group_count` must be greater than `0`. `x_shape[-1]` must be divisible by `group_count`, and the division result must be greater than `group_select_mode`. After aligning the division result to 32 elements, the product of the aligned result and `group_count` must be less than or equal to `2048`.
+- **`k_group`** (`int`): Optional. Number of expert groups selected for each token group during filtering. The data type is `int64`, and the default value is `1`. It must satisfy `1 <= k_group <= group_count`, and `k_group * x.shape[-1] / group_count` must be greater than or equal to `k`.
+
+- **`group_count`** (`int`): Optional. Number of groups into which all experts are divided. The data type is `int64`, and the default value is `1`. It must satisfy `group_count > 0`, and `x.shape[-1]` must be divisible by `group_count` with a quotient greater than `group_select_mode`. The quotient, aligned to a multiple of 32 and multiplied by `group_count`, must not exceed `2048`.
 
 - **`group_select_mode`** (`int`): Optional. Method used to calculate the total score of an expert group. The default value is `0`. `0` indicates that the maximum value in the group is used as the group score. `1` indicates that the scores of the top two experts in the group are summed as the group score.
 
@@ -297,21 +297,21 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
     <!-- end id5 -->
 
 - **`out_flag`** (`bool`): Optional. Specifies whether to output the intermediate result of the normalization function. The default value is `False`.
-- **`routed_scaling_factor`** (`float`): Optional. `routed_scaling_factor` coefficient used to compute `yOut`. The default value is `1.0`.
+- **`routed_scaling_factor`** (`float`): Optional. Multiplicative scaling factor applied to normalized `yOut`. The default value is `1.0`.
 - **`eps`** (`float`): Optional. `eps` coefficient used to compute `yOut`. The default value is `1e-20`.
 
 ## Return Values
 
-- **`yOut`** (`Tensor`): Result obtained after normalization, group sorting, and Top-K selection on `x`. It must be a 2D Tensor. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`, and must be the same as that of `x`. The data layout must be ND. The first dimension must match that of `x`, and the last dimension must match `k`. Non-contiguous tensors are not supported.
-- **`expertIdxOut`** (`Tensor`): Indices obtained after normalization, group sorting, and Top-K selection on `x`, that is, expert IDs. The shape must be the same as that of `yOut`. The data type is `torch.int32`, and the data layout must be ND. Non-contiguous tensors are not supported.
-- **`normOut`** (`Tensor`): Output of the normalization computation. Its shape must be the same as that of `x`. The data type is `torch.float32`, and the data layout must be ND. Non-contiguous tensors are not supported.
+- **`yOut`** (`Tensor`): Result of applying normalization and grouped Top-K sorting to `x`. It must be a 2D tensor. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32` and must match that of `x`. The data layout must be `ND`. The first dimension must match that of `x`, and the last dimension must match `k`. Non-contiguous tensors are not supported.
+- **`expertIdxOut`** (`Tensor`): Expert indices after normalization and grouped Top-K sorting of `x`. Its shape must match that of `yOut`. The data type is `torch.int32`, and the data layout must be `ND`. Non-contiguous tensors are not supported.
+- **`normOut`** (`Tensor`): Output with the same shape as `x`. The data type is `torch.float32`, and the data layout is ND. It contains a valid normalized result only when `out_flag=True`; when this parameter is set to `False`, ignore this return value.
 
 ## Constraints
 
 - This API can be used only in inference scenarios.
-- This API supports single-operator mode and graph mode calls.
+- This API supports single-operator mode and graph mode.
 
-## Examples
+## Example
 
 - Single-operator call
 
@@ -319,7 +319,7 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
     import torch
     import torch_npu
     import numpy
-    
+
     k = 1
     k_group = 4
     group_count = 8
@@ -329,13 +329,13 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
     out_flag = False
     routed_scaling_factor = 1.0
     eps = 1e-20
-    
+
     # Generate random data and send it to the NPU.
     x = numpy.random.uniform(0, 2, (16, 256)).astype(numpy.float16)
     bias = numpy.random.uniform(0, 2, (256,)).astype(numpy.float16)
     x_tensor = torch.tensor(x).npu()
     bias_tensor = torch.tensor(bias).npu()
-    
+
     # Call the MoeGatingTopK operator.
     y_npu, expert_idx_npu, out_npu = torch_npu.npu_moe_gating_top_k(x_tensor, k, bias=bias_tensor, k_group=k_group, group_count=group_count, group_select_mode=group_select_mode, renorm=renorm, norm_type=norm_type, out_flag=out_flag, routed_scaling_factor=routed_scaling_factor, eps=eps)
     ```
@@ -355,7 +355,6 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
     # Generate random data and send it to the NPU.
     x = numpy.random.uniform(0, 2, (16, 256)).astype(numpy.float16)
     x_tensor = torch.tensor(x).npu()
-    # The shape of input_ids is [batch], with values in [0, numKeys-1]. The shape of tid2eid is [numKeys, k].
     input_ids = numpy.random.randint(0, 64, (16,)).astype(numpy.int64)
     tid2eid = numpy.random.randint(0, 256, (64, 2)).astype(numpy.int64)
     input_ids_tensor = torch.tensor(input_ids).npu()
@@ -368,12 +367,12 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
 - Graph mode call
 
     ```python
-    # Graph capture method
+    # Configure graph capture
     import torch
     import torch_npu
     import torchair
     import numpy
-    
+
     class Model(torch.nn.Module):
         def __init__(self):
             super().__init__()
@@ -381,12 +380,12 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
             return torch_npu.npu_moe_gating_top_k(x_tensor, k, bias=bias_tensor, k_group=k_group, group_count=group_count, group_select_mode=group_select_mode, renorm=renorm, norm_type=norm_type, out_flag=out_flag, routed_scaling_factor=routed_scaling_factor, eps=eps)
     # Instantiate the model.
     model = Model().npu()
-    # Obtain the default NPU backend provided by TorchAir.
+    # Obtain the default NPU backend from TorchAir.
     config = torchair.CompilerConfig()
     npu_backend = torchair.get_npu_backend(compiler_config=config)
-    # Use the TorchAir backend to compile the model through the compile API.
+    # Use the TorchAir backend to compile the model.
     model = torch.compile(model, backend=npu_backend)
-    
+
     k = 1
     k_group = 4
     group_count = 8
@@ -396,14 +395,13 @@ npu_moe_gating_top_k(x, k, *, bias=None, input_ids=None, tid2eid=None, k_group=1
     out_flag = False
     routed_scaling_factor = 1.0
     eps = 1e-20
-    
+
     # Generate random data and send it to the NPU.
     x = numpy.random.uniform(0, 2, (16, 256)).astype(numpy.float16)
     bias = numpy.random.uniform(0, 2, (256,)).astype(numpy.float16)
     x_tensor = torch.tensor(x).npu()
     bias_tensor = torch.tensor(bias).npu()
-    
+
     # Call the MoeGatingTopK operator.
     y_npu, expert_idx_npu, out_npu = model(x_tensor, bias_tensor)
     ```
-    

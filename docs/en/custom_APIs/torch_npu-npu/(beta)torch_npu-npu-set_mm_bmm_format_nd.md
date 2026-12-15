@@ -20,18 +20,23 @@
 
 ## Function
 
-Controls whether the `mm` and `bmm` operators in the `linear` module use the ND layout.
+Sets whether to use ND data layout for the `mm` and `bmm` operators in the `linear` module.
 
 ## Prototype
 
 ```python
-torch_npu.npu.set_mm_bmm_format_nd(bool)
+torch_npu.npu.set_mm_bmm_format_nd(is_nd=True)
 ```
+
+## Parameters
+
+- **`is_nd`** (`bool`): Optional. Default value is `True`. Set to `True` to enable ND output format for the `mm` and `bmm` operators. Set to `False` to disable this configuration.
 
 ## Example
 
 ```python
 import torch
 import torch_npu
+# Enable ND output format for MM and BMM.
 torch_npu.npu.set_mm_bmm_format_nd(True)
 ```

@@ -34,16 +34,16 @@ This method belongs to the PyTorch `ProcessGroup` class using the NPU backend. T
 
 - **`rankid`** (`int`): Required. Rank ID of the device in the collective communication domain. The input is a global rank ID, which uniquely identifies a device across multiple servers.
 
-- **`init_comm`** (`bool`): Optional. Specifies whether to force initialization if `HCCL` is uninitialized. The default value is `True`. When set to `True`, calling `get_hccl_comm_name` initializes `HCCL` if it has not yet been initialized and returns the group name. When set to `False`, the API does not initialize `HCCL`. Instead, it returns an empty string if `HCCL` is not already initialized.
+- **`init_comm`** (`bool`): Optional. Default value is `True`. When set to `True`, calling `get_hccl_comm_name` will initialize `HCCL` if it has not yet been initialized and return the name of the collective communication domain. When set to `False`, calling `get_hccl_comm_name` will not initialize HCCL (including memory allocation and other operations) if it has not yet been initialized, and will return an empty string.
 
 > [!NOTE]  
 >`HCCL` initialization allocates memory resources, increasing memory usage. By default, 200 MB is allocated for the `send` buffer and 200 MB for the `receive` buffer, totaling 400 MB. The buffer size is controlled by the `HCCL_BUFFSIZE` environment variable.
 
 ## Return Values
 
-`string`
+`str`
 
-A `string` value representing the name of the collective communication domain.
+A `str` value representing the name of the collective communication domain.
 
 ## Constraints
 
@@ -51,6 +51,8 @@ A `string` value representing the name of the collective communication domain.
 - The calling method differs between PyTorch version `2.1.0` (and later) and earlier versions. For details, see [Example](#section14459801435).
 
 ## Example<a name="section14459801435"></a>
+
+The following example initializes an HCCL process group for two ranks. Each rank selects the corresponding NPU and obtains the HCCL communication domain name according to the PyTorch version.
 
 ```python
 import torch
@@ -63,7 +65,7 @@ def example(rank, world_size):
     torch.npu.set_device("npu:" + str(rank))
     dist.init_process_group("hccl", rank=rank, world_size=world_size)
     default_pg = _get_default_group()
-    if torch.__version__ > '2.0':
+    if torch.__version__ >= torch.torch_version.TorchVersion("2.1.0"):
         hcomm_info = default_pg._get_backend(torch.device("npu")).get_hccl_comm_name(rank)
     else:
         hcomm_info = default_pg.get_hccl_comm_name(rank)
@@ -78,7 +80,6 @@ if __name__ == "__main__":
     os.environ["MASTER_ADDR"] = "localhost"
     os.environ["MASTER_PORT"] = "29505"
     main()
-
-group_name_0
-group_name_0
 ```
+
+Two ranks print the name of the same collective communication domain, for example `group_name_0`. The actual name is assigned by the runtime environment.

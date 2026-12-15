@@ -45,40 +45,27 @@ Object of the `NpuFusedRMSprop` type.
 
 The implementation mechanism of `NpuFusedRMSprop` requires that each model parameter object inside `params` must not be reallocated during use. Otherwise, unpredictable results may occur. Operations that cause model parameter objects to be reallocated include, but are not limited to:
 
-- Calling `.cpu()` on the model or its submodules
-- Pointing a model parameter object to a new object
-- Setting a model parameter object to `None`
+- Perform the `.cpu()` operation on the model or its submodules:.
+- Point the model parameter object to a new object.
+- Set the model parameter object to `None`.
 
 This API supports normal execution when performing in-place computations on model parameter objects or reading parameter values.
 
 ## Example
 
+Construct an NPU parameter and its simulated gradient, and perform an optimizer update once.
+
 ```python
 import torch
-from torch_npu.npu.amp import GradScaler, autocast
-from torch_npu.optim import NpuFusedRMSprop 
+from torch_npu.optim import NpuFusedRMSprop
 
-def _create_simple_params_and_grads():
-    params = [
-        torch.arange(6).reshape(2, 3).float().npu(),
-        torch.arange(12).reshape(4, 3).float().npu(),
-        torch.arange(6).reshape(2, 3).half().npu(),
-        torch.arange(12).reshape(4, 3).half().npu(),
-        torch.arange(15).reshape(5, 3).float().npu(),
-        torch.arange(18).reshape(6, 3).half().npu(),
-        torch.arange(6).reshape(2, 3).float().npu()
-    ]
+param = torch.nn.Parameter(torch.tensor([1.0, 2.0], device="npu"))
+param.grad = torch.tensor([0.01, -0.02], device="npu")
+before = param.detach().clone()
 
-    for i, p in enumerate(params):
-        if i < len(params) - 1:
-            p.requires_grad = True
-            p.grad = p.clone().detach() / 100.
-
-    return params
-
-opt_kwargs = dict(eps=0.001, lr=0.01, weight_decay=1e-5)
-params = _create_simple_params_and_grads()
-fused_opt = NpuFusedRMSprop(params, **opt_kwargs)
-with torch.no_grad():
-    fused_opt.step()
+# Create an NpuFusedRMSprop optimizer and perform one parameter update. eps is the numerical stability term that prevents division by zero, lr is the learning rate, and weight_decay is the weight decay.
+optimizer = NpuFusedRMSprop([param], eps=0.001, lr=0.01, weight_decay=1e-5)
+# Perform one optimizer update. After the update, param should no longer equal the value before the update.
+optimizer.step()
+assert not torch.equal(before, param.detach())
 ```

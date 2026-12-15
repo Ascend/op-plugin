@@ -20,7 +20,7 @@
 
 ## Function
 
-Checks whether the gradient overflows. In `INF_NAN` mode, this function checks whether the input `Tensor` has overflowed. In saturation mode, it determines whether overflow has occurred by checking the hardware overflow flag.
+Checks whether the gradient has overflowed. In `INF_NAN` mode, it checks whether the input `grad` has overflowed. In saturation mode, it determines overflow by checking the hardware overflow flag.
 
 ## Prototype
 
@@ -30,13 +30,13 @@ torch_npu.npu.utils.npu_check_overflow(grad) -> bool
 
 ## Parameters
 
-**`grad`** (`Tensor` or `float`): In `INF_NAN` mode, this function checks whether the input contains `inf` or `nan`. In saturation mode, it ignores the input and determines overflow status by checking the hardware overflow flag.
+**`grad`** (`Tensor` or `float`): Required. Input to be checked. A tensor of any shape or a `float` scalar is supported. In `INF_NAN` mode, determines whether the input contains `inf` or `nan`. In saturation mode, ignores this input and checks the hardware overflow flag.
 
 ## Return Values
 
 `bool`
 
-`True` (an overflow has occurred) or `False` (no overflow).
+`True` indicates overflow, `False` indicates no overflow.
 
 ## Example
 
@@ -50,12 +50,13 @@ from torch_npu.testing.testcase import TestCase, run_tests
 class TestCheckOverFlow(TestCase):
 
     def test_check_over_flow(self):
-        a = torch.Tensor([65535]).npu().half()
+        # Starting from the largest finite value of float16, the next addition will exceed the representable range of float16.
+        a = torch.full((1,), torch.finfo(torch.float16).max, dtype=torch.float16, device="npu")
         a = a + a
         ret = utils.npu_check_overflow(a)
         self.assertTrue(ret)
- 
- 
+
+
 if __name__ == "__main__":
     run_tests()
 ```

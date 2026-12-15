@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_indexing
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Slices the input tensor by using `begin` as the start index, `end` as the end index, and `strides` as the stride.
+Slices the input tensor using `begin` as the starting index, `end` as the ending index, and `strides` as the step size.
 
 ## Prototype
 
@@ -30,15 +30,15 @@ torch_npu.npu_indexing(self, begin, end, strides, begin_mask=0, end_mask=0, elli
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. Input tensor.
-- **`begin`** (`List[int]`): Required. Index of the first value to be selected.
-- **`end`** (`List[int]`): Required. End index (exclusive), defining the index range `[begin, end)`.
+- **`self`** (`Tensor`): Required. The input tensor.
+- **`begin`** (`List[int]`): Required. The index of the first value to be selected.
+- **`end`** (`List[int]`): Required. The end index (not inclusive), meaning the index range is left-closed and right-open `[begin, end)`.
 - **`strides`** (`List[int]`): Required. Index increments.
-- **`begin_mask`** (`int`): Optional. Bitmask, where bit `i` being `1` indicates that the start value is ignored and the maximum possible interval is used. The default value is `0`.
-- **`end_mask`** (`int`): Optional. Similar to `begin_mask`. The default value is `0`.
-- **`ellipsis_mask`** (`int`): Optional. Bitmask, where bit `i` being `1` indicates that the `i`-th position is actually an ellipsis. The default value is `0`.
-- **`new_axis_mask`** (`int`): Optional. Bitmask, where bit `i` being `1` indicates that a new 1D shape is created at the `i`-th position. The default value is `0`.
-- **`shrink_axis_mask`** (`int`): Optional. Bitmask, where bit `i` being `1` indicates that the dimension at position `i` should be shrunk. The default value is `0`.
+- **`begin_mask`** (`int`): Optional. A bitmask where bit "i" being "1" means to ignore the value of the i-th element in begin, and that dimension is taken from the starting position to the maximum range. Default value is `0`.
+- **`end_mask`** (`int`): Optional. A bitmask where a bit "i" set to 1 means to ignore the value of the i-th element in end, taking the full range for that dimension. Default value is `0`.
+- **`ellipsis_mask`** (`int`): Optional. A bit mask where bit 'i' being '1' means that the 'i-th' position is actually an ellipsis. Default value is `0`.
+- **`new_axis_mask`** (`int`): Optional. A bitmask where bit "i" being "1" means creating a new 1D shape at the "i"th position. The default value is `0`.
+- **`shrink_axis_mask`** (`int`): Optional. Bitmask. When the `i`th bit is `1`, a single element is selected in the corresponding dimension, and that dimension is removed from the output. The default value is `0`.
 
 ## Example
 

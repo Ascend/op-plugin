@@ -8,25 +8,25 @@
 
 ## Function
 
-- Fuses `AlltoAllv` communication and `GroupedMatMul` for routed experts, where communication is executed before computation. The operation is also fused with shared expert `MatMul` computation to enable parallel execution.
+- **API function**: Fuses routed-expert `AlltoAllv` and `GroupedMatMul` computations, with communication before computation. The shared-expert `MatMul` computation is fused in parallel.
 
 - Formulas:
 
-    Assume that the total number of devices in the communication domain is `epWorldSize` and each device has `e` routed experts after communication. `GroupedMatMul` on each device is responsible solely for computing local experts. The computation formulas for each device are defined as follows:
+    Assume that the communication domain contains `epWorldSize` devices, each device has `e` routed experts after communication, and the `GroupedMatMul` on each device computes only the experts on that device. The formula for each device is as follows:
 
-    - Shared expert MatMul computation on the local device:
+    - Shared-expert MatMul computation on this device
 
         $$
         mm\_y = mm\_x\_scale \times mm\_weight\_scale \times (mm\_x \mathbin{@} mm\_weight)
         $$
 
         - `mm_y` represents the output of the shared expert `MatMul`.
-        - `mm_x` represents the left matrix input of the shared expert `MatMul`.
+        - `mm_x` refers to the left matrix input of the shared expert `MatMul`.
         - `mm_x_scale` represents the quantization scale of the left matrix `mm_x` of the shared expert.
-        - `mm_weight` represents the right matrix input of the shared expert `MatMul`.
+        - `mm_weight` refers to the right matrix input for the shared expert `MatMul`.
         - `mm_weight_scale` represents the quantization scale of the right matrix `mm_weight` of the shared expert.
 
-    - AlltoAllv communication and Permute:
+    - AlltoAllv communication and permute
 
         $$
         \begin{aligned}
@@ -37,13 +37,13 @@
         - `permute_out` represents the output after the `Permute` operation.
         - `gmm_x` represents the original left matrix input of the routed experts on the local device prior to communication.
 
-    - GroupedMatMul computation for local routed experts along the expert dimension:
+    - GroupedMatMul computation for routed experts on this device along the expert dimension
 
         $$
         gmm\_y = gmm\_x\_scale \times gmm\_weight\_scale \times (permute\_out \mathbin{@} gmm\_weight)
         $$
 
-        - `gmm_weight` represents the right matrix input of the `GroupedMatMul` for the routed experts on the local device.
+        - `gmm_weight` refers to the right matrix input of the `GroupedMatMul` for routed experts on this device.
         - `gmm_x_scale` represents the quantization scale of the routed experts' left matrix `gmm_x`.
         - `gmm_weight_scale` represents the quantization scale of the routed experts' right matrix `gmm_weight`.
 
@@ -55,30 +55,30 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 
 ## Parameters
 
-- **`gmm_x`** (`Tensor`): Required. Original left matrix input of routed experts on the local device before communication. The data type can be `torch_npu.hifloat8`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.float4_e2m1fn_x2`. This parameter must be a 2D tensor with shape $(BSK, H1)$. The data layout can be `ND`. When the data type is `torch_npu.float4_e2m1fn_x2`, inner dimension `H1` must be even and cannot be `2` to ensure that 8 bits can be converted into two `torch_npu.float4_e2m1fn_x2` elements.
-- **`gmm_weight`** (`Tensor`): Required. Right matrix input of the `GroupedMatMul` for routed experts on the local device. The data type can be `torch_npu.hifloat8`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.float4_e2m1fn_x2`. This parameter must be a 3D tensor with shape $(e, H1, N1)$. The data layout can be `ND`. In the MX quantization scenario, when `gmm_x` is of the `torch_npu.float4_e2m1fn_x2` series and `gmm_weight` is of the `torch_npu.float4_e2m1fn_x2` series, only inference scenarios are supported. In this case, inner dimension `H1` of `gmm_x` must be even and cannot be `2`. When `gmm_weight` is not transposed, inner dimension `N1` must be even; when it is transposed, inner dimension `H1` must be even and cannot be `2`, to ensure that 8 bits can be converted into two `torch_npu.float4_e2m1fn_x2` elements.
-- **`gmm_x_scale`** (`Tensor`): Required. Quantization scale of routed expert left matrix `gmm_x`. The data type can be `torch.float32` or `torch.float8_e8m0fnu`. In the per-tensor quantization scenario, this parameter must be a 1D tensor with shape $(1)$. In the MX quantization scenario, this parameter must be a 3D tensor with shape $(BSK, \operatorname{ceil}(H1/64), 2)$. The data layout can be `ND`.
-- **`gmm_weight_scale`** (`Tensor`): Required. Quantization scale of routed expert right matrix `gmm_weight`. The data type can be `torch.float32` or `torch.float8_e8m0fnu`. In the per-tensor quantization scenario, this parameter must be a 1D tensor with shape $(1)$. In the MX quantization scenario, this parameter must be a 4D tensor with shape $(e, \operatorname{ceil}(H1/64), N1, 2)$. The data layout can be `ND`.
-- **`hcom`** (`str`): Required. String identifying the communication group on the host side, that is, the name of the communication domain, obtained through the `get_hccl_comm_name` API.
-- **`ep_world_size`** (`int`): Required. Total number of ranks in the communication domain. The value can be `2`, `4`, `8`, `16`, `32`, `64`, `128`, or `256`. CCU supports only intra-node UB-domain interconnection, whereas AICPU supports inter-node UB-domain interconnection.
-- **`send_counts`** (`List[int]`): Required. Integer list with length `e * ep_world_size`, representing the number of tokens sent from the local device to each destination device. Assuming that the destination device ID is `i` ($0 \le i < ep\_world\_size$) and the expert ID is `j` ($0 \le j < e$), `send_counts[i * e + j]` represents the number of tokens sent from the local device to the `j`-th expert on device `i`. The length must be `e * ep_world_size`, and all elements must be non-negative integers.
-- **`recv_counts`** (`List[int]`): Required. Integer list with length `e * ep_world_size`, representing the number of tokens received by the local device from each source device. Assuming that the source device ID is `i` ($0 \le i < ep\_world\_size$) and the expert ID is `j` ($0 \le j < e$), `recv_counts[i * e + j]` represents the number of tokens received by the local device from the `j`-th expert on device `i`. The length must be `e * ep_world_size`, and all elements must be non-negative integers.
-- **`gmm_y_dtype`** (`int`): Required. Data type of output tensor `gmm_y` of the routed expert `GroupedMatMul` computation. The data type can be `torch.float16` or `torch.bfloat16`.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`gmm_x`** (`Tensor`): Required. Input left matrix of the local device's routed experts before communication. The data type can be `torch_npu.hifloat8`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.float4_e2m1fn_x2`. This parameter must be 2D with shape `(BSK, H1)`, and the data layout can be ND. When the data type is `torch_npu.float4_e2m1fn_x2`, `H1` must be even and cannot be `2`, so that 8 bits can be converted into two `torch_npu.float4_e2m1fn_x2` values.
+- **`gmm_weight`** (`Tensor`): Required. Right matrix input of the `GroupedMatMul` for routed experts on the local device. The data type can be `torch_npu.hifloat8`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.float4_e2m1fn_x2`. This parameter must be 3D with shape `(e, H1, N1)`, and the data layout can be ND. In MX quantization scenarios where both `gmm_x` and `gmm_weight` use `torch_npu.float4_e2m1fn_x2`, only inference is supported. In this case, `H1` of `gmm_x` must be even and cannot be `2`. If `gmm_weight` is not transposed, `N1` must be even. If it is transposed, `H1` must be even and cannot be `2`, so that 8 bits can be converted into two `torch_npu.float4_e2m1fn_x2` values.
+- **`gmm_x_scale`** (`Tensor`): Required. Quantization scale of the routed-expert left matrix `gmm_x`. The data type can be `torch.float32` or `torch.float8_e8m0fnu`. In the per-tensor quantization scenario, this parameter must be a 1D tensor with shape $(1)$. In the MX quantization scenario, this parameter must be a 3D tensor with shape $(BSK, \operatorname{ceil}(H1/64), 2)$. The data layout can be ND.
+- **`gmm_weight_scale`** (`Tensor`): Required. Quantization scale of the routed-expert right matrix `gmm_weight`. The data type can be `torch.float32` or `torch.float8_e8m0fnu`. In the per-tensor quantization scenario, this parameter must be a 1D tensor with shape $(1)$. In the MX quantization scenario, this parameter must be a 4D tensor with shape $(e, \operatorname{ceil}(H1/64), N1, 2)$. The data layout can be ND.
+- **`hcom`** (`str`): Required. Host-side string that identifies the communication group, that is, the communication domain name. Obtain it by using the `get_hccl_comm_name` API.
+- **`ep_world_size`** (`int`): Required. Total number of ranks in the communication domain. Supported values are `2`, `4`, `8`, `16`, `32`, `64`, `128`, and `256`. CCU supports only intra-node UB-domain communication, whereas AICPU supports cross-node UB-domain communication.
+- **`send_counts`** (`List[int]`): Required. List of integers with length `e * ep_world_size` that specifies the number of tokens sent from the local device to each destination device. For destination device `i` ($0 \le i < ep\_world\_size$) and expert `j` ($0 \le j < e$), `send_counts[i * e + j]` is the number of tokens sent from the local device to expert `j` on device `i`. All elements must be non-negative integers.
+- **`recv_counts`** (`List[int]`): Required. List of integers with length `e * ep_world_size` that specifies the number of tokens received by the local device from each source device. For source device `i` ($0 \le i < ep\_world\_size$) and expert `j` ($0 \le j < e$), `recv_counts[i * e + j]` is the number of tokens received by the local device from expert `j` on device `i`. All elements must be non-negative integers.
+- **`gmm_y_dtype`** (`int`): Required. Data type of `gmm_y`, which is the output of the `GroupedMatMul` computation for routed experts. The data type can be `torch.float16` or `torch.bfloat16`.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`send_counts_tensor`** (`Tensor`): Optional. Currently, only `None` is supported.
 - **`recv_counts_tensor`** (`Tensor`): Optional. Currently, only `None` is supported.
-- **`mm_x`** (`Tensor`): Optional. Left matrix input of shared expert `MatMul`, provided only when shared experts are enabled. The data type can be `torch_npu.hifloat8`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.float4_e2m1fn_x2`, and must be the same as the data type of `gmm_x`. This parameter must be a 2D tensor with shape $(BS, H2)$. The data layout can be `ND`. When the data type is `torch_npu.float4_e2m1fn_x2`, inner dimension `H2` must be even and cannot be `2` to ensure that 8 bits can be converted into two `torch_npu.float4_e2m1fn_x2` elements. The default value is `None`.
-- **`mm_weight`** (`Tensor`): Optional. Right matrix input of shared expert `MatMul`, provided only when shared experts are enabled. The data type can be `torch_npu.hifloat8`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.float4_e2m1fn_x2`, and must be the same as the data type of `gmm_weight`. This parameter must be a 2D tensor with shape $(H2, N2)$. The data layout can be `ND`. In the MX quantization scenario, when `mm_x` is of the `torch_npu.float4_e2m1fn_x2` series and `mm_weight` is of the `torch_npu.float4_e2m1fn_x2` series, only inference scenarios are supported. In this case, inner dimension `H2` of `mm_x` must be even and cannot be `2`. When `mm_weight` is not transposed, inner dimension `N2` must be even; when it is transposed, inner dimension `H2` must be even and cannot be `2`, to ensure that 8 bits can be converted into two `torch_npu.float4_e2m1fn_x2` elements. The default value is `None`.
-- **`mm_x_scale`** (`Tensor`): Optional. Quantization scale of shared expert left matrix `mm_x`. The data type can be `torch.float32` or `torch.float8_e8m0fnu`. In the per-tensor quantization scenario, this parameter must be a 1D tensor with shape $(1)$. In the MX quantization scenario, this parameter must be a 3D tensor with shape $(BS, \operatorname{ceil}(H2/64), 2)$. The data layout can be `ND`. The default value is `None`.
-- **`mm_weight_scale`** (`Tensor`): Optional. Quantization scale of shared expert right matrix `mm_weight`. The data type can be `torch.float32` or `torch.float8_e8m0fnu`. In the per-tensor quantization scenario, this parameter must be a 1D tensor with shape $(1)$. In the MX quantization scenario, this parameter must be a 3D tensor with shape $(\operatorname{ceil}(H2/64), N2, 2)$. The data layout can be `ND`. The default value is `None`.
-- **`gmm_x_quant_mode`** (`int`): Optional. Quantization mode of routed expert left matrix. In the current version, the value can be `1` or `6`, representing per-tensor quantization and MX quantization, respectively.
-- **`gmm_weight_quant_mode`** (`int`): Optional. Quantization mode of routed expert right matrix. In the current version, the value can be `1` or `6`, representing per-tensor quantization and MX quantization, respectively.
-- **`mm_x_quant_mode`** (`int`): Optional. Quantization mode of shared expert left matrix. In the current version, the value can be `1` or `6`, representing per-tensor quantization and MX quantization, respectively.
-- **`mm_weight_quant_mode`** (`int`): Optional. Quantization mode of shared expert right matrix. In the current version, the value can be `1` or `6`, representing per-tensor quantization and MX quantization, respectively.
+- **`mm_x`** (`Tensor`): Optional. Left matrix input for the shared-expert `MatMul`. Provide this parameter only when shared-expert computation is enabled. The data type can be `torch_npu.hifloat8`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.float4_e2m1fn_x2`, and must match that of `gmm_x`. This parameter must be 2D with shape `(BS, H2)`, and the data layout can be ND. When the data type is `torch_npu.float4_e2m1fn_x2`, `H2` must be even and cannot be `2`, so that 8 bits can be converted into two `torch_npu.float4_e2m1fn_x2` values. The default value is `None`.
+- **`mm_weight`** (`Tensor`): Optional. Right matrix input for the shared-expert `MatMul`. Provide this parameter only when shared-expert computation is enabled. The data type can be `torch_npu.hifloat8`, `torch.float8_e4m3fn`, `torch.float8_e5m2`, or `torch_npu.float4_e2m1fn_x2`, and must match that of `gmm_weight`. This parameter must be 2D with shape `(H2, N2)`, and the data layout can be ND. In MX quantization scenarios where both `mm_x` and `mm_weight` use `torch_npu.float4_e2m1fn_x2`, only inference is supported. In this case, `H2` of `mm_x` must be even and cannot be `2`. If `mm_weight` is not transposed, `N2` must be even. If it is transposed, `H2` must be even and cannot be `2`, so that 8 bits can be converted into two `torch_npu.float4_e2m1fn_x2` values. The default value is `None`.
+- **`mm_x_scale`** (`Tensor`): Optional. Quantization scale of the shared-expert left matrix `mm_x`. The data type can be `torch.float32` or `torch.float8_e8m0fnu`. In the per-tensor quantization scenario, this parameter must be a 1D tensor with shape $(1)$. In the MX quantization scenario, this parameter must be a 3D tensor with shape $(BS, \operatorname{ceil}(H2/64), 2)$. The data layout can be ND. The default value is `None`.
+- **`mm_weight_scale`** (`Tensor`): Optional. Quantization scale of the shared-expert right matrix `mm_weight`. The data type can be `torch.float32` or `torch.float8_e8m0fnu`. In the per-tensor quantization scenario, this parameter must be a 1D tensor with shape $(1)$. In the MX quantization scenario, this parameter must be a 3D tensor with shape $(\operatorname{ceil}(H2/64), N2, 2)$. The data layout can be ND. The default value is `None`.
+- **`gmm_x_quant_mode`** (`int`): Optional. Quantization mode of the routing expert's left matrix. The current version supports the values `1` and `6`, representing per-tensor quantization and MX quantization, respectively. The default value is `None`.
+- **`gmm_weight_quant_mode`** (`int`): Optional. Quantization mode of the routing expert's right matrix. The current version supports the values `1` and `6`, representing per-tensor quantization and MX quantization, respectively. The default value is `None`.
+- **`mm_x_quant_mode`** (`int`): Optional. Quantization mode of the shared expert's left matrix. The current version supports the values `1` and `6`, representing per-tensor quantization and MX quantization, respectively. The default value is `None`.
+- **`mm_weight_quant_mode`** (`int`): Optional. Quantization mode of the shared expert's right matrix. The current version supports the values `1` and `6`, representing per-tensor quantization and MX quantization, respectively. The default value is `None`.
 - **`permute_out_flag`** (`bool`): Optional. Specifies whether to return the rearranged routed expert matrix after communication, that is, `permute_out`. The default value is `False`. When set to `True`, the return value includes this tensor.
-- **`group_size`** (`List[int]`): Optional. Number of elements in the corresponding dimension of the `gmm_x`, `gmm_weight`, `mm_x`, and `mm_weight` inputs that can be quantized using one value in the corresponding `gmm_x_scale`, `gmm_weight_scale`, `mm_x_scale`, or `mm_weight_scale` input. The shape of `group_size` is `[groupSizeM, groupSizeN, groupSizeK]`. `groupSizeM`, `groupSizeN`, and `groupSizeK` represent the number of elements in the corresponding dimensions that can be quantized using one quantization scale.
+- **`group_size`** (`List[int]`): Optional. Number of elements in `gmm_x`, `gmm_weight`, `mm_x`, and `mm_weight` that share one scaling factor from `gmm_x_scale`, `gmm_weight_scale`, `mm_x_scale`, and `mm_weight_scale` along the corresponding dimension. The value is `[groupSizeM, groupSizeN, groupSizeK]`, where `groupSizeM`, `groupSizeN`, and `groupSizeK` specify the number of elements to which one quantization scale applies in each dimension.
 
-    The default value is `[0, 0, 0]`. The value of `group_size` is effective only in the MX quantization scenario. In other scenarios, `[0, 0, 0]` must be passed. For configuration principles, see the constraints.
+    The default value is `[0, 0, 0]`. The value of `group_size` applies only to MX quantization scenarios. In other scenarios, `[0, 0, 0]` must be passed. For configuration principles, see the constraints.
 
 - **`gmm_x_dtype`** (`int`): Optional. Actual data type of routed expert left matrix `gmm_x`. For data types not natively supported by PyTorch, such as `torch_npu.hifloat8` and `torch_npu.float4_e2m1fn_x2`, this parameter must be specified. The default value is `None`.
 - **`gmm_weight_dtype`** (`int`): Optional. Actual data type of routed expert right matrix `gmm_weight`. For data types not natively supported by PyTorch, such as `torch_npu.hifloat8` and `torch_npu.float4_e2m1fn_x2`, this parameter must be specified. The default value is `None`.
@@ -89,39 +89,39 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 - **`mm_x_scale_dtype`** (`int`): Optional. Data type of shared expert quantization scale `mm_x_scale`. When shared expert computation is performed in MX quantization mode, this parameter must be set to `torch_npu.float8_e8m0fnu`.
 - **`mm_weight_scale_dtype`** (`int`): Optional. Data type of shared expert quantization scale `mm_weight_scale`. When shared expert computation is performed in MX quantization mode, this parameter must be set to `torch_npu.float8_e8m0fnu`.
 - **`mm_y_dtype`** (`int`): Optional. Data type of shared expert output tensor `mm_y`. When shared expert computation is performed, this parameter must be specified. The data type can be `torch.float16` or `torch.bfloat16`.
-- **`comm_mode`** (`str`): Optional. Communication mode. The value can be `"ai_cpu"`, `"ccu"`, or `None`. When set to `None`, AI_CPU communication is used by default. The default value is `None`.
+- **`comm_mode`** (`str`): Optional. Communication mode. The value can be `"ai_cpu"`, `"ccu"`, or `None`. The default value is `None`, which uses AICPU communication.
 
 ## Return Values
 
-- **`gmm_y`** (`Tensor`): Output of routed expert `GroupedMatMul` computation. The data type is specified by `gmm_y_dtype` and can be `torch.float16` or `torch.bfloat16`. This parameter must be a 2D tensor with shape `(A, N1)`. The data layout can be `ND`.
-- **`mm_y`** (`Tensor`): Output of shared expert `MatMul`. The data type is specified by `mm_y_dtype` and can be `torch.float16` or `torch.bfloat16`, and must be the same as the data type of `gmm_y`. This parameter must be a 2D tensor with shape `(BS, N2)`. This output is returned only when `mm_x` and `mm_weight` are provided. The data layout can be `ND`.
-- **`permute_out`** (`Tensor`): Computation output after `Permute`. The data type is the same as that of `gmm_x`. This parameter must be a 2D tensor with shape `(A, H1)`. The data layout can be `ND`.
+- **`gmm_y`** (`Tensor`): Output of the `GroupedMatMul` computation for routed experts. The data type is specified by `gmm_y_dtype` and can be `torch.float16` or `torch.bfloat16`. This output must be 2D with shape `(A, N1)`, and the data layout can be ND.
+- **`mm_y`** (`Tensor`): Output of the shared-expert `MatMul`. The data type is specified by `mm_y_dtype`, can be `torch.float16` or `torch.bfloat16`, and must match that of `gmm_y`. This output must be 2D with shape `(BS, N2)`, is returned only when `mm_x` and `mm_weight` are provided, and the data layout can be ND.
+- **`permute_out`** (`Tensor`): Output of the `Permute` operation. The data type is the same as that of `gmm_x`. This output must be 2D with shape `(A, H1)`, and the data layout can be ND.
 
 ## Constraints
 
-- This API can be used in training and inference scenarios.
-- **Communication engine constraints**: CCU and AI_CPU communication are supported and can be configured through the `comm_mode` parameter. When `comm_mode` is `None`, AI_CPU communication is used.
+- This API supports training and inference scenarios.
+- **Communication engine constraints**: CCU and AICPU communication are supported and can be configured through `comm_mode`. When `comm_mode` is `None`, AICPU communication is used.
 - This API supports single-operator calls, graph-mode calls in the T-T quantization scenario, and graph-mode calls in the MX quantization scenario.
 - The variables used in the Shape descriptions are defined as follows:
     - `BS` represents the batch sequence size.
-    - `K` represents the number of selected top-K experts. When shared expert computation is enabled, `K` must be in the range `[2, 8]`.
-    - `BSK = sum(send_counts)` represents the total number of tokens sent from the local device to other devices during `AlltoAllv` communication. The value range is `(0, 52428800)`.
-    - `H1` represents the hidden size of routed experts on the local device. The value range is `(0, 65536)`.
-    - `H2` represents the hidden size of shared experts on the local device. The value range is `(0, 12288]`.
+    - `K` represents the number of top-K experts selected. When shared-expert computation is enabled, `K` must be in the range `[2, 8]`.
+    - `BSK = sum(send_counts)` represents the total number of tokens sent by this device in `AlltoAllv` communication. The value range is `(0, 52428800)`.
+    - `H1` represents the hidden size of routed experts on this device. The value range is `(0, 65536)`.
+    - `H2` represents the hidden dimension of shared experts on this device, where $0 < H2 \le 12288$.
     - `N1` represents the output dimension of routed experts. The value range is `(0, 65536)`.
     - `N2` represents the output dimension of shared experts. The value range is `(0, 65536)`.
-    - `e` represents the number of experts on each device after communication. The value range is `(0, 32]`, and `e * ep_world_size` must be less than or equal to `256`.
+    - `e` represents the number of experts on each device after communication, where $0 < e \le 32$ and $e \times ep\_world\_size \le 256$.
     - `A` represents the total number of tokens in the output of routed expert computation. `A = sum(recv_counts)`. The sum of `A` across all devices in the EP communication domain is equal to the sum of `BSK` across all devices.
-    - For data sent from device `i` to device `j`, the amount specified by `send_counts[j]` must equal the amount specified by `recv_counts[i]` for data received by device `j`.
+    - The number of tokens sent from device `i` to expert `k` on device `j` is `send_counts[j * e + k]` on the sending side. The corresponding receive count is `recv_counts[i * e + k]`, and the two values must be equal.
 - The relationships between the values of `gmm_x_quant_mode`, `gmm_weight_quant_mode`, `mm_x_quant_mode`, and `mm_weight_quant_mode` and the quantization modes are as follows:
-    - `0`: Non-quantization
-    - `1`: `pertensor` quantization
-    - `2`: `perchannel` quantization
-    - `3`: `pertoken` quantization
-    - `4`: `pergroup` quantization
-    - `5`: `perblock` quantization
-    - `6`: MX quantization
-    - `7`: Dynamic `pertoken` quantization
+    - `0`: Non-quantized.
+    - `1`: Per-tensor.
+    - `2`: Per-channel.
+    - `3`: Per-token.
+    - `4`: Per-group.
+    - `5`: Per-block.
+    - `6`: MX quantization.
+    - `7`: Per-token dynamic quantization.
     - Currently, only `[1, 1]` and `[6, 6]` are supported as combinations of `gmm_x_quant_mode` and `gmm_weight_quant_mode`, representing T-T quantization and MX quantization, respectively.
     - Currently, only `[1, 1]` and `[6, 6]` are supported as combinations of `mm_x_quant_mode` and `mm_weight_quant_mode`, representing T-T quantization and MX quantization, respectively. The quantization combination must be consistent with the combination of `gmm_x_quant_mode` and `gmm_weight_quant_mode`.
 - **`group_size`**:
@@ -129,7 +129,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
     - Configuration principles are as follows: when `groupSizeM = 0`, the quantization grouping value along the `m` dimension is inferred by the API using `groupSizeM = m / scaleM`, where `m` must be divisible by `scaleM`. Here, `m` corresponds to the `m` dimension of `gmm_x` and `mm_x`, and `scaleM` corresponds to the `m` dimension of `gmm_x_scale` and `mm_x_scale`. When `groupSizeK = 0`, the quantization grouping value along the `k` dimension is inferred by the API using `groupSizeK = k / scaleK`, where `k` must be divisible by `scaleK`. Here, `k` corresponds to the `k` dimension of `gmm_x` and `mm_x`, and `scaleK` corresponds to the `k` dimension of `gmm_x_scale` and `mm_x_scale`. When `groupSizeN = 0`, the quantization grouping value along the `n` dimension is inferred by the API using `groupSizeN = n / scaleN`, where `n` must be divisible by `scaleN`. Here, `n` corresponds to the `n` dimension of `gmm_weight` and `mm_weight`, and `scaleN` corresponds to the `n` dimension of `gmm_weight_scale` and `mm_weight_scale`.
     - When the conditions for resetting the values are met, if `gmm_x_scale`, `mm_x_scale`, and `mm_weight_scale` are all 3D tensors, `gmm_weight_scale` is a 4D tensor, and all data types are `torch.float8_e8m0fnu`, the inferred combination of `[groupSizeM, groupSizeN, groupSizeK]` is `[1, 1, 32]`.
 - When all output tensors (`gmm_y`, `mm_y`, and `permute_out`) on a device are empty tensors, `torch.distributed.barrier()` must be called explicitly to ensure that the process on that device synchronizes and waits for other devices to complete communication and computation. If synchronization is not added, `AlltoAllv` communication will be blocked due to process desynchronization.
-- When CCU communication is used, the data volume of a single AlltoAllv collective communication cannot exceed 256 MB, and the total data volume cannot exceed 16 \* 256 MB. Because the shapes differ, the operator implementation may differ, and the actual supported total communication volume may be slightly less than this value.
+- When performing CCU communication, the maximum communication data per AlltoAllv collective communication should not exceed 256 MB, and the total data volume should not exceed 8 \* 256 MB. Due to different shapes, there may be differences in the implementation within the operator, and the actual supported total communication volume may be slightly less than this value.
 
 - Detailed input and output data type constraints for each quantization mode are provided in the following tables.
 
@@ -155,13 +155,14 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
     | `torch_npu.float4_e2m1fn_x2` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | [6, 6] | `torch.float16` | `torch_npu.float4_e2m1fn_x2` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | [6, 6] | `torch.float16` |
     | `torch_npu.float4_e2m1fn_x2` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | [6, 6] | `torch.bfloat16` | `torch_npu.float4_e2m1fn_x2` | `torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | [6, 6] | `torch.bfloat16` |
 
-## Examples
+## Example
 
 - Single-operator call
 
     - T-T quantization scenario
 
         ```python
+        # Under T-T quantization, each card generates send/receive counts according to the target rank and expert organization, and executes grouped matrix multiplication after exchanging routing tokens.
         import torch
         import torch_npu
         import torch.distributed as dist
@@ -248,7 +249,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
             mp.spawn(run_npu_alltoallv_quant_gmm, args=(world_size, master_ip, master_port), nprocs=world_size, join=True)
         ```
 
-    - mx quantization scenario (mxfp8)
+    - MX quantization scenario (mxfp8)
 
         ```python
         import torch
@@ -338,7 +339,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
             mp.spawn(run_npu_alltoallv_quant_gmm, args=(world_size, master_ip, master_port), nprocs=world_size, join=True)
         ```
 
-    - mx quantization scenario (mxfp4)
+    - MX quantization scenario (mxfp4)
 
         ```python
         import torch
@@ -503,9 +504,8 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
             input_scale = torch.randn(gmm_x_scale, dtype=torch.float32).npu()
             weight_scale = torch.randn(gmm_w_scale, dtype=torch.float32).npu()
 
-            model = ALLTOALLV_GMM_GRAPH_Model()
             npu_backend = torchair.get_npu_backend(compiler_config=None)
-            # Static graph: dynamic=False dynamic graph: dynamic=True
+            # Static graph: dynamic=False; dynamic graph: dynamic=True
             model = torch.compile(ALLTOALLV_GMM_GRAPH_Model(), backend=npu_backend, dynamic=False)
             print(model(_gmm_x=input,
                         _gmm_weight=weight,

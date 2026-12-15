@@ -17,14 +17,14 @@
 
 ## Function
 
-Obtains the format information of an NPU tensor and returns an `int64_t` value.
+Obtains the format information of the NPU tensor. The return value is of type `int64_t`.
 
 > [!NOTICE]  
-> This API is typically used together with `empty_with_format` when allocating memory in an NPU proprietary format.
+> This API is typically used in conjunction with `empty_with_format` when allocating memory in an NPU private format.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUFormat.h
+torch_npu/csrc/core/npu/NPUFormat.h
 
 ## Prototype
 
@@ -34,4 +34,4 @@ int64_t at_npu::native::get_npu_format(const at::Tensor& self)
 
 ## Parameters
 
-`self` (`Tensor`): Tensor whose format information is to be obtained.
+**`self`** (`Tensor`): Required. The tensor whose format information is to be obtained.

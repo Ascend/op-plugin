@@ -20,7 +20,7 @@
 
 ## Function
 
-Obtains the data types supported by the NPU device. A device may support multiple data types.
+Obtains the data types supported by NPU automatic mixed precision (AMP). A device may support more than one data type.
 
 ## Prototype
 
@@ -38,7 +38,8 @@ torch_npu.npu.get_amp_supported_dtype()
 import torch
 import torch_npu
 
+# Query and print the list of data types currently supported by NPU automatic mixed precision.
 supported_dtypes = torch_npu.npu.get_amp_supported_dtype()
-print (f"AMP data types supported by the NPU: {supported_dtypes}")
+print(f"AMP data types supported by NPU: {supported_dtypes}")
 
 ```

@@ -17,29 +17,29 @@
 
 ## Function
 
-Replaces the native `roll` operation in Swin Transformer with an NPU-optimized implementation.
+Replaces the native `roll` operation in Swin Transformer with an NPU affinity implementation.
 
 ## Prototype
 
 ```python
-torch_npu.contrib.function.roll(input1, shifts, dims)
+torch_npu.contrib.function.roll(x, shifts, dims)
 ```
 
 ## Parameters
 
-- **`input1`** (`Tensor`): Input tensor.
-- **`shifts`** (`Tuple[int]`): Roll offsets for each dimension.
-- **`dims`** (`Tuple[int]`): Dimensions to roll.
+- **x** (`Tensor`): Required. 4D input tensor with shape `(N, H, W, C)`.
+- **`shifts`** (`Tuple` of `ints`): Required. Two integers representing the circular shifts on the 1st and 2nd dimensions, respectively. Negative values roll in the opposite direction, and shifts exceeding the dimension size are taken modulo the dimension size.
+- **`dims`** (`Tuple` of `ints`): Required. Pass `(1, 2)`. The current implementation is fixed to roll on the 1st and 2nd dimensions.
 
 ## Return Values
 
 `Tensor`
 
-Rolled output tensor.
+The result after rolling.
 
 ## Constraints
 
-**`input1`** must be a 4D tensor. The lengths of `shifts` and `dims` must be `2`.
+`x` is a 4-dimensional tensor arranged as `(N, H, W, C)`. Both `shifts` and `dims` have a length of 2.
 
 ## Example
 

@@ -14,7 +14,7 @@
 
 ## Function
 
-- Function: BlockSparseAttention, that is, sparse attention computation. It supports the block-level sparse mode, in which `block_sparse_mask` specifies the KV blocks selected by each Q block, implementing efficient sparse attention.
+- Description: BlockSparseAttention, that is, sparse attention computation. It supports the block-level sparse mode, in which `block_sparse_mask` specifies the KV blocks selected by each Q block, implementing efficient sparse attention.
 
 - Formulas: The sparse block size is blockShapeX × blockShapeY, and `block_sparse_mask` specifies the sparse mode:
 
@@ -30,13 +30,13 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 ## Parameters
 
-- **`query`** (`Tensor`): Required. Query in the attention, $query$ in the formula. The data layout can be ND. The data type can be `torch.float16` or `torch.bfloat16`.
-  - TND: the shape is `[totalQTokens, headNum, headDim]`;
-  - BNSD: the shape is `[batch, headNum, maxQSeqLength, headDim]`;
+- **`query`** (`Tensor`): Required. Query in attention, $query$ in the formula. The data layout is $ND$; supported data types are `torch.float16` and `torch.bfloat16`.
+  - TND: shape is `[totalQTokens, headNum, headDim]`.
+  - BNSD: shape is `[batch, headNum, maxQSeqLength, headDim]`.
 
 - **`key`** (`Tensor`): Required. Key in the attention, $key$ in the formula. The data layout can be ND. The data type must be identical to that of `query`.
-  - TND: the shape is `[totalKvTokens, numKeyValueHeads, headDim]`;
-  - BNSD: the shape is `[batch, numKeyValueHeads, maxKvSeqLength, headDim]`;
+  - TND: shape is `[totalKvTokens, numKeyValueHeads, headDim]`.
+  - BNSD: shape is `[batch, numKeyValueHeads, maxKvSeqLength, headDim]`.
 
 - **`value`** (`Tensor`): Required. Value in the attention, $value$ in the formula. The shape and data type must be identical to those of `key`.
 
@@ -44,13 +44,13 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 - **`block_shape`** (`list[int]`): Required. Block shape for sparse computation. It must contain at least two elements, such as `[blockShapeX, blockShapeY]`, and all values must be greater than 0. `blockShapeX` represents the block size along the Q dimension, and `blockShapeY` represents the block size along the KV dimension. **`blockShapeY` must be a multiple of 128.**
   <!-- npu="A3,910b" id4 -->
-  - On Atlas A2 products and Atlas A3 products: **blockShapeY must be a multiple of 128**.
+  - In the Atlas A2 products and Atlas A3 products: **blockShapeY must be a multiple of 128**.
   <!-- end id4 -->
   <!-- npu="950" id8 -->
   - Ascend 950DT products: **blockShapeY must be a multiple of 16**.
   <!-- end id8 -->
 
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`q_input_layout`** (`str`): Optional. Layout of `query`. The default value is `"TND"`. Currently, only `"TND"` and `"BNSD"` are supported.
 
@@ -60,16 +60,16 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 - **`scale_value`** (`float`): Optional. Scaling factor. The default value is `0.0`, and it is typically set to $D^{-0.5}$.
 
-- **`inner_precise`** (`int`): Optional. Softmax precision mode. The default value is `1`. Valid values are `0` (high accuracy mode using `torch.float32` intermediate results) or `1` (high performance mode using `torch.float16` intermediate results). **When `query`, `key`, or `value` uses the `torch.bfloat16` data type, only `0` is supported.**
+- **`inner_precise`** (`int`): Optional. Softmax calculation precision, default `value` is `1`. `0` means intermediate results in `torch.float32` (high precision), `1` means intermediate results in `torch.float16` (better performance), `4` means mixed precision computation.
   <!-- npu="950" id5 -->
-  - Ascend 950DT products: only `4` is supported.
+  - Ascend 950DT products: When the input is `torch.float16` or `torch.bfloat16`, you must explicitly pass `0` or `4`.
   <!-- end id5 -->
   <!-- npu="A3,910b" id9 -->
-  - Atlas A2 products and Atlas A3 products: only `0` or `1` is supported.
+  - Atlas A2 products, Atlas A3 products: Support `0` and `1` when input is `torch.float16`; must explicitly pass `0` when input is `torch.bfloat16`.
   <!-- end id9 -->
 - **`actual_seq_lengths`** (`list[int]`): Optional. Actual sequence lengths of `query` per batch, used in variable-length sequence scenarios.
   - **Required when `q_input_layout` is `"TND"`**: in TND, the shape of `query` is `[totalQTokens, headNum, headDim]`. If there is no batch dimension, the operator cannot infer the `query` length of each batch from the shape.
-  - **Optional when `q_input_layout` is `"BNSD"`**: in BNSD, the shape of `query` is `[batch, headNum, maxQSeqLength, headDim]`. If this parameter is not passed, the operator uses S (maxQSeqLength) in the shape as the sequence length. If it is passed, the operator uses the actual length specified by this parameter.
+  - **Optional when `q_input_layout` is 'BNSD'': In BNSD, the `query` shape in BNSD is `[batch, headNum, maxQSeqLength, headDim]`. When not passed, the operator treats the sequence length as the S(maxQSeqLength) in shape. When passed, it is processed according to the actual length specified by this parameter.
 
 - **`actual_seq_lengths_kv`** (`list[int]`): Optional. Actual sequence lengths of `key` and `value` per batch, used in variable-length sequence scenarios.
   - **Required when `kv_input_layout` is `"TND"`**: in TND, the shape of `key`/`value` is `[totalKvTokens, numKeyValueHeads, headDim]`. If there is no batch dimension, the operator cannot infer the kv length of each batch from the shape.
@@ -81,7 +81,7 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 - **`attention_out`** (`Tensor`): $attentionOut$ in the formula. The data type and layout must be identical to those of `query`, and the last dimension matches the `headDim` of `value`.
 - **`softmax_lse`** (`Tensor`): Log-sum-exp intermediate result of Softmax computation. The data type is `torch.float32`. This tensor is returned only when `softmax_lse_flag` is set to `1`.
-  - For TND, the shape is `[totalQTokens, headNum, 1]`;
+  - During TND, the shape is `[totalQTokens, headNum, 1]`.
   - For BNSD, the shape is `[batch, headNum, maxQSeqLength, 1]`.
 
 ## Constraints
@@ -92,12 +92,22 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 - The sequence length does not need to be divisible by `block_shape`. The number of blocks is calculated by rounding up.
 - The forward path currently supports headDim=64 or 128. The backward path currently supports headDim=128.
 - The backward path supports `q_input_layout` and `kv_input_layout` both being `"BNSD"` or both being `"TND"`, and supports MHA and GQA scenarios. In the MHA scenario, $N1 = N2$. In the GQA scenario, $N1 > N2$ and $N1 \% N2 = 0$ must be satisfied, where $N1$ is the number of heads of `query` and $N2$ is the number of heads of `key`/`value`.
+<!-- npu="950" id10 -->
+- On the Ascend 950DT series, the reverse path requires the sequence lengths of `query`, `key`, and `value` to be consistent: in the 'BNSD' layout, the sequence length of all three is equal; in the 'TND' layout, the total number of tokens in all three is equal.
+<!-- end id10 -->
 
 ## Example
 
-Single-operator call:
+Single-operator call
 
-- BNSD layout
+<!-- npu="A3,910b" id10 -->
+- Atlas A2 products, Atlas A3 products: Examples use the default computing precision.
+<!-- end id10 -->
+<!-- npu="950" id11 -->
+- Ascend 950DT products: Set `inner_precise` to `0` or `4`.
+<!-- end id11 -->
+
+- BNSD Layout
 
     ```python
     import torch
@@ -106,7 +116,7 @@ Single-operator call:
     B, N, S, D = 2, 8, 32, 64
     num_kv_heads = 8
     scale_value = 1.0 / (D ** 0.5)
-    block_shape = [128, 128]  # blockShapeY must be a multiple of 128
+    block_shape = [128, 128]
     ceil_q = (S + block_shape[0] - 1) // block_shape[0]
     ceil_kv = (S + block_shape[1] - 1) // block_shape[1]
 
@@ -123,7 +133,7 @@ Single-operator call:
     print(attention_out.shape)  # (B, N, S, D)
     ```
 
-- TND layout
+- TND Layout
 
     ```python
     import torch
@@ -132,7 +142,7 @@ Single-operator call:
     T, N, D = 32, 8, 64
     num_kv_heads = 8
     scale_value = 1.0 / (D ** 0.5)
-    block_shape = [128, 128]  # blockShapeY must be a multiple of 128
+    block_shape = [128, 128]
     ceil_q = (T + block_shape[0] - 1) // block_shape[0]
     ceil_kv = (T + block_shape[1] - 1) // block_shape[1]
 

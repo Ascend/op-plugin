@@ -20,7 +20,7 @@
 
 ## Function
 
-Ends the dump process and triggers a write of the dump data to the drive.
+Ends the model data dump, turns off the dump switch, and stops collection. It is usually called after the required model execution is completed.
 
 ## Prototype
 
@@ -30,19 +30,21 @@ torch_npu.npu.finalize_dump()
 
 ## Example
 
+Replace the path with a Dump JSON configuration file that already exists on the local machine. For configuration file requirements, refer to [set_dump]((beta)torch_npu-npu-set_dump.md)
+
 ```python
 >>> import torch
 >>> import torch_npu
 >>>
->>> # 1. Initialize dump.
+>>> # 1. Initialize Dump
 >>> torch_npu.npu.init_dump()
 >>>
->>> # 2. Specify the dump configuration file path. The actual path of dump.json is user-defined and is used here only as an example.
+>>> # 2. Specify the path of the Dump configuration file. The actual path of dump.json is specified by the user; this is just an example
 >>> torch_npu.npu.set_dump("/home/HwHiAiUser/dump.json")
 >>>
->>> # 3. Run model inference (example).
+>>> # 3. Execute model inference (example)
 >>> # output = model(input_data)
 >>>
->>> # 4. Finalize dump.
+>>> # 4. End Dump
 >>> torch_npu.npu.finalize_dump()
 ```

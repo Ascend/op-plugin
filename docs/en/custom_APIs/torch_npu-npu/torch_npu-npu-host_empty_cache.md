@@ -53,10 +53,12 @@ None
 ## Example
 
 ```python
->>> import torch
->>> import torch_npu
->>> x = torch.empty([1024, 1024]).pin_memory()
->>> del x
->>> torch_npu.npu.host_empty_cache()
->>> print(torch_npu.npu.host_memory_stats())
+import torch
+import torch_npu
+# First, request a page-locked host memory.
+x = torch.empty([1024, 1024]).pin_memory()
+del x
+# Free the host memory cache in the allocator after deleting x.
+torch_npu.npu.host_empty_cache()
+print(torch_npu.npu.host_memory_stats())
 ```

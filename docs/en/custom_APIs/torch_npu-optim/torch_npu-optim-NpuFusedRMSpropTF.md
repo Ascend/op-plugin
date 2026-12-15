@@ -17,7 +17,7 @@
 
 ## Function
 
-Provides a high-performance RMSpropTF optimizer implemented through tensor fusion. RMSpropTF is an RMSprop variant provided in the timm (pytorch-image-models) library. Its implementation is aligned with the behavior of TensorFlow-style RMSprop. It differs from `torch.optim.RMSprop` in initialization methods, epsilon placement, and momentum update order. The core functionality is compatible with `torch.optim.RMSprop`. For details about the functions and principles of RMSpropTF, see [https://github.com/huggingface/pytorch-image-models/blob/main/timm/optim/rmsprop_tf.py\#L14](https://github.com/huggingface/pytorch-image-models/blob/main/timm/optim/rmsprop_tf.py#L14).
+High-performance RMSpropTF optimizer implemented through tensor fusion. RMSpropTF is a variant of RMSprop provided in the timm library (pytorch-image-models). Its implementation aligns with the behavior of the TensorFlow version of RMSprop (hence the suffix 'TF'), and differs from `torch.optim.RMSprop` in details such as initialization method, position of epsilon addition, and order of momentum updates. Its core functionality is compatible with torch.optim.RMSprop. For the functionality and principle of RMSpropTF, refer to [the implementation of RMSpropTF in the timm library](https://github.com/huggingface/pytorch-image-models/blob/main/timm/optim/rmsprop_tf.py#L14).
 
 ## Prototype
 
@@ -45,40 +45,25 @@ Object of the `NpuFusedRMSpropTF` type.
 
 The implementation mechanism of `NpuFusedRMSpropTF` requires that each model parameter object inside `params` must not be reallocated during use. Otherwise, unpredictable results may occur. Operations that cause model parameter objects to be reallocated include, but are not limited to:
 
-- Calling `.cpu()` on the model or its submodules
-- Pointing a model parameter object to a new object
-- Setting a model parameter object to `None`
+- Perform the `.cpu()` operation on the model or its submodules:.
+- Point the model parameter object to a new object.
+- Set the model parameter object to `None`.
 
 `NpuFusedRMSpropTF` works normally when performing in-place computations on model parameter objects or reading parameter values.
 
 ## Example
 
+Construct an NPU parameter and its simulated gradient, and save a copy before the update. Then create an NpuFusedRMSpropTF optimizer and perform one step update. Finally, assert that the parameter has changed; a successful assertion indicates that the optimizer update took effect.
+
 ```python
 import torch
-from torch_npu.npu.amp import GradScaler, autocast
-from torch_npu.optim import NpuFusedRMSpropTF 
+from torch_npu.optim import NpuFusedRMSpropTF
 
-def _create_simple_params_and_grads():
-    params = [
-        torch.arange(6).reshape(2, 3).float().npu(),
-        torch.arange(12).reshape(4, 3).float().npu(),
-        torch.arange(6).reshape(2, 3).half().npu(),
-        torch.arange(12).reshape(4, 3).half().npu(),
-        torch.arange(15).reshape(5, 3).float().npu(),
-        torch.arange(18).reshape(6, 3).half().npu(),
-        torch.arange(6).reshape(2, 3).float().npu()
-    ]
+param = torch.nn.Parameter(torch.tensor([1.0, 2.0], device="npu"))
+param.grad = torch.tensor([0.01, -0.02], device="npu")
+before = param.detach().clone()
 
-    for i, p in enumerate(params):
-        if i < len(params) - 1:
-            p.requires_grad = True
-            p.grad = p.clone().detach() / 100.
-
-    return params
-
-opt_kwargs = dict(eps=0.001, lr=0.01, weight_decay=1e-5)
-params = _create_simple_params_and_grads()
-fused_opt = NpuFusedRMSpropTF(params, **opt_kwargs)
-with torch.no_grad():
-    fused_opt.step()
+optimizer = NpuFusedRMSpropTF([param], eps=0.001, lr=0.01, weight_decay=1e-5)
+optimizer.step()
+assert not torch.equal(before, param.detach())
 ```

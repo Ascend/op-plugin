@@ -14,7 +14,7 @@
 
 - **Formulas**:
 
-  The formulas for different quantization scenarios are as follows. For more information about quantization, see [Quantization](https://gitcode.com/cann/ops-math/blob/9.2.0/docs/en/context/quant_mode_introduction.md) in the *CANN Operator Library*.
+  The formulas for different quantization scenarios are as follows. For more information about quantization technology, see [Quantization Introduction](https://gitcode.com/cann/ops-math/blob/9.2.0/docs/en/context/quant_mode_introduction.md) in the 'CANN Operator Library'.
 
   - T-T/T-C quantization scenario:
 
@@ -49,28 +49,28 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
 > - K: Size of the reduce axis of the matrix multiplication. The value range is 1 to 2147483647.
 > Note: When M, N, or K is the innermost axis of the input matrix, the value must be less than 2097152.
 
-- **`self`** (`Tensor`): **Required**. Matrix to be accumulated. The data type can be `torch.float32`. The Tensor can be 3D with shape `(g, M, N)`. The data layout can be ND.
-- **`x1`** (`Tensor`): **Required**. Left matrix in the matrix multiplication. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. The Tensor can be 2D with shape `(K, M)`. For `torch_npu.hifloat8`, the optional parameter `x1_dtype` must be set to the corresponding type. In this case, the `dtype` of `x1` itself does not take effect, but the `dtype` of `x1` itself must still be an 8-bit data type to ensure the correct shape. The data layout can be ND.
-- **`x2`** (`Tensor`): **Required**. Right matrix in the matrix multiplication. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, or `torch_npu.hifloat8`. The Tensor can be 2D with shape `(K, N)`. For `torch_npu.hifloat8`, the optional parameter `x2_dtype` must be set to the corresponding type. In this case, the `dtype` of `x2` itself does not take effect, but the `dtype` of `x2` itself must still be an 8-bit data type to ensure the correct shape. The data layout can be ND.
-- **`x2_scale`** (`Tensor`): **Required**. Scaling factor of the right matrix in the matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`. The shape can have 1 to 3 dimensions. For `torch.float8_e8m0fnu`, the optional parameter `x2_scale_dtype` must be set to the corresponding type. In this case, the `dtype` of `x2_scale` itself does not take effect, but the `dtype` of `x2_scale` itself must still be an 8-bit data type to ensure the correct shape. The data layout can be ND.
-- **`group_list`** (`Tensor`): **Required**. Distribution of matmul sizes along the input and output group axis. The data type can be `torch.int64`. The Tensor is 1D with shape `(g,)`. The data layout can be ND. When `group_list_type` is 0, `group_list` must be a non-negative monotonically non-decreasing sequence, and the last value must not be greater than the first dimension of the input Tensor. When `group_list_type` is 1, `group_list` must be a non-negative sequence, and the sum of the values must not be greater than the first dimension of the input Tensor. The values in `group_list` constrain the valid part of the output data. The part not specified in `group_list` does not participate in the update.
-- **`*`**: Variables before it are position-dependent and must be provided in order. Variables after it are optional and position-independent; they must be assigned by using key-value pairs. If not assigned, their default values are used.
-- **`x1_scale`** (`Tensor`): **Optional**. Scaling factor of the left matrix in the matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`. The shape can have 1, 2, or 3 dimensions. For `torch.float8_e8m0fnu`, the optional parameter `x1_scale_dtype` must be set to the corresponding type. In this case, the `dtype` of `x1_scale` itself does not take effect, but the `dtype` of `x1_scale` itself must still be an 8-bit data type to ensure the correct shape. The data layout can be ND.
+- **`self`** (`Tensor`): **Required**. Matrix to be accumulated. The data type can be `torch.float32`. The tensor can be 3D with shape `(g, M, N)`. The data layout can be ND.
+- **`x1`**(`Tensor`): **Required**. Left matrix in matrix multiplication. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.hifloat8`, or `torch.float4_e2m1fn_x2`. Tensor's support is 2D. When passed to this API, the shape is \(M, K\). The example first creates a tensor for the \(K, M\) layout, then performs transpose. When `torch_npu.hifloat8` is used, `x1_dtype` must be set to the corresponding type. At this point, 'x1''s `dtype` is no longer active, but 'x1'''s `dtype` must still be guaranteed to be an 8-bit data type to ensure the correct shape. When the data type is `torch.float4_e2m1fn_x2`, M must be even, and K\*M≠2. The data layout can be $ND$.
+- **`x2`**(`Tensor`): **Required**. Right matrix in matrix multiplication. The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.hifloat8`, or `torch.float4_e2m1fn_x2`. Tensors support 2-dimensional. The shape is \(K, N\). When `torch_npu.hifloat8` is used, `x2_dtype` must be set to the corresponding type. At this point, the `dtype` of `x2` itself is no longer active, but it must still be ensured that 'x2'' is an 8-bit data type to ensure the shape is correct. When the data type is `torch.float4_e2m1fn_x2`, N must be even, and K\*N≠2. The data layout can be $ND$.
+- **`x2_scale`** (`Tensor`): **Required**. Scaling factor of the right matrix in matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`, and the shape supports 1-3 dimensions. When `torch.float8_e8m0fnu` is used, `x2_scale_dtype` must be set to the corresponding type. In this case, the `dtype` of `x2_scale` itself no longer applies, but it is still required that the `dtype` of `x2_scale` is an 8-bit data type to ensure the shape is correct. The data layout can be $ND$.
+- **`group_list`**(`Tensor`): **Required**. Matmul size distribution in the input and output grouping axis directions. The data type can be `torch.int64`, 1-dimensional tensor, shape is \(g, \), and the data layout can be $ND$. When `group_list_type` is 0, `group_list` must be a non-negative, monotonic, non-decreasing sequence, and the last value must not exceed the first dimension of the input tensor. When `group_list_type` is 1, `group_list` must be a non-negative sequence, and the sum of values must not exceed the first dimension of the input tensor. The value in `group_list` constrains the valid portion of the output data; unspecified portions in `group_list` will not participate in updates.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`x1_scale`** (`Tensor`): **Optional**. Scaling factor of the left matrix in matrix multiplication. The data type can be `torch.float8_e8m0fnu` or `torch.float32`. The shape can be 1D, 2D, or 3D. When `torch.float8_e8m0fnu` is used, `x1_scale_dtype` must be set to the corresponding type. In this case, the `dtype` of `x1_scale` itself will no longer take effect, but it is still necessary to ensure that the `dtype` of `x1_scale` is an 8-bit data type to ensure the shape is correct. The data layout can be $ND$.
 - **`group_list_type`** (`int`): **Optional**. Expression form of `group_list`. The data type can be `int32`.
 
   - 0: Default value. The values in `group_list` are the cumulative sum (cumsum) of the group axis sizes.
   - 1: The values in `group_list` are the size of each group on the group axis.
 
-- **`group_sizes`** (`List[int]`): **Optional**. The list size is 3, indicating how many parameters on the M, N, and K axes share one scaling factor. The data type can be `torch.int32`. Currently, only the default value None is supported.
+- **`group_sizes`** (`List[int]`): **Optional**. A list of size 3, representing the number of elements sharing a scaling factor along the three axes in the order of `M`, `N`, and `K`. The default value is `None`. The current version only supports the default value None, and other values are not supported. The data type can be `torch.int32`.
 - **`x1_dtype`** (`int`): **Optional**. Used to explicitly specify the data type of `x1` when `x1` cannot be represented by a native torch data type.
 
   - None: Default value. The actual data type of the input `x1` is the same as the `dtype` of the input `x1`.
-  - The actual data type of the input `x1`. Currently, only `torch_npu.hifloat8` is supported.
+  - Assign a real data type to the input `x1`. Currently only `torch_npu.hifloat8` and `torch.float4_e2m1fn_x2` are supported.
 
 - **`x2_dtype`** (`int`): **Optional**. Used to explicitly specify the data type of `x2` when `x2` cannot be represented by a native torch data type.
 
   - None: Default value. The actual data type of the input `x2` is the same as the `dtype` of the input `x2`.
-  - The actual data type of the input `x2`. Currently, only `torch_npu.hifloat8` is supported.
+  - Assign a real data type to the input `x2`. Currently only `torch_npu.hifloat8` and `torch.float4_e2m1fn_x2` are supported.
 
 - **`x1_scale_dtype`** (`int`): **Optional**. Used to explicitly specify the data type of `x1_scale` when `x1_scale` cannot be represented by a native torch data type.
 
@@ -84,11 +84,11 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
 
 ## Return Values
 
-**`self`** (`Tensor`): Final result matrix obtained by adding the result of the groupedMatmul computation to the matrix to be accumulated. The data type, shape, and data layout are the same as those of the input `self`.
+**`self`** (`Tensor`): The final result matrix obtained by adding the matrix to be accumulated after the GroupedMatmul computation, with the data type, shape, and data format all consistent with the input `self`.
 
 ## Constraints
 
-- This API supports training scenarios.
+- This API can be used in training scenarios.
 - This API supports single-operator mode and TorchAir graph mode.
 - The first dimension of `group_list` supports a maximum of 1024 groups.
 - Data type constraints
@@ -96,21 +96,25 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   | Scenario | x1 | x2 | x2_scale | x1_scale | self |
   | --- | --- | --- | --- | --- | --- |
   | T-T/T-C quantization | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.float32` | `torch.float32` | `torch.float32` |
-  | MX quantization | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | `torch.float32` |
+  | MXFP8 quantization | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | `torch.float32` |
+  | MXFP4 quantization | `torch.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | `torch.float32` |
 
 - Shape constraints
 
   | Scenario | x2_scale | x1_scale |
   | --- | --- | --- |
-  | T-T/T-C quantization | pertensor scenario: 2D or 1D Tensor with shape `(g, 1)` or `(g,)`; perchannel scenario: 2D Tensor with shape `(g, N)` | 2D or 1D Tensor with shape `(g, 1)` or `(g,)` |
-  | MX quantization | 3D Tensor with shape `((K / 64) + g, N, 2)` | 3D Tensor with shape `((K / 64) + g, M, 2)` |
+  | T-T/T-C quantization | pertensor scenario: 2D or 1D tensor with shape `(g, 1)` or `(g,)`; perchannel scenario: 2D tensor with shape `(g, N)` | 2D or 1D tensor with shape `(g, 1)` or `(g,)` |
+  | MX quantization | 3D tensor with shape `((K / 64) + g, N, 2)` | 3D tensor with shape `(M, (K / 64) + g, 2)` |
 
-## Examples
+- Non-contiguous tensors are not supported for the in-place addition target `self`.
+
+## Example
 
 - Single-operator call
   - T-C quantization scenario
 
     ```python
+    # Use the quantization scale of the T-C scenario to dequantize the grouped matrix multiplication results, then accumulate them into the target y.
     import torch
     import torch_npu
     M = 576
@@ -127,9 +131,10 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
     print(y.cpu())
     ```
 
-  - MX quantization
+  - MX Quantization (MXFP8)
 
     ```python
+    # For MX scenarios, scales are passed in by group, and the result of the matrix multiplication is accumulated in place into the existing y.
     import torch
     import torch_npu
     M = 576
@@ -146,10 +151,40 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
     print(y.cpu())
     ```
 
+  - MX Quantization (MXFP4)
+
+    ```python
+    import torch
+    import torch_npu
+
+    DEV = "npu:2"
+    M = 576
+    N = 7168
+    K = 512
+    G = 4
+    R = (K + 63) // 64 + G
+
+    group_list = torch.tensor([8, 181, 415, 512], dtype=torch.int64).to(DEV)
+    y = torch.ones((G, M, N), dtype=torch.float32).to(DEV)
+    x1 = torch.full((K, M // 2), 0x22, dtype=torch.uint8).view(torch.float4_e2m1fn_x2).to(DEV).transpose(0, 1)
+    x2 = torch.full((K, N // 2), 0x22, dtype=torch.uint8).view(torch.float4_e2m1fn_x2).to(DEV)
+    x1_scale = torch.full((R, M, 2), 127, dtype=torch.uint8).to(DEV).transpose(0, 1)
+    x2_scale = torch.full((R, N, 2), 127, dtype=torch.uint8).to(DEV)
+    y = torch_npu.npu_add_quant_gmm_(
+        y, x1, x2, x2_scale, group_list,
+        x1_scale=x1_scale,
+        group_list_type=0,
+        x1_scale_dtype=torch_npu.float8_e8m0fnu,
+        x2_scale_dtype=torch_npu.float8_e8m0fnu,
+    )
+    print(y.shape, y.dtype)
+    ```
+
 - Graph mode call
   - T-C quantization scenario
 
     ```python
+    # Use the quantization scale of the T-C scenario to dequantize the grouped matrix multiplication results, then accumulate them into the target y.
     import torch
     import torch.nn as nn
     import torch_npu
@@ -190,6 +225,7 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   - MX quantization
 
     ```python
+    # For MX scenarios, scales are passed in by group, and the result of the matrix multiplication is accumulated in place into the existing y.
     import torch
     import torch.nn as nn
     import torch_npu

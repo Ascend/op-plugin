@@ -38,7 +38,7 @@ torch_npu.profiler.profile.enable_profiler_in_child_thread(record_shapes=False, 
 
 ## Parameters
 
-- **`record_shapes`** (`bool`): Optional. Specifies whether to record input shapes and input types of operators. Valid values are:
+- **`record_shapes`** (`bool`): Optional. Records the operator's InputShapes and InputTypes. Valid values are:
 
   - `True`: enabled
   - `False`: disabled
@@ -47,7 +47,7 @@ torch_npu.profiler.profile.enable_profiler_in_child_thread(record_shapes=False, 
 
   This parameter takes effect when `torch_npu.profiler.ProfilerActivity.CPU` is enabled.
 
-- **`profile_memory`** (`bool`): Optional. Specifies whether to record memory allocation status of operators. Valid values are:
+- **`profile_memory`** (`bool`): Optional. Records the memory usage of the operator. Values are:
 
   - `True`: enabled
   - `False`: disabled
@@ -57,7 +57,7 @@ torch_npu.profiler.profile.enable_profiler_in_child_thread(record_shapes=False, 
   > [!NOTE]  
   > Collecting profile data in environments where glibc is earlier than 2.34 can trigger a known glibc bug ([ID: 19329](https://sourceware.org/bugzilla/show_bug.cgi?id=19329)). Upgrading the environment glibc version resolves this issue.
 
-- **`with_stack`** (`bool`): Optional. Specifies whether to record call stack information. This includes call information of the framework layer or CPU operator layer. Valid values are:
+- **`with_stack`** (`bool`): Optional. Records the operator call stack, including call information from both the framework layer and the CPU operator layer. Valid values are:
 
   - `True`: enabled
   - `False`: disabled
@@ -66,7 +66,7 @@ torch_npu.profiler.profile.enable_profiler_in_child_thread(record_shapes=False, 
 
   This parameter takes effect when `torch_npu.profiler.ProfilerActivity.CPU` is enabled.
 
-- **`with_modules`** (`bool`): Optional. Specifies whether to record the module-level Python call stack, which is call information at the framework layer. Valid values are:
+- **`with_modules`** (`bool`): Optional. Records the Python call stack at the modules level, that is, the framework-level call information. Valid values:
 
   - `True`: enabled
   - `False`: disabled
@@ -75,7 +75,7 @@ torch_npu.profiler.profile.enable_profiler_in_child_thread(record_shapes=False, 
 
   This parameter takes effect when `torch_npu.profiler.ProfilerActivity.CPU` is enabled.
 
-- **`with_flops`** (`bool`): Optional. Specifies whether to record floating-point operations of operators. Profile data analysis for this parameter is not supported. Valid values are:
+- **`with_flops`** (`bool`): Optional. Records the operator's floating-point operations (parsing performance data is not currently supported for this parameter). Values are:
 
   - `True`: enabled
   - `False`: disabled
@@ -107,7 +107,7 @@ def infer(device, child_thread):
     if child_thread:
         # Start collecting framework-side data such as torch operators from the child thread
         torch_npu.profiler.profile.enable_profiler_in_child_thread(with_modules=True)
-    
+
     for _ in range(5):
         outputs = model(input_data)
 

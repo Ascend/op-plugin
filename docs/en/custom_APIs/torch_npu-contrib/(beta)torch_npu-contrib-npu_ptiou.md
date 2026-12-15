@@ -1,7 +1,7 @@
 # (beta) torch_npu.contrib.npu_ptiou
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Provides the NPU version of PTIoU computation operations. During computation, no minimum value is added to the overlapping area.
+Provides the PTIoU calculation operation for the NPU version. No tiny values are added for overlapping areas during the calculation.
 
 ## Prototype
 
@@ -30,21 +30,26 @@ torch_npu.contrib.npu_ptiou(boxes1, boxes2, mode="ptiou", is_normalized=False, n
 
 ## Parameters
 
-- **`boxes1`** (`Tensor`): Predicted bounding boxes. This parameter must be 2D with shape `(n, 4)`.
-- **`boxes2`** (`Tensor`): Predicted bounding boxes. This parameter must be 2D with shape `(m, 4)`.
-- **`is_normalized`** (`bool`): Indicates whether the coordinate values have been normalized. The default value is `False`.
-- **`normalized_scale`** (`float`): Normalization scale for restoring coordinates. The default value is `100`.
+- **`boxes1`** (`Tensor`): Required. Predicted detection boxes with shape `(n, 4)`.
+- **`boxes2`** (`Tensor`): Required. Anchor boxes with shape `(m, 4)`.
+- **`mode`** (`str`): Optional. Default value is `"ptiou"`. `"ptiou"` calls `torch_npu.npu_ptiou`, `"iou"` calls `torch_npu.npu_iou`, and other values will raise a `ValueError`.
+- **`is_normalized`** (`bool`): Optional. Specifies whether the coordinate values have been normalized. Default value: `False`.
+- **`normalized_scale`** (`float`): Optional. To set the normalization scale for restoring coordinates, default value is `100`.
 
 ## Constraints
 
-This function is commonly used for matching bounding boxes and anchors. There is currently no corresponding backward operator, so this function cannot be used for `IOU_Loss`. The computation formula adds `0.001` to the denominator to avoid division by zero. When the input bounding boxes are normalized, the `0.001` term may have an excessive impact. You are advised to scale up the input values to reduce the impact of `0.001`.
+This function is commonly used to predict the matching between detection boxes and anchor boxes. Currently, there is no corresponding backward operator, so it cannot be used for IOU_Loss. For normalized coordinates, you can set `is_normalized=True` to scale the coordinates by the specified `normalized_scale`. The specific computation is determined by the selected operator and its device implementation.
 
 ## Example
 
+The example uses the default `ptiou` mode to calculate pairwise matching scores between 32 predicted boxes and 16 anchor boxes.
+
 ```python
->>> import torch
->>> import torch_npu
->>> box1 = torch.randint(0, 256, size=(32, 4)).npu()
->>> box2 = torch.randint(0, 256, size=(16, 4)).npu()
->>> iou = torch_npu.contrib.npu_ptiou(box1, box2)
+import torch
+import torch_npu
+box1 = torch.randint(0, 256, size=(32, 4)).npu()
+box2 = torch.randint(0, 256, size=(16, 4)).npu()
+iou = torch_npu.contrib.npu_ptiou(box1, box2)
 ```
+
+Each score corresponds to a pair of predicted box and anchor box, which can be used for subsequent matching.

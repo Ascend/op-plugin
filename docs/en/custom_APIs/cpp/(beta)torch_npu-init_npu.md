@@ -21,7 +21,7 @@ Initializes the NPU device.
 
 ## Definition File
 
-torch_npu\csrc\libs\init_npu.h
+torch_npu/csrc/libs/init_npu.h
 
 ## Prototype
 
@@ -33,6 +33,6 @@ void torch_npu::init_npu(const at::Device& device)
 
 ## Parameters
 
-- **`device_index`** (`DeviceIndex`): ID of the NPU device to be initialized. The default value is `0`.
-- **`device_str`** (`string`): Name of the device to be initialized.
-- **`device`** (`Device`): NPU device to be initialized.
+- **`device_index`** (`c10::DeviceIndex`): Optional. Device index for the index-based overload. The default value is `0`. If specified explicitly, the NPU device ID must satisfy `0 <= device_index < c10_npu::device_count()`, for example `torch_npu::init_npu(0)`.
+- **`device_str`** (`const std::string&`): Required. Device string for the string-based overload. The format is `npu` or `npu:<device-index>`, for example `torch_npu::init_npu("npu:0")`.
+- **`device`** (`const at::Device&`): Required. Device object for the `at::Device` overload. The device type must be NPU, for example `torch_npu::init_npu(at::Device("npu:0"))`.

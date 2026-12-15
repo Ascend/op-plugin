@@ -38,14 +38,14 @@ torch_npu.npu.mstx.mark(message: str, stream=None, domain: str='default') -> Non
 
 - **`message`** (`str`): Optional. String carrying information for the instrumentation point (default value: `'None'`).
 
-  Requirement on the length of the passed message string: in the msPTI scenario, it must not exceed 255 bytes.
+  Length of the `message` string must not exceed 255 bytes in msPTI scenarios.
 
 - **`stream`** (`torch_npu.npu.Stream`): Optional. Stream used to execute the instrumentation task (default value: `None`).
-  
-  - When set to None, only the instantaneous event on the host side is marked.
-  - When set to a valid stream, the instantaneous events on the host side and the corresponding device side are marked.
-  
-- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is 'default', indicating the default domain. If omitted, the default domain is used.
+
+  - If set to `None`, only instantaneous events on the host are marked.
+  - If set to a valid stream, the instantaneous events on the host and device are marked.
+
+- **`domain`** (`str`): Optional. Name of the domain where instantaneous events are marked. The default value is `'default'`, indicating the default domain. If omitted, the default domain is used.
 
 ## Return Values
 
@@ -55,16 +55,16 @@ None
 
 The following code sample demonstrates the key steps and is for reference only. Do not directly copy or run the code.
 
+Example to enable MSTX collection and collect points from the `default` and `domain1` domains through `mstx_domain_include`. You can also use `mstx_domain_exclude` to exclude specified domains, such as `domain2`. The two filter parameters cannot be configured at the same time.
+
 ```python
 import torch
 import torch_npu
 import time
 experimental_config = torch_npu.profiler._ExperimentalConfig(
     data_simplification=False,
-    # Enable mstx and set the domain filter attribute of mstx_domain_include or mstx_domain_exclude
     mstx=True,
-    mstx_domain_include=['default','domain1']    # Configure the collection of point data for 'default' and 'domain1'
-    # mstx_domain_exclude=['domain2']    # Configure not to collect the point data of 'domain2'. This cannot be configured at the same time as mstx_domain_include.
+    mstx_domain_include=['default','domain1']
 )
 with torch_npu.profiler.profile(
     activities=[torch_npu.profiler.ProfilerActivity.CPU, torch_npu.profiler.ProfilerActivity.NPU],

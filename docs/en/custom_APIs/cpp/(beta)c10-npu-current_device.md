@@ -17,11 +17,11 @@
 
 ## Function
 
-Obtains the NPU device ID. The return value type is `DeviceIndex`. This function is identical to `c10::DeviceIndex c10::cuda::current_device()`.
+Obtains the current NPU device ID. The return type is `DeviceIndex`, the same as `c10::DeviceIndex c10::cuda::current_device()`.
 
 ## Definition File
 
-torch_npu\csrc\libs\init_npu.h
+torch_npu/csrc/libs/init_npu.h
 
 ## Prototype
 

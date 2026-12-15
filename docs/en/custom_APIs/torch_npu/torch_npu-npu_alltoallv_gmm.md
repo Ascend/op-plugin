@@ -11,7 +11,7 @@
 
 ## Function
 
-- **Function**: In an MoE (mixture of experts) network, this API fuses the routed-expert AlltoAllv, Permute, and GroupedMatMul operations and implements parallel fusion with the shared-expert MatMul. Communication is performed before computation.
+- **Function**: In a mixture of experts (MoE) network, this API fuses the routed-expert `AlltoAllv`, `Permute`, and `GroupedMatMul` operations and performs these computations in parallel with the shared-expert MatMul. Communication is performed before computation.
 
 - **Formulas**:
     - Routed experts:
@@ -27,19 +27,19 @@
         gmm\_y = permute\_out \times gmm\_weight
         $$
 
-        - ata\_out is the output of the AlltoAllv communication on gmm\_x, which is used for the subsequent Permute computation.
-        - permute\_out is the output of the Permute computation on ata\_out, which serves as the left matrix of the GroupedMatMul computation of routed experts.
-        - gmm\_weight indicates the right matrix of the GroupedMatMul computation of routed experts.
-        - gmm\_y indicates the output of the GroupedMatMul computation of routed experts.
+        - `ata_out` is the output of `AlltoAllv` communication on `gmm_x` and is used for the subsequent `Permute` computation.
+        - `permute_out` is the output of the `Permute` computation on `ata_out` and serves as the left matrix of the `GroupedMatMul` computation for routed experts.
+        - `gmm_weight` is the right matrix of the `GroupedMatMul` computation for routed experts.
+        - `gmm_y` is the output of the `GroupedMatMul` computation for routed experts.
 
     - Shared experts:
         $$
         mm\_y = mm\_x \times mm\_weight
         $$
 
-        - mm\_x indicates the left matrix of the shared-expert MatMul computation.
-        - mm\_weight indicates the right matrix of the shared-expert MatMul computation.
-        - mm\_y indicates the output of the shared-expert MatMul computation.
+        - `mm_x` is the left matrix of the shared-expert MatMul computation.
+        - `mm_weight` is the right matrix of the shared-expert MatMul computation.
+        - `mm_y` is the output of the shared-expert MatMul computation.
 
 ## Prototype
 
@@ -49,46 +49,45 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 
 ## Parameters
 
-- **`gmm_x`** (`Tensor`): **Required**. Result of AlltoAllv communication and Permute operations, used as the left matrix for the GroupedMatMul computation. The data type can be `torch.float16` or `torch.bfloat16`. This parameter must be 2D with shape `(BSK, H1)`. The data layout can be ND.
-- **`gmm_weight`** (`Tensor`): **Required**. Right matrix for GroupedMatMul. The data type must be identical to that of `gmm_x`. This parameter must be 3D with shape `(e, H1, N1)`. The data layout can be ND.
-- **`hcom`** (`str`): **Required**. Communicator name for expert parallelism. The string length must fall within the range of (0, 128).
-- **`ep_world_size`** (`int`): **Required**. Size of the EP communication domain. CCU supports only intra-node UB-domain interconnection, whereas AICPU supports inter-node UB-domain interconnection.
+- **`gmm_x`** (`Tensor`): **Required**. Input used to produce the left matrix for the `GroupedMatMul` computation after `AlltoAllv` communication and `Permute` operations. The data type can be `torch.float16` or `torch.bfloat16`. This parameter must be 2D with shape `(BSK, H1)`. The data layout can be ND.
+- **`gmm_weight`** (`Tensor`): **Required**. Right matrix for the `GroupedMatMul` computation. The data type must be identical to that of `gmm_x`. This parameter must be 3D with shape `(e, H1, N1)`. The data layout can be ND.
+- **`hcom`** (`str`): **Required**. Communication domain name for expert parallelism. The string length must be in the range `(0, 128)`.
+- **`ep_world_size`** (`int`): **Required**. Size of the EP communication domain. CCU supports only intra-node UB-domain communication, whereas AICPU supports inter-node UB-domain communication.
 
     <!-- npu="A3" id3 -->
-    - Atlas A3 products: the supported values are 8, 16, 32, 64, and 128.
+    - Atlas A3 products: The supported values are `8`, `16`, `32`, `64`, and `128`.
     <!-- end id3 -->
     <!-- npu="950" id4 -->
-    - Ascend 950DT products: the supported values are 2, 4, 8, 16, 32, 64, 128, and 256.
+    - Ascend 950DT products: The supported values are `2`, `4`, `8`, `16`, `32`, `64`, `128`, and `256`.
     <!-- end id4 -->
 
-- **`send_counts`** (`List[int]`): **Required**. Number of tokens sent to other devices. The data type can be `int`. The list length is `e * ep_world_size`, and the maximum value is `256`.
-- **`recv_counts`** (`List[int]`): **Required**. Number of tokens received from other devices. The data type can be `int`. The list length is `e * ep_world_size`, and the maximum value is 256.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`send_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`. The shape of this parameter is `(e * ep_world_size,)`. The data layout can be ND. **This parameter is not supported in the current version**. Retain the default value.
-- **`recv_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`. The shape of this parameter is `(e * ep_world_size,)`. The data layout can be ND. **This parameter is not supported in the current version**. Retain the default value.
-- **`mm_x`** (`Tensor`): **Optional**. Left matrix for shared expert MatMul. This parameter must be provided when shared expert computation is fused. The data type can be `torch.float16` or `torch.bfloat16`. This parameter must be a 2D tensor, with shape `(BS, H2)`.
-- **`mm_weight`** (`Tensor`): **Optional**. Right matrix for shared expert MatMul. This parameter must be provided when shared expert computation is fused. The data type must be identical to that of `mm_x`. This parameter must be a 2D tensor, with shape `(H2, N2)`.
-- **`trans_gmm_weight`** (`bool`): **Optional**. Specifies whether to transpose the right matrix of GroupedMatMul. `True` enables transposition and `False` disables it (the default value).
-- **`trans_mm_weight`** (`bool`): **Optional**. Specifies whether to transpose the right matrix of shared expert MatMul. `True` enables transposition and `False` disables it (the default value).
+- **`send_counts`** (`List[int]`): **Required**. List of token counts sent to other devices. The list length is `e * ep_world_size`, and each element must not exceed `256`.
+- **`recv_counts`** (`List[int]`): **Required**. List of token counts received from other devices. The list length is `e * ep_world_size`, and each element must not exceed `256`.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`send_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`. The shape of this parameter is `(e * ep_world_size,)`. The data layout can be ND. **This parameter is not supported in the current version**. Use the default value.
+- **`recv_counts_tensor`** (`Tensor`): **Optional**. The data type can be `torch.int`. The shape of this parameter is `(e * ep_world_size,)`. The data layout can be ND. **This parameter is not supported in the current version**. Use the default value.
+- **`mm_x`** (`Tensor`): **Optional**. Left matrix for the shared-expert `MatMul`. This parameter must be provided when shared-expert computation is fused. The data type can be `torch.float16` or `torch.bfloat16`. This parameter must be 2D with shape `(BS, H2)`.
+- **`mm_weight`** (`Tensor`): **Optional**. Right matrix for the shared-expert `MatMul`. This parameter must be provided when shared-expert computation is fused. The data type must be identical to that of `mm_x`. This parameter must be 2D with shape `(H2, N2)`.
+- **`trans_gmm_weight`** (`bool`): **Optional**. Specifies whether to transpose the right matrix of the `GroupedMatMul` computation. `True` enables transposition and `False` disables it (the default value).
+- **`trans_mm_weight`** (`bool`): **Optional**. Specifies whether to transpose the right matrix of the shared-expert MatMul computation. `True` enables transposition and `False` disables it (the default value).
 - **`permute_out_flag`** (`bool`): **Optional**. Specifies whether to output the result of the Permute operation. Valid values are `True` (outputs the Permute result) or `False` (does not output it, the default value).
 - **`comm_mode`** (`str`): **Optional**. Communication mode. The default value is `None`.
 
     <!-- npu="A3" id5 -->
-    - Atlas A3 products: the default value is `None`. The supported values are `"ai_cpu"` and `None`. If any value is passed, AICPU communication is used.
+    - Atlas A3 products: The default value is `None`. The supported values are `"ai_cpu"` and `None`. Both values use AICPU communication.
     <!-- end id5 -->
     <!-- npu="950" id6 -->
-    - Ascend 950DT products: the default value is `None`. The supported values are `"ai_cpu"`, `"ccu"`, and `None`. When the value is `None`, AICPU communication is used by default.
+    - Ascend 950DT products: The default value is `None`. The supported values are `"ai_cpu"`, `"ccu"`, and `None`. When the value is `None`, AICPU communication is used by default.
     <!-- end id6 -->
 
 ## Return Values
 
-- **`gmm_y`** (`Tensor`): Computation output, representing the final result of GroupedMatMul. The data type is identical to that of `gmm_x`. This parameter must be 2D with shape `(A, N1)`.
-- **`mm_y`** (`Tensor`): Computation output of the shared expert MatMul. The data type is identical to `mm_x`. This parameter must be 2D with shape `(BS, N2)`. This output is generated only when `mm_x` and `mm_weight` are provided.
-- **`permute_out`** (`Tensor`): Output of the Permute operation. The data type is identical to that of `gmm_x`.
+- **`gmm_y`** (`Tensor`): Output of the `GroupedMatMul` computation. The data type is the same as that of `gmm_x`. This output must be 2D with shape `(A, N1)`.
+- **`mm_y`** (`Tensor`): Output of the shared-expert `MatMul`. The data type is the same as that of `mm_x`. This output must be 2D with shape `(BS, N2)` and is returned only when `mm_x` and `mm_weight` are provided.
+- **`permute_out`** (`Tensor`): Output tensor of the `Permute` operation. This output is returned when `permute_out_flag` is `True`, has the same data type as `gmm_x`, and is `None` otherwise.
 
 ## Constraints
 
-- This API can be used in inference scenarios.
 - This API supports single-operator mode and TorchAir graph mode.
 - **Single-device communication volume requirement**:
 
@@ -99,25 +98,26 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
   - Ascend 950DT products: there is no constraint on the single-device communication volume.
   <!-- end id8 -->
 
-- Description of the variables used in the shapes of the input parameter Tensors:
-  - BSK: number of tokens sent by the current device (BS\*K=BSK), which is the accumulated sum of the send\_counts parameters. The value range is (0, 52428800).
-  - H1: hidden layer size of routed experts. The value range is (0, 65536).
-  - H2: hidden layer size of shared experts. The value range is (0, 12288].
-  - e: number of experts on a single device. e<=32, and the maximum supported value of e\*ep\_world\_size is 256.
-  - N1: head\_num of routed experts. The value range is (0, 65536).
-  - N2: head\_num of shared experts. The value range is (0, 65536).
-  - BS: batch sequence size.
-  - K: number of topK experts selected. The value range of K is [2, 8].
-  - A: number of tokens received by the current device, which is the accumulated sum of the recv\_counts parameters.
-  - The accumulated sum of A on all devices in the EP communication domain is equal to the accumulated sum of BSK on all devices.
+- Variables used in input parameter tensor shapes:
+  - `BSK`: Number of tokens sent by the current device, where `BSK = BS * K`. This value is the sum of `send_counts` and is in the range `(0, 52428800)`.
+  - `H1`: Hidden size of routed experts. The value range is `(0, 65536)`.
+  - `H2`: Hidden dimension of shared experts, where $0 < H2 \le 12288$.
+  - `e`: Number of experts on a single device. `e <= 32`, and the maximum supported value of `e * ep_world_size` is `256`.
+  - `N1`: Head count of routed experts. The value range is `(0, 65536)`.
+  - `N2`: Head count of shared experts. The value range is `(0, 65536)`.
+  - `BS`: Batch sequence size.
+  - `K`: Number of top-K experts selected. The value range is `[2, 8]`.
+  - `A`: Number of tokens received by the current device. This value is the sum of `recv_counts`.
+  - The sum of `A` over all devices in the EP communication domain equals the sum of `BSK` over all devices.
 
-- When CCU communication is used, the data volume of a single AlltoAllv collective communication cannot exceed 256 MB, and the total data volume cannot exceed 16 \* 256 MB. Because the shapes differ, the operator implementation may differ, and the actual supported total communication volume may be slightly less than this value.
+- When performing CCU communication, the maximum communication data per AlltoAllv collective communication should not exceed 256 MB, and the total data volume should not exceed 8 \* 256 MB. Because shapes vary, the operator implementation may differ, so the actual supported total communication volume may be slightly less than this value.
 
 ## Example
 
 - Single-operator call
 
     ```python
+    # Exchange input tokens according to the send and receive counts of the communication group, and have each rank perform grouped matrix multiplication on the received inputs.
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -169,6 +169,7 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
 - Graph mode call
 
     ```python
+    # Exchange input tokens according to the send and receive counts of the communication group, and have each rank perform grouped matrix multiplication on the received inputs.
     import torch
     import torch_npu
     import torch.distributed as dist
@@ -211,7 +212,6 @@ torch_npu.npu_alltoallv_gmm(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
         input = torch.randn(gmm_x, dtype=dtype).npu()
         weight = torch.randn(gmm_w, dtype=dtype).npu()
 
-        model = ALLTOALLV_GMM_GRAPH_Model()
         npu_backend = torchair.get_npu_backend(compiler_config=None)
         # Static graph: dynamic=False; dynamic graph: dynamic=True
         model = torch.compile(ALLTOALLV_GMM_GRAPH_Model(), backend=npu_backend, dynamic=False)

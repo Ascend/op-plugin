@@ -1,5 +1,8 @@
 # (beta) torch_npu.contrib.npu_fused_attention
 
+> [!NOTICE]  
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other metrics cannot be guaranteed. You are advised to use torch_npu.npu_linear and torch_npu.npu_fusion_attention in combination.
+
 ## Supported Products
 
 <!-- npu="A3" id1 -->
@@ -17,7 +20,7 @@
 
 ## Function
 
-Fuses BERT self-attention computations.
+Implementation of BERT self-attention fusion.
 
 ## Prototype
 
@@ -27,19 +30,43 @@ torch_npu.contrib.npu_fused_attention(hidden_states, attention_mask, query_kerne
 
 ## Parameters
 
-- **`hidden_states`** (`Tensor`): Required. Hidden states of the last layer. The data format supports FRACTAL_NZ. The shape is 2D, where dimension 0 must be an integer multiple of 32 and dimension 1 can be 768 or 1024.
-- **`attention_mask`** (`Tensor`): Required. Mask tensor used to mask out token positions that do not need to participate in attention computation (such as padding positions). The data format supports FRACTAL_NZ. This parameter is 4D with shape `(B, 1, S, S)`, where B is the batch size and S is the sequence length.
-- **`query_kernel`** (`Tensor`): Required. Query weight matrix. The data format supports FRACTAL_NZ. The shape is 2D, and dimension 0 can be 768 or 1024.
-- **`key_kernel`** (`Tensor`): Required. Key weight matrix. The data format supports FRACTAL_NZ. The shape is 2D, and dimension 0 can be 768 or 1024.
-- **`value_kernel`** (`Tensor`): Required. Value weight matrix. The data format supports FRACTAL_NZ. The shape is 2D, and dimension 0 can be 768 or 1024.
-- **`query_bias`** (`Tensor`): Required. Query bias. The data format supports ND.
-- **`key_bias`** (`Tensor`): Required. Key bias. The data format supports ND.
-- **`value_bias`** (`Tensor`): Required. Value bias. The data format supports ND.
-- **`scale`** (`double`): Optional. Scaling factor used to compute attention scores. The default value is `1`.
-- **`keep_prob`** (`float`): Optional. Probability of retaining data during computation, equal to `1 - drop_rate`. The default value is `0`.
+- **`hidden_states`** (`Tensor`): Required. The hidden states from the last layer. The data layout can be FRACTAL_NZ. The shape is 2-dimensional, where the 0th dimension must be a multiple of 32, and the 1st dimension supports 768 or 1024.
+- **`attention_mask`** (`Tensor`): Required. A mask tensor used to mask token positions that do not need to participate in attention computation (such as padding positions). The data layout can be FRACTAL_NZ. The shape is 4-dimensional, with shape $(B, 1, S, S)$, where B is the batch size and S is the sequence length.
+- **`query_kernel`** (`Tensor`): Required. The weight matrix for the query. The data layout can be FRACTAL_NZ. The shape is 2-dimensional, with the 0th dimension supporting 768 or 1024.
+- **`key_kernel`** (`Tensor`): Required. The weight matrix for the key. The data layout can be FRACTAL_NZ. The shape is 2-dimensional, with the 0th dimension supporting 768 or 1024.
+- **`value_kernel`** (`Tensor`): Required. The weight matrix for value. The data layout can be FRACTAL_NZ. The shape is 2-dimensional, with the 0th dimension supporting 768 or 1024.
+- **`query_bias`** (`Tensor`): Required. The bias value for the query. The data layout can be ND.
+- **`key_bias`** (`Tensor`): Required. The bias value for the key. The data layout can be ND.
+- **`value_bias`** (`Tensor`): Required. The bias value for value. The data layout can be ND.
+- **`scale`** (`float`): Optional. The scaling factor applied to the attention scores, with a default value of `1`. The operator receives this factor in `float16`. Scaled dot-product attention usually takes `1 / sqrt(head_dim)`, where `head_dim` is the dimension of the attention head.
+- **keep_prob** (`float`): Indicates the probability of keeping elements in dropout, equal to `1 - drop_rate`. The default value is `0`.
 
 ## Return Values
 
 `Tensor`
 
-Self-attention computation result.
+The result of self-attention.
+
+## Example
+
+The following constructs a sequence of length 32, a 768-dimensional hidden state, an all-zero mask, and the tensors required for Q/K/V projection.
+
+```python
+import torch
+import torch_npu
+
+torch.npu.config.allow_internal_format = True
+batch, seq_len, hidden_size = 1, 32, 768
+options = {"device": "npu", "dtype": torch.float16}
+
+hidden = torch_npu.npu_format_cast(
+    torch.randn(batch * seq_len, hidden_size, **options), 29
+)
+mask = torch_npu.npu_format_cast(
+    torch.zeros(batch, 1, seq_len, seq_len, **options), 29
+)
+weight = torch_npu.npu_format_cast(torch.eye(hidden_size, **options), 29)
+bias = torch.zeros(hidden_size, **options)
+```
+
+When calling this API, pass the corresponding weight and bias for each of Q, K, and V. In the example above, `weight` and `bias` can each be passed three times. Because the head dimension is 64, set the scaling factor to `0.125`. If dropout is not required, pass `1.0` as the last positional argument.

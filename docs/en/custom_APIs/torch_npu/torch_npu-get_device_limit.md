@@ -25,13 +25,13 @@ torch.npu.get_device_limit(device) ->Dict
 
 ## Parameters
 
-**`device`** (`Device`): Required. Device ID for resource limit control.
+**`device`** (`int`): Required. Specifies the device number for which to query resource limits, ranging from `0` to `torch.npu.device_count() - 1`.
 
 ## Return Values
 
 `Dict`
 
-Number of Cube and Vector cores for the `device`.
+Represents the number of Cube Cores and Vector Cores on the `Device`.
 
 ## Constraints
 
@@ -40,11 +40,17 @@ None
 ## Example
 
  ```python
->>> import torch
->>> import torch_npu
+ # Set the Cube core and Vector core limits for device 0, then use get_device_limit to check the configuration.
+ import torch
+ import torch_npu
 
->>> torch.npu.set_device(0)
->>> torch.npu.set_device_limit(0,12,20)
->>> print(torch.npu.get_device_limit(0))
-{"cube_core_num":12, "vector_core_num":20}
+ torch.npu.set_device(0)
+ torch.npu.set_device_limit(0,12,20)
+ print(torch.npu.get_device_limit(0))
+ ```
+
+ The output example is as follows:
+
+ ```text
+ {"cube_core_num":12, "vector_core_num":20}
  ```

@@ -17,7 +17,7 @@
 
 ## Function
 
-AI Core performance metric collection items. They are used as the aic\_metrics parameter of the _ExperimentalConfig class.
+Performance metric collection items of AI Core, used as the `aic_metrics` parameter of the `_ExperimentalConfig` class.
 
 ## Class Signature
 

@@ -34,9 +34,9 @@ torch_npu.npu.memory.NPUPluggableAllocator(path_to_so_file, alloc_fn_name, free_
 
 ## Parameters
 
-- **`path_to_so_file`** (`str`): Path to the `.so` library file.
-- **`alloc_fn_name`** (`str`): Memory allocation function name. This name must match the function name in the C/C++ implementation.
-- **`free_fn_name`** (`str`): Memory deallocation function name. This name must match the function name in the C/C++ implementation.
+- **`path_to_so_file`** (`str`): Required. Path to the `.so` file.
+- **`alloc_fn_name`** (`str`): Required. Memory allocation function name. This name must match the function name in the C/C++ implementation.
+- **`free_fn_name`** (`str`): Required. Memory deallocation function name. This name must match the function name in the C/C++ implementation.
 
 ## Constraints
 
@@ -46,7 +46,7 @@ torch_npu.npu.memory.NPUPluggableAllocator(path_to_so_file, alloc_fn_name, free_
 
 ## Example
 
-For details about the complete call example, see [LINK](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py).
+For details about the complete call example, see the [pluggable_allocator_extensions.py test case](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py).
 
 **Python Code Sample**
 
@@ -71,13 +71,14 @@ You are advised to add logging in custom memory allocation and deallocation func
 #include <sys/types.h>
 #include <iostream>
 #include <torch/extension.h>
- 
+
 #include "third_party/acl/inc/acl/acl_base.h"
 #include "third_party/acl/inc/acl/acl_rt.h"
 #include "torch_npu/csrc/core/npu/NPUCachingAllocator.h"
- 
+
 extern "C" {
- 
+
+// The allocation callback receives the number of requested bytes and the device and stream passed in by the caller.
 void* my_malloc(ssize_t size, int device, aclrtStream stream)
 {
     void *ptr;
@@ -85,22 +86,23 @@ void* my_malloc(ssize_t size, int device, aclrtStream stream)
     std::cout<<"alloc ptr = "<<ptr<<", size = "<<size<<std::endl;
     return ptr;
 }
- 
+
+// The callback releases the allocated device memory through aclrtFree.
 void my_free(void* ptr, ssize_t size, int device, aclrtStream stream)
 {
     std::cout<<"free ptr = "<<ptr<<std::endl;
     aclrtFree(ptr);
 }
 }
- 
+
 ```
 
 **Logging**: You can use the built-in `DEBUG`-level logging feature provided by TorchNPU. Ensure that all log files are stored in a secure path.
 
 ```cpp
 #include "torch_npu/csrc/core/npu/npu_log.h"
- 
+
 ASCEND_LOGD("Pluggable Allocator malloc: malloc = %zu", size);
- 
+
 ASCEND_LOGD("Pluggable Allocator free: free= %zu", size);
 ```

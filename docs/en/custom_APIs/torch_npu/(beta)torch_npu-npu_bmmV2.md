@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_bmmV2
 
 > [!NOTICE]  
-> This API is planned for deprecation. Internally, it reshapes the input tensor using `torch.view`/`torch.Tensor.expand` (1D extension and batch-dimension broadcasting), then calls the equivalent `torch.bmm` operation (BatchMatMul), and finally calls `torch.view` to restore the target shape. Use the `torch.bmm` and `Tensor.view()` APIs instead.
+> This API has been deprecated. Internally, it reshapes the input tensor using `torch.view`/`torch.Tensor.expand` (1D expansion, batch dimension broadcasting), then calls operations equivalent to `torch.bmm` (BatchMatMul), and finally uses `torch.view` to the target shape. You can use `torch.bmm` and the `Tensor.view()` API as a replacement.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Multiplies matrix `a` by matrix `b` to produce matrix `a * b`. FakeTensor mode is supported.
+Calculates the matrix product of `self` and `mat2`, supporting FakeTensor mode.
 
 ## Prototype
 
@@ -30,11 +30,11 @@ torch_npu.npu_bmmV2(self, mat2, output_sizes) -> Tensor
 
 ## Parameters
 
-- **`self`** (`Tensor`): Matrix tensor. The shape must have 2 or more dimensions. The data type can be `torch.float16`, `torch.float32`, or `torch.int32`. The data layout can be ND, `NHWC`, or `FRACTAL_NZ`.
-- **`mat2`** (`Tensor`): Matrix tensor. The shape must have 2 or more dimensions. The data type can be `torch.float16`, `torch.float32`, or `torch.int32`. The data layout can be ND, `NHWC`, or `FRACTAL_NZ`.
-- **`output_sizes`** (`List[int]`): Output shape used for matmul backpropagation. The default value is `[]`.
+- **`self`** (`Tensor`): Required. Dimension at least 1. One-dimensional input is calculated using row vectors `(1, K)`. The inner product dimensions of matrix multiplication must be equal, and batch dimensions are aligned according to broadcast rules. The data type can be `torch.float16`, `torch.float32`, or `torch.int32`. Format supports $[ND, NHWC, FRACTAL\_NZ]$.
+- **`mat2`** (`Tensor`): Required. Has at least 1 dimension. One-dimensional input is treated as a column vector `(K, 1)` for computation. Supported data types are `torch.float16`, `torch.float32`, `torch.int32`. Supported formats include $[ND, NHWC, FRACTAL\_NZ]$.
+- **`output_sizes`** (`List[int]`): Required. You can explicitly pass an empty list [] to use the default inferred output shape. If not empty, it specifies an output shape compatible with the result of the matrix multiplication.
 
-## Examples
+## Example
 
 Example 1:
 
@@ -49,7 +49,7 @@ torch.Size([10, 3, 5])
 Example 2:
 
 ```python
-# FakeTensor mode
+# FakeTensor Mode
 >>> from torch._subclasses.fake_tensor import FakeTensorMode
 >>> with FakeTensorMode():
 ...     mat1 = torch.randn(10, 3, 4).npu()

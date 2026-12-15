@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_iou
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -23,7 +23,7 @@
 
 ## Function
 
-Computes the intersection over union (IoU) or intersection over foreground (IoF) based on the ground truth and predicted regions.
+Calculates the Intersection over Union (IoU) or Intersection over Foreground (IoF) based on the ground-truth and predicted regions.
 
 ## Prototype
 
@@ -33,30 +33,37 @@ torch_npu.npu_iou(bboxes, gtboxes, mode=0) -> Tensor
 
 ## Parameters
 
-- **`bboxes`** (`Tensor`): Required. Input tensor.
-- **`gtboxes`** (`Tensor`): Required. Input tensor.
-- **`mode`** (`int`): Optional. Valid values are `0` (IoU mode) or `1` (IoF mode). The default value is `0`.
+- **`bboxes`** (`Tensor`): Required. A floating-point tensor of shape (N, 4), storing the (x1, y1, x2, y2) of each box in order.
+- **`gtboxes`** (`Tensor`): Required. A floating-point tensor of shape (M, 4), with the same data type as bboxes.
+- **`mode`** (`int`): Optional. 0 for IoU mode, 1 for IoF mode. Default value is `0`.
 
 <!-- npu="950" id6 -->
 ## Constraints
 
-Ascend 950DT products: Backward computation is not supported for this API currently.
+Ascend 950DT products: This API does not currently support reverse calculation.
 <!-- end id6 -->
 
 ## Example
 
+Calculate the Intersection over Union (IoU) of two sets of candidate boxes, and output the positions corresponding to the calculated box pairs.
+
 ```python
->>> import torch
->>> import torch_npu
->>> bboxes = torch.tensor([[0, 0, 10, 10],
+import torch
+import torch_npu
+bboxes = torch.tensor([[0, 0, 10, 10],
                            [10, 10, 20, 20],
                            [32, 32, 38, 42]], dtype=torch.float16).to("npu")
->>> gtboxes = torch.tensor([[0, 0, 10, 20],
+gtboxes = torch.tensor([[0, 0, 10, 20],
                             [0, 10, 10, 10],
                             [10, 10, 20, 20]], dtype=torch.float16).to("npu")
->>> output_iou = torch_npu.npu_iou(bboxes, gtboxes, 0)
->>> print(output_iou)
+output_iou = torch_npu.npu_iou(bboxes, gtboxes, 0)
+print(output_iou)
+```
+
+Output of one run:
+
+```text
 tensor([[0.4985, 0.0000, 0.0000],
-        [0.0000, 0.0000, 0.0000], 
+        [0.0000, 0.0000, 0.0000],
        [0.0000, 0.9961, 0.0000]], device='npu:0', dtype=torch.float16)
 ```

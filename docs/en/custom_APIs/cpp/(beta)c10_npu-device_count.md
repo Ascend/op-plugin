@@ -17,14 +17,18 @@
 
 ## Function
 
-Obtains the number of available NPUs. The return value type is `DeviceIndex`.
+Obtains the number of NPU devices visible to the current process.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUFunctions.h
+torch_npu/csrc/core/npu/NPUFunctions.h
 
 ## Prototype
 
 ```cpp
 c10::DeviceIndex c10_npu::device_count()
 ```
+
+## Return Values
+
+`c10::DeviceIndex` represents the number of visible NPU devices. It returns `0` when no NPU is visible. When the returned value `count` is greater than `0`, valid device IDs range from `0` to `count - 1`.

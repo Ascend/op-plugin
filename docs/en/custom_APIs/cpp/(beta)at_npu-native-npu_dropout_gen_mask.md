@@ -21,20 +21,20 @@ Generates a random mask based on the probability `p` during training, which is u
 
 ## Definition File
 
-third_party\op-plugin\op_plugin\include\ops.h
+third_party/op-plugin/op_plugin/include/ops.h
 
 ## Prototype
 
 ```cpp
-at::Tensor npu_dropout_gen_mask(const at::Tensor &self, at::IntArrayRef size, double p, int64_t seed, int64_t offset, c10::optional<bool> parallel, c10::optional<bool> sync)
+at::Tensor npu_dropout_gen_mask(const at::Tensor &self, at::IntArrayRef size, double p, int64_t seed, int64_t offset, c10::optional<bool> parallel, c10::optional<bool> sync);
 ```
 
 ## Parameters
 
-- **`self`** (`Tensor`): Input tensor.
-- **`size`** (`IntArrayRef`): Shape dimensions of the generated mask.
-- **`p`** (`double`): Probability of setting an element to 0.
-- **`seed`** (`int64_t`): Seed that determines the generated random number sequence.
-- **`offset`** (`int64_t`): Random number offset that controls the execution alignment position of the generated random number sequence.
-- **`parallel`** (`bool`): Optional. Specifies whether to enable parallel computation.
-- **`sync`** (`bool`): Optional. Specifies whether to enable synchronized execution.
+- **`self`** (`Tensor`): The input tensor.
+- **`size`** (`IntArrayRef`): The shape of the tensor to which the mask will be applied. The number of elements is calculated by multiplying across dimensions, then rounded up to 128-bit alignment, with every 8 bits packed into one uint8 element.
+- **`p`** (`double`): The probability of setting an element to zero, with a value range of [0, 1].
+- **`seed`** (`int64_t`): The seed for the random number, affects the generated random number sequence.
+- **`offset`** (`int64_t`): The offset of the random number, affecting the position of the generated random number sequence.
+- **`parallel`** (`bool`): Optional. Generates masks on the secondary stream when `true`; uses the current stream when `false`. Defaults to `true` if not specified.
+- **`sync`** (`bool`): Optional. Synchronizes with the original computation flow when `parallel` and `sync` are `true`. Defaults to `false` if not specified.

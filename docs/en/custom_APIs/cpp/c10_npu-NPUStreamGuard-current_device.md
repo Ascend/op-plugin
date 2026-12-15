@@ -15,7 +15,7 @@ Returns the current NPU device set by this stream guard.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUGuard.h
+torch_npu/csrc/core/npu/NPUGuard.h
 
 ## Prototype
 

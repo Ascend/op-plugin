@@ -1,7 +1,7 @@
 # (beta) torch_npu.contrib.npu_iou
 
-> [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> [!NOTICE]
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Provides the NPU version of IoU computation operations. During computation, a small value is added to the overlapping area to avoid division-by-zero errors.
+Calculates the Intersection over Union between two sets of detection boxes.
 
 ## Prototype
 
@@ -30,22 +30,26 @@ torch_npu.contrib.npu_iou(boxes1, boxes2, mode="ptiou", is_normalized=False, nor
 
 ## Parameters
 
-- **`boxes1`** (`Tensor`): Predicted bounding boxes. This parameter must be 2D with shape `(n, 4)`.
-- **`boxes2`** (`Tensor`): Predicted bounding boxes. This parameter must be 2D with shape `(m, 4)`.
-- **`mode`** (`str`): IoU computation method. Valid values are "iou" and "ptiou". "iou" = (overlap area + 0.001) / (union area + 0.001), "ptiou" = overlap area / (union area + 0.001). The default value is "ptiou".
-- **`is_normalized`** (`bool`): Indicates whether the coordinate values have been normalized. Default value: `False`.
-- **`normalized_scale`** (`float`): Normalization scale for restoring coordinates. The default value is `100`.
+- **`boxes1`** (`Tensor`): Predicted detection boxes with shape `(n, 4)`.
+- **`boxes2`** (`Tensor`): Candidate detection boxes with shape `(m, 4)`.
+- **`mode`** (`str`): Calculation method for IoU. Valid values are `"iou"` and `"ptiou"`. `"iou"` calls `torch_npu.npu_iou`, and `"ptiou"` calls `torch_npu.npu_ptiou`. The default value is `"ptiou"`.
+- **`is_normalized`** (`bool`): Specifies whether the coordinate values have been normalized. Default value: `False`.
+- **`normalized_scale`** (`float`): Sets the normalization scale for restoring coordinates. Coordinates are restored by multiplying the normalized coordinates by this scale. The value must be greater than 0, and it should be used together with is_normalized. The default value is `100`.
 
 ## Constraints
 
-This function is commonly used for matching bounding boxes and anchors. This function lacks a corresponding backward computation operator. Therefore, it cannot be used in `IoU_Loss`. Because the computation formula adds 0.001 to the denominator to avoid division by zero, the 0.001 component becomes too large when input bounding boxes contain normalized data. You must scale up input values to prevent 0.001 from causing excessive impact.
+This function is commonly used for bbox and anchor matching. So far, this function does not have a corresponding backward operator, so it cannot be used in `IoU_Loss`. For normalized coordinates, you can set `is_normalized=True` to scale the coordinates by the specified `normalized_scale`. The specific calculation is determined by the selected operator and its device implementation.
 
 ## Example
 
+Example calculation of the pairwise overlap scores between 32 predicted boxes and 16 candidate boxes.
+
 ```python
->>> import torch
->>> import torch_npu.contrib
->>> box1 = torch.randint(0, 256, size=(32, 4)).npu()
->>> box2 = torch.randint(0, 256, size=(16, 4)).npu()
->>> iou = torch_npu.contrib.npu_iou(box1, box2)
+import torch
+import torch_npu.contrib
+box1 = torch.randint(0, 256, size=(32, 4)).npu()
+box2 = torch.randint(0, 256, size=(16, 4)).npu()
+iou = torch_npu.contrib.npu_iou(box1, box2)
 ```
+
+The result contains 32×16 paired scores.

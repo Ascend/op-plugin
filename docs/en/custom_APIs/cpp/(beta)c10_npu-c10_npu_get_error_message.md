@@ -21,10 +21,14 @@ Obtains error messages. The return value type is `const char *`, which represent
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUException.h
+torch_npu/csrc/core/npu/NPUException.h
 
 ## Prototype
 
 ```cpp
 const char* c10_npu::c10_npu_get_error_message()
 ```
+
+## Return Values
+
+`const char*` points to an error message string maintained at runtime. The caller does not need to free this pointer. If you need to keep the message, promptly copy it to a `std::string` in the calling thread.

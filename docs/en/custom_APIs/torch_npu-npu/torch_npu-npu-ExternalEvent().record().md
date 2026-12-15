@@ -31,12 +31,12 @@ Records an event on a specified stream. This API captures all tasks delivered on
 ## Prototype
 
 ```python
-torch_npu.npu.ExternalEvent().record(stream) -> None
+torch_npu.npu.ExternalEvent().record(stream=None) -> None
 ```
 
 ## Parameters
 
- **`stream`** (`torch_npu.npu.Stream`): Required. Specifies the stream used to deliver the event recording task.
+ **`stream`** (`torch_npu.npu.Stream`): Optional. Stream on which the event is recorded. If this parameter is omitted or set to `None`, the current NPU stream is used.
 
 ## Return Values
 
@@ -45,7 +45,7 @@ None
 ## Constraints
 
 - This API is asynchronous. A successful call indicates only that the task has been delivered, not that it has completed.
-- API call sequence: `torch_npu.npu.ExternalEvent().wait()` -> `torch_npu.npu.ExternalEvent().record()` or `torch_npu.npu.ExternalEvent().record()` -> `torch_npu.npu.ExternalEvent().wait()`.
+- Call `event.wait(wait_stream)` and `event.record(record_stream)` on the same `ExternalEvent` instance. You can wait first and then record, or record first and then wait.
 
 ## Example
 
@@ -59,6 +59,8 @@ event = torch_npu.npu.ExternalEvent()
 default_stream = torch_npu.npu.current_stream()
 stream = torch.npu.Stream()
 
+# Register on the current stream and wait until another stream records this event.
 event.wait(default_stream)
+# Record events on another stream so that the waiting party can continue execution after the events arrive.
 event.record(stream)
 ```

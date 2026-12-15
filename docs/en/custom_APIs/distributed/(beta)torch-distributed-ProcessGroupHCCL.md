@@ -20,21 +20,21 @@
 
 ## Function
 
-Creates and returns a `ProcessGroupHCCL` object.
+Creates a `ProcessGroupHCCL` object and returns it.
 
 ## Prototype
 
 ```python
-torch.distributed.ProcessGroupHCCL(store, rank, size, timeout) -> ProcessGroup
+torch_npu._C._distributed_c10d.ProcessGroupHCCL(store, rank, size, timeout=datetime.timedelta(seconds=1800)) -> ProcessGroupHCCL
 ```
 
 ## Parameters
 
-- **`store`** (`torch.distributed.distributed_c10d.PrefixStore`): `PrefixStore` object created using its constructor.
-- **`rank`**: Rank ID of the current node.
-- **`size`**: Total number of communication nodes.
-- **`timeout`**: Communication timeout used to detect node disconnection. The default value is `1800` (seconds).
+- **`store`** (`torch.distributed.Store`): Required. Used for exchanging communication initialization information between processes, such as a `PrefixStore` object.
+- **`rank`** (`int`): Required. The rank of the current process within the group, ranging from `0` to `size - 1`.
+- **`size`** (`int`): Required. Total number of processes in the group, must be a positive integer.
+- **`timeout`** (`datetime.timedelta`): Optional. Communication timeout, default value is `datetime.timedelta(seconds=1800)`.
 
 ## Return Values
 
-`ProcessGroup`
+Returns a `torch_npu._C._distributed_c10d.ProcessGroupHCCL` object whose base class is `torch._C._distributed_c10d.Backend`.

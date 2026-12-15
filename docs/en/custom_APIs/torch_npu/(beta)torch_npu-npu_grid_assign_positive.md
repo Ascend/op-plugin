@@ -1,7 +1,7 @@
 # (beta) torch_npu.npu_grid_assign_positive
 
 > [!NOTICE]  
-> This API is planned for deprecation. The underlying operator kernel is no longer maintained, and performance and accuracy are not guaranteed. This API is not recommended.
+> This API has been deprecated. The underlying operator kernel implementation is no longer maintained, and performance, accuracy, and other indicators cannot be guaranteed. This API is not recommended.
 
 ## Supported Products
 
@@ -20,7 +20,7 @@
 
 ## Function
 
-Computes the position-sensitive candidate region pooling gradients.
+Performs positive sample assignment calculation, assigning detection boxes to GT based on the IoU threshold.
 
 ## Prototype
 
@@ -30,37 +30,44 @@ torch_npu.npu_grid_assign_positive(self, overlaps, box_responsible_flags, max_ov
 
 ## Parameters
 
-- **`self`** (`Tensor`): Required. The data type can be `torch.float16` or `torch.float32`. The shape of this parameter is `(n,)`.
-- **`overlaps`** (`Tensor`): Required. IoU between `gt_bboxes` and `bboxes`. The data type must be identical to that of `self`. The shape of this parameter is `(k, n)`.
-- **`box_responsible_flags`** (`Tensor`): Required. Indicates whether a box is responsible. The data type can be `torch.uint8`.
-- **`max_overlaps`** (`Tensor`): Required. The data type must be identical to that of `self`.
-- **`argmax_overlaps`** (`Tensor`): Required. The data type can be `torch.int32`.
-- **`gt_max_overlaps`** (`Tensor`): Required. The data type must be identical to that of `self`.
-- **`gt_argmax_overlaps`** (`Tensor`): Required. The data type can be `torch.int32`.
-- **`num_gts`** (`int`): Required. Number of ground-truth (GT) instances, passed as a Python `int`.
-- **`pos_iou_thr`** (`float`): Required. IoU threshold for positive bounding boxes.
-- **`min_pos_iou`** (`float`): Required. Minimum IoU for a bounding box to be considered a positive bounding box.
-- **`gt_max_assign_all`** (`bool`): Required. Specifies whether to assign all bounding boxes that have the same maximum overlap with a ground-truth box to that ground-truth box.
+- **`self`** (`Tensor`): Required. A tensor of type `torch.float16` or `torch.float32`, with shape `(n,)`, corresponding to `assigned_gt_inds` in the example call.
+- **`overlaps`** (`Tensor`): Required. Has the same data type as `self`, representing the IoU between `gt_bboxes` and `bboxes`, with shape `(k, n)`.
+- **`box_responsible_flags`** (`Tensor`): Required. A `torch.uint8` tensor indicating whether each box is responsible.
+- **`max_overlaps`** (`Tensor`): Required. The maximum IoU between each proposal box and all ground truth boxes, with shape (num_proposals,). The data type is the same as `self`.
+- **`argmax_overlaps`** (`Tensor`): Required. The index of the ground truth box corresponding to the maximum IoU for each candidate box, with shape (number of candidate boxes,). Data type is `torch.int32`.
+- **`gt_max_overlaps`** (`Tensor`): Required. The maximum IoU between each ground truth box and all candidate boxes, with shape (number of ground truth boxes,). The data type is the same as `self`.
+- **`gt_argmax_overlaps`** (`Tensor`): Required. The index of the candidate box with the highest IoU for each ground-truth box, with shape (number of ground-truth boxes,). Data type is `torch.int32`.
+- **`num_gts`** (`int`): Required. Number of ground truth items, passed as a Python `int`.
+- **`pos_iou_thr`** (`float`): Required. The IoU threshold for positive detection boxes.
+- **`min_pos_iou`** (`float`): Required. The minimum IoU for a detection box to be considered a positive detection.
+- **`gt_max_assign_all`** (`bool`): Required. Specifies whether to assign all detection boxes that have the same highest overlap with a certain gt to that gt.
 
 ## Return Values
 
 `Tensor`
 
-Computation results of the position-sensitive candidate region pooling gradients.
+Assignment results for each candidate box. The shape and data type are the same as those of `self`.
 
 ## Example
 
+The example assigns 2 ground truth boxes to 4 candidate boxes. The rows of `overlaps` correspond to ground truth boxes, and the columns correspond to candidate boxes.
+
 ```python
->>> import torch, torch_npu
->>> assigned_gt_inds = torch.rand(4).npu()
->>> overlaps = torch.rand(2,4).npu()
->>> box_responsible_flags = torch.tensor([1, 1, 1, 0], dtype=torch.uint8).npu()
->>> max_overlaps = torch.rand(4).npu()
->>> argmax_overlaps = torch.tensor([1, 0, 1, 0], dtype=torch.int32).npu()
->>> gt_max_overlaps = torch.rand(2).npu()
->>> gt_argmax_overlaps = torch.tensor([1, 0],dtype=torch.int32).npu()
->>> num_gts = torch.tensor([128], dtype=torch.int32).npu()
->>> output = torch_npu.npu_grid_assign_positive(assigned_gt_inds, overlaps, box_responsible_flags, max_overlaps, argmax_overlaps, gt_max_overlaps, gt_argmax_overlaps, num_gts, 0.5, 0., True)
->>> print(output.shape)
+import torch, torch_npu
+assigned_gt_inds = torch.rand(4).npu()
+overlaps = torch.rand(2,4).npu()
+box_responsible_flags = torch.tensor([1, 1, 1, 0], dtype=torch.uint8).npu()
+max_overlaps = torch.rand(4).npu()
+argmax_overlaps = torch.tensor([1, 0, 1, 0], dtype=torch.int32).npu()
+gt_max_overlaps = torch.rand(2).npu()
+gt_argmax_overlaps = torch.tensor([1, 0],dtype=torch.int32).npu()
+num_gts = overlaps.size(0)
+output = torch_npu.npu_grid_assign_positive(assigned_gt_inds, overlaps, box_responsible_flags, max_overlaps, argmax_overlaps, gt_max_overlaps, gt_argmax_overlaps, num_gts, 0.5, 0., True)
+print(output.shape)
+```
+
+Output of one run:
+
+```text
 torch.Size([4])
 ```

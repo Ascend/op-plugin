@@ -14,7 +14,7 @@
 
 ## Function
 
-Sets the number of Cube and Vector cores used by a specified device in a process during operator execution.
+Sets the number of Cube and Vector cores used when executing an operator on a specified device within a process.
 
 ## Prototype
 
@@ -24,7 +24,7 @@ torch.npu.set_device_limit(device, cube_num=-1, vector_num=-1) -> None
 
 ## Parameters
 
-- **`device`** (`int`): Required. ID of the target device.
+- **`device`** (`int`): Required. The integer device number to set, ranging from `0` to `torch.npu.device_count() - 1`.
 - **`cube_num`** (`int`): Optional. Number of Cube cores. The default value is `-1` (no core splitting limit is configured).
 - **`vector_num`** (`int`): Optional. Number of Vector cores. The default value is `-1` (no core splitting limit is configured).
 
@@ -42,9 +42,10 @@ No value is returned.
 ## Example
 
  ```python
->>> import torch
->>> import torch_npu
+ # Set the number of Cube cores and Vector cores available on device 0 to 12 and 24, respectively.
+ import torch
+ import torch_npu
 
->>> torch.npu.set_device(0)
->>> torch.npu.set_device_limit(0, 12, 24)
+ torch.npu.set_device(0)
+ torch.npu.set_device_limit(0, 12, 24)
  ```

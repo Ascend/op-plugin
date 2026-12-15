@@ -71,12 +71,12 @@ torch_npu.npu_scatter_nd_update_(input, indices, updates) -> Tensor(a!)
 
 `Tensor`
 
-The result of updating `input`.
+Output tensor representing the results after `input` is updated.
 
 ## Constraints
 
 - This API supports single-operator mode and TorchAir graph mode.
-- `indices` must be at least 2D, and the size of its last dimension must not exceed the number of dimensions of `input`.
+- `indices` must have at least 2 dimensions. The size of its last dimension must not exceed the number of dimensions of `input`.
 - If the size of the last dimension of `indices` is a, the shape of `updates` equals the shape of `indices` excluding the last dimension plus the shape of `input` excluding the first a dimensions. For example, if the shape of `input` is $(4, 5, 6)$ and the shape of `indices` is $(3, 2)$, the shape of `updates` must be $(3, 6)$.
 
 ## Example
@@ -84,21 +84,27 @@ The result of updating `input`.
 - Single-operator call
 
     ```python
+    # 'indices' specifies the slice positions to be replaced, 'updates' stores the new values; this call modifies 'input' in place.
     import torch
     import torch_npu
     import numpy as np
-    
+
     data_var = np.random.uniform(0, 1, [24, 128]).astype(np.float16)
     var = torch.from_numpy(data_var).to(torch.float16).npu()
-       
+
     data_indices = np.random.uniform(0, 12, [12, 1]).astype(np.int32)
     indices = torch.from_numpy(data_indices).to(torch.int32).npu()
-    
+
     data_updates = np.random.uniform(1, 2, [12, 128]).astype(np.float16)
     updates = torch.from_numpy(data_updates).to(torch.float16).npu()
-    
+
     out = torch_npu.npu_scatter_nd_update_(var, indices, updates)
     print(out)
+    ```
+
+    The output example is as follows:
+
+    ```text
     [W compiler_depend.ts:133] Warning: Warning: Device do not support double dtype now, dtype cast replace with float. (function operator())
     tensor([[1.8271, 1.4551, 1.3154,  ..., 1.9854, 1.4365, 1.0732],
             [1.9492, 1.6455, 1.6504,  ..., 1.5957, 1.6201, 1.4385],
@@ -122,40 +128,43 @@ The result of updating `input`.
     import numpy as np
     import numpy
     torch_npu.npu.set_compile_mode(jit_compile=True)
-    
+
     os.environ["ENABLE_ACLNN"] = "false"
-    
+
     class Network(nn.Module):
         def __init__(self):
             super(Network, self).__init__()
-    
+
         def forward(self, var, indices, update):
             # Call the target API
             res = torch_npu.npu_scatter_nd_update_(var, indices, update)
             return res
-            
+
     npu_mode = Network()
     config = CompilerConfig()
     npu_backend = tng.get_npu_backend(compiler_config=config)
     npu_mode = torch.compile(npu_mode, fullgraph=True, backend=npu_backend, dynamic=False)
-    
+
     dtype = np.float32
     x = [33 ,5]
     indices = [33,25,1]
     update = [33,25,5]
-    
+
     data_x = np.random.uniform(0, 1, x).astype(dtype)
     data_indices = np.random.uniform(0, 10, indices).astype(dtype)
     data_update = np.random.uniform(0, 1, update).astype(dtype)
-    
+
     tensor_x = torch.from_numpy(data_x).to(torch.float16)
     tensor_indices = torch.from_numpy(data_indices).to(torch.int32)
     tensor_update = torch.from_numpy(data_update).to(torch.float16)
-    
-    # Pass the parameters
-    out= npu_mode (tensor_x.npu(), tensor_indices.npu(), tensor_update.npu())
-    print(out.shape, out.dtype)
 
-    # Expected output of the preceding code sample:
+    # Pass the parameters
+    out= npu_mode(tensor_x.npu(), tensor_indices.npu(), tensor_update.npu())
+    print(out.shape, out.dtype)
+    ```
+
+    The output example is as follows:
+
+    ```text
     torch.Size([33, 5]) torch.float16
     ```

@@ -1,6 +1,6 @@
 # aclnn_extension Sample Description
 
-This sample demonstrates **custom operator integration through structured code generation**. It shows how to use YAML descriptions and a code generation tool to integrate custom ACLNN operators into the Ascend for PyTorch ecosystem and generate adaptation code that can be compiled into TorchNPU.
+This sample demonstrates how to generate custom aclnn operator C++ adaptation code based on YAML configuration, and package it as a wheel for Python calling.
 
 ## Application Scenarios
 
@@ -8,14 +8,14 @@ This sample applies to the following scenarios:
 
 - **Integrating custom ACLNN operators**: CANN provides ACLNN APIs (such as `aclnnFastGelu`), and you want to expose them as PyTorch custom operators in `torch_npu`.
 - **Structured operator adaptation**:
-  The ACLNN operator semantics are consistent with the target ATen IR. The adaptation layer **contains no complex logic except for output tensor allocation, where the shape and data type are determined through data type deduction from inputs**. 
+  The ACLNN operator semantics are consistent with the target ATen IR. The adaptation layer **contains no complex logic except for output tensor allocation, where the shape and data type are determined through data type deduction from inputs**.
   When these conditions are met, YAML can be used for structured description, and the tool can automatically generate C++ adaptation code, eliminating the need to manually implement the adaptation layer.
 
 If the operator semantics differ from ATen, require complex shape/type inference, or need additional logic in the adaptation layer, you must use a non-structured approach (such as `opapi`).
 
 ## Environment and Dependencies
 
-- **Runtime/Build dependencies**: PyTorch, TorchNPU, and CANN. 
+- **Runtime/Build dependencies**: PyTorch, TorchNPU, and CANN.
   For installation and version requirements, see [TorchNPU Installation Guide](https://gitcode.com/Ascend/pytorch#installation).
 
 ## Directory and File Structure
@@ -82,7 +82,7 @@ A successful test run indicates that the sample has executed correctly, and the 
 
 ### 1. Writing the Custom Operator YAML (Structured Description)
 
-In the `custom` section of `npu_fast_gelu.yaml`, define a strict one-to-one mapping between ATen IR and ACLNN. 
+In the `custom` section of `npu_fast_gelu.yaml`, define a strict one-to-one mapping between ATen IR and ACLNN.
 A YAML is considered structurally compatible if **the ACLNN API corresponding to `opapi` is semantically consistent with the ATen IR, and the adaptation layer contains no complex logic except for allocating the output tensor**.
 
 The code sample (forward + backward) is as follows:

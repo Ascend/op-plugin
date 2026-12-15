@@ -73,6 +73,7 @@ print(f"res: {res}")
 
 with torch.no_grad():
     g = torch_npu.npu.NPUGraph()
+    # When capturing a graph, put the attention call into a task group, and obtain an updatable handle after the task group ends.
     with torch.npu.graph(g):
         stream = torch_npu.npu.current_stream()
         workspace = torch_npu._npu_fused_infer_attention_score_get_max_workspace(
@@ -90,6 +91,7 @@ with torch.no_grad():
             actual_seq_lengths=length, out=[output, softmax_lse])
         handle = torch.npu.graph_task_group_end(stream)
 
+    # Switch to the update stream and use the saved handle to update the captured tasks.
     with torch.npu.stream(update_stream):
         torch.npu.graph_task_update_begin(update_stream, handle)
         torch_npu.npu_fused_infer_attention_score.out(
@@ -99,6 +101,7 @@ with torch.no_grad():
         torch.npu.graph_task_update_end(update_stream)
         event.record(update_stream)
 
+    # Replay the graph containing the updated tasks.
     g.replay()
 
     print(f"output: {output}")

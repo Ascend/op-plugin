@@ -14,9 +14,9 @@
 
 ## Function
 
-- API function: `torch_npu.npu_grouped_matmul_swiglu_quant_v2` is a computation method that fuses grouped matrix multiplication (GroupedMatmul), the SwiGLU activation function, and quantization (quant). This method is applicable to scenarios where the matrix multiplication result needs to be activated by the SwiGLU function. The fused operator can parallelize part of the process at the underlying level to achieve performance optimization.
+- Description: `torch_npu.npu_grouped_matmul_swiglu_quant_v2` is a computational method that integrates grouped matrix multiplication (GroupedMatmul), SwiGLU activation function, and quantization. This method is suitable for scenarios where the result of matrix multiplication needs SwiGLU activation. The fused operator can parallelize parts of the process at the underlying level to achieve performance optimization.
 
-- Formulas
+- Formulas:
 
   <!-- npu="A3,910b" id4 -->
   - Atlas A3 products and Atlas A2 products:
@@ -66,15 +66,15 @@
     <summary>A8W4 quantization scenarios (MSD) (A indicates the activation matrix, W indicates the weight matrix, 8 indicates the `torch.int8` data type, and 4 indicates the `torch_npu.int4` data type):</summary>
 
     - **Inputs**
-      - $X∈\mathbb{Z_8}^{M \times K}$: activation matrix (left matrix), where $M$ indicates the total number of tokens and $K$ indicates the feature dimension.
-      - $W∈\mathbb{Z_4}^{E \times K \times N}$: grouped weight matrix (right matrix), where $E$ indicates the number of routed experts, $K$ indicates the feature dimension, and $N$ indicates the output dimension.
-      - $weightAssistMatrix∈\mathbb{R}^{E \times N}$: auxiliary matrix used for matrix multiplication, which is generated offline and not within the operator.
-      - $w\_scale$: scaling factor of the grouped weight matrix. In `perchannel` mode, its shape is $\mathbb{R}^{E \times N}$. In `pergroup` mode, its shape is $\mathbb{R}^{E \times K\_group\_num \times N}$.
-      - $x\_scale∈\mathbb{R}^{M}$: token-wise scaling factor of the activation matrix.
-      - $groupList∈\mathbb{N}^{E}$: group index list in `cumsum` or `count` form.
+      * $X∈\mathbb{Z_8}^{M \times K}$: activation matrix (left matrix), where $M$ indicates the total number of tokens and $K$ indicates the feature dimension.
+      * $W∈\mathbb{Z_4}^{E \times K \times N}$: grouped weight matrix (right matrix), where $E$ indicates the number of routed experts, $K$ indicates the feature dimension, and $N$ indicates the output dimension.
+      * $weightAssistMatrix∈\mathbb{R}^{E \times N}$: auxiliary matrix used for matrix multiplication, which is generated offline and not within the operator.
+      * $w\_scale$: scaling factor of the grouped weight matrix. In `perchannel` mode, its shape is $\mathbb{R}^{E \times N}$. In `pergroup` mode, its shape is $\mathbb{R}^{E \times K\_group\_num \times N}$.
+      * $x\_scale∈\mathbb{R}^{M}$: token-wise scaling factor of the activation matrix.
+      * $groupList∈\mathbb{N}^{E}$: group index list in `cumsum` or `count` form.
     - **Outputs**
-      - $Q∈\mathbb{Z_8}^{M \times N/2}$: quantized output matrix.
-      - $Q\_scale∈\mathbb{R}^{M}$: quantization scale factor.
+      * $Q∈\mathbb{Z_8}^{M \times N/2}$: quantized output matrix.
+      * $Q\_scale∈\mathbb{R}^{M}$: quantization scale factor.
     - **Computation**
       1. Determine the token range for each group based on `groupList[i]`, using identical grouping logic to that of A8W8.
       2. Split the `torch.int8` left matrix input into high and low 4-bit parts.
@@ -121,15 +121,15 @@
     <summary>A4W4 quantization scenarios (A indicates the activation matrix, W indicates the weight matrix, and 4 indicates the `torch_npu.int4` data type):</summary>
 
     - **Inputs**
-      - $X∈\mathbb{Z_4}^{M \times K}$: activation matrix (left matrix), where $M$ indicates the total number of tokens and $K$ indicates the feature dimension.
-      - $W∈\mathbb{Z_4}^{E \times K \times N}$: grouped weight matrix (right matrix), where $E$ indicates the number of routed experts, $K$ indicates the feature dimension, and $N$ indicates the output dimension.
-      - $w\_scale∈\mathbb{R}^{E \times N}$: channel-wise scaling factor of the grouped weight matrix.
-      - $x\_scale∈\mathbb{R}^{M}$: token-wise scaling factor of the activation matrix.
-      - $smoothScale∈\mathbb{R}^{E \times N/2}$: smooth scaling factor, where $E$ indicates the number of routed experts and $N$ indicates the output dimension. Broadcasting is supported when the shape is `(E,)`.
-      - $groupList∈\mathbb{N}^{E}$: group index list in `cumsum` or `count` form.
+      * $X∈\mathbb{Z_4}^{M \times K}$: activation matrix (left matrix), where $M$ indicates the total number of tokens and $K$ indicates the feature dimension.
+      * $W∈\mathbb{Z_4}^{E \times K \times N}$: grouped weight matrix (right matrix), where $E$ indicates the number of routed experts, $K$ indicates the feature dimension, and $N$ indicates the output dimension.
+      * $w\_scale∈\mathbb{R}^{E \times N}$: channel-wise scaling factor of the grouped weight matrix.
+      * $x\_scale∈\mathbb{R}^{M}$: token-wise scaling factor of the activation matrix.
+      * $smoothScale∈\mathbb{R}^{E \times N/2}$: smooth scaling factor, where $E$ indicates the number of routed experts and $N$ indicates the output dimension. Broadcasting is supported when the shape is `(E,)`.
+      * $groupList∈\mathbb{N}^{E}$: group index list in `cumsum` or `count` form.
     - **Outputs**
-      - $Q∈\mathbb{Z_8}^{M \times N/2}$: quantized output matrix.
-      - $Q\_scale∈\mathbb{R}^{M}$: quantization scale factor.
+      * $Q∈\mathbb{Z_8}^{M \times N/2}$: quantized output matrix.
+      * $Q\_scale∈\mathbb{R}^{M}$: quantization scale factor.
     - **Computation**
       1. Determine the token range for each group based on `groupList[i]`, using identical grouping logic to that of A8W8.
       2. Perform the following computations based on the inputs determined by grouping.
@@ -205,7 +205,7 @@
          Q_i = quantize\_to\_element\_format(S_i/Q\_scale), \space i\space from\space 1\space to\space blocksize
          $$
 
-         where $emax$ denotes the exponent of the maximum normal value for the corresponding data type
+         where $emax$ denotes the exponent of the maximum normal value for the corresponding data type.
 
          |   DataType    | emax |
          | :-----------: | :--: |
@@ -224,20 +224,20 @@
       - **Definition**:
         - **⋅** indicates matrix multiplication.
         - **⊙** indicates element-wise multiplication.
-      - **Input**:
-        - $X∈\mathbb{Z_8}^{M \times K}$: Activation matrix (left matrix), where M is the total number of tokens and K is the feature dimension.
-        - $W∈\mathbb{Z_8}^{E \times K \times N}$: Grouped weight matrix (right matrix), where E is the number of experts, K is the feature dimension, and N is the output dimension.
+      - **Inputs**
+        * $X∈\mathbb{Z_8}^{M \times K}$: activation matrix (left matrix), where $M$ indicates the total number of tokens and $K$ indicates the feature dimension.
+        * $W∈\mathbb{Z_8}^{E \times K \times N}$: grouped weight matrix (right matrix), where $E$ indicates the number of routed experts, $K$ indicates the feature dimension, and $N$ indicates the output dimension.
         - $w\_scale∈\mathbb{R}^{E \times N}$: Per-channel scaling factor of the weight matrix.
-        - $x\_scale∈\mathbb{R}^{M}$: Per-token scaling factor of the activation matrix.
+        * $x\_scale∈\mathbb{R}^{M}$: token-wise scaling factor of the activation matrix.
         - $groupList∈\mathbb{N}^{E}$: Group index list in cumsum or count form.
-      - **Output**:
-        - $Q∈\mathbb{Z_8}^{M \times N / 2}$: Quantized output matrix.
+      - **Outputs**
+        * $Q∈\mathbb{Z_8}^{M \times N/2}$: quantized output matrix.
         - $Q\_scale∈\mathbb{R}^{M}$: Per-token quantization scaling factor of the output matrix.
-      - **Computation process**:
+      - **Computation**
 
-      1. Determine the tokens of the current group based on groupList[i], where $i \in [0,Len(groupList)]$.
+      1. Determine the token range for each group based on `groupList[i]`, where $i \in [0,Len(groupList)]$.
 
-      2. Perform the following computation based on the input determined by the group:
+      2. Perform the following computations based on the inputs determined by grouping.
 
          $$
          C_{i} = (X_{i}\cdot W_{i} )\odot x\_scale_{i} \odot w\_scale_{i}
@@ -257,7 +257,7 @@
 
          where $x\_scale_{i}$ denotes the quantization factor for the corresponding token.
 
-      3. Quantize the output result:
+      3. Quantize the output results.
 
          $$
          Q\_scale_{i} = \frac{max(|S_{i}|)}{max(type)}
@@ -322,7 +322,7 @@
 ## Prototype
 
 ```python
-torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, group_list, *, smooth_scale=None, weight_assist_matrix=None, bias=None, dequant_mode=0, dequant_dtype=6, quant_mode=0, quant_dtype=0, group_list_type=0, tuning_config=None, x_dtype=None, weight_dtype=None, weight_scale_dtype=None, x_scale_dtype=None) -> (Tensor, Tensor)
+torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, group_list, *, smooth_scale=None, weight_assist_matrix=None, bias=None, dequant_mode=0, dequant_dtype=6, quant_mode=0, quant_dtype=1, group_list_type=0, tuning_config=None, x_dtype=None, weight_dtype=None, weight_scale_dtype=None, x_scale_dtype=None) -> (Tensor, Tensor)
 ```
 
 ## Parameters
@@ -330,18 +330,18 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - **`x`** (`Tensor`): **Required**. Left matrix for matrix multiplication, $X$ in the formulas. This parameter must be 2D with shape `[m, k]`. The data layout can be ND. Non-contiguous tensors are supported.
 
   <!-- npu="A3,910b" id6 -->
-  - Atlas A2 products and Atlas A3 products: The data type can be `torch.int8`.
+  - Atlas A2 products, Atlas A3 products: The data type can be `torch.int8`. In A4W4, the activation matrix is stored in a `torch.int32` tensor, with each element packing eight `torch_npu.int4` values.
   <!-- end id6 -->
   <!-- npu="950" id7 -->
-  - Ascend 950PR&950DT products: The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch.float4_e2m1fn_x2`, `torch.int8`, `torch_npu.hifloat8`, or `torch_npu.float4_e1m2fn_x2` (supported only when `weight` is in $FRACTAL\_NZ$ format). For the `torch_npu.hifloat8` and `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` series, the optional parameter `x_dtype` must be set to the corresponding type. In this case the `dtype` of the input `x` itself no longer takes effect, but the `dtype` of the input `x` itself must still be an 8-bit data type to ensure that the `shape` is correct. The inner axis `K` of float4 must be even so that 8-bit data can be converted into two float4 values. The data format supports $ND$.
+  - Ascend 950PR&950DT products: The data type can be `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch.float4_e2m1fn_x2`, `torch.int8`, `torch_npu.hifloat8`, or `torch_npu.float4_e1m2fn_x2` (supported only when `weight` is in FRACTAL_NZ data layout). For the `torch_npu.hifloat8` and `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` series, `x_dtype` must be set to the corresponding type. In this case the `dtype` of the input `x` itself no longer takes effect, but the `dtype` of the input `x` itself must still be an 8-bit data type to ensure that the `shape` is correct. The inner axis `K` of float4 must be even so that 8-bit data can be converted into two float4 values. The data layout can be $ND$.
   <!-- end id7 -->
 
 - **`weight`** (`List[Tensor]`): **Required**. Weight matrix (right matrix of the matrix multiplication). Non-contiguous `Tensor`s are supported.
 
   <!-- npu="A3,910b" id8 -->
-  - Atlas A2 products and Atlas A3 products: The data type can be `torch.int8`.
+  - Atlas A2 products, Atlas A3 products: The data type can be `torch.int8`. Weights in A8W4 and A4W4 are stored using `torch.int32` tensors, with each element packing 8 `torch_npu.int4` values.
     - When the data layout is ND, the shape supports 3 dimensions `[e, k, n]`.
-    - When the data layout is FRACTAL_NZ (format conversion can be implemented through the `npu_format_cast` API), the shape supports 5 dimensions. Taking non-transposed as an example, in `torch.float8_e4m3fn` scenarios the shape is `[e, k/32, n/16, 16, 32]`, and in `torch.float4_e2m1fn_x2` scenarios the shape is `[e, k/64, n/16, 16, 64]`.
+    - When the data format is $FRACTAL\_NZ$ (format conversion can be done via the `npu_format_cast` API), `shape` supports 5D.
   <!-- end id8 -->
   <!-- npu="950" id9 -->
   - Ascend 950PR&950DT products: A single `Tensor` (the `Tensor` list length must be 1) and multiple `Tensor`s (the `Tensor` list length is e) are supported.
@@ -353,7 +353,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - **`weight_scale`** (`TensorList`): **Required**. Quantization factor for the weight matrix. The data layout can be ND. Non-contiguous tensors are supported.
 
   <!-- npu="A3,910b" id10 -->
-  - Atlas A2 products and Atlas A3 products: The `shape` supports 2D `[e, n]`, and the data type supports `torch.float32`.
+  - Atlas A2 products and Atlas A3 products: The `shape` supports 2D `[e, n]`, and the data type can be `torch.float32`.
   <!-- end id10 -->
   <!-- npu="950" id11 -->
   - Ascend 950PR&950DT products: In MX quantization scenarios, when this is a single-multi-single scenario and the data layout of `weight` is `FRACTAL_NZ`, the shape supports 3 dimensions; in other scenarios, the shape supports 4 dimensions. The data type can be `torch.float8_e8m0fnu` or `torch_npu.float8_e8m0fnu`.
@@ -370,7 +370,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: In MX quantization scenarios, this parameter can be 3D with shape `(m, ceil(k / 64), 2)`. The data type can be `torch.float8_e8m0fnu`. In `pertoken` quantization scenarios, this parameter must be 1D with shape `(m)`. The data type can be `torch.float32`.
   <!-- end id13 -->
 
-- **`*`**: Variables before `*` are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
 - **`group_list`** (`Tensor`): **Required**. Number of tokens in each group involved in the computation. The `shape` can be 1D `[e]`. The data type can be `torch.int64`, and the data layout can be ND. Non-contiguous tensors are supported. When `group_list_type` is `0`, the last value must not be greater than the first dimension of `x`. When `group_list_type` is `1`, the sum of all values must not be greater than the first dimension of `x`. The values in `group_list` constrain the valid part of the output data. Parts not specified in `group_list` are not updated.
 
@@ -390,7 +390,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     - In A8W4 scenarios, only `0` and `1` are supported.
   <!-- end id15 -->
 
-- **`dequant_dtype`** (`int`): **Optional**. Dequantization data type. This parameter is of type `int32`.
+- **`dequant_dtype`** (`torch.dtype` or `int`): **Optional**. Specifies the data type for dequantization, with the default value being `6` (`torch.float32`). Supported values for each quantization mode can be found in the constraints description.
 
   <!-- npu="A3,910b" id16 -->
   - Atlas A2 products and Atlas A3 products: Currently, only the default value `6` (indicating `torch.float32`) is supported.
@@ -400,17 +400,17 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     - In A8W4 scenarios, use `torch.float32`.
   <!-- end id17 -->
 
-- **`quant_mode`** (`int`): **Optional**. Quantization mode after SwiGLU. This parameter is of type `int32`. Valid values are `0` (default, `pertoken` quantization), `1` (`pergroup` quantization), or `2` (MX quantization).
+- **`quant_mode`** (`int`): **Optional**. Quantization mode after SwiGLU. This parameter is of type `int32`. Valid values are `0` (default, `pertoken` quantization), `1` (`pergroup` quantization), or `2` (`MX` quantization).
 
   <!-- npu="A3,910b" id18 -->
-  - Atlas A2 products and Atlas A3 products: Currently, only the default value `0` (`pertoken` quantization) is supported.
+  - Atlas A2 products and Atlas A3 products: In A8W4 scenarios, `dequant_mode` can be `0` or `1`. In A8W8 and A4W4 scenarios, `dequant_mode` can only be `0`.
   <!-- end id18 -->
   <!-- npu="950" id19 -->
   - Ascend 950PR&950DT products: Currently, only `0` and `2` are supported.
     - In A8W4 scenarios, this parameter does not take effect. Pertoken quantization is always used, and the recommended value is `0`.
   <!-- end id19 -->
 
-- **`quant_dtype`** (`int`): **Optional**. Low-bit data type after quantization. This parameter is of type `int32`.
+- **`quant_dtype`** (`torch.dtype` or `int`): **Optional**. Specifies the low-bit data type of the quantized output, with the default value of `1` (`torch.int8`). The supported values for each quantization mode are provided in the constraints description.
 
   <!-- npu="A3,910b" id20 -->
   - Atlas A2 products and Atlas A3 products: Currently, only the default value `0` (indicating `torch.int8`) is supported.
@@ -420,25 +420,25 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     - In A8W4 scenarios, only `torch.int8` is supported.
   <!-- end id21 -->
 
-- **`group_list_type`** (`int`): **Optional**. Input type of `group_list`. This parameter is of type `int32` and has a default value of `0`.
+- **`group_list_type`** (`int`): **Optional**. Indicates the input type of `group_list`. The data type is `int32`, and the default value is `0`. `0` means the cumulative sum of tokens per group, and `1` means the number of tokens in each group separately.
   - A value of `0` indicates cumsum mode, where each element in `group_list` represents the cumulative length of the current group.
   - A value of `1` indicates count mode, where each element in `group_list` represents the number of elements in the corresponding group.
 
 - **`tuning_config`** (`List[int]`): **Optional**. The first element in this parameter array specifies the expected number of tokens processed by each expert. Elements from the second element onward are reserved for future expansion and do not need to be specified by the user. The default value is `None`.
 
-- **`x_dtype`** (`int`): **Optional**. Actual data type of the input `x`. Currently, only the default value `None` is supported, indicating that the actual data type of `x` is the same as its `dtype`.
+- **`x_dtype`** (`int`): **Optional**. Specifies the actual data type of the input `x`. The default value is `None`, which uses `x.dtype`.
 
   <!-- npu="A3,910b" id22 -->
-  - Atlas A2 products and Atlas A3 products: Currently, this parameter is not supported. Use the default value.
+  - Atlas A2 products, Atlas A3 products: This parameter is not supported currently. Use the default value.
   <!-- end id22 -->
   <!-- npu="950" id23 -->
   - Ascend 950PR&950DT products: When `x` is `torch.float4_e2m1fn_x2`, `torch_npu.float4_e1m2fn_x2`, or `torch_npu.hifloat8`, `x_dtype` must be set to `torch.float4_e2m1fn_x2`, `torch_npu.float4_e1m2fn_x2`, or `torch_npu.hifloat8`, respectively.
   <!-- end id23 -->
 
-- **`weight_dtype`** (`int`): **Optional**. Actual data type of the input `weight`. Currently, only the default value `None` is supported, indicating that the actual data type of `weight` is the same as its `dtype`.
+- **`weight_dtype`** (`int`): **Optional**. Specifies the actual data type of the input `weight`. The default value is `None`, which uses `weight.dtype`.
 
   <!-- npu="A3,910b" id24 -->
-  - Atlas A2 products and Atlas A3 products: Currently, this parameter is not supported. Use the default value.
+  - Atlas A2 products, Atlas A3 products: This parameter is not supported currently. Use the default value.
   <!-- end id24 -->
   <!-- npu="950" id25 -->
   - Ascend 950PR&950DT products: When `weight` is `torch.float4_e2m1fn_x2`, `torch_npu.float4_e1m2fn_x2`, or `torch_npu.hifloat8`, `weight_dtype` must be set to `torch.float4_e2m1fn_x2`, `torch_npu.float4_e1m2fn_x2`, or `torch_npu.hifloat8`, respectively.
@@ -447,7 +447,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - **`weight_scale_dtype`** (`int`): **Optional**. Actual data type of the input `weight_scale`. The default value is `None`, indicating that the actual data type of `weight_scale` is the same as its `dtype`.
 
   <!-- npu="A3,910b" id26 -->
-  - Atlas A2 products and Atlas A3 products: Currently, this parameter is not supported. Use the default value.
+  - Atlas A2 products, Atlas A3 products: This parameter is not supported currently. Use the default value.
   <!-- end id26 -->
   <!-- npu="950" id27 -->
   - Ascend 950PR&950DT products: When `weight_scale` is `torch.float8_e8m0fnu`, `weight_scale_dtype` must be set to `torch_npu.float8_e8m0fnu`.
@@ -456,7 +456,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - **`x_scale_dtype`** (`int`): **Optional**. Actual data type of the input `x_scale`. The default value is `None`, indicating that the actual data type of `x_scale` is the same as its `dtype`.
 
   <!-- npu="A3,910b" id28 -->
-  - Atlas A2 products and Atlas A3 products: Currently, this parameter is not supported. Use the default value.
+  - Atlas A2 products, Atlas A3 products: This parameter is not supported currently. Use the default value.
   <!-- end id28 -->
   <!-- npu="950" id29 -->
   - Ascend 950PR&950DT products: When `x_scale` is `torch.float8_e8m0fnu`, `x_scale_dtype` must be set to `torch_npu.float8_e8m0fnu`.
@@ -470,13 +470,13 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Atlas A2 products and Atlas A3 products: The data type can be `torch.int8`. The shape must be 2D with shape `[m, n/2]`.
   <!-- end id30 -->
   <!-- npu="950" id31 -->
-  - Ascend 950PR&950DT products: The data type can be `torch.float8_e4m3fn`, `torch.float8_e5m2`, `torch.float4_e2m1fn_x2`, `torch.int8`, `torch_npu.hifloat8`, or `torch_npu.float4_e1m2fn_x2` (supported only when `weight` is in $FRACTAL\_NZ$ format). The `shape` supports 2D `[m, n / 2]`.
+  - Ascend 950PR&950DT products: The data type can be `torch.float8_e4m3fn`, `torch.float8_e5m2`, `torch.float4_e2m1fn_x2`, `torch.int8`, `torch_npu.hifloat8`, or `torch_npu.float4_e1m2fn_x2` (supported only when `weight` is in FRACTAL_NZ data layout). The `shape` supports 2D `[m, n / 2]`.
   <!-- end id31 -->
 
 - **`output_scale`** (`Tensor`): Quantization factor for the output, $Q_{\text{scale}}$ in the formulas. The data layout can be `ND`. Non-contiguous tensors are supported.
 
   <!-- npu="A3,910b" id32 -->
-  - Atlas A2 products and Atlas A3 products: The data type can be `torch.float`, and the `shape` supports 1D `[m]`.
+  - Atlas A2 products, Atlas A3 products: The data type can be `torch.float32`, and `shape` supports 1-dimensional [m].
   <!-- end id32 -->
   <!-- npu="950" id33 -->
   - Ascend 950PR&950DT products:
@@ -486,13 +486,13 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 
 ## Constraints
 
-- This API can be used in inference and training scenarios.
+- This API supports training and inference scenarios.
 - This API supports single-operator mode and TorchAir graph mode.
 - The first dimension of `group_list` supports a maximum of 1024, that is, a maximum of 1024 groups.
 
 <!-- npu="950" id34 -->
 - WeightNZ scenario description (applicable only to Ascend 950PR&950DT products):
-  - MXFP4 and MXFP8 scenarios support static graph mode but not dynamic graph mode.
+  - MXFP4, MXFP8, and per-token quantization scenarios support static graph mode, but dynamic graph mode is not supported.
   - Single-multi-single MXFP4 and MXFP8 scenarios support single-operator mode but not graph mode.
   - A8W4 scenarios support single-operator mode but not graph mode.
 <!-- end id34 -->
@@ -502,7 +502,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Both `dequant_mode` and `quant_mode` must be set to `0`, and `dequant_dtype` supports `torch.float32`, `torch.float16`, or `torch.bfloat16`.
   - Both `weight` and `weight_scale` `Tensor` lists must have a length of `1`, and only the single-single-single scenario is supported.
   - `x` supports only non-transposed input, and `weight` supports non-transposed and transposed input.
-  - When `weight` is in $ND$ format, `n` must be even. When `weight` is in $FRACTAL\_NZ$ format, `n` must be greater than `0` and a multiple of `64`. Here, `n` is the matrix multiplication output dimension, that is, twice the size of the last axis of the `output` after SwiGLU.
+  - When `weight` uses the ND data layout, `n` must be even. When `weight` is in FRACTAL_NZ data layout, `n` must be greater than `0` and a multiple of `64`. Here, `n` is the matrix multiplication output dimension, that is, twice the size of the last axis of the `output` after SwiGLU.
 <!-- end id49 -->
 
 <!-- npu="950" id50 -->
@@ -517,10 +517,10 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 - Variables used in tensor shapes in the parameter descriptions:
   - `e`: Number of groups, ranging from 1 to 1024.
   - `m`: Size of the second-to-last dimension of the output matrix `output`, ranging from 1 to 2147483647.
-  - `n`: Twice the size of the last dimension of the output matrix `output`, ranging from 1 to 2147483647.
+  - `k`: Size of the reduction axis for matrix multiplication, ranging from 1 to 2147483647.
   - `k`: Size of the reduction axis for matrix multiplication, ranging from 1 to 2147483647.
 
-- The data type combinations supported by the input and output Tensors are as follows:
+- The following table lists the data type combinations supported by the input and output tensors.
 
     <!-- npu="A3,910b" id44 -->
     **Table 1** Atlas A2 products, Atlas A3 products
@@ -537,29 +537,29 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
     | A8W4 WeightNZ quantization | `torch.int8` | `torch.int32` | `torch.int64` | `torch.int64`/`torch.uint64` | `torch.float32` | Not supported | Not supported | Not supported | `torch.int8` | `torch.float32` |
     | MXFP8 quantization (ND layout) | `torch.float8_e4m3fn` / `torch.float8_e5m2` | `torch.float8_e4m3fn` / `torch.float8_e5m2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported | Not supported | Not supported | `torch.float8_e4m3fn` / `torch.float8_e5m2` | `torch.float8_e8m0fnu` |
-    | MXFP4 quantization (ND format) | `torch.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float4_e2m1fn_x2` | `torch.float8_e8m0fnu` |
-     | MXFP4 quantization (ND layout) | `torch.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported | Not supported | Not supported | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu` |
+    | MXFP4 Quantization (ND data layout, FP4 output) | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | Not supported for now | Not supported for now | Not supported for now | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
+    | MXFP4 Quantization (ND data layout, FP8 output) | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` | Not supported yet | Not supported yet | Not supported yet | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e8m0fnu`/`torch_npu.float8_e8m0fnu` |
     | MXFP8 quantization (FRACTAL_NZ layout) | `torch.float8_e4m3fn` | `torch.float8_e4m3fn` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported | Not supported | Not supported | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu` |
-    | MXFP4 quantization (FRACTAL_NZ format) | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float4_e2m1fn_x2`/`torch.float8_e4m3fn`/`torch_npu.float4_e1m2fn_x2` | `torch.float8_e8m0fnu` |
+    | MXFP4 quantization (FRACTAL_NZ data layout) | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float4_e2m1fn_x2`/`torch.float8_e4m3fn`/`torch_npu.float4_e1m2fn_x2` | `torch.float8_e8m0fnu` |
     | Pertoken quantization | `torch.int8` | `torch.int8` | `torch.int64` | `torch.float32`/`torch.float16`/`torch.bfloat16` | `torch.float32` | Not supported currently | Not supported currently | Not supported currently | `torch.int8` | `torch.float32` |
     | Pertoken quantization | `torch_npu.hifloat8` | `torch_npu.hifloat8` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | Not supported currently | Not supported currently | Not supported currently | `torch_npu.hifloat8` | `torch.float32` |
     | Pertoken quantization | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | Not supported currently | Not supported currently | Not supported currently | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float32` |
-    | Pertoken quantization (FRACTAL_NZ format) | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | Not supported currently | Not supported currently | Not supported currently | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float32` |
-    | MxFP8FP4 quantization (FRACTAL_NZ format) | `torch.float8_e4m3fn` | `torch.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu` |
+    | Pertoken Quantization (FRACTAL_NZ data layout) | `torch.float8_e4m3fn` | `torch.float8_e4m3fn` | `torch.int64` | `torch.float32`/`torch.bfloat16` | `torch.float32` | Not supported for now | Not supported for now | Not supported for now | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float32` |
+    | MxFP8FP4 quantization (FRACTAL_NZ data layout) | `torch.float8_e4m3fn` | `torch.float4_e2m1fn_x2` | `torch.int64` | `torch.float8_e8m0fnu` | `torch.float8_e8m0fnu` | Not supported currently | Not supported currently | Not supported currently | `torch.float8_e4m3fn` | `torch.float8_e8m0fnu` |
 
-    > **MxA8W4 scenario**:
-    > - The data type of `x` is `torch.float8_e4m3fn`, and the data type of `weight` is `torch.float4_e2m1fn_x2`. The data format of `weight` must be FRACTAL_NZ, and the ND to FRACTAL_NZ format conversion can be implemented through the `torch_npu.npu_format_cast` API. `k` must be aligned to 32, and N must be aligned to 128.
+    > **MxFP8FP4 Quantization (FRACTAL_NZ Format) Scenario**
+    > - The data type of `x` is `torch.float8_e4m3fn`, and the data type of `weight` is `torch.float4_e2m1fn_x2`. The data layout of `weight` must be FRACTAL_NZ, and the ND to FRACTAL_NZ data layout conversion can be implemented through the `torch_npu.npu_format_cast` API. `k` must be aligned to 32, and N must be aligned to 128.
     > - The single-single-single and single-multi-single scenarios are supported.
     <!-- end id45 -->
 
-- Depending on the different numbers of input `x`, input `weight`, and output `y` tensors, the following scenarios are supported. In the scenarios, single indicates a single tensor, and multi indicates multiple tensors. The scenario order is x, weight, y. For example, single-multi-single indicates that x is a single tensor, weight is multiple tensors, and y is a single tensor.
+- The following scenarios are supported based on the variations in the tensor counts of input `x`, input `weight`, and output `y`. In these scenario descriptions, "single" indicates a single tensor, and "multiple" indicates multiple tensors. The naming sequence follows the order of `x`, `weight`, and `y`. For example, "single-multiple-single" indicates that `x` is a single tensor, `weight` is a list of tensors, and `y` is a single tensor.
 
     | Supported Scenario | Scenario Description | Scenario Restrictions |
     | --- | --- | --- |
-    | Single-multi-single | x is a single tensor, weight is multiple tensors, and y is a single tensor. | 1. `group_list` must be passed, and the last value must be equal to the first dimension of the tensor in x.<br>2. The tensors in x, weight, and y must be 2D.<br>3. The N axis of each tensor in weight must be equal.<br>4. `group_list` must be passed. When `group_list_type` is 0, the last value must be equal to the first dimension of the tensor in x. When `group_list_type` is 1, the sum of the values must correspond one-to-one to the first dimension of the tensor in x, and the maximum length is 128. |
+    | Single-Multi-Single | x is a single tensor, weight is a multi-tensor, y is a single tensor. | 1. group_list must be provided, and the last value must equal the first dimension of the tensor in x.<br>2. Tensors in x, weight, and y must be 2-dimensional.<br>3. The N-axis of each tensor in weight must be equal.<br>4. group_list must be provided, and when group_list_type is 0, the last value must equal the first dimension of the tensor in x; when group_list_type is 1, the sum of the values must correspond one-to-one with the first dimension of the tensor in x, and the maximum length is 128.
 
 <!-- npu="950" id46 -->
-- The supported shape combinations of input and output Tensors are as follows:
+- The supported shape combinations of input and output tensors are as follows.
 
     **Table 3** Ascend 950PR&950DT products
 
@@ -571,16 +571,16 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     | Single-single-single | MXFP8 quantization (FRACTAL_NZ format) | (m, k) | <li>The non-transposed shape is in the form of {(e, n/32, k/16, 16, 32)}.</li><li>The transposed shape is in the form of {(e, k/32, n/16,16, 32)}.</li> | <li>The non-transposed shape is in the form of {(e, ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {(e, n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
     | Single-single-single | MXFP4 quantization (FRACTAL_NZ format) | (m, k) | <li>The non-transposed shape is in the form of {(e, n/64, k/16, 16, 64)}.</li><li>The transposed shape is in the form of {(e, k/64, n/16,16, 64)}.</li> | <li>The non-transposed shape is in the form of {(e, ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {(e, n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
     | Single-single-single | Pertoken quantization | (m, k) | <li>The non-transposed shape is in the form of {(e, k, n)}.</li><li>The transposed shape is in the form of {(e, n, k)}.</li> | The shape is in the form of {(e, n)}. | (m, ) | (m, n / 2) | (m, ) |
-    | Single-single-single | MxFP8FP4 quantization (FRACTAL_NZ format) | (m, k) | The transposed shape is in the form of {(e, k/32, n/16,16, 32)} | The transposed shape is in the form of {(e, n, ceil(k / 64), 2)} | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
-    | Single-multi-single | MXFP8 quantization (FRACTAL_NZ format) | (m, k) | <li>The non-transposed shape is in the form of {e values of (n/32, k/16, 16, 32)}.</li><li>The transposed shape is in the form of {e values of (k/32, n/16,16, 32)}.</li> | <li>The non-transposed shape is in the form of {e values of (ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {e values of (n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
-    | Single-multi-single | MXFP4 quantization (FRACTAL_NZ format) | (m, k) | <li>The non-transposed shape is in the form of {e values of (n/64, k/16, 16, 64)}.</li><li>The transposed shape is in the form of {e values of (k/64, n/16,16, 64)}.</li> | <li>The non-transposed shape is in the form of {e values of (ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {e values of (n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
+    | Single-single-single | MxFP8FP4 quantization (FRACTAL_NZ data layout) | (m, k) | The transposed shape is in the form of {(e, k/32, n/16,16, 32)} | The transposed shape is in the form of {(e, n, ceil(k / 64), 2)} | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
+    | Single-multi-single | MXFP8 quantization (FRACTAL_NZ data layout) | (m, k) | <li>The non-transposed shape is in the form of {e values of (n/32, k/16, 16, 32)}.</li><li>The transposed shape is in the form of {e values of (k/32, n/16,16, 32)}.</li> | <li>The non-transposed shape is in the form of {e values of (ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {e values of (n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
+    | Single-multi-single | MXFP4 quantization (FRACTAL_NZ data layout) | (m, k) | <li>The non-transposed shape is in the form of {e values of (n/64, k/16, 16, 64)}.</li><li>The transposed shape is in the form of {e values of (k/64, n/16,16, 64)}.</li> | <li>The non-transposed shape is in the form of {e values of (ceil(k / 64), n, 2)}.</li><li>The transposed shape is in the form of {e values of (n, ceil(k / 64), 2)}.</li> | (m, ceil(k / 64), 2) | (m, n / 2) | (m, ceil((n / 2) / 64), 2) |
 
-    - In MX quantization scenarios where `weight` is in ND format, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, N must be aligned to 2. When the input is of the `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, N must be aligned to 4.
-    - In MX quantization scenarios where `weight` is in NZ format, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, N must be aligned to 64. When the input is of the `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, N must be aligned to 128.
-    - MXFP4 does not support `k = 2`, and K must be even in MXFP4 scenarios.
+    - In MX quantization scenarios where `weight` uses the ND data layout, when the input is of the `torch.float8_e4m3fn` or `torch.float8_e5m2` data type, N must be aligned to 2. When the input is of the `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, N must be aligned to 4.
+    - For MX quantization, in the `weight` NZ data layout scenario, when the input is of `torch.float8_e4m3fn` data type, N must be aligned to 64. When the input is of `torch.float4_e2m1fn_x2`/`torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2` data type, N must be aligned to 128.
+    - In MXFP4 scenarios, `k = 2` is not supported, and `k` must be even.
 <!-- end id46 -->
 
-## Examples
+## Example
 
 - Single-operator call
 
@@ -588,6 +588,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Atlas A2 products, Atlas A3 products:
 
     ```python
+    # Atlas A2/A3 example uses int8 weights to perform grouped matrix multiplication and SwiGLU, outputting quantized tensors and quantization scales.
     import numpy as np
     import torch
     import torch_npu
@@ -605,7 +606,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     K = 7168
     N = 4096
     x, weight, weight_scale, xScale, groupList = gen_input_data(E, M, K, N)
-    weight_npu = torch_npu.npu_format_cast(weight.npu(), 29)
+    FRACTAL_NZ = 29
+    weight_npu = torch_npu.npu_format_cast(weight.npu(), FRACTAL_NZ)
     output0_npu, output1_npu = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x.npu(), [weight_npu], [weight_scale.npu()], xScale.npu(), groupList.npu())
     ```
   <!-- end id35 -->
@@ -751,7 +753,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     ```
   <!-- end id38 -->
   <!-- npu="950" id39 -->
-  - Ascend 950PR&950DT products: MxA8W4 fake-quantization scenario example
+  - Ascend 950PR&950DT products: MxFP8FP4 Quantization (FRACTAL_NZ Format) Scene Examples
 
     ```python
     import numpy as np
@@ -821,7 +823,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
         g, m, k, n, is_dynamic = 4, 128, 32, 512, True
 
         groupType = 0
-        group_list_type = 1  # 0: cumsun 1: count
+        group_list_type = 1
         dequant_mode = 2  # mx quantization
         dequant_dtype = torch.float32
         quant_mode = 2  # mx quantization
@@ -857,7 +859,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     ```
   <!-- end id39 -->
   <!-- npu="950" id40 -->
-  - Ascend 950PR&950DT products: MxA8W4 fake-quantization single-multi-single scenario example
+  - Ascend 950PR&950DT products: MxFP8FP4 quantization (FRACTAL_NZ data layout) single and multiple single scenario examples
 
     ```python
     import numpy as np
@@ -928,7 +930,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     def main():
         g, m, k, n, is_dynamic = 4, 128, 32, 512, True
         groupType = 0
-        group_list_type = 1  # 0: cumsun 1: count
+        group_list_type = 1
         dequant_mode = 2  # mx quantization
         dequant_dtype = torch.float32
         quant_mode = 2  # mx quantization
@@ -996,7 +998,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     K = 7168
     N = 4096
     x, weight, weight_scale, xScale, groupList = gen_input_data(E, M, K, N)
-    weight_npu = torch_npu.npu_format_cast(weight.npu(), 29)
+    FRACTAL_NZ = 29
+    weight_npu = torch_npu.npu_format_cast(weight.npu(), FRACTAL_NZ)
 
     model = Model().npu()
     model = torch.compile(model, backend=npu_backend, dynamic=False)
@@ -1042,7 +1045,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
             with torch.no_grad():
                 weight = self.weight
                 weight_scale = self.weight_scale.npu()
-                y, y_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x_npu, [weight.transpose(1, 2)], [weight_scale.transpose(1, 2)], xScale.npu(), group_list_npu, quant_mode=2, quant_dtype=torch.float8_e5m2, dequant_mode=2, dequant_dtype=torch.float32,weight_scale_dtype=torch_npu.float8_e8m0fnu, x_scale_dtype=torch_npu.float8_e8m0fnu)
+                y, y_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x_npu, [weight.transpose(1, 2)], [weight_scale.transpose(1, 2)], self.xScale.npu(), group_list_npu, quant_mode=2, quant_dtype=torch.float8_e5m2, dequant_mode=2, dequant_dtype=torch.float32,weight_scale_dtype=torch_npu.float8_e8m0fnu, x_scale_dtype=torch_npu.float8_e8m0fnu)
                 return y, y_scale
 
     def gen_input_data(E, M, K, N, transpose):
@@ -1233,7 +1236,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
             with torch.no_grad():
                 weight = self.weight
                 weight_scale = self.weight_scale.npu()
-                y, y_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x_npu, [weight.transpose(1, 2)], [weight_scale], xScale.npu(), group_list_npu, quant_mode=0, quant_dtype=torch.float8_e5m2, dequant_mode=0, dequant_dtype=torch.float)
+                y, y_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x_npu, [weight.transpose(1, 2)], [weight_scale], self.xScale.npu(), group_list_npu, quant_mode=0, quant_dtype=torch.float8_e5m2, dequant_mode=0, dequant_dtype=torch.float)
                 return y, y_scale
     def gen_input_data(E, M, K, N, transpose):
         x = torch.randint(-128, 127, (M, K), dtype=torch.int8).to(torch.float8_e4m3fn)
@@ -1247,8 +1250,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
         model = torch.compile(model, backend=npu_backend, dynamic=True)
         for k in range(1):
             torch_npu.npu.synchronize()
-            customyy_output, y_scale = model(x, None, groupList)
-            print(customyy_output, y_scale)
+            custom_output, y_scale = model(x, None, groupList)
+            print(custom_output, y_scale)
             torch_npu.npu.synchronize()
     if __name__ == "__main__":
         K = 1

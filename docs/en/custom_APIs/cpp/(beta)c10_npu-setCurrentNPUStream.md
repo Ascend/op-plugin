@@ -17,11 +17,11 @@
 
 ## Function
 
-Sets the current NPU stream. This function is identical to `void c10::cuda::setCurrentCUDAStream(c10::cuda::CUDAStream stream)`.
+Sets the current NPU stream. It is equivalent to `void c10::cuda::setCurrentCUDAStream(c10::cuda::CUDAStream stream)`.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUStream.h
+torch_npu/csrc/core/npu/NPUStream.h
 
 ## Prototype
 
@@ -31,4 +31,4 @@ void c10_npu::setCurrentNPUStream(c10_npu::NPUStream stream)
 
 ## Parameters
 
-**`stream`** (`NPUStream`): NPU stream to be set.
+**`stream`** (`NPUStream`): The NPU stream to be set.

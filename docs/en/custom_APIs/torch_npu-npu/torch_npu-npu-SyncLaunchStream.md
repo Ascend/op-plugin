@@ -27,15 +27,15 @@ torch_npu.npu.SyncLaunchStream(device)
 
 ## Parameters
 
-**`device`** (`Any`): Device identifier, which can be an integer device ID or a string such as `"npu:0"`. The default value is `None`, which corresponds to the device ID bound to the current thread.
+**`device`** (`torch.device`, `int`, or `str`): Optional. Specifies the NPU that creates the stream. Device numbers can be expressed as integers or 'npu:0'. The default value is `None` or the current device is used when passing a negative integer.
 
 ## Return Values
 
-The created synchronous `NPUStream` instance. Tasks launched on this stream are not asynchronously delivered through the `taskqueue`.
+For a created `NPUStream`, tasks issued on this stream no longer use `taskqueue` for asynchronous dispatch.
 
 ## Constraints
 
-- Because tasks bypass the `taskqueue`, this stream has lower delivery performance compared to a normal stream. You are advised to create a synchronous `NPUStream` only for checkpoint saving when certain nodes fail during cluster training.
+- Since it is no longer issued to the `taskqueue`, the issuance performance of this stream is lower compared to ordinary streams. You are advised to create a synchronous `NPUStream` when some devices fail during cluster training and other devices save checkpoints.
 - The synchronous stream pool supports up to four streams. Creating more than four streams causes streams to be reused cyclically from the pool.
 
 ## Example
@@ -43,9 +43,11 @@ The created synchronous `NPUStream` instance. Tasks launched on this stream are 
 ```python
 import torch
 import torch_npu
+# Create a synchronous dispatch stream on the current NPU device.
 s = torch_npu.npu.SyncLaunchStream()
 with torch.npu.stream(s):
-    tensor1 =torch.randn(4).npu()
+    tensor1 = torch.randn(4).npu()
     tensor2 = tensor1 + tensor1
+    # Wait for the computation already issued on this stream to complete.
     s.synchronize()
 ```

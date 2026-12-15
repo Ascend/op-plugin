@@ -26,7 +26,7 @@
 
 ## Function
 
-Provides event instrumentation interfaces.
+Obtains the MSTX tracing API object, which is used to mark custom tracing events in Profiler performance analysis. It supports marking instantaneous events and interval events.
 
 This API supports mstx instrumentation in [torch_npu.profiler._ExperimentalConfig](../torch_npu-profiler/torch_npu-profiler-_ExperimentalConfig.md).
 
@@ -42,7 +42,7 @@ None
 
 ## Return Values
 
-Returns an instance of the `mstx` class. The instance itself does not store context state and is used to access MSTX instrumentation APIs.
+Returns an instance of the `mstx` class. This instance itself does not retain context state and is used to access MSTX logging-related APIs.
 
 ## Example
 
@@ -51,5 +51,8 @@ The following code sample demonstrates the key steps and is for reference only. 
 ```python
 import torch
 import torch_npu
+# Obtain an instance of the MSTX instrumentation API, for the profiler to record ranges or marks.
 mstx_object = torch_npu.npu.mstx()
+# Mark an instantaneous event named "preprocess_start". The event can be viewed on the Profiler timeline.
+mstx_object.mark("preprocess_start")
 ```

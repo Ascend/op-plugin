@@ -8,12 +8,12 @@
 
 ## Function
 
-- Function: obtains, through a series of computations, the $H^{res}$ and $H^{post}$ projection matrices of the hidden layer and the input matrix h<sup>in</sup> of the Atten or MLP layer in the mHC (Manifold-Constrained Hyper-Connections) architecture.
+- Description: obtains, through a series of computations, the $H^{res}$ and $H^{post}$ projection matrices of the hidden layer and the input matrix h<sup>in</sup> of the Atten or MLP layer in the mHC (Manifold-Constrained Hyper-Connections) architecture.
 - Formulas:
 
 $$
 \begin{aligned}
-\vec{x^{'}_{l}} &=\operatorname{RmsNorm}(\vec{x_{l}})\\
+\vec{x^{'}_{l}} &=\operatorname{RMSNorm}(\vec{x_{l}})\\
 H^{pre}_l &= \alpha^{pre}_{l} ·(\vec{x^{'}_{l}}\varphi^{pre}_{l}) + b^{pre}_{l}\\
 H^{post}_l &= \alpha^{post}_{l} ·(\vec{x^{'}_{l}}\varphi^{post}_{l}) + b^{post}_{l}\\
 H^{res}_l &= \alpha^{res}_{l} ·(\vec{x^{'}_{l}}\varphi^{res}_{l}) + b^{res}_{l}\\
@@ -24,7 +24,7 @@ h_{in} &=\vec{x_{l}}H^{pre}_l
 $$
 Where:
 $$
-\operatorname{RmsNorm}(x_i)=\frac{x_i}{\operatorname{Rms}(\mathbf{x})} g_i, \quad \text { where } \operatorname{Rms}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+norm\_eps}
+\operatorname{RMSNorm}(x_i)=\frac{x_i}{\operatorname{RMS}(\mathbf{x})} g_i, \quad \text { where } \operatorname{RMS}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+norm\_eps}
 $$
 
 ## Prototype
@@ -39,19 +39,19 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
 - **`phi`** (`Tensor`): Required. Parameter matrix of mHC, in the order of `W_pre` `(n, nD)`, `W_post` `(n, nD)`, and `W_res` `(n<sup>2</sup>, nD)`. The data type is `torch.float32`. The shape is `(n<sup>2</sup>+2n, nD)`. The data layout can be `ND`. Non-contiguous tensors are supported. Empty tensors are not supported.
 - **`alpha`** (`Tensor`): Required. Scaling parameters of mHC, in the order of `alpha_pre`, `alpha_post`, and `alpha_res`. The data type is `torch.float32`. The shape is `(3)`. Empty tensors are not supported.
 - **`bias`** (`Tensor`): Required. Bias parameter of the mHC layer. The data type is `torch.float32`. The shape is `(n<sup>2</sup>+2n)`. Empty tensors are not supported.
-- \*: Variables before it are position-dependent and must be passed in order; variables after it are optional keyword arguments and can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`gamma`** (`Tensor`): Optional. Scaling factor for RmsNorm. The data type is `torch.float32`. The shape is `(n, D)`. The data layout can be `ND`. Non-contiguous tensors are supported.
-- **`norm_eps`** (`float`): Optional. RmsNorm division-by-zero prevention parameter. The default value is 1e-6 and the data type is `float32`.
-- **`hc_eps`** (`float`): Optional. Eps parameter after the sigmoid of H<sub>pre</sub>. The default value is 1e-6 and the data type can be `float32`.
+- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`gamma`** (`Tensor`): Optional. Scaling factor for RMSNorm. Data type is `torch.float32`, shape is \(n, D\), the data layout can be `ND`, and non-contiguous tensor. The default value is `None`.
+- **`norm_eps`** (`float`): Optional. The epsilon value for RMSNorm to prevent division by zero. The default value is `1e-6`, and the data type is `float32`.
+- **`hc_eps`** (`float`): Optional. Eps parameter after the sigmoid of H<sub>pre</sub>. The default value is `1e-6` and the data type can be `float32`.
 - **`out_flag`** (`int`): Optional. Specifies whether to output h_mix/inv_rms/h_pre. The default value 0 indicates no output, and 1 indicates that all are output.
-- **`inner_precise`** (`int`): Optional. Computation mode of the MhcPre operator. The default value is 0. 0 indicates that the computation is performed in the Cube using the `torch.float32` mode; 1 indicates that the computation is performed in the Cube using the HF32 mode.
+- **`inner_precise`** (`int`): Optional. Computation mode of the MhcPre operator. The default value is `0`. 0 indicates that the computation is performed in the Cube using the `torch.float32` mode; 1 indicates that the computation is performed in the Cube using the HF32 mode.
 
 ## Return Values
 
 - **`h_in`** (`Tensor`): The output h_in serves as the input of the Atten/MLP layer. The data type is `torch.bfloat16` or `torch.float16`, the shape is (B, S, D) or (T, D), and the data layout can be ND.
-- **`h_post`** (`Tensor`): Output h_post transformation matrix of mHC. The data type is `torch.float32`, the shape is (B, S, D) or (T, D), and the data layout can be ND.
+- **h\_post**(`Tensor`): The h\_post transform matrix of the output mHC, data type `torch.float32`, shape \(B, S, n\) or \(T, n\), the data layout is ND.
 - **`h_res`** (`Tensor`): Output h_res transformation matrix of mHC (without the Sinkhorn transformation). The data type is `torch.float32`, the shape is (B, S, n, n) or (T, n, n), and the data layout can be ND.
-- **`inv_rms`** (`Tensor`): Optional output. 1/r computed by RmsNorm. The data type is `torch.float32`, the shape is (B, S) or (T), and the data layout can be ND.
+- **inv\_rms**(`Tensor`): Optional output, 1/r calculated by RMSNorm, data type `torch.float32`, shape \(B, S\) or \(T\), the data layout is ND.
 - **`h_mix`** (`Tensor`): Optional output. Result of the matrix multiplication of x and phi. The data type is `torch.float32`, the shape is (B, S, n<sup>2</sup>+2n), (T, n<sup>2</sup>+2n), (B, S, 2n), or (T, 2n), and the data layout can be ND.
 - **`h_pre`** (`Tensor`): Optional output. h_pre matrix after the sigmoid computation. The data type is `torch.float32`, the shape is (B, S, n) or (T, n), and the data layout can be ND.
 
@@ -62,13 +62,13 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
 - Shape constraints:
   - n: 4, 6, and 8 are supported currently.
   - D: 1 to 16384 is supported, and D must be 16-aligned.
-- When alpha=[3], the h_res output is supported and the following conditions must be met: input phi=(n<sup>2</sup>+2n, nD) and bias=(n<sup>2</sup>+2n); output h_mix=(B, S, n<sup>2</sup>+2n) or (T, n<sup>2</sup>+2n). When alpha=[2], the h_res output is 0 and the following conditions must be met: input phi=(2n, nD) and bias=(2n); output h_mix=(B, S, 2n) or (T, 2n).
-- The optional outputs inv_rms, h_mix, and h_pre are mutually dependent: they must be output together or not output at all. Returning only some of them is not supported.
-  - inner_precise: 0 and 1 are supported currently.
+- When alpha = [3], h_res output is supported and the following conditions must be met: input phi = (n<sup>2</sup>+2n, nD), bias = (n<sup>2</sup>+2n), output h_mix = (B, S, n<sup>2</sup>+2n) or (T, n<sup>2</sup>+2n). When alpha = [2], h_res output is 0 and the following conditions must be met: input phi = (2n, nD), bias = (2n), output h_mix = (B, S, 2n) or (T, 2n).
+- Optional outputs inv\_rms, h\_mix, h\_pre have mutual storage relationships, requiring simultaneous output or no output; partial returns are not supported.
+- inner_precise: 0 and 1 are supported currently.
 
-- Deterministic computation
+- Deterministic computation.
   - Deterministic computation is supported by default.
-- Batch consistency
+- Batch consistency.
   - Batch consistency is not supported by default. It can be enabled using the PyTorch switch ([torch_npu.npu.set_deterministic_level](../torch_npu-npu/torch_npu-npu-set_deterministic_level.md)).
 
 ## Example
@@ -76,6 +76,7 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
 - Single-operator call
 
     ```python
+    # Construct the input, projection matrix, and bias of mHC, output the intermediate transformations and the mixed tensor, and check the shapes item by item.
     import torch
     import torch_npu
     import numpy as np
@@ -91,7 +92,7 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
     bias = torch.cat([bias_pre, bias_post, bias_res.reshape(-1)], dim=0).npu()
     gamma = torch.randn(n, D, dtype=torch.float32).npu()
     out = torch_npu.npu_mhc_pre(x, phi, alpha, bias, gamma=gamma, out_flag=1)
-    names = ["h_in", "h_post", "h_comb_before", "inv_rms", "h_mix", "h_pre"]
+    names = ["h_in", "h_post", "h_res", "inv_rms", "h_mix", "h_pre"]
     for name, ele in zip(names, out):
         print(f"\n{name=}")
         print(ele.float().cpu())
@@ -136,7 +137,7 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
         model = model.npu()
         model = torch.compile(model, backend=npu_backend, dynamic=False)
         out = model(x, phi, alpha, bias, gamma)
-        names = ["h_in", "h_post", "h_comb_before", "inv_rms", "h_mix", "h_pre"]
+        names = ["h_in", "h_post", "h_res", "inv_rms", "h_mix", "h_pre"]
         for name, ele in zip(names, out):
             print(f"\n{name=}")
             print(ele.float().cpu())
