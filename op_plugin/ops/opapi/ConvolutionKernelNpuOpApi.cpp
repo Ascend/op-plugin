@@ -594,12 +594,13 @@ at::Tensor _slow_conv2d_forward(
   TORCH_CHECK(kernel_size[0] * kernel_size[1] != 0, "kernel_size should not be zero", OPS_ERROR(ErrCode::PARAM));
   s2 = s2 / (kernel_size[0] * kernel_size[1]);
   c10::SmallVector<int64_t, SIZE> slow_weight_size = {s1, s2, kernel_size[0], kernel_size[1]};
-  weight.resize_(slow_weight_size);
+  // Do not resize the caller's tensor in place: use a reshaped local view.
+  at::Tensor weight_4d = weight.reshape(slow_weight_size);
   DO_COMPATIBILITY(
       aclnnConvolution,
       acl_op::_convolution(
           input,
-          weight,
+          weight_4d,
           bias,
           stride,
           padding,
@@ -611,7 +612,7 @@ at::Tensor _slow_conv2d_forward(
           false,
           false,
           false));
-  return _calc_convolution(input, weight, bias, stride, padding, dilation, transposed, output_padding, groups);
+  return _calc_convolution(input, weight_4d, bias, stride, padding, dilation, transposed, output_padding, groups);
 }
 
 at::Tensor& _slow_conv2d_forward_out(
@@ -637,19 +638,20 @@ at::Tensor& _slow_conv2d_forward_out(
   TORCH_CHECK(kernel_size[0] * kernel_size[1] != 0, "kernel_size should not be zero", OPS_ERROR(ErrCode::PARAM));
   s2 = s2 / (kernel_size[0] * kernel_size[1]);
   c10::SmallVector<int64_t, SIZE> slow_weight_size = {s1, s2, kernel_size[0], kernel_size[1]};
-  weight.resize_(slow_weight_size);
+  // Do not resize the caller's tensor in place: use a reshaped local view.
+  at::Tensor weight_4d = weight.reshape(slow_weight_size);
 
   DO_COMPATIBILITY(
-      aclnnConvolution, acl_op::_slow_conv2d_forward_out(input, weight, kernel_size, bias, stride, padding, output));
+      aclnnConvolution, acl_op::_slow_conv2d_forward_out(input, weight_4d, kernel_size, bias, stride, padding, output));
 
   c10::SmallVector<int64_t, SIZE> out_size;
   out_size = op_infer::conv_npu_output_size(
-      input, weight, bias, padding, output_padding, stride, dilation, groups, transposed);
+      input, weight_4d, bias, padding, output_padding, stride, dilation, groups, transposed);
 
   if (bias.defined()) {
-    npu_preparation::check_tensor({input, weight, bias}, {output}, input.scalar_type(), out_size);
+    npu_preparation::check_tensor({input, weight_4d, bias}, {output}, input.scalar_type(), out_size);
   } else {
-    npu_preparation::check_tensor({input, weight}, {output}, input.scalar_type(), out_size);
+    npu_preparation::check_tensor({input, weight_4d}, {output}, input.scalar_type(), out_size);
   }
 
   // temporarily called
@@ -661,7 +663,7 @@ at::Tensor& _slow_conv2d_forward_out(
       is_jit_enable,
       is_allow_internel_format);
   if (is_allow_internel_format || is_jit_enable) {
-    output = acl_op::_slow_conv2d_forward_out(input, weight, kernel_size, bias, stride, padding, output);
+    output = acl_op::_slow_conv2d_forward_out(input, weight_4d, kernel_size, bias, stride, padding, output);
     return output;
   }
 
@@ -669,7 +671,7 @@ at::Tensor& _slow_conv2d_forward_out(
   EXEC_NPU_CMD(
       aclnnConvolution,
       input,
-      weight,
+      weight_4d,
       bias,
       stride,
       padding,
@@ -701,8 +703,7 @@ at::Tensor slow_conv3d_forward(
         input, weight, bias_opt, stride, padding, dilation, transposed, output_padding, groups);
   }
 
-  if (op_plugin::utils::is_gte_soc_version_310p1() &&
-      op_plugin::utils::is_lt_soc_version_910b1()) {
+  if (op_plugin::utils::is_gte_soc_version_310p1() && op_plugin::utils::is_lt_soc_version_910b1()) {
     return acl_op::slow_conv3d_forward(input, weight, kernel_size, bias_opt, stride, padding);
   }
   c10::MaybeOwned<at::Tensor> bias_maybe_owned = at::borrow_from_optional_tensor(bias_opt);
@@ -732,12 +733,13 @@ at::Tensor slow_conv3d_forward(
       OPS_ERROR(ErrCode::PARAM));
   s2 = s2 / (kernel_depth * kernel_height * kernel_width);
   c10::SmallVector<int64_t, SIZE> slow_weight_size = {s1, s2, kernel_depth, kernel_height, kernel_width};
-  weight.resize_(slow_weight_size);
+  // Do not resize the caller's tensor in place: use a reshaped local view.
+  at::Tensor weight_5d = weight.reshape(slow_weight_size);
   DO_COMPATIBILITY(
       aclnnConvolution,
       acl_op::_convolution(
           input,
-          weight,
+          weight_5d,
           bias,
           stride,
           padding,
@@ -749,7 +751,7 @@ at::Tensor slow_conv3d_forward(
           false,
           false,
           false));
-  return _calc_convolution(input, weight, bias, stride, padding, dilation, transposed, output_padding, groups);
+  return _calc_convolution(input, weight_5d, bias, stride, padding, dilation, transposed, output_padding, groups);
 }
 
 at::Tensor& slow_conv3d_forward_out(
@@ -760,8 +762,7 @@ at::Tensor& slow_conv3d_forward_out(
     at::IntArrayRef stride,
     at::IntArrayRef padding,
     at::Tensor& output) {
-  if (op_plugin::utils::is_gte_soc_version_310p1() &&
-      op_plugin::utils::is_lt_soc_version_910b1()) {
+  if (op_plugin::utils::is_gte_soc_version_310p1() && op_plugin::utils::is_lt_soc_version_910b1()) {
     return acl_op::slow_conv3d_forward_out(input, weight, kernel_size, bias_opt, stride, padding, output);
   }
   c10::MaybeOwned<at::Tensor> bias_maybe_owned = at::borrow_from_optional_tensor(bias_opt);
@@ -791,26 +792,27 @@ at::Tensor& slow_conv3d_forward_out(
       OPS_ERROR(ErrCode::PARAM));
   s2 = s2 / (kernel_depth * kernel_height * kernel_width);
   c10::SmallVector<int64_t, SIZE> slow_weight_size = {s1, s2, kernel_depth, kernel_height, kernel_width};
-  weight.resize_(slow_weight_size);
+  // Do not resize the caller's tensor in place: use a reshaped local view.
+  at::Tensor weight_5d = weight.reshape(slow_weight_size);
 
   DO_COMPATIBILITY(
-      aclnnConvolution, acl_op::slow_conv3d_forward_out(input, weight, kernel_size, bias, stride, padding, output));
+      aclnnConvolution, acl_op::slow_conv3d_forward_out(input, weight_5d, kernel_size, bias, stride, padding, output));
 
   c10::SmallVector<int64_t, SIZE> out_size;
   out_size = op_infer::conv_npu_output_size(
-      input, weight, bias, padding, output_padding, stride, dilation, groups, transposed);
+      input, weight_5d, bias, padding, output_padding, stride, dilation, groups, transposed);
 
   if (bias.defined()) {
-    npu_preparation::check_tensor({input, weight, bias}, {output}, input.scalar_type(), out_size);
+    npu_preparation::check_tensor({input, weight_5d, bias}, {output}, input.scalar_type(), out_size);
   } else {
-    npu_preparation::check_tensor({input, weight}, {output}, input.scalar_type(), out_size);
+    npu_preparation::check_tensor({input, weight_5d}, {output}, input.scalar_type(), out_size);
   }
 
   int8_t cube_math_type = npu_preparation::get_cube_math_type(at_npu::native::env::IsAllowConvHF32());
   EXEC_NPU_CMD(
       aclnnConvolution,
       input,
-      weight,
+      weight_5d,
       bias,
       stride,
       padding,

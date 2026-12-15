@@ -62,6 +62,63 @@ class TestSlowConv2d(TestCase):
                     if selected:
                         self._assert_close(actual[index], expected[index], dtype)
 
+    # The 2D weight below is deliberate: (3, 8) is not the shape the kernel
+    # wants, so the implementation has to turn it into (3, 2, 2, 2). A 4D
+    # weight would already be in the target shape and the in-place resize
+    # this guards against would leave the caller's tensor untouched, making
+    # the assertion pass either way.
+    def _expanded_weight_cases(self):
+        return (
+            (torch.float32, torch.randn(3, 8, dtype=torch.float32)),
+            (torch.float16, torch.randn(3, 8, dtype=torch.float16)),
+        )
+
+    def test_forward_keeps_caller_weight_shape(self):
+        for dtype, weight in self._expanded_weight_cases():
+            self_in = torch.randn(1, 2, 4, 4, dtype=dtype)
+            bias = torch.randn(3, dtype=dtype)
+            expected = torch.ops.aten._slow_conv2d_forward(
+                self_in, weight, (2, 2), bias, (1, 1), (0, 0))
+
+            npu_in, npu_weight, npu_bias = self_in.npu(), weight.npu(), bias.npu()
+            original_shape = npu_weight.shape
+            actual = torch.ops.aten._slow_conv2d_forward(
+                npu_in, npu_weight, (2, 2), npu_bias, (1, 1), (0, 0))
+            self.assertEqual(npu_weight.shape, original_shape)
+            self._assert_close(actual, expected, dtype)
+
+    def test_forward_out_keeps_caller_weight_shape(self):
+        for dtype, weight in self._expanded_weight_cases():
+            self_in = torch.randn(1, 2, 4, 4, dtype=dtype)
+            bias = torch.randn(3, dtype=dtype)
+            expected = torch.ops.aten._slow_conv2d_forward(
+                self_in, weight, (2, 2), bias, (1, 1), (0, 0))
+
+            npu_in, npu_weight, npu_bias = self_in.npu(), weight.npu(), bias.npu()
+            original_shape = npu_weight.shape
+            actual_out = torch.empty(expected.shape, device="npu", dtype=dtype)
+            actual = torch.ops.aten._slow_conv2d_forward.output(
+                npu_in, npu_weight, (2, 2), npu_bias, (1, 1), (0, 0), output=actual_out)
+            self.assertEqual(npu_weight.shape, original_shape)
+            self._assert_close(actual, expected, dtype)
+
+    def test_backward_keeps_caller_weight_shape(self):
+        for dtype, weight in self._expanded_weight_cases():
+            self_in = torch.randn(1, 2, 4, 4, dtype=dtype)
+            grad = torch.randn(1, 3, 3, 3, dtype=dtype)
+            mask = [True, True, True]
+            expected = torch.ops.aten._slow_conv2d_backward.output_mask(
+                grad, self_in, weight, (2, 2), (1, 1), (0, 0), mask)
+
+            npu_grad, npu_in, npu_weight = grad.npu(), self_in.npu(), weight.npu()
+            original_shape = npu_weight.shape
+            actual = torch.ops.aten._slow_conv2d_backward.output_mask(
+                npu_grad, npu_in, npu_weight, (2, 2), (1, 1), (0, 0), mask)
+            self.assertEqual(npu_weight.shape, original_shape)
+            for index, selected in enumerate(mask):
+                if selected:
+                    self._assert_close(actual[index], expected[index], dtype)
+
 
 if __name__ == "__main__":
     run_tests()

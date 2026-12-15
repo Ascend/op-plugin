@@ -341,13 +341,16 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> _slow_conv2d_backward(
   TORCH_CHECK(kernel_size[0] * kernel_size[1] != 0, "kernel_size should not be zero", OPS_ERROR(ErrCode::PARAM));
   s2 = s2 / (kernel_size[0] * kernel_size[1]);
   c10::SmallVector<int64_t, SIZE> slow_weight_size = {s1, s2, kernel_size[0], kernel_size[1]};
-  weight.resize_(slow_weight_size);
+  // Do not resize the caller's tensor in place: use a reshaped local view.
+  // Same defect class as the forward paths; fixing only those leaves the
+  // backward rewriting the very weight tensor the user handed us.
+  at::Tensor weight_4d = weight.reshape(slow_weight_size);
   DO_COMPATIBILITY(
       aclnnConvolutionBackward,
       acl_op::convolution_backward(
           grad_output,
           input,
-          weight,
+          weight_4d,
           bias_sizes_opt,
           stride,
           padding,
@@ -372,7 +375,7 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> _slow_conv2d_backward(
     return acl_op::convolution_backward(
         grad_output,
         input,
-        weight,
+        weight_4d,
         bias_sizes_opt,
         stride,
         padding,
@@ -383,7 +386,7 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> _slow_conv2d_backward(
         output_mask);
   }
 
-  auto outputSizes = op_infer::conv2d_backward_npu_output_size(input, grad_output, weight);
+  auto outputSizes = op_infer::conv2d_backward_npu_output_size(input, grad_output, weight_4d);
 
   // construct the output tensor of the NPU
   at::Tensor gradInput;
@@ -391,14 +394,14 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> _slow_conv2d_backward(
   at::Tensor gradBias;
 
   gradInput = npu_preparation::apply_tensor_without_format(std::get<0>(outputSizes), input.options());
-  gradWeight = npu_preparation::apply_tensor_without_format(std::get<1>(outputSizes), weight.options());
+  gradWeight = npu_preparation::apply_tensor_without_format(std::get<1>(outputSizes), weight_4d.options());
   gradBias = npu_preparation::apply_tensor_without_format(std::get<2>(outputSizes), grad_output.options());
 
   EXEC_NPU_CMD(
       aclnnConvolutionBackward,
       grad_output,
       input,
-      weight,
+      weight_4d,
       bias_sizes_opt,
       stride,
       padding,
