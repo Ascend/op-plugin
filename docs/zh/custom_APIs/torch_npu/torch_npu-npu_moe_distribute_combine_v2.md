@@ -59,7 +59,7 @@
 ## 函数原型
 
 ```python
-torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_combine, ep_send_counts, expert_scales, group_ep, ep_world_size, ep_rank_id, moe_expert_num, *, tp_send_counts=None, x_active_mask=None, expand_scales=None, shared_expert_x=None, elastic_info=None, ori_x=None, const_expert_alpha_1=None, const_expert_alpha_2=None, const_expert_v=None, performance_info=None, group_tp="", tp_world_size=0, tp_rank_id=0, expert_shard_type=0, shared_expert_num=1, shared_expert_rank_num=0, global_bs=0, comm_quant_mode=0, comm_alg="", zero_expert_num=0, copy_expert_num=0, const_expert_num=0) -> Tensor
+torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_combine, ep_send_counts, expert_scales, group_ep, ep_world_size, ep_rank_id, moe_expert_num, *, tp_send_counts=None, x_active_mask=None, expand_scales=None, shared_expert_x=None, elastic_info=None, ori_x=None, const_expert_alpha_1=None, const_expert_alpha_2=None, const_expert_v=None, performance_info=None, group_tp="", tp_world_size=0, tp_rank_id=0, expert_shard_type=0, shared_expert_num=1, shared_expert_rank_num=0, global_bs=0, comm_quant_mode=0, comm_alg="", zero_expert_num=0, copy_expert_num=0, const_expert_num=0, enable_pre_reduce=True) -> Tensor
 ```
 
 ## 参数说明
@@ -71,6 +71,11 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 
 - **expert\_ids**（`Tensor`）：**必选参数**，每个token的topK个专家索引，要求为2维张量，shape为\(BS, K\)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)的`expert_ids`输入，索引范围为$[0, moe\_expert\_num + zero\_expert\_num + copy\_expert\_num + const\_expert\_num)$，同一行中的K个索引不能重复。
 - **assist\_info\_for\_combine**（`Tensor`）：**必选参数**，表示给同一专家发送的token个数，要求为1维张量，shape为\(A \* 128, \)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)的`assist_info_for_combine`输出。
+
+    <!-- npu="950" id79 -->
+    - <term>Ascend 950DT系列产品</term>：在`comm_alg="hierarchy"`场景下，该Tensor还包含跨server token计数和路由辅助信息，必须使用Dispatch返回的完整Tensor，不应只截取三元组部分或自行重建。
+    <!-- end id79 -->
+
 - **ep\_send\_counts**（`Tensor`）：**必选参数**，表示本卡每个专家发给EP（Expert Parallelism）域每个卡的token数（token数以前缀和的形式表示），要求为1维张量。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)的`ep_recv_counts`输出。
 
     <!-- npu="910b" id4 -->
@@ -148,9 +153,12 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     <!-- npu="910b" id17 -->
     - <term>Atlas A2系列产品</term>：必选参数，要求为1维张量，shape为\(A, \)，数据类型支持`torch.float`，数据格式为$ND$，支持非连续的Tensor。
     <!-- end id17 -->
-    <!-- npu="950,A3" id18 -->
-    - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：暂不支持该参数，使用默认值即可。
+    <!-- npu="A3" id18 -->
+    - <term>Atlas A3系列产品</term>：暂不支持该参数，使用默认值即可。
     <!-- end id18 -->
+    <!-- npu="950" id78 -->
+    - <term>Ascend 950DT系列产品</term>：在`comm_alg="hierarchy"`且`enable_pre_reduce=True`、使用专家权重时，必须传入Dispatch输出的`expand_scales`，要求为一维`torch.float32` Tensor，数据格式为$ND$，长度至少为A；`enable_pre_reduce=False`时不要求传入该参数，可使用默认值None。默认UB Memory通信场景下，Combine的此输入仍使用None；若Dispatch传入了有效`expert_scales`，其`expand_scales`输出仍需分配，不受Combine输入是否使用的影响。
+    <!-- end id78 -->
 
 - **shared\_expert\_x**（`Tensor`）：**可选参数**，数据类型需与`expand_x`保持一致。仅在共享专家卡数量`shared_expert_rank_num`为0的场景下使用，表示共享专家token，在combine后需要做add的值。
 
@@ -278,14 +286,17 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 - **comm\_alg**（`str`）：**可选参数**，表示通信亲和内存布局算法。
 
     <!-- npu="910b" id47 -->
-    - <term>Atlas A2系列产品</term>：当前版本支持""、"fullmesh"、"hierarchy"三种输入方式。推荐配置"hierarchy"并搭配25.0.RC1.1及以上版本驱动使用。
+    - <term>Atlas A2系列产品</term>：当前版本支持""、"fullmesh"、"hierarchy"三种取值。推荐配置"hierarchy"并搭配25.0.RC1.1及以上版本驱动使用。
         - ""：配置HCCL\_INTRA\_PCIE\_ENABLE=1和HCCL\_INTRA\_ROCE\_ENABLE=0时，调用"hierarchy"算法，否则调用"fullmesh"算法。不推荐使用该方式。
         - "fullmesh"：Token数据直接通过RDMA方式发回目标卡。
         - "hierarchy"：Token数据经过机内、跨机两次发送，先在server内将同一个token数据汇总求和，再跨机发送，以减少跨机数据量。
     <!-- end id47 -->
-    <!-- npu="950,A3" id48 -->
-    - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：暂不支持该参数，使用默认值即可。
+    <!-- npu="A3" id48 -->
+    - <term>Atlas A3系列产品</term>：暂不支持该参数，使用默认值即可。
     <!-- end id48 -->
+    <!-- npu="950" id75 -->
+    - <term>Ascend 950DT系列产品</term>：默认值为""，使用UB Memory通信；从CANN 9.3.0版本开始，可设置为"hierarchy"，使用server内UB Memory和server间RoCE的分层通信方式，需与配套Dispatch的`comm_alg`保持一致。
+    <!-- end id75 -->
 
 - **zero\_expert\_num**（`int`）：**可选参数**，表示零专家的数量。
 
@@ -314,6 +325,14 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     - <term>Atlas A3系列产品</term>、<term>Ascend 950DT系列产品</term>：取值范围\[0, MAX\_INT32\)，MAX\_INT32 = 2^31 - 1，合法的常量专家的ID值是\[moe\_expert\_num+zero\_expert\_num+copy\_expert\_num, moe\_expert\_num+zero\_expert\_num+copy\_expert\_num+const\_expert\_num\)。
     <!-- end id54 -->
 
+- **enable\_pre\_reduce**（`bool`）：**可选参数**，默认值为True，表示是否在跨server通信前进行预归约。
+
+    <!-- npu="950" id76 -->
+    - <term>Ascend 950DT系列产品</term>：在`comm_alg="hierarchy"`的RoCE分层通信场景下，True表示先在server内对同一token的专家结果进行加权归约，再跨server发送局部结果；False表示不进行该预归约，将各专家结果跨server发送后，在token来源端完成加权归约。
+    <!-- end id76 -->
+    - 其他场景使用默认值True。该参数应在同一EP通信域的所有卡上保持一致。
+    - 设置为False时，CANN必须提供`aclnnMoeDistributeCombineV6`接口，否则调用将报错，需使用CANN 9.3.0及以上版本中提供该接口及相应场景支持的算子包。使用默认值True时，保留对旧版Combine接口的回退逻辑，其他参数仍需满足对应CANN版本的约束。
+
 ## 返回值说明
 
 `Tensor`
@@ -326,7 +345,8 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 - 通信方式约束：
 
     <!-- npu="950" id55 -->
-    - <term>Ascend 950DT系列产品</term>：仅支持UB Memory通信。
+    - <term>Ascend 950DT系列产品</term>：默认使用UB Memory通信；从CANN 9.3.0版本开始，`comm_alg="hierarchy"`时使用server内UB Memory、server间RoCE通信，需预先完成相应的网络和拓扑配置。
+        - RoCE分层通信场景下，`shared_expert_x`、`elastic_info`、`performance_info`必须传None，不支持共享专家卡；`expand_scales`按上述预归约模式的要求传入。
     <!-- end id55 -->
 
 - 该接口支持单算子模式和静态图模式调用，`npu_moe_distribute_dispatch_v2`和`npu_moe_distribute_combine_v2`必须配套使用。
