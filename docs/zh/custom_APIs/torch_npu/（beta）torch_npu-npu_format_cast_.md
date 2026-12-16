@@ -45,7 +45,7 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
     - <term>Ascend 950PR&950DT系列产品</term>：当前仅支持取29（ACL\_FORMAT\_FRACTAL\_NZ）。
     <!-- end id7 -->
 
-  - 若输入torch_npu.Format，则将`input`的数据格式修改为该格式。例如将`input`的数据格式转换为ND格式时，此处可以输入`torch_npu.Format.ND`。torch_npu.Format表示torch_npu的数据格式，torch_npu支持如下数据格式：
+  - 若输入torch_npu.Format，则将`input`的数据格式修改为该格式。例如将`input`的数据格式转换为ND格式时，此处可以输入`torch_npu.Format.ND`。torch_npu.Format表示TorchNPU的数据格式，TorchNPU支持如下数据格式：
 
     |torch_npu.Format类型|整数值|说明|
     | ------| ------|:------: |

@@ -591,7 +591,7 @@ The MLA scenario is entered when `query_rope` and `key_rope` are input.
   - Ascend 950PR&950DT products:
     - When both fake-quantization parameters and KV-separated quantization parameters are provided, the KV-separated quantization parameters take precedence.
     - Except in scenarios where `key_antiquant_mode`=0 and `value_antiquant_mode`=1, the values of `key_antiquant_mode` and `value_antiquant_mode` must be consistent.
-    - `key_antiquant_scale` and `value_antiquant_scale` must either both be empty or both be non-empty, and `value_antiquant_offset` must either both be empty or both be non-empty.
+    - `key_antiquant_scale` and `value_antiquant_scale` must either both be empty or both be non-empty, and `key_antiquant_offset` and `value_antiquant_offset` must either both be empty or both be non-empty.
     - When neither `key_antiquant_scale` nor `value_antiquant_scale` is empty, their shapes must be consistent. When neither `key_antiquant_offset` nor `value_antiquant_offset` is empty, their shapes must be consistent.
     - When `key_antiquant_mode`=0 and `value_antiquant_mode`=1, the values of `key_antiquant_mode` and `value_antiquant_mode` do not need to be consistent. In all other scenarios, they must be consistent.
     - When neither `key_antiquant_scale` nor `value_antiquant_scale` is empty, except in scenarios where `key_antiquant_mode`=0 and `value_antiquant_mode`=1, their shapes must be consistent.
@@ -660,7 +660,7 @@ The MLA scenario is entered when `query_rope` and `key_rope` are input.
 
   - Ascend 950PR&950DT products:
     - Except in scenarios where `key_antiquant_mode`=0 and `value_antiquant_mode`=1, the values of `key_antiquant_mode` and `value_antiquant_mode` must be consistent.
-    - `key_antiquant_scale` and `value_antiquant_scale` must either both be empty or both be non-empty, and `value_antiquant_offset` must either both be empty or both be non-empty.
+    - `key_antiquant_scale` and `value_antiquant_scale` must either both be empty or both be non-empty, and `key_antiquant_offset` and `value_antiquant_offset` must either both be empty or both be non-empty.
     - When neither `key_antiquant_scale` nor `value_antiquant_scale` is empty, except in scenarios where `key_antiquant_mode`=0 and `value_antiquant_mode`=1, their shapes must be consistent. When neither `key_antiquant_offset` nor `value_antiquant_offset` is empty, except in scenarios where `key_antiquant_mode`=0 and `value_antiquant_mode`=1, their shapes must be consistent.
     - Post-quantization is not supported in the `torch_npu.int4` (`torch.int32`) fake-quantization scenario.
     - The following table describes quantization modes for scale and offset management.

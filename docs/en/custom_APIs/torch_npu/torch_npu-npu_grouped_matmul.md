@@ -346,7 +346,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   - Ascend 950PR&950DT products: Only supports `torch.Tensor` type. The length of the list corresponds to the number of groups: when `group_type` is 0 and `weight` is a single tensor, the length is consistent with the highest dimension E of `weight`. Represented according to `group_list_type`
     - `group_list_type`=0 (cumulative sum): 1D, the values represent the end positions of each group along the grouping axis (for example, `[2, 2, 5]` indicates 3 groups). The last value corresponds to the size of the grouping axis, corresponding to the M axis of `x` when `group_type` is 0, or the K axis when `group_type` is 2, and the last value does not exceed the size of that axis.
     - `group_list_type`=1 (Group Size): 1D, the values represent the size of each group along the grouping axis (for example, `[2, 0, 3]`). The sum of all group sizes (total) must not exceed the size of the grouping axis.
-    - `group_list_type`=2 (Index group size): 2D `[E, 2]`, each row is `[groupIdx, groupSize]` (for example, `[[0, 2], [2, 3], [1, 0]]`). The sum of the values in the second column does not exceed the size of the grouping axis.
+    - `group_list_type`=2 (index + group size): 2D `[E, 2]`, each row is `[groupIdx, groupSize]` (for example, `[[0, 2], [2, 3], [1, 0]]`). The sum of the values in the second column does not exceed the size of the grouping axis.
   <!-- end id41 -->
   - Configuration requirements:
     - When `group_list` is of type `List[int]`, the configuration must be a non-negative increasing sequence, and the length cannot be 0.
