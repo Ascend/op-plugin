@@ -105,11 +105,11 @@ torch_npu.npu_deformable_conv2d(self, weight, offset, bias, kernel_size, stride,
 
 - This API supports only single-operator mode.
 
-<!-- npu="A3,910b,910,310p" id6 -->
-- Atlas A3 training products, Atlas A2 training products, Atlas inference products, Atlas training products: All input parameters of tensor type, regardless of the data type entered, will be automatically converted to `torch.float32`. The data type of output parameters is `torch.float32`.
+<!-- npu="A3,910b,910,310p,950" id6 -->
+- Atlas A3 training products, Atlas A2 training products, Atlas inference products, Atlas training products, and Ascend 950PR&950DT products: All input parameters of tensor type, regardless of the data type entered, will be automatically converted to `torch.float32`. The data type of output parameters is `torch.float32`.
 <!-- end id6 -->
 <!-- npu="950" id7 -->
-- Ascend 950PR&950DT products: The input and output data types remain consistent, supporting `torch.float16`, `torch.float32`, and `torch.bfloat16`. The `modulated` parameter can only be configured as True.
+- Ascend 950PR&950DT products: The `modulated` parameter can only be configured as True.
 <!-- end id7 -->
 
 ## Example

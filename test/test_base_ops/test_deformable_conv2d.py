@@ -343,15 +343,14 @@ class TestDeformableConv2d(TestCase):
 
     def get_fwd_golden(self, x, weight, offset, args):
         ksize, strides, pads, dilations, groups = args
-        x_nhwc = torch_npu.npu_transpose(x, (0, 2, 3, 1), True).cpu().numpy()
-        o_nhwc = torch_npu.npu_transpose(offset, (0, 2, 3, 1), True).cpu().numpy()
+        x_nhwc = x.permute(0, 2, 3, 1).contiguous().cpu().numpy()
+        o_nhwc = offset.permute(0, 2, 3, 1).contiguous().cpu().numpy()
         deformable_offsets_args = (ksize, strides, pads, dilations)
         deformable_offsets_out = self.deformable_offsets(x_nhwc, o_nhwc, deformable_offsets_args)
-        deformable_offsets_out_nchw = torch_npu.npu_transpose(
-            torch.from_numpy(deformable_offsets_out).npu(), (0, 3, 1, 2), True)
-        conv2d_out = torch_npu.npu_conv2d(
-            deformable_offsets_out_nchw, weight, None, ksize, (0, 0, 0, 0), (1, 1), groups)
-        return conv2d_out, deformable_offsets_out_nchw
+        deformable_offsets_out_cpu = torch.from_numpy(deformable_offsets_out).permute(0, 3, 1, 2).contiguous()
+        conv2d_out = torch.nn.functional.conv2d(
+            deformable_offsets_out_cpu, weight.cpu(), None, stride=tuple(ksize), padding=0, dilation=(1, 1), groups=groups)
+        return conv2d_out, deformable_offsets_out_cpu
 
     def get_bkw_golden(self, inputs, args):
         x, grad, deformable_offsets_out, weight, offset = inputs
@@ -384,9 +383,23 @@ class TestDeformableConv2d(TestCase):
         self.assertRtolEqual(dcn_golden.cpu().detach(), dcn_out.cpu().detach())
         self.assertRtolEqual(deformable_offsets_golden.cpu().detach(), deformable_offsets_out.cpu().detach())
 
+    @SupportedDevices(['Ascend910B', 'Ascend910_93', 'Ascend310P', 'Ascend910A'])
+    def test_deformable_conv2d_backward(self):
+        npu_x = self.create_single_npu_tensor([np.float32, 0, (1, 32, 32, 32)], 0, 10)
+        npu_w = self.create_single_npu_tensor([np.float32, 0, (32, 32, 5, 5)], 0, 10)
+        npu_o = self.create_single_npu_tensor([np.float32, 0, (1, 75, 32, 32)], 0, 10)
+        ksize = [5, 5]
+        strides = [1, 1, 1, 1]
+        pads = [2, 2, 2, 2]
+        dilations = [1, 1, 1, 1]
+        groups = 1
+
+        dcn_out, deformable_offsets_out = torch_npu.npu_deformable_conv2d(
+            npu_x, npu_w, npu_o, None, kernel_size=ksize, stride=strides, padding=pads)
         npu_grad = torch.ones_like(dcn_out)
         dcn_dx, dcn_dw, dcn_do, dcn_db = torch_npu.npu_deformable_conv2dbk(
             npu_x, npu_grad, deformable_offsets_out, npu_w, npu_o, kernel_size=ksize, stride=strides, padding=pads)
+        args = (ksize, strides, pads, dilations, groups)
         bkw_inputs = (npu_x, npu_grad, deformable_offsets_out, npu_w, npu_o)
         dcn_bk_golden_list = self.get_bkw_golden(bkw_inputs, args[:4])
         self.assertRtolEqual(dcn_bk_golden_list[0].cpu().detach(), dcn_dx.cpu().detach())
@@ -412,15 +425,53 @@ class TestDeformableConv2d(TestCase):
         self.assertRtolEqual(dcn_golden.cpu().detach(), dcn_out.cpu().detach())
         self.assertRtolEqual(deformable_offsets_golden.cpu().detach(), deformable_offsets_out.cpu().detach())
 
-        npu_grad = torch.ones_like(dcn_out)
-        dcn_dx, dcn_dw, dcn_do, dcn_db = torch_npu.npu_deformable_conv2dbk(
-            npu_x, npu_grad, deformable_offsets_out, npu_w, npu_o, kernel_size=ksize, stride=strides, padding=pads)
-        bkw_inputs = (npu_x, npu_grad, deformable_offsets_out, npu_w, npu_o)
-        dcn_bk_golden_list = self.get_bkw_golden(bkw_inputs, args[:4])
-        self.assertRtolEqual(dcn_bk_golden_list[0].cpu().detach(), dcn_dx.cpu().detach())
-        self.assertRtolEqual(dcn_bk_golden_list[1].cpu().detach(), dcn_dw.cpu().detach())
-        self.assertRtolEqual(dcn_bk_golden_list[2].cpu().detach(), dcn_do.cpu().detach(), 0.0003)
-        self.assertRtolEqual(dcn_bk_golden_list[3].cpu().detach(), dcn_db.cpu().detach())
+    @SupportedDevices(['Ascend950'])
+    def test_deformable_conv2d_opapi_fp16(self):
+        npu_x = self.create_single_npu_tensor([np.float16, 0, (1, 32, 32, 32)], 0, 10)
+        npu_w = self.create_single_npu_tensor([np.float16, 0, (32, 32, 5, 5)], 0, 10)
+        npu_o = self.create_single_npu_tensor([np.float16, 0, (1, 75, 32, 32)], 0, 10)
+        ksize = [5, 5]
+        strides = [1, 1, 1, 1]
+        pads = [2, 2, 2, 2]
+        dilations = [1, 1, 1, 1]
+        groups = 1
+
+        dcn_out, deformable_offsets_out = torch_npu.npu_deformable_conv2d(
+            npu_x, npu_w, npu_o, None, kernel_size=ksize, stride=strides, padding=pads)
+        self.assertEqual(dcn_out.dtype, torch.float32)
+        self.assertEqual(deformable_offsets_out.dtype, torch.float32)
+
+        npu_x_fp32 = npu_x.to(torch.float32)
+        npu_w_fp32 = npu_w.to(torch.float32)
+        npu_o_fp32 = npu_o.to(torch.float32)
+        args = (ksize, strides, pads, dilations, groups)
+        dcn_golden, deformable_offsets_golden = self.get_fwd_golden(npu_x_fp32, npu_w_fp32, npu_o_fp32, args)
+        self.assertRtolEqual(dcn_golden.cpu().detach(), dcn_out.cpu().detach())
+        self.assertRtolEqual(deformable_offsets_golden.cpu().detach(), deformable_offsets_out.cpu().detach())
+
+    @SupportedDevices(['Ascend950'])
+    def test_deformable_conv2d_opapi_bf16(self):
+        npu_x = self.create_single_npu_tensor([np.float32, 0, (1, 32, 32, 32)], 0, 10).to(torch.bfloat16)
+        npu_w = self.create_single_npu_tensor([np.float32, 0, (32, 32, 5, 5)], 0, 10).to(torch.bfloat16)
+        npu_o = self.create_single_npu_tensor([np.float32, 0, (1, 75, 32, 32)], 0, 10).to(torch.bfloat16)
+        ksize = [5, 5]
+        strides = [1, 1, 1, 1]
+        pads = [2, 2, 2, 2]
+        dilations = [1, 1, 1, 1]
+        groups = 1
+
+        dcn_out, deformable_offsets_out = torch_npu.npu_deformable_conv2d(
+            npu_x, npu_w, npu_o, None, kernel_size=ksize, stride=strides, padding=pads)
+        self.assertEqual(dcn_out.dtype, torch.float32)
+        self.assertEqual(deformable_offsets_out.dtype, torch.float32)
+
+        npu_x_fp32 = npu_x.to(torch.float32)
+        npu_w_fp32 = npu_w.to(torch.float32)
+        npu_o_fp32 = npu_o.to(torch.float32)
+        args = (ksize, strides, pads, dilations, groups)
+        dcn_golden, deformable_offsets_golden = self.get_fwd_golden(npu_x_fp32, npu_w_fp32, npu_o_fp32, args)
+        self.assertRtolEqual(dcn_golden.cpu().detach(), dcn_out.cpu().detach())
+        self.assertRtolEqual(deformable_offsets_golden.cpu().detach(), deformable_offsets_out.cpu().detach())
 
 if __name__ == "__main__":
     np.random.seed(123)

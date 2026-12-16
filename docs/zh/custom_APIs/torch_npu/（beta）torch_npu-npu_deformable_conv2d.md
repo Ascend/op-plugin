@@ -105,11 +105,11 @@ torch_npu.npu_deformable_conv2d(self, weight, offset, bias, kernel_size, stride,
 
 - 该接口仅支持单算子模式调用。
 
-<!-- npu="A3,910b,910,310p" id6 -->
-- Atlas A3训练系列产品、Atlas A2训练系列产品、Atlas推理系列产品、Atlas训练系列产品：所有Tensor类型的输入参数，无论输入何种数据类型都会被自动转换为`torch.float32`；输出参数的数据类型为`torch.float32`。
+<!-- npu="A3,910b,910,310p,950" id6 -->
+- Atlas A3训练系列产品、Atlas A2训练系列产品、Atlas推理系列产品、Atlas训练系列产品、Ascend 950PR&950DT系列产品：所有Tensor类型的输入参数，无论输入何种数据类型都会被自动转换为`torch.float32`；输出参数的数据类型为`torch.float32`。
 <!-- end id6 -->
 <!-- npu="950" id7 -->
-- Ascend 950PR&950DT系列产品：输入输出数据类型保持一致，支持`torch.float16`、`torch.float32`、`torch.bfloat16`。`modulated`参数仅支持配置为True。
+- Ascend 950PR&950DT系列产品：`modulated`参数仅支持配置为True。
 <!-- end id7 -->
 
 ## 调用示例

@@ -61,6 +61,20 @@ std::tuple<at::Tensor, at::Tensor> npu_deformable_conv2d_out(
       kernel_size.size(),
       OPS_ERROR(ErrCode::PARAM));
 
+  at::Tensor input_fp32 = (input.dtype() != at::kFloat)
+      ? at_npu::native::custom_ops::_npu_dtype_cast(input, at::kFloat)
+      : input;
+  at::Tensor weight_fp32 = (weight.dtype() != at::kFloat)
+      ? at_npu::native::custom_ops::_npu_dtype_cast(weight, at::kFloat)
+      : weight;
+  at::Tensor offset_fp32 = (offset.dtype() != at::kFloat)
+      ? at_npu::native::custom_ops::_npu_dtype_cast(offset, at::kFloat)
+      : offset;
+  c10::optional<at::Tensor> bias_fp32 = bias;
+  if (bias.has_value() && bias.value().defined() && bias.value().dtype() != at::kFloat) {
+    bias_fp32 = at_npu::native::custom_ops::_npu_dtype_cast(bias.value(), at::kFloat);
+  }
+
   int64_t n = input.size(0);
   int64_t ci = input.size(1);
   int64_t co = weight.size(0);
@@ -73,16 +87,16 @@ std::tuple<at::Tensor, at::Tensor> npu_deformable_conv2d_out(
   c10::SmallVector<int64_t, SIZE> conv_output_size = {n, co, ho, wo};
 
   auto deformable_offset =
-      npu_preparation::apply_tensor_without_format(deformable_offset_size, input.options().dtype(input.dtype()));
+      npu_preparation::apply_tensor_without_format(deformable_offset_size, input_fp32.options());
   auto conv_output =
-      npu_preparation::apply_tensor_without_format(conv_output_size, input.options().dtype(input.dtype()));
+      npu_preparation::apply_tensor_without_format(conv_output_size, input_fp32.options());
 
   EXEC_NPU_CMD(
       aclnnDeformableConv2d,
-      input,
-      weight,
-      offset,
-      bias,
+      input_fp32,
+      weight_fp32,
+      offset_fp32,
+      bias_fp32,
       kernel_size,
       stride,
       padding,
