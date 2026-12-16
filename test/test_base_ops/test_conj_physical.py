@@ -20,9 +20,13 @@ def complex_randn(*size, dtype=torch.complex64, device='npu'):
 
     aclnnInplaceNormal 不支持 DT_COMPLEX64（实测，CANN 9.2.0），torch.randn(complex64)
     在 NPU 会抛错；改用 torch.complex(real, imag) 组合，实虚部各自 randn。
+    complex32 的实类型为 Half，同样按 real/imag 组合。
     """
-    assert dtype == torch.complex64 or dtype == torch.complex128
-    ctype = torch.float32 if dtype == torch.complex64 else torch.float64
+    ctype = {
+        torch.complex32: torch.float16,
+        torch.complex64: torch.float32,
+        torch.complex128: torch.float64,
+    }[dtype]
     real = torch.randn(*size, dtype=ctype, device=device)
     imag = torch.randn(*size, dtype=ctype, device=device)
     return torch.complex(real, imag)
@@ -53,6 +57,48 @@ class TestConjPhysicalNPU(TestCase):
         y = torch.conj_physical(x)
         expect = torch.tensor([1 - 2j, 3 + 4j], dtype=torch.complex128, device='npu')
         self.assertTrue(eq(y, expect))
+
+    def test_conj_physical_complex32(self):
+        # complex32 的实类型是 Half：mask 也不能再经 at::tensor 的 CPU 标量工厂创建。
+        torch.manual_seed(3)
+        real = torch.randn(4, dtype=torch.float16, device='npu')
+        imag = torch.randn(4, dtype=torch.float16, device='npu')
+        x = torch.complex(real, imag)
+        self.assertEqual(x.dtype, torch.complex32)
+        expect = torch.complex(real.cpu(), -imag.cpu())    # CPU 黄金标准
+
+        # equal_cpu 未实现 ComplexHalf，按 float16 实虚分量逐位比较。
+        def check(v):
+            self.assertTrue(
+                torch.equal(torch.view_as_real(v.cpu()), torch.view_as_real(expect))
+            )
+
+        y = torch.conj_physical(x)
+        self.assertEqual(y.dtype, torch.complex32)
+        check(y)
+        out = torch.empty_like(x)
+        torch.conj_physical(x, out=out)
+        check(out)
+        z = torch.complex(real, imag)
+        z.conj_physical_()
+        check(z)
+
+    def test_conj_physical_out_dtype_mismatch(self):
+        # .out 实数分支必须拦截不安全的 downcast，对齐 CPU/CUDA 抛 RuntimeError。
+        x = torch.randn(3, device='npu')
+        out = torch.empty(3, dtype=torch.long, device='npu')
+        with self.assertRaises(RuntimeError):
+            torch.conj_physical(x, out=out)
+
+    def test_conj_physical_out_resize_warning(self):
+        # 非空 out 被 resize 时必须发出标准警告。
+        x = torch.randn(3, device='npu')
+        out = torch.empty(10, device='npu')
+        with self.assertWarnsRegex(
+            UserWarning, "An output with one or more elements was resized"
+        ):
+            torch.conj_physical(x, out=out)
+        self.assertEqual(out.shape, x.shape)
 
     def test_conj_physical_real_identity(self):
         # 功能式：实数原样返回（别名），不拷贝

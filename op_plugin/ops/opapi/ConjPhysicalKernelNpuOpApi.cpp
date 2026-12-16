@@ -14,6 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <ATen/native/Resize.h>
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
 #include "ATen/core/grad_mode.h"
@@ -73,10 +74,13 @@ bool is_fake_or_meta(const at::Tensor& t) {
 }
 
 at::Tensor imag_flip_mask(const at::Tensor& t) {
-    // mask dtype 跟随 view_as_real 的实类型（complex64→float32、complex128→float64）
+    // mask dtype 跟随 view_as_real 的实类型；按目标 dtype 在设备建 mask，避开 CPU 标量工厂对 Half 未实现。
     at::Tensor sr = at::view_as_real(t);
-    return at::tensor({1.0, -1.0},
-                      at::TensorOptions().dtype(sr.scalar_type()).device(t.device()));
+    at::Tensor mask = at::empty(
+        {2}, at::TensorOptions().dtype(sr.scalar_type()).device(t.device()));
+    mask.select(0, 0).fill_(1);
+    mask.select(0, 1).fill_(-1);
+    return mask;
 }
 
 // 就地翻转 complex t 的虚部符号（写回共享 storage，保留 conj 位）。
@@ -118,9 +122,14 @@ at::Tensor& conj_physical_out(const at::Tensor& self, at::Tensor& result) {
     at::NoGradGuard guard;
     // 实数 .out：对齐 GPU —— 拷贝而非原样返回
     if (!self.is_complex()) {
-        if (result.sizes() != self.sizes()) {
-            result.resize_as_(self);
-        }
+        // NPU resize_as_/copy_ 不拦截不安全 downcast，补 dtype 检查对齐 CPU/CUDA 抛 RuntimeError。
+        TORCH_CHECK(result.scalar_type() == self.scalar_type(),
+                    "result type ", self.scalar_type(),
+                    " can't be cast to the desired output type ",
+                    result.scalar_type(),
+                    OPS_ERROR(ErrCode::TYPE));
+        // 走标准 resize_output，恢复 resize 警告。
+        at::native::resize_output(result, self.sizes());
         result.copy_(self);
         return result;
     }
