@@ -26,7 +26,7 @@
 
 ## Function
 
-Controls the deterministic computing level on the CANN side, specifically to reconfigure the parameters on the CANN side. Detailed parameter descriptions can be found at: [aclSysParamOpt](https://gitcode.com/cann/runtime/blob/9.2.0/python/docs/en/api_ref/runtime/datatypes/aclSysParamOpt.md).
+Controls the strong consistency feature on the CANN side by reconfiguring CANN parameters. For detailed parameter descriptions, see [aclSysParamOpt](https://gitcode.com/cann/runtime/blob/9.2.0/python/docs/en/api_ref/runtime/datatypes/aclSysParamOpt.md).
 
 The following table describes the mapping between configuration levels and their actual behaviors.
 
@@ -34,8 +34,8 @@ The following table describes the mapping between configuration levels and their
 | :----------------------------------------------------- | :----------------------------------- | :-------------- | :------------------------------------------------------------------- |
 | 0 | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 0)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 0) | Disables determinism | torch.use_deterministic_algorithms(False) |
 | 1 | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 1)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 0) | Enables determinism only | torch.use_deterministic_algorithms(True) |
-| 2                        | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 1)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 1) | Enable strong consistency | No direct corresponding native API. Level 2 enables NPU strong consistency on the basis of determinism, handling differences in results caused by different accumulation orders.|
-| 3                        | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 1) | Enable batch consistency | No direct corresponding native API. Used to ensure that the same output results are produced regardless of changes in batch size. |
+| 2 | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 1)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 1) | Enables strong consistency, which resolves inconsistencies caused by different operator accumulation orders | torch.use_deterministic_algorithms(True); no native equivalent for the strong-consistency part |
+| 3 | aclrtSetSysParamOpt(ACL_OPT_DETERMINISTIC, 3)<br>aclrtSetSysParamOpt(ACL_OPT_STRONG_CONSISTENCY, 1) | Enables batch consistency, which keeps outputs unchanged regardless of batch size | torch.use_deterministic_algorithms(True); no native equivalent for the batch-consistency part |
 
 Enabling strong consistency degrades operator execution performance. You are advised to enable this feature only when strictly identical computation results are required across different positions, or when performing precision tuning. This helps with model debugging and optimization.
 
@@ -57,9 +57,9 @@ None
 
 - When the value of `level` is 2, this feature currently affects only `torch.mm` computation results.
 
-- Dynamic modification is not supported by this API. Changing the configuration during operator delivery or execution causes unexpected behavior.
+- This API does not support dynamic modification. Changing the configuration during operator delivery or execution causes unexpected behavior.
 
-- When calling this API, the explicitly passed `level` determines the determinism level. The API will synchronously update the status of the `torch.use_deterministic_algorithms` switch, turning it off at level 0 and turning it on at levels 1, 2, or 3.
+- Calling this API overrides any prior `torch.use_deterministic_algorithms` configuration based on the specified `level`.
 
 - After this API is called, `torch.use_deterministic_algorithms` must not be used to modify deterministic configurations.
 
@@ -70,6 +70,5 @@ None
 ```python
 import torch
 import torch_npu
-# Level 2 enables determinism and strong consistency.
 torch_npu.npu.set_deterministic_level(2)
 ```
