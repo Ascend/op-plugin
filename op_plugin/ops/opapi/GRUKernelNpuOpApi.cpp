@@ -11,6 +11,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <ATen/ops/gru_native.h>
+
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
@@ -199,9 +201,13 @@ std::tuple<at::Tensor, at::Tensor> gru(
     int64_t num_layers, double dropout,
     bool train, bool bidirectional)
 {
-    // Packed-sequence (gru.data) path is only supported via aclnnGRU; the
-    // acl_op DynamicGRUV2 implementation does not support batch_sizes, so there
-    // is no fallback for bf16/mixed dtypes here.
+    // Packed-sequence (gru.data) path is only supported via aclnnGRU on
+    // pre-Ascend950 (A2/A3) devices; fall back to ATen native composite
+    // implementation on Ascend950 (A5) and above.
+    if (op_plugin::utils::is_gte_soc_version_950()) {
+        return at::native::gru(
+            data, batch_sizes, hx, params, has_biases, num_layers, dropout, train, bidirectional);
+    }
     auto output = at_npu::native::custom_ops::_gru_npu(data, hx, params, has_biases, num_layers, dropout, train, bidirectional, false, batch_sizes);
     return std::make_tuple(std::get<0>(output), std::get<1>(output)); // 0 for output_y, 1 for output_h
 }
