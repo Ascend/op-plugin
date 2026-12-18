@@ -63,8 +63,8 @@ std::tuple<at::Tensor, at::Tensor> npu_chunk_gated_delta_rule(
       beta,
       initial_state,
       actual_seq_lengths,
-      scale_real,
       g,
+      scale_real,
       outResult,
       finalStateResult);
 
