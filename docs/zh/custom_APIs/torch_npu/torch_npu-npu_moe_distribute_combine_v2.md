@@ -18,7 +18,7 @@
     - 支持数据整合功能，先进行reduce\_scatterv通信，再进行alltoallv通信，最后将接收的数据整合（乘权重再相加）。
     - 支持特殊专家场景（零专家、拷贝专家、常量专家），配合dispatch\_v2的`assist_info_for_combine`实现更高效的全卡同步。
     <!-- npu="950" id74 -->
-    - Ascend 950DT系列产品在非分层场景（`comm_alg`使用默认值）下支持topK最大为32。
+    - <term>Ascend 950DT系列产品</term>在非分层场景（`comm_alg`使用默认值）下支持topK最大为32。
     <!-- end id74 -->
 
 - **计算公式**：
@@ -66,7 +66,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 
 - **expand\_x**（`Tensor`）：**必选参数**，根据`expert_ids`进行扩展过的token特征，要求为2维张量，shape为\(max\(tp\_world\_size, 1\) \* A, H\)，数据格式为$ND$，支持非连续的Tensor。数据类型支持`torch.bfloat16`、`torch.float16`。
     <!-- npu="910b" id69 -->
-    - Atlas A2系列产品不支持共享专家场景。
+    - <term>Atlas A2系列产品</term>不支持共享专家场景。
     <!-- end id69 -->
 
 - **expert\_ids**（`Tensor`）：**必选参数**，每个token的topK个专家索引，要求为2维张量，shape为\(BS, K\)。数据类型支持`torch.int32`，数据格式为$ND$，支持非连续的Tensor。对应[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)的`expert_ids`输入，索引范围为$[0, moe\_expert\_num + zero\_expert\_num + copy\_expert\_num + const\_expert\_num)$，同一行中的K个索引不能重复。
@@ -295,7 +295,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     - <term>Atlas A3系列产品</term>：暂不支持该参数，使用默认值即可。
     <!-- end id48 -->
     <!-- npu="950" id75 -->
-    - <term>Ascend 950DT系列产品</term>：默认值为""，使用UB Memory通信；从CANN 9.3.0版本开始，可设置为"hierarchy"，使用server内UB Memory和server间RoCE的分层通信方式，需与配套Dispatch的`comm_alg`保持一致。
+    - <term>Ascend 950DT系列产品</term>：默认值为""，使用UB Memory通信；从CANN 9.3.0版本开始，可设置为"hierarchy"。不支持配置"fullmesh_v1"、"fullmesh_v2"：fullmesh模板仅在配套Dispatch侧配置，配套Dispatch配置`comm_alg`为"fullmesh_v1"/"fullmesh_v2"时，本接口仍使用默认空`comm_alg`（普通MTE路径）。
     <!-- end id75 -->
 
 - **zero\_expert\_num**（`int`）：**可选参数**，表示零专家的数量。
@@ -351,7 +351,10 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 
 - 该接口支持单算子模式和静态图模式调用，`npu_moe_distribute_dispatch_v2`和`npu_moe_distribute_combine_v2`必须配套使用。
 - 在不同产品型号、不同通信算法或不同版本中，`npu_moe_distribute_dispatch_v2`的Tensor输出`assist_info_for_combine`、`ep_recv_counts`、`tp_recv_counts`、`expand_scales`中的元素值可能不同，使用时直接将上述Tensor传给`npu_moe_distribute_combine_v2`对应参数即可，模型其他业务逻辑不应对其存在依赖。
-- 调用接口过程中使用的`group_ep`、`ep_world_size`、`moe_expert_num`、`group_tp`、`tp_world_size`、`expert_shard_type`、`shared_expert_num`、`shared_expert_rank_num`、`global_bs`参数取值所有卡需保持一致，`group_ep`、`ep_world_size`、`group_tp`、`tp_world_size`、`expert_shard_type`、`global_bs`网络中不同层也需保持一致，且和[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)对应参数也保持一致。
+- 调用接口过程中使用的`group_ep`、`ep_world_size`、`moe_expert_num`、`group_tp`、`tp_world_size`、`expert_shard_type`、`shared_expert_num`、`shared_expert_rank_num`、`global_bs`、`comm_alg`参数取值所有卡需保持一致，`group_ep`、`ep_world_size`、`group_tp`、`tp_world_size`、`expert_shard_type`、`global_bs`、`comm_alg`网络中不同层也需保持一致，且和[torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md)对应参数也保持一致；其中配套Dispatch接口配置`comm_alg`为"fullmesh_v1"/"fullmesh_v2"时（该取值仅Dispatch侧支持），本接口仍使用默认空`comm_alg`（普通MTE路径），两侧取值不同为配套约定。
+    <!-- npu="950" id80 -->
+    - <term>Ascend 950DT系列产品</term>：配套Dispatch侧配置`comm_alg`为"fullmesh_v1"/"fullmesh_v2"时，Combine侧均使用默认空`comm_alg`（普通MTE路径），两侧取值不同为配套约定；其中K>16时，Dispatch侧建议显式设置`comm_alg`为"fullmesh_v2"。分层场景下，两侧均设置为`"hierarchy"`。
+    <!-- end id80 -->
 
 <!-- npu="A3" id56 -->
 - <term>Atlas A3系列产品</term>：该场景下单卡包含双DIE（简称为“晶粒”或“裸片”），因此参数说明里的“本卡”均表示单DIE。
@@ -359,7 +362,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
 - moe\_expert\_num + zero\_expert\_num + copy\_expert\_num + const\_expert\_num < MAX\_INT32。
 - 参数里Shape使用的变量如下：
     - A：表示本卡接收的最大token数量，取值范围如下：
-        - 对于共享专家，要满足A=BS\*ep\_world\_size\*shared\_expert\_num/shared\_expert\_rank\_num。
+        - 对于共享专家，令ranks\_per\_shared\_expert = shared\_expert\_rank\_num / shared\_expert\_num、max\_bs =（`global_bs`为0时取BS，否则取global\_bs / ep\_world\_size），要满足A\>=max\_bs \* \(\(ep\_world\_size \+ ranks\_per\_shared\_expert \- 1\) / ranks\_per\_shared\_expert\)。
         - 对于MoE专家，当`global_bs`为0时，要满足A\>=BS\*ep\_world\_size\*min\(local\_expert\_num, K\)；当`global_bs`不为0时，要满足A\>=global\_bs\*min\(local\_expert\_num, K\)。
 
     - H：表示hidden size隐藏层大小。
@@ -385,7 +388,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     - K：表示选取topK个专家，取值范围为0<K≤16，同时满足0 < K ≤ moe\_expert\_num + zero\_expert\_num + copy\_expert\_num + const\_expert\_num。
 
         <!-- npu="950" id73 -->
-        - <term>Ascend 950DT系列产品</term>：在非分层场景（`comm_alg`使用默认值）下，取值范围为0<K≤32。
+        - <term>Ascend 950DT系列产品</term>：非分层且不融合AddRmsNorm时支持0<K≤32，其他场景支持0<K≤16。K>16时，配套Dispatch须使用`fullmesh_v2`模板，建议显式设置`comm_alg="fullmesh_v2"`。
         <!-- end id73 -->
     - server\_num：表示服务器的节点数，取值只支持2、4、8。
 
@@ -421,7 +424,12 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
         - 其中480Align512(x) = ((x+480-1)/480)\*512，Align512(x) = ((x+512-1)/512)\*512，Align32(x) = ((x+32-1)/32)\*32。
     <!-- end id64 -->
     <!-- npu="950" id65 -->
-    - <term>Ascend 950DT系列产品</term>：要求\>=2且满足\>=2\*\(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512\(Align32\(2\*H\)+64\)+\(K+shared\_expert\_num\)\*max\_bs\*Align512\(2\*H\)\) + 1024 \* 1024 \* 10。其中480Align512(x) = ((x+480-1)/480)\*512，Align512(x) = ((x+512-1)/512)\*512，Align32(x) = ((x+32-1)/32)\*32。
+    - <term>Ascend 950DT系列产品</term>：要求\>=2。每个通信域实际占用一组2 \* HCCL\_BUFFSIZE大小的内存，其中前1MB为状态区，数据窗口还需预留ep\_world\_size \* 1KB的rank偏移区。需满足：
+        - 配套Dispatch接口`comm_alg`为"fullmesh\_v1"或""（本接口使用默认空`comm_alg`）时：2 \* HCCL\_BUFFSIZE \* 1MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1KB + 1MB。
+        - 配套Dispatch接口`comm_alg`为"fullmesh\_v2"（本接口使用默认空`comm_alg`）时：2 \* HCCL\_BUFFSIZE \* 1MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*480Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1KB + 1MB。
+        - Dispatch接口`comm_alg`为空值""时，按窗口容量自动选择模板：窗口满足fullmesh\_v2公式时自动选用fullmesh\_v2，否则按fullmesh\_v1公式校验，即fullmesh\_v1公式为允许回退时的最低容量要求。
+        - 其中480Align512(x) = ((x+480-1)/480)\*512，Align512(x) = ((x+512-1)/512)\*512，Align32(x) = ((x+32-1)/32)\*32。
+        - 当配套Dispatch接口的`quant_mode`为0（非量化）且`scales`传入有效数据时，式中每个token的长度取max\(Align32\(2\*H\)+44, Align32\(Align32\(2\*H\)+4\*H\)+16\)，再按fullmesh\_v1的512B或fullmesh\_v2的480B对齐。
     <!-- end id65 -->
 
 <!-- npu="910b" id66 -->
