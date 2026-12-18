@@ -200,10 +200,13 @@ std::vector<at::Tensor> npu_grouped_matmul(const at::TensorList x,
     check_dims(split_item_value, num_x, num_weight, num_group_list);
 
     std::vector<at::Tensor> y;
+    const bool hifloat8_output = output_dtype.has_value() &&
+        c10_npu::GetAclDataType(output_dtype.value()) == ACL_HIFLOAT8;
     c10::TensorOptions options = x[0].options().dtype(
-        output_dtype.has_value()
-        ? npu_preparation::convert_to_scalar_type(c10_npu::GetAclDataType(output_dtype.value()))
-        : x[0].scalar_type());
+        hifloat8_output ? at::kByte :
+        (output_dtype.has_value()
+            ? npu_preparation::convert_to_scalar_type(c10_npu::GetAclDataType(output_dtype.value()))
+            : x[0].scalar_type()));
 
     size_t dim_num_w = weight[0].sizes().size();
     size_t n0 = static_cast<size_t>(weight[0].size(dim_num_w - 1));
@@ -338,6 +341,8 @@ std::vector<at::Tensor> npu_grouped_matmul(const at::TensorList x,
                               (weight_format == ACL_FORMAT_FRACTAL_NZ_C0_16);
     const bool is_a8w4 = x_wrapper.dtype == ACL_INT8 && weight_wrapper.dtype == ACL_INT32 &&
         (scale_wrapper.dtype == ACL_UINT64 || scale_wrapper.dtype == ACL_INT64) && !scale_real.empty();
+    TORCH_CHECK(!hifloat8_output || !is_weight_nz,
+        "HiFloat8 output in npu_grouped_matmul requires ND weight." + OPS_ERROR(ErrCode::PARAM));
     if (is_weight_nz) {
         static const bool is_weight_nz_available = check_aclnn_kernel_available("aclnnGroupedMatmulWeightNz");
         TORCH_CHECK(is_weight_nz_available,
@@ -367,6 +372,18 @@ std::vector<at::Tensor> npu_grouped_matmul(const at::TensorList x,
         TORCH_CHECK(!(k == 1 && (m == 2 || n == 2)),
                     "In mxfp4 groupType=2 (split K), when k==1, m and n must not be 2 "
                     + OPS_ERROR(ErrCode::VALUE));
+    }
+    if (hifloat8_output) {
+        TORCH_CHECK(is_grouped_matmul_V5_available,
+            "HiFloat8 output in npu_grouped_matmul requires aclnnGroupedMatmulV5."
+            + OPS_ERROR(ErrCode::PARAM));
+        TensorListWrapper result_wrapper = {result, ACL_HIFLOAT8};
+        EXEC_NPU_CMD(aclnnGroupedMatmulV5, x_wrapper, weight_wrapper, bias_real, scale_wrapper, offset_real,
+            antiquant_scale_wrapper, antiquant_offset_real, per_token_scale_wrapper, group_list_real,
+            activation_input_real, activation_quant_scale_real, activation_quant_offset_real, split_item_value,
+            group_type_value, group_list_type_value, act_type_value, tuning_config_real, result_wrapper, act_out,
+            dynamic_quant_scale_out);
+        return y;
     }
     const bool useV5 = is_grouped_matmul_V5_available && (dtypeValid || is_mxfp4_k_split);
     if (!useV5) {

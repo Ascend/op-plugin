@@ -169,6 +169,23 @@
   | 非量化 | 公式1 | 无 | [非量化场景约束](#非量化场景约束) | [非量化场景示例](#非量化场景示例)<br>[图模式非量化示例](#图模式非量化示例) |
 <!-- end id10 -->
 
+<!-- npu="950" id115 -->
+### HiFloat8 输出
+
+Ascend 950PR&950DT 在 PyTorch 单算子模式下支持按 M 轴分组的 HiFloat8 输出，图模式不支持 HiFloat8 输出，需要 CANN 支持 `aclnnGroupedMatmulV5` 的 HiFloat8 输出。X 和 W 是存放 HiFloat8 编码的 `torch.uint8` ND 张量，逻辑形状分别为 `[M, K]` 和 `[E, K, N]`。X 非转置，W 可用转置视图。`group_list` 必须传入 `torch.int64` NPU 张量，Python `List[int]` 重载不支持 HiFloat8 输出。示例按专家行数传入。
+
+将 FP32 NPU 张量 `wscale[e] = sx[e] * sw[e] * qy[e]` 通过 `scale=[wscale]` 传入，形状为 `[E]` 或 `[E, 1]`。其中 `sx`、`sw` 为反量化乘数，`qy` 为输出量化乘数。`bias`、`per_token_scale` 和激活相关参数留空。返回列表只包含形状为 `[M, N]` 的 `y`，以 `torch.uint8` 承载 HiFloat8 编码。
+
+```python
+y, = torch_npu.npu_grouped_matmul(
+    [x], [weight], scale=[wscale], group_list=group_list,
+    split_item=3, group_type=0, group_list_type=1,
+    x_dtype=torch_npu.hifloat8, weight_dtype=torch_npu.hifloat8,
+    output_dtype=torch_npu.hifloat8,
+)
+```
+<!-- end id115 -->
+
 ## 函数原型
 
 ```python
@@ -422,6 +439,9 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
 - **`output_dtype`**（`torch.dtype`或`int`）：**可选参数**，输出数据类型。支持的配置包括：
   - None：默认值，表示输出数据类型与输入`x`的数据类型相同。
   - 需与输出`y`的数据类型一致，具体取值见[约束说明](#约束说明)中各场景数据类型表的`y`列。
+  <!-- npu="950" id116 -->
+  - `torch_npu.hifloat8` 用于 [HiFloat8 输出](#hifloat8-输出)场景。返回张量的 dtype 为 `torch.uint8`，存放 HiFloat8 编码。
+  <!-- end id116 -->
 
 - **`tuning_config`**（`List[int]`）：**可选参数**，调优参数。如不使用该参数不传即可。
   <!-- npu="A3,910b" id113 -->

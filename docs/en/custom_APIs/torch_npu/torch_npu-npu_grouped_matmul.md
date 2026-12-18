@@ -15,6 +15,23 @@
 - <term>Atlas inference products</term>: Supported
 <!-- end id4 -->
 
+<!-- npu="950" id115 -->
+### HiFloat8 output
+
+Ascend 950PR&950DT supports HiFloat8 output with grouping along M in PyTorch eager execution. Graph mode does not support HiFloat8 output. This requires a CANN version whose `aclnnGroupedMatmulV5` supports HiFloat8 output. Pass ND `torch.uint8` tensors containing HiFloat8 encodings for X and W, with logical shapes `[M, K]` and `[E, K, N]`. X is non-transposed and W may be a transposed view. Pass `group_list` as a `torch.int64` NPU tensor. The Python `List[int]` overload does not support HiFloat8 output. The example passes the row count for each expert.
+
+Pass an FP32 NPU tensor of shape `[E]` or `[E, 1]` as `scale=[wscale]`, where `wscale[e] = sx[e] * sw[e] * qy[e]`. The factors `sx` and `sw` are dequantization multipliers, and `qy` is the output quantization multiplier. Leave bias, per-token scale, and activation arguments unset. The returned list contains only `y` of shape `[M, N]`, stored as HiFloat8 encodings in `torch.uint8`.
+
+```python
+y, = torch_npu.npu_grouped_matmul(
+    [x], [weight], scale=[wscale], group_list=group_list,
+    split_item=3, group_type=0, group_list_type=1,
+    x_dtype=torch_npu.hifloat8, weight_dtype=torch_npu.hifloat8,
+    output_dtype=torch_npu.hifloat8,
+)
+```
+<!-- end id115 -->
+
 ## Function
 
 - **API function**: npu_grouped_matmul is an efficient method for performing grouped computations of multiple matrix multiplication (matmul) operations. This API implements batch processing of multiple matrix multiplication operations by combining matmul operations with the same or similar shapes, reducing memory access overhead and computation resource waste, thereby improving computational efficiency. It is typically used in Mixture of Experts (MoE) models to perform matrix multiplication grouped by experts: `weight` is usually multiple tensors (one for each expert), and `group_list` specifies the token range handled by each expert.
@@ -422,6 +439,9 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
 - **`output_dtype`** (`torch.dtype` or `int`): **Optional**. The output data type. Supported configurations include:
   - `None`: Default value. The output data type is identical to that of `x`.
   - Must be consistent with the data type of output `y`. For specific values, refer to the `y` column in the data type table for each scenario in [Constraint Description](#constraints).
+  <!-- npu="950" id116 -->
+  - `torch_npu.hifloat8` in the [HiFloat8 output](#hifloat8-output) scenario. The returned tensor has dtype `torch.uint8` and stores HiFloat8 encodings.
+  <!-- end id116 -->
 
 - **`tuning_config`** (`List[int]`): **Optional**. The first element in this list specifies the expected number of tokens processed by each expert. During operator tiling, optimization is performed based on this element for higher performance. For details about the usage scenarios, see [Constraints](#constraints). Elements starting from the second element are reserved for future extensions and can be omitted. This parameter can be omitted if it is not used.
   <!-- npu="A3,910b" id113 -->

@@ -979,6 +979,61 @@ class TestGroupedMatmul(TestCase):
         self.assertEqual(out_nz[0][:golden_dim0, :], out_golden.npu())
 
     @SupportedDevices(['Ascend950'])
+    def test_npu_grouped_matmul_hifloat8_output(self):
+        # The first half of K contributes only to even output columns.
+        # The two expert scales give exact HiFloat8 values 1 and 0.5.
+        hifloat8_one, hifloat8_half = 0x08, 0x18
+        expert_rows = [9, 25]
+        k, n = 64, 128
+        group_list = torch.tensor(expert_rows, dtype=torch.int64, device="npu")
+        active_k = k // 2
+        x = torch.zeros((sum(expert_rows), k), dtype=torch.uint8)
+        x[:, :active_k] = hifloat8_one
+        x = x.npu()
+        scale = torch.tensor([1 / active_k, 0.5 / active_k], dtype=torch.float32, device="npu")
+        weight_nd = torch.zeros((len(expert_rows), k, n), dtype=torch.uint8)
+        weight_nd[:, :active_k, ::2] = hifloat8_one
+        weight_nd[:, active_k:, 1::2] = hifloat8_one
+        expected = torch.zeros((sum(expert_rows), n), dtype=torch.uint8)
+        expected[:expert_rows[0], ::2] = hifloat8_one
+        expected[expert_rows[0]:, ::2] = hifloat8_half
+
+        for transpose_weight in (False, True):
+            if transpose_weight:
+                weight = weight_nd.transpose(-1, -2).contiguous().npu().transpose(-1, -2)
+            else:
+                weight = weight_nd.npu()
+            for wscale in (scale, scale.unsqueeze(1)):
+                with self.subTest(transpose_weight=transpose_weight, scale_shape=wscale.shape):
+                    output = torch_npu.npu_grouped_matmul(
+                        [x], [weight], scale=[wscale], group_list=group_list,
+                        split_item=3, group_type=0, group_list_type=1,
+                        x_dtype=torch_npu.hifloat8, weight_dtype=torch_npu.hifloat8,
+                        output_dtype=torch_npu.hifloat8,
+                    )
+                    self.assertEqual(len(output), 1)
+                    self.assertEqual(output[0].dtype, torch.uint8)
+                    self.assertEqual(output[0].shape, expected.shape)
+                    self.assertTrue(torch.equal(output[0].cpu(), expected))
+
+    @SupportedDevices(['Ascend950'])
+    def test_npu_grouped_matmul_hifloat8_rejects_nz_weight(self):
+        fractal_nz = 29
+        m, k, n = 16, 64, 128
+        x = torch.zeros((m, k), dtype=torch.uint8, device="npu")
+        weight = torch.zeros((1, k, n), dtype=torch.uint8, device="npu")
+        weight_nz = torch_npu.npu_format_cast(weight, fractal_nz, customize_dtype=torch.int8)
+        scale = torch.ones((1,), dtype=torch.float32, device="npu")
+        group_list = torch.tensor([m], dtype=torch.int64, device="npu")
+        with self.assertRaisesRegex(RuntimeError, "HiFloat8 output in npu_grouped_matmul requires ND weight"):
+            torch_npu.npu_grouped_matmul(
+                [x], [weight_nz], scale=[scale], group_list=group_list,
+                split_item=3, group_type=0, group_list_type=1,
+                x_dtype=torch_npu.hifloat8, weight_dtype=torch_npu.hifloat8,
+                output_dtype=torch_npu.hifloat8,
+            )
+
+    @SupportedDevices(['Ascend950'])
     def test_npu_grouped_matmul_a8w4_per_group_weight_nz(self):
         """A8W4 WeightNz per-group dispatches quantGroupSize=256."""
         expert_num = 2
