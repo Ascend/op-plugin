@@ -16,6 +16,7 @@
 
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
+#include "op_plugin/utils/OpUtils.h"
 #include "op_plugin/utils/custom_functions/opapi/FFTCommonOpApi.h"
 namespace op_api {
 #if VERSION_BETWEEN(V2R1, VERSION_NEWEST)
@@ -328,6 +329,7 @@ static at::Tensor& _exec_fft(at::Tensor& out_, const at::Tensor& self_, at::IntA
             pong = 1 - pong;
         }
         // fft iteration
+        int8_t cube_math_type = op_plugin::utils::get_cube_math_type_with_passthrough();
         for (auto& coefficient_matrix : coefficient_matrix_list) {
             collapsed_sizes[0] = coefficient_matrix.size(0);
             collapsed_sizes[1] = coefficient_matrix.size(2);
@@ -337,7 +339,6 @@ static at::Tensor& _exec_fft(at::Tensor& out_, const at::Tensor& self_, at::IntA
             collapsed_sizes[2] = tmp_pingpong[ping].size(2);
             tmp_pingpong[pong].resize_(collapsed_sizes);
 
-            uint8_t cube_math_type = 0;
             EXEC_NPU_CMD(aclnnMatmul, coefficient_matrix, tmp_pingpong[ping], tmp_pingpong[pong], cube_math_type);
             ping = 1 - ping;
             pong = 1 - pong;
