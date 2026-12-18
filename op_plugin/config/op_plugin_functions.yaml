@@ -47,29 +47,14 @@ official:
   - func: _adaptive_avg_pool2d_backward(Tensor grad_output, Tensor self) -> Tensor
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      out:
-        size: self
-        dtype: self
-      exec: aclnnAdaptiveAvgPool2dBackward
 
   - func: _adaptive_avg_pool3d(Tensor self, SymInt[3] output_size) -> Tensor
     acl_op: [v2.1, newest]
     op_api: [v2.1, newest]
-    gen_opapi:
-      out:
-        size: adaptive_avg_pool3d_npu_output_size(self, output_size)
-        dtype: self
-      exec: aclnnAdaptiveAvgPool3d
 
   - func: _adaptive_avg_pool3d_backward(Tensor grad_output, Tensor self) -> Tensor
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      out:
-        size: self
-        dtype: self
-      exec: aclnnAdaptiveAvgPool3dBackward
 
   - func: _add_relu.Tensor(Tensor self, Tensor other, *, Scalar alpha=1) -> Tensor
     acl_op: all_version

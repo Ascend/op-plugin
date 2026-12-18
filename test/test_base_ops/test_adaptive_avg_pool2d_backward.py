@@ -4,7 +4,7 @@ from torch.nn import functional as F
 import torch_npu
 
 from torch_npu.testing.testcase import TestCase, run_tests
-from torch_npu.testing.common_utils import SupportedDevices
+
 
 
 class TestAdaptiveAvgPool2dBackward(TestCase):
@@ -75,7 +75,7 @@ class TestAdaptiveAvgPool2dBackward(TestCase):
         self.assertRtolEqual(cpu_output[0], npu_output[0])
         self.assertRtolEqual(cpu_output[1], npu_output[1])
 
-    @SupportedDevices(['Ascend910B'])
+
     def test_adaptiveAvgPool2d_backward_special_case(self):
         torch.manual_seed(123)
         cpu_input = torch.randn((1, 1, 1, 3, 3), dtype=torch.float32)
@@ -86,20 +86,33 @@ class TestAdaptiveAvgPool2dBackward(TestCase):
         self.assertRtolEqual(cpu_output[0], npu_output[0], prec=1e-3)
         self.assertRtolEqual(cpu_output[1], npu_output[1], prec=1e-3)
 
-    @SupportedDevices(['Ascend910B'])
+
     def test_adaptiveAvgPool2d_backward_check(self):
         torch.manual_seed(123)
         npu_input = torch.randn((1, 3, 3, 3), dtype=torch.float32).npu()
         output_size = -1
         msg = "adaptive_avg_pool2d: elements of output_size must be greater than or equal to 0"
-        with self.assertRaisesRegex(RuntimeError, msg):
+        with self.assertRaisesRegex(ValueError, msg):
             F.adaptive_avg_pool2d(npu_input, output_size)
 
         npu_input = torch.randn((1, 3, 3, 3), dtype=torch.float32).npu()
         output_size = np.array((2, 2, 2))
-        msg = "adaptive_avg_pool2d: output size must be 2"
-        with self.assertRaisesRegex(RuntimeError, msg):
+        msg = "adaptive_avg_pool2d: output_size must be 2"
+        with self.assertRaisesRegex(ValueError, msg):
             F.adaptive_avg_pool2d(npu_input, output_size)
+
+
+    def test_adaptiveAvgPool2d_backward_input_check(self):
+        torch.manual_seed(123)
+        grad_output = torch.randn(1, 2, 7, dtype=torch.float32).npu()
+        npu_input = torch.randn(1, 2, 3, 3, dtype=torch.float32).npu()
+        with self.assertRaisesRegex(ValueError, "Expected dimensions"):
+            torch.ops.aten._adaptive_avg_pool2d_backward(grad_output, npu_input)
+
+        grad_output = torch.randn(1, 3, 7, 7, dtype=torch.float32).npu()
+        npu_input = torch.randn(1, 2, 3, 3, dtype=torch.float32).npu()
+        with self.assertRaisesRegex(ValueError, "must have the same size at dim"):
+            torch.ops.aten._adaptive_avg_pool2d_backward(grad_output, npu_input)
 
 
 if __name__ == "__main__":

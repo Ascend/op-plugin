@@ -27,17 +27,17 @@ at::Tensor& adaptive_avg_pool2d_out(
   DO_COMPATIBILITY(
       aclnnAdaptiveAvgPool2d,
       acl_op::adaptive_avg_pool2d_out(self, output_size, result));
-  TORCH_CHECK(
+  TORCH_CHECK_VALUE(
       (output_size.size() == 2),
-      "adaptive_avg_pool2d: output size must be 2." +
-          OPS_ERROR(ErrCode::PARAM));
-  TORCH_CHECK(
+      "adaptive_avg_pool2d: output_size must be 2",
+      OPS_ERROR(ErrCode::VALUE));
+  TORCH_CHECK_VALUE(
       self.dtype() == result.dtype(),
-      "expected dtype ",
+      "adaptive_avg_pool2d(): Expected dtype ",
       self.dtype(),
       " for `output` but got dtype ",
       result.dtype(),
-      OPS_ERROR(ErrCode::TYPE));
+      OPS_ERROR(ErrCode::VALUE));
   EXEC_NPU_CMD(aclnnAdaptiveAvgPool2d, self, output_size, result);
   return result;
 }
@@ -50,18 +50,18 @@ at::Tensor adaptive_avg_pool2d(
   // The logic is a little different from CPU_impl
   // can't use "NPUNativeOpApiFunctions::_adaptive_avg_pool2d(self,
   // output_size)", this will resnet50 accuracy error
-  TORCH_CHECK(
+  TORCH_CHECK_VALUE(
       (output_size.size() == 2),
-      "adaptive_avg_pool2d: output size must be 2." +
-          OPS_ERROR(ErrCode::PARAM));
-  TORCH_CHECK(
+      "adaptive_avg_pool2d: output_size must be 2",
+      OPS_ERROR(ErrCode::VALUE));
+  TORCH_CHECK_VALUE(
       (output_size[0] >= 0 && output_size[1] >= 0),
       "adaptive_avg_pool2d: elements of output_size must be greater than or equal to 0 ",
       "but received {",
       output_size[0],
       ", ",
       output_size[1],
-      "}" + OPS_ERROR(ErrCode::PARAM));
+      "}" + OPS_ERROR(ErrCode::VALUE));
   if (!self.is_quantized() && output_size[0] == 1 && output_size[1] == 1) {
     // in this case, adaptive pooling is just computing mean over hw
     // dimensions, which can be done more efficiently
@@ -76,10 +76,22 @@ at::Tensor _adaptive_avg_pool2d(
     at::IntArrayRef output_size) {
   DO_COMPATIBILITY(
       aclnnAdaptiveAvgPool2d, acl_op::_adaptive_avg_pool2d(self, output_size));
-  TORCH_CHECK(
+  TORCH_CHECK_VALUE(
       (self.dim() == 3 || self.dim() == 4),
-      "non-empty 3D or 4D (batch mode) tensor expected for input" +
-          OPS_ERROR(ErrCode::PARAM));
+      "adaptive_avg_pool2d(): Expected 3D or 4D tensor, but got ",
+      self.sizes(),
+      OPS_ERROR(ErrCode::VALUE));
+  for (int64_t i = self.dim() - 2; i < self.dim(); i++) {
+    TORCH_CHECK_VALUE(
+        self.size(i) > 0,
+        "adaptive_avg_pool2d(): Expected input to have non-zero size for non-batch dimensions, "
+        "but input has sizes ",
+        self.sizes(),
+        " with dimension ",
+        i,
+        " being empty",
+        OPS_ERROR(ErrCode::VALUE));
+  }
   auto outputSize = op_infer::array_to_small_vector(self.sizes());
   outputSize[self.dim() - 1] = output_size[1];
   outputSize[self.dim() - 2] = output_size[0];

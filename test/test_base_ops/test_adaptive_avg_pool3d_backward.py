@@ -42,6 +42,17 @@ class TestAdaptiveAvgPool3dBackward(TestCase):
                 npu_output = self.npu_op_exec(npu_input, output_size)
                 self.assertRtolEqual(cpu_output, npu_output)
 
+    def test_adaptive_avg_pool3d_backward_input_check(self, device="npu"):
+        grad_output = torch.randn(1, 2, 7, 7, dtype=torch.float32).npu()
+        npu_input = torch.randn(1, 2, 3, 3, 3, dtype=torch.float32).npu()
+        with self.assertRaisesRegex(ValueError, "Expected dimensions"):
+            torch.ops.aten._adaptive_avg_pool3d_backward(grad_output, npu_input)
+
+        grad_output = torch.randn(1, 3, 7, 7, 7, dtype=torch.float32).npu()
+        npu_input = torch.randn(1, 2, 3, 3, 3, dtype=torch.float32).npu()
+        with self.assertRaisesRegex(ValueError, "must have the same size at dim"):
+            torch.ops.aten._adaptive_avg_pool3d_backward(grad_output, npu_input)
+
 
 if __name__ == "__main__":
     run_tests()
