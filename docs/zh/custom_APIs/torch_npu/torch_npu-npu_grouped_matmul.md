@@ -170,7 +170,7 @@
 <!-- end id10 -->
 
 <!-- npu="950" id115 -->
-### HiFloat8 输出
+### HiFloat8输出
 
 Ascend 950PR&950DT 在 PyTorch 单算子模式下支持按 M 轴分组的 HiFloat8 输出，图模式不支持 HiFloat8 输出，需要 CANN 支持 `aclnnGroupedMatmulV5` 的 HiFloat8 输出。X 和 W 是存放 HiFloat8 编码的 `torch.uint8` ND 张量，逻辑形状分别为 `[M, K]` 和 `[E, K, N]`。X 非转置，W 可用转置视图。`group_list` 必须传入 `torch.int64` NPU 张量，Python `List[int]` 重载不支持 HiFloat8 输出。示例按专家行数传入。
 
@@ -438,9 +438,9 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
 
 - **`output_dtype`**（`torch.dtype`或`int`）：**可选参数**，输出数据类型。支持的配置包括：
   - None：默认值，表示输出数据类型与输入`x`的数据类型相同。
-  - 需与输出`y`的数据类型一致，具体取值见[约束说明](#约束说明)中各场景数据类型表的`y`列。
+  - 除HiFloat8输出场景外，`output_dtype`需与输出`y`的数据类型一致，具体取值见[约束说明](#约束说明)中各场景数据类型表的`y`列。
   <!-- npu="950" id116 -->
-  - `torch_npu.hifloat8` 用于 [HiFloat8 输出](#hifloat8-输出)场景。返回张量的 dtype 为 `torch.uint8`，存放 HiFloat8 编码。
+  - [HiFloat8输出](#hifloat8输出)场景下，`output_dtype`设为`torch_npu.hifloat8`，返回的`y`以`torch.uint8`存放HiFloat8编码。
   <!-- end id116 -->
 
 - **`tuning_config`**（`List[int]`）：**可选参数**，调优参数。如不使用该参数不传即可。
@@ -518,7 +518,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   <!-- end id62 -->
 
 - `split_item`为0或1时返回的张量数量与`weight`相同；为2或3时返回1个张量。
-- `output_dtype`配置为与输出`y`数据类型一致的类型；未配置时输出数据类型与输入`x`的数据类型相同。
+- 除HiFloat8输出场景外，`output_dtype`配置为与输出`y`数据类型一致的类型；未配置时输出数据类型与输入`x`的数据类型相同。
 - `group_list`配置值要求：输入类型为`List[int]`时必须为非负递增数列且长度不能为0；输入类型为`Tensor`时，`group_list_type`为0时须非负、单调非递减，为1时须非负且长度不能为0，为2时shape为\[E, 2\]且groupSize非负、非零组前置与零值组后置有序。
 
     <!-- npu="950" id63 -->
@@ -686,13 +686,14 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     | `torch.int8` | `torch.int8` | `torch.int32`/`torch.float16`/`torch.float32`/None | `torch.float32` | `torch.float16` | `torch.float16` |
     | `torch.int8` | `torch.int8` | `torch.int32`/None | None/`torch.int64` | `torch.int32` | `torch.int32` |
     | `torch_npu.hifloat8` | `torch_npu.hifloat8` | None | `torch.int64`/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
+    | `torch_npu.hifloat8` | `torch_npu.hifloat8` | None | `torch.float32` | `torch_npu.hifloat8`（仅`group_type=0`） | `torch.uint8`（存放HiFloat8编码） |
     | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | None | `torch.int64`/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
 
   - 单单单场景下`scale`与`per_token_scale`的shape限制（其中g为`group_list` shape大小，M与x的shape m一致，K与x的shape k一致，N与weight的shape n一致）：
     - `scale`为单tensor，2维或1维（C量化场景shape为（g, N）；T量化场景shape为（g, 1）或（g,））。`torch.int8`输出场景下，仅支持C量化，shape为（g, N）。
     - `per_token_scale`无需赋值。
 
-  - `group_type`支持取0（M轴分组）、2（K轴分组）：`group_type`为0时`x`仅支持不转置、shape为（M, K）；`group_type`为2时`x`必须转置、shape为（K, M）。
+  - HiFloat8输出仅支持`group_type=0`（M轴分组）。其他静态量化场景下，`group_type`支持取0（M轴分组）、2（K轴分组）：`group_type`为0时`x`仅支持不转置、shape为（M, K）；`group_type`为2时`x`必须转置、shape为（K, M）。
   - `bias`仅在`x`输入`dtype`为`torch.int8`时支持。
   - `act_type`：当`x`与`weight`为`torch.int8`、量化模式为静态T-C量化且`scale`类型为`torch.float32`/`torch.bfloat16`时，支持传入0、1、2、4、5；其余全量化场景仅支持传入0。
   - `group_type`为2的单单单场景不支持`scale`为`torch.int64`。

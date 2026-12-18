@@ -438,9 +438,9 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
 
 - **`output_dtype`** (`torch.dtype` or `int`): **Optional**. The output data type. Supported configurations include:
   - `None`: Default value. The output data type is identical to that of `x`.
-  - Must be consistent with the data type of output `y`. For specific values, refer to the `y` column in the data type table for each scenario in [Constraint Description](#constraints).
+  - Except for HiFloat8 output, `output_dtype` must match the data type of `y`. See the `y` column in the data type tables under [Constraints](#constraints).
   <!-- npu="950" id116 -->
-  - `torch_npu.hifloat8` in the [HiFloat8 output](#hifloat8-output) scenario. The returned tensor has dtype `torch.uint8` and stores HiFloat8 encodings.
+  - For [HiFloat8 output](#hifloat8-output), set `output_dtype` to `torch_npu.hifloat8`. The returned tensor `y` stores HiFloat8 encodings as `torch.uint8`.
   <!-- end id116 -->
 
 - **`tuning_config`** (`List[int]`): **Optional**. The first element in this list specifies the expected number of tokens processed by each expert. During operator tiling, optimization is performed based on this element for higher performance. For details about the usage scenarios, see [Constraints](#constraints). Elements starting from the second element are reserved for future extensions and can be omitted. This parameter can be omitted if it is not used.
@@ -518,7 +518,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   <!-- end id62 -->
 
 - When `split_item` is 0 or 1, the number of returned tensors is the same as `weight`. When it is 2 or 3, one tensor is returned.
-- Set `output_dtype` to match the data type of the output `y`. If not set, the output data type will be the same as the input `x`.
+- Except for HiFloat8 output, set `output_dtype` to match the data type of `y`. If omitted, the output has the same data type as `x`.
 - Requirements for `group_list` configuration values: When the input type is `List[int]`, it must be a non-negative increasing sequence and cannot be of length 0. When the input type is `Tensor`, if `group_list_type` is 0, it must be non-negative and monotonically non-decreasing. If it is 1, it must be non-negative and cannot have length 0. If it is 2, its shape must be [E, 2] and the group size must be non-negative, with non-zero groups placed before zero groups in order.
 
     <!-- npu="950" id63 -->
@@ -686,13 +686,14 @@ The supported combinations of the number of tensors are shown in [Supported Scen
     | `torch.int8` | `torch.int8` | `torch.int32`/`torch.float16`/`torch.float32`/None | `torch.float32` | `torch.float16` | `torch.float16` |
     | `torch.int8` | `torch.int8` | `torch.int32`/None | None/`torch.int64` | `torch.int32` | `torch.int32` |
     | `torch_npu.hifloat8` | `torch_npu.hifloat8` | None | `torch.int64`/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
+    | `torch_npu.hifloat8` | `torch_npu.hifloat8` | None | `torch.float32` | `torch_npu.hifloat8` (`group_type=0` only) | `torch.uint8` (HiFloat8 encodings) |
     | `torch.float8_e4m3fn`/`torch.float8_e5m2` | `torch.float8_e4m3fn`/`torch.float8_e5m2` | None | `torch.int64`/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` | `torch.float16`/`torch.bfloat16`/`torch.float32` |
 
   - The shape constraints of `scale` and `per_token_scale` in a single-scene scenario (where g corresponds to the shape size of `group_list`, M matches the m dimension of x, K matches the k dimension of x, and N matches the n dimension of weight):
     - `scale` is a single tensor, 2D or 1D (shape is (g, N) for C quantization scenario; shape is (g, 1) or (g,) for T quantization scenario). In the `torch.int8` output scenario, only C quantization is supported, with shape (g, N).
     - `per_token_scale` does not need to be assigned a value.
 
-  - `group_type` supports values 0 (M-axis grouping) and 2 (K-axis grouping): When `group_type` is 0, `x` only supports non-transposed form, with shape (M, K). When `group_type` is 2, `x` must be transposed, with shape (K, M).
+  - HiFloat8 output only supports `group_type=0` (M-axis grouping). For other static quantization scenarios, `group_type` supports values 0 (M-axis grouping) and 2 (K-axis grouping): When `group_type` is 0, `x` only supports non-transposed form, with shape (M, K). When `group_type` is 2, `x` must be transposed, with shape (K, M).
   - `bias` is only supported when the input `x` has `dtype` of `torch.int8`.
   - `act_type`: When `x` and `weight` are `torch.int8`, the quantization mode is static T-C quantization, and the `scale` type is `torch.float32`/`torch.bfloat16`, passing 0, 1, 2, 4, 5 is supported; in all other fully quantized scenarios, only 0 is supported.
   - `scale` as `torch.int64` is not supported in single-only scenarios where `group_type` is `2`.
