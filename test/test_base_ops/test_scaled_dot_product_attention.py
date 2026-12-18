@@ -2,7 +2,7 @@ import unittest
 import torch
 import numpy as np
 import torch.nn as nn
-if torch.__version__ >= "2.6.0":
+if tuple(map(int, torch.__version__.split(".")[:2])) >= (2, 6):
     from torch.nn.attention import sdpa_kernel, SDPBackend
 import torch.nn.functional as F
 import torch_npu
@@ -13,6 +13,62 @@ from torch_npu.testing.common_utils import SupportedDevices
 
 
 class TestScaledDotProductAttention(TestCase):
+
+    @unittest.skipIf(tuple(map(int, torch.__version__.split(".")[:2])) < (2, 6),
+                     "SDPA graph test requires PyTorch 2.6 or later")
+    @SupportedDevices(['Ascend950'])
+    def test_sdpa_pattern_dynamic_batch(self):
+        import math
+        import os
+        from unittest.mock import patch
+
+        from importlib import import_module
+
+        try:
+            import_module("triton.backends.ascend.driver")
+        except ImportError:
+            self.skipTest("requires Triton-Ascend")
+
+        try:
+            from torch._dynamo.utils import counters
+            from torch._inductor import config
+            from torch._inductor.utils import run_and_get_code
+        except ImportError:
+            self.skipTest("requires Inductor code capture and Dynamo counters")
+
+        def attention(q, k, v):
+            return (q @ k.transpose(-2, -1) / math.sqrt(k.shape[-1])).softmax(-1) @ v
+
+        torch._dynamo.reset()
+        self.addCleanup(torch._dynamo.reset)
+        graphs_before = counters["stats"]["unique_graphs"]
+        fusions_before = counters["inductor"]["fuse_attention"]
+        cache_options = {"fx_graph_cache": False}
+        if hasattr(config, "fx_graph_remote_cache"):
+            cache_options["fx_graph_remote_cache"] = False
+
+        with patch.dict(os.environ, {"TORCHINDUCTOR_NPU_BACKEND": "triton_experimental"}):
+            with config.patch(cache_options), torch.no_grad():
+                compiled_attention = torch.compile(attention, backend="inductor", fullgraph=True)
+                for batch in (4, 2, 7):
+                    with self.subTest(batch=batch):
+                        inputs = [torch.randn(batch, 2, 16, 32, dtype=torch.float32, device="npu")
+                                  for _ in range(3)]
+                        for tensor in inputs:
+                            torch._dynamo.mark_dynamic(tensor, 0)
+                        expected = attention(*inputs)
+                        if batch == 4:
+                            actual, sources = run_and_get_code(compiled_attention, *inputs)
+                            self.assertRegex(
+                                "\n".join(sources),
+                                r"torch\.ops\.npu\.npu_fusion_attention(?:_v3)?\.default\(",
+                            )
+                        else:
+                            actual = compiled_attention(*inputs)
+                        torch.testing.assert_close(actual, expected, rtol=1.3e-6, atol=0.0015)
+
+        self.assertGreater(counters["inductor"]["fuse_attention"], fusions_before)
+        self.assertEqual(counters["stats"]["unique_graphs"] - graphs_before, 1)
 
     @SupportedDevices(['Ascend910B'])
     def test_sdpa_fia(self):
@@ -88,6 +144,40 @@ class TestScaledDotProductAttention(TestCase):
             res = self.fa_func(q, k, v, None, True)
             res_compile = fa_func_compile(q, k, v, None, True)
             self.assertRtolEqual(res, res_compile, 0.001)
+
+    @unittest.skipIf(tuple(map(int, torch.__version__.split(".")[:2])) < (2, 6),
+                     "SDPA graph test requires PyTorch 2.6 or later")
+    @SupportedDevices(['Ascend910B', 'Ascend910_93', 'Ascend950'])
+    def test_sdpa_dynamic_shape_default_scale(self):
+        def attention(q, k, v):
+            # Leave scale unset: dynamic head_dim produces a symbolic default scale.
+            return F.scaled_dot_product_attention(q, k, v, dropout_p=0.1)
+
+        torch._dynamo.reset()
+        self.addCleanup(torch._dynamo.reset)
+        torch.manual_seed(558)
+        torch.npu.manual_seed(558)
+        compiled_attention = torch.compile(attention, backend="aot_eager", dynamic=True, fullgraph=True)
+        for batch in (4, 2, 7, 4):
+            with self.subTest(batch=batch), sdpa_kernel(SDPBackend.FLASH_ATTENTION):
+                inputs = [torch.randn(batch, 32, 38, 64, dtype=torch.float16, device="npu",
+                                      requires_grad=True) for _ in range(3)]
+                compiled_inputs = [tensor.detach().clone().requires_grad_() for tensor in inputs]
+                rng_state = torch.npu.get_rng_state()
+                expected = attention(*inputs)
+                expected.sum().backward()
+                torch.npu.set_rng_state(rng_state)
+                actual = compiled_attention(*compiled_inputs)
+                actual.sum().backward()
+
+                pairs = [("output", expected, actual)]
+                pairs.extend((name, eager.grad, compiled.grad) for name, eager, compiled in
+                             zip(("q_grad", "k_grad", "v_grad"), inputs, compiled_inputs))
+                for name, eager, compiled in pairs:
+                    with self.subTest(tensor=name):
+                        self.assertTrue(torch.isfinite(eager).all().item())
+                        self.assertTrue(torch.isfinite(compiled).all().item())
+                        torch.testing.assert_close(compiled, eager, rtol=1e-4, atol=1e-4)
 
     def fa_func2(self, q, k, v, B, Sq):
         q = q.transpose(1, 2)
