@@ -19,6 +19,14 @@
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
+static void upsample_nearest_exact3d_dtype_check(const at::Tensor& self) {
+  const auto dtype = self.scalar_type();
+  TORCH_CHECK_NOT_IMPLEMENTED(
+      dtype == at::ScalarType::Float || dtype == at::ScalarType::Double || dtype == at::ScalarType::Half ||
+          dtype == at::ScalarType::BFloat16 || dtype == at::ScalarType::Byte,
+      "\"_upsample_nearest_exact3d\" not implemented for '", toString(dtype), "'", OPS_ERROR(ErrCode::TYPE));
+}
+
 at::Tensor& upsample_nearest_exact3d_out_slow(
     const at::Tensor& self,
     at::IntArrayRef output_size,
@@ -57,6 +65,7 @@ at::Tensor& _upsample_nearest_exact3d_out(
       upsample_nearest_exact3d_out_slow(self, output_size, scales_d, scales_h, scales_w, out));
 
   auto outputSize = op_infer::upsample_nearest3d_npu_output_size(self, output_size);
+  upsample_nearest_exact3d_dtype_check(self);
   npu_preparation::check_tensor({self}, out, self, outputSize);
   double scales_d_attr = scales_d.value_or(0);
   double scales_h_attr = scales_h.value_or(0);
@@ -78,6 +87,7 @@ at::Tensor _upsample_nearest_exact3d(
   double scales_h_attr = scales_h.value_or(0);
   double scales_w_attr = scales_w.value_or(0);
   auto outputSize = op_infer::upsample_nearest3d_npu_output_size(self, output_size);
+  upsample_nearest_exact3d_dtype_check(self);
   at::Tensor result = npu_preparation::apply_tensor_without_format(outputSize, self.options());
   EXEC_NPU_CMD(aclnnUpsampleNearestExact3d, self, output_size, scales_d_attr, scales_h_attr, scales_w_attr, result);
   return result;

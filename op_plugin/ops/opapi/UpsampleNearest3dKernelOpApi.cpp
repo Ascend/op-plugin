@@ -20,6 +20,14 @@
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
+static void upsample_nearest3d_dtype_check(const at::Tensor& self) {
+  const auto dtype = self.scalar_type();
+  TORCH_CHECK_NOT_IMPLEMENTED(
+      dtype == at::ScalarType::Float || dtype == at::ScalarType::Double || dtype == at::ScalarType::Half ||
+          dtype == at::ScalarType::BFloat16 || dtype == at::ScalarType::Byte,
+      "\"upsample_nearest3d\" not implemented for '", toString(dtype), "'", OPS_ERROR(ErrCode::TYPE));
+}
+
 at::Tensor& upsample_nearest3d_out(
     const at::Tensor& self,
     at::IntArrayRef output_size,
@@ -30,6 +38,7 @@ at::Tensor& upsample_nearest3d_out(
   DO_COMPATIBILITY(
       aclnnUpsampleNearest3d, acl_op::upsample_nearest3d_out(self, output_size, scales_d, scales_h, scales_w, out));
   auto output_osize = op_infer::upsample_nearest3d_npu_output_size(self, output_size);
+  upsample_nearest3d_dtype_check(self);
   npu_preparation::check_tensor({self}, out, self, output_osize);
   double scales_d_attr = scales_d.value_or(0);
   double scales_h_attr = scales_h.value_or(0);
@@ -46,6 +55,7 @@ at::Tensor upsample_nearest3d(
     c10::optional<double> scales_w) {
   DO_COMPATIBILITY(aclnnUpsampleNearest3d, acl_op::upsample_nearest3d(self, output_size, scales_d, scales_h, scales_w));
   auto output_osize = op_infer::upsample_nearest3d_npu_output_size(self, output_size);
+  upsample_nearest3d_dtype_check(self);
   at::Tensor result = npu_preparation::apply_tensor_without_format(self, output_osize);
   double scales_d_attr = scales_d.value_or(0);
   double scales_h_attr = scales_h.value_or(0);

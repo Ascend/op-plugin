@@ -19,6 +19,14 @@
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
+static void upsample_nearest_exact2d_dtype_check(const at::Tensor& self) {
+  const auto dtype = self.scalar_type();
+  TORCH_CHECK_NOT_IMPLEMENTED(
+      dtype == at::ScalarType::Float || dtype == at::ScalarType::Double || dtype == at::ScalarType::Half ||
+          dtype == at::ScalarType::BFloat16 || dtype == at::ScalarType::Byte,
+      "\"_upsample_nearest_exact2d\" not implemented for '", toString(dtype), "'", OPS_ERROR(ErrCode::TYPE));
+}
+
 at::Tensor& upsample_nearest_exact2d_out_slow(
     const at::Tensor& self,
     at::IntArrayRef output_size,
@@ -53,6 +61,7 @@ at::Tensor& _upsample_nearest_exact2d_out(
       aclnnUpsampleNearestExact2d, upsample_nearest_exact2d_out_slow(self, output_size, scales_h, scales_w, result));
 
   auto outputSize = op_infer::upsample_nearest_exact2d_output_size_npu(self, output_size);
+  upsample_nearest_exact2d_dtype_check(self);
   npu_preparation::check_tensor({self}, result, self, outputSize);
   double scalesH = scales_h.value_or(0);
   double scalesW = scales_w.value_or(0);
@@ -71,6 +80,7 @@ at::Tensor _upsample_nearest_exact2d(
   double scalesH = scales_h.value_or(0);
   double scalesW = scales_w.value_or(0);
   auto outputSize = op_infer::upsample_nearest_exact2d_output_size_npu(self, output_size);
+  upsample_nearest_exact2d_dtype_check(self);
   at::Tensor result = npu_preparation::apply_tensor_without_format(outputSize, self.options());
 
   EXEC_NPU_CMD(aclnnUpsampleNearestExact2d, self, output_size, scalesH, scalesW, result);

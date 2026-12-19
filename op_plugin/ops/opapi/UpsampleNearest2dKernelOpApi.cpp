@@ -20,6 +20,14 @@
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
+static void upsample_nearest2d_dtype_check(const at::Tensor& self) {
+  const auto dtype = self.scalar_type();
+  TORCH_CHECK_NOT_IMPLEMENTED(
+      dtype == at::ScalarType::Float || dtype == at::ScalarType::Double || dtype == at::ScalarType::Half ||
+          dtype == at::ScalarType::BFloat16 || dtype == at::ScalarType::Byte,
+      "\"upsample_nearest2d\" not implemented for '", toString(dtype), "'", OPS_ERROR(ErrCode::TYPE));
+}
+
 at::SmallVector<int64_t, SIZE> upsample_nearest2d_output_size_npu(
     const at::Tensor& input,
     at::IntArrayRef output_size) {
@@ -41,6 +49,7 @@ at::Tensor& upsample_nearest2d_old_out(
     at::Tensor& out) {
   DO_COMPATIBILITY(aclnnUpsampleNearest2d, acl_op::upsample_nearest2d_out(self, output_size, scales_h, scales_w, out));
   at::SmallVector<int64_t, SIZE> outputSize = upsample_nearest2d_output_size_npu(self, output_size);
+  upsample_nearest2d_dtype_check(self);
   npu_preparation::check_tensor({self}, out, self, outputSize);
   EXEC_NPU_CMD(aclnnUpsampleNearest2d, self, output_size, out);
   return out;
@@ -53,6 +62,7 @@ at::Tensor upsample_nearest2d_old(
     c10::optional<double> scales_w) {
   DO_COMPATIBILITY(aclnnUpsampleNearest2d, acl_op::upsample_nearest2d(self, output_size, scales_h, scales_w));
   at::SmallVector<int64_t, SIZE> outputSize = upsample_nearest2d_output_size_npu(self, output_size);
+  upsample_nearest2d_dtype_check(self);
   at::Tensor out = npu_preparation::apply_tensor_without_format(self, outputSize);
   EXEC_NPU_CMD(aclnnUpsampleNearest2d, self, output_size, out);
   return out;
@@ -67,6 +77,7 @@ at::Tensor& upsample_nearest2d_out(
   DO_COMPATIBILITY(
       aclnnUpsampleNearest2dV2, op_api::upsample_nearest2d_old_out(self, output_size, scales_h, scales_w, out));
   at::SmallVector<int64_t, SIZE> outputSize = upsample_nearest2d_output_size_npu(self, output_size);
+  upsample_nearest2d_dtype_check(self);
   npu_preparation::check_tensor({self}, out, self, outputSize);
   float scale_h = static_cast<float>(scales_h.value_or(-1.0));
   float scale_w = static_cast<float>(scales_w.value_or(-1.0));
@@ -83,6 +94,7 @@ at::Tensor upsample_nearest2d(
   float scale_h = static_cast<float>(scales_h.value_or(-1.0));
   float scale_w = static_cast<float>(scales_w.value_or(-1.0));
   at::SmallVector<int64_t, SIZE> outputSize = upsample_nearest2d_output_size_npu(self, output_size);
+  upsample_nearest2d_dtype_check(self);
   at::Tensor out = npu_preparation::apply_tensor_without_format(self, outputSize);
   EXEC_NPU_CMD(aclnnUpsampleNearest2dV2, self, output_size, scale_h, scale_w, out);
   return out;
