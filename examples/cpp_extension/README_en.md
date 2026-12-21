@@ -117,6 +117,8 @@ output = op_extension.ops.custom_add(x_npu, y_npu)
 
 ### 1. Compile the whl package
 
+This project uses the bisheng compiler provided by CANN by default and is compiled with the **C++20 standard** (`-std=c++20`). It is recommended to use gcc **11.4.0**:
+
       ```bash
       python setup.py bdist_wheel
       ```
@@ -189,6 +191,7 @@ USE_NINJA=1 python setup.py bdist_wheel  # enable ninja acceleration
 
 ### 3. Version Compatibility
 
+- **Compiler constraint**: This project is compiled with the C++20 standard. gcc **11.4.0** is recommended.
 - Ensure that the PyTorch, TorchNPU, and CANN versions are compatible.
 - Version mismatch may cause compilation or runtime errors.
 - Refer to the [TorchNPU Documentation](https://gitcode.com/Ascend/pytorch#installation) for compatible version information.

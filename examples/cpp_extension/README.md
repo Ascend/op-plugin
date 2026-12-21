@@ -117,6 +117,8 @@ output = op_extension.ops.custom_add(x_npu, y_npu)
 
 ### 1. 编译 whl 包
 
+本工程默认使用 CANN 自带的 bisheng 编译器，以 **C++20 标准**（`-std=c++20`）编译。推荐 gcc 使用 **11.4.0** 版本：
+
       ```bash
       python setup.py bdist_wheel
       ```
@@ -189,6 +191,7 @@ USE_NINJA=1 python setup.py bdist_wheel  # 启用 ninja 加速
  
 ### 3. 版本兼容性
 
+- **编译器约束**：本工程以 C++20 标准编译。gcc 推荐 **11.4.0**
 - 确保 PyTorch、TorchNPU 和 CANN 版本兼容
 - 版本不匹配可能导致编译或运行时错误
 - 参考 [TorchNPU文档](https://gitcode.com/ascend/pytorch#%E5%AE%89%E8%A3%85) 获取兼容版本信息
