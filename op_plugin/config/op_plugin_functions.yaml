@@ -2311,8 +2311,6 @@ official:
   - func: fill_diagonal_(Tensor(a!) self, Scalar fill_value, bool wrap=False) -> Tensor(a!)
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      exec: aclnnInplaceFillDiagonal
 
   - func: flip(Tensor self, int[] dims) -> Tensor
     acl_op: all_version
