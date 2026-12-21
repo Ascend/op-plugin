@@ -66,37 +66,50 @@
 torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch_npu.float4_e2m1fn_x2, scale_alg=0, dst_type_max=0.0) -> (Tensor, Tensor, Tensor)
 ```
 
+### Writing to preallocated outputs
+
+```python
+torch_npu.npu_dynamic_block_mx_quant.out(input, *, round_mode="rint", dst_type=torch_npu.float4_e2m1fn_x2, scale_alg=0, dst_type_max=0.0, out) -> None
+```
+
+The `.out` overload writes directly to preallocated tensors in single-operator (eager) mode.
+
 ## Parameters
 
 - **`input`** (`Tensor`): Required. Data to be quantized. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 2 or 3 dimensions. Non-contiguous tensors are supported. The data layout can be ND. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the last dimension of `input` must be even. Empty tensors are not supported.
-- **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
+- **`*`**: Pass the parameters after `*` by keyword.
 - **`round_mode`** (`str`): Optional. Mode for casting the quantization result to the data type of the output y. The default value is `"rint"`.
   - When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the supported values are `"rint"`, `"floor"`, and `"round"`.
   - When `dst_type` is `torch.float8_e5m2` or `torch.float8_e4m3fn`, only `"rint"` is supported.
 - **`dst_type`** (`torch.dtype` or `int`): Optional. Specifies the data type of the output `y`. Supported types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, and `torch_npu.float4_e1m2fn_x2`. The default type is `torch_npu.float4_e2m1fn_x2`.
 - **`scale_alg`** (`int`): Optional. Scale calculation method. The default value is `0`. The value range is 0 (scenario 1) or 2 (scenario 2). When `dst_type` is `torch_npu.float4_e1m2fn_x2`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`, only 0 is supported.
 - **`dst_type_max`** (`float`): Optional. Maximum value of the target data type. The default value is `0.0`. This value can be set only when `scale_alg`=2 and `dst_type` is `torch_npu.float4_e2m1fn_x2`. Currently, only 0.0, 6.0, and 7.0 are supported.
+- **`out`** (`Sequence[Tensor]`): Required keyword argument for `.out`. Pass three preallocated tensors in the order `(y, scale1_out, scale2_out)`. Their shapes and data types must match the default overload's return values. Each tensor must be contiguous, in an NPU base format, and on the same device as `input`. The outputs must not overlap each other or `input` in memory.
 
 ## Return Values
 
+The default overload returns the following three tensors in order.
+
 - **y** (`Tensor`): Quantization result. Generally, its shape is the same as `input`, and the data type is specified by `dst_type`. When using `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, it returns a `torch.uint8` tensor, with each element packing two FP4 values, so the last dimension is half the length of the input.
-- **`scale1_out`** (`Tensor`): Quantization scale corresponding to each group on the last axis. The logical data type is `torch.float8_e8m0fnu`, and the actual data type is `torch.uint8`. To view the specific values, convert it. The shape is the value of the last axis of `input` divided by 32, rounded up, and padded to an even number with 0.
+- **`scale1_out`** (`Tensor`): Quantization scales for groups on the last axis. For input shape `(..., M, N)`, the output shape is `(..., M, ceil(N / 64), 2)`. Each group of 32 elements on the last axis has one scale. An odd number of groups is padded with a zero. The logical data type is `torch.float8_e8m0fnu`, and the storage data type is `torch.uint8`. Convert the data type to view the scale values.
 - **`scale2_out`** (`Tensor`): Scaling factors for each group along the -2 axis. Its logical data type is `torch.float8_e8m0fnu`, and the actual storage type is `torch.uint8`. If the `input` shape is `(..., M, N)`, the output shape will be `(..., ceil(M / 64), N, 2)`. Every 32 elements along the -2 axis correspond to one scaling factor, with every two groups interleaved. If the number of groups is odd, it is padded with 0.
+
+The `.out` overload writes to the tensors in `out`, preserves their shapes and storage addresses, and returns `None`.
 
 ## Constraints
 
 - This API can be used in inference scenarios.
-- This API supports single-operator mode and graph mode.
+- The default overload supports single-operator mode and graph mode.
 - When the output target type is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the last dimension of `input` must be even.
 - Shape constraints between the input `input` and the outputs `scale1_out` and `scale2_out`:
   - rank(scale1_out) = rank(input) + 1
   - rank(scale2_out) = rank(input) + 1
-  - scale1_out.shape[-2] = ceil(ceil(input.shape[-1] / 32) / 2)
-  - scale2_out.shape[-3] = ceil(ceil(input.shape[-2] / 32) / 2)
+  - scale1_out.shape[-2] = ceil(input.shape[-1] / 64)
+  - scale2_out.shape[-3] = ceil(input.shape[-2] / 64)
   - scale1_out.shape[-1] = 2
   - scale2_out.shape[-1] = 2
   - Other dimensions are identical to those of `input`.
-  - Example: The shape of `input` is [B, M, N], corresponding y shape is [B, M, N], scale1_out shape is [B, M, ceil(ceil(N / 32) / 2), 2], and scale2_out shape is [B, ceil(ceil(M / 32) / 2), N, 2].
+  - For an input of shape `[B, M, N]` and an FP8 target dtype, `y` has shape `[B, M, N]`, `scale1_out` has shape `[B, M, ceil(N / 64), 2]`, and `scale2_out` has shape `[B, ceil(M / 64), N, 2]`.
 
 ## Example
 
@@ -125,6 +138,23 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 
     if __name__ == "__main__":
         dynamic_block_mx_quant_test(torch.bfloat16, 'rint', torch_npu.float4_e2m1fn_x2, 0, 0.0)
+    ```
+
+- Write to preallocated outputs with `.out`
+
+    ```python
+    import torch
+    import torch_npu
+
+    x = torch.randn((65, 97), device="npu", dtype=torch.bfloat16)
+    m, n = x.shape
+    y = torch.empty(x.shape, device=x.device, dtype=torch.float8_e4m3fn)
+    scale1_out = torch.empty((m, (n + 63) // 64, 2), device=x.device, dtype=torch.uint8)
+    scale2_out = torch.empty(((m + 63) // 64, n, 2), device=x.device, dtype=torch.uint8)
+
+    torch_npu.npu_dynamic_block_mx_quant.out(
+        x, dst_type=y.dtype, out=(y, scale1_out, scale2_out)
+    )
     ```
 
 - Graph mode call
