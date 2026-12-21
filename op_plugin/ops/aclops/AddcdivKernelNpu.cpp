@@ -15,6 +15,7 @@
 
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/utils/OpAdapter.h"
+#include "op_plugin/utils/TernaryMemoryOverlap.h"
 
 namespace acl_op {
 using npu_preparation = at_npu::native::OpPreparation;
@@ -48,6 +49,7 @@ at::Tensor& addcdiv_out(
   auto input_size = op_infer::broadcast_ops_npu_output_size(self, tensor1);
   auto output_size =
       op_infer::broadcast_ops_npu_output_size(input_size, tensor2.sizes());
+  op_plugin::utils::check_ternary_memory_overlap(out, self, tensor1, tensor2);
   npu_preparation::CheckOut({self, tensor1, tensor2}, out, self, output_size);
   if (!npu_utils::check_match(&out)) {
     at::Tensor contiguous_result = npu_utils::format_contiguous(out);

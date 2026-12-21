@@ -17,6 +17,7 @@
 
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
+#include "op_plugin/utils/TernaryMemoryOverlap.h"
 #include "op_plugin/utils/op_api_common.h"
 
 namespace op_api {
@@ -39,6 +40,7 @@ at::Tensor& addcmul_out(
       " can't be cast to the desired output type ",
       result_type,
       OPS_ERROR(ErrCode::TYPE));
+  op_plugin::utils::check_ternary_memory_overlap(result, self, tensor1, tensor2);
 
   DO_COMPATIBILITY(
       aclnnAddcmul, acl_op::addcmul_out(self, tensor1, tensor2, value, result));
@@ -92,6 +94,7 @@ at::Tensor& addcmul_(
       " can't be cast to the desired output type ",
       self_type,
       OPS_ERROR(ErrCode::TYPE));
+  op_plugin::utils::check_ternary_memory_overlap(self, self, tensor1, tensor2);
 
   DO_COMPATIBILITY(
       aclnnInplaceAddcmul, acl_op::addcmul_(self, tensor1, tensor2, value));

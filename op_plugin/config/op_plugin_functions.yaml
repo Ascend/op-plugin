@@ -3051,13 +3051,6 @@ official:
   - func: lerp.Tensor_out(Tensor self, Tensor end, Tensor weight, *, Tensor(a!) out) -> Tensor(a!)
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      cpu_scalar_op:
-        - param: weight
-          exec: aclnnLerps
-      out:
-        size: broadcast_ops_npu_output_size(broadcast_ops_npu_output_size(self, end), weight.sizes())
-      exec: aclnnLerp
 
   - func: lerp_.Scalar(Tensor(a!) self, Tensor end, Scalar weight) -> Tensor(a!)
     acl_op: all_version
@@ -3068,11 +3061,6 @@ official:
   - func: lerp_.Tensor(Tensor(a!) self, Tensor end, Tensor weight) -> Tensor(a!)
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      cpu_scalar_op:
-        - param: weight
-          exec: aclnnInplaceLerps
-      exec: aclnnInplaceLerp
 
   - func: linalg_cross(Tensor self, Tensor other, *, int dim=-1) -> Tensor
     acl_op: all_version

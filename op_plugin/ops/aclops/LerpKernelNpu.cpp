@@ -16,6 +16,7 @@
 
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/utils/OpAdapter.h"
+#include "op_plugin/utils/TernaryMemoryOverlap.h"
 
 namespace acl_op {
 using npu_preparation = at_npu::native::OpPreparation;
@@ -72,6 +73,7 @@ at::Tensor& lerp_out(
     at::Tensor& out)
 {
     auto output_size = lerp_broadcast_size(self, end, weight);
+    op_plugin::utils::check_ternary_memory_overlap(out, self, end, weight);
     npu_preparation::CheckOut(
         {self, end, weight},
         out,
