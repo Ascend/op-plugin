@@ -35,6 +35,7 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> native_group_norm_backward(
     DO_COMPATIBILITY(aclnnGroupNormBackward, acl_op::native_group_norm_backward(grad_out, input, mean, rstd, weight, N, C, HxW, group, output_mask));
     c10::MaybeOwned<at::Tensor> gamma_maybe_owned = at::borrow_from_optional_tensor(weight);
     const at::Tensor& gamma = *gamma_maybe_owned;
+    const auto dparam_options = gamma.defined() ? gamma.options() : mean.options();
     at::Tensor grad_x;
     at::Tensor grad_gamma;
     at::Tensor grad_beta;
@@ -42,10 +43,10 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> native_group_norm_backward(
         grad_x = npu_preparation::apply_tensor_without_format(input);
     }
     if (output_mask[1]) {
-        grad_gamma = npu_preparation::apply_tensor_without_format(gamma);
+        grad_gamma = npu_preparation::apply_tensor_without_format({C}, dparam_options);
     }
     if (output_mask[2]) {
-        grad_beta = npu_preparation::apply_tensor_without_format(gamma);
+        grad_beta = npu_preparation::apply_tensor_without_format({C}, dparam_options);
     }
 
     EXEC_NPU_CMD(aclnnGroupNormBackward, grad_out, input, mean, rstd, gamma, N, C, HxW, group, output_mask,
