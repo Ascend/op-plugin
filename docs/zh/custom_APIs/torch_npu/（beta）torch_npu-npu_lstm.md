@@ -29,8 +29,8 @@ torch_npu.npu_lstm(x, weight, bias, seqMask, h, c, has_biases, num_layers, dropo
 
 - **x** (`Tensor`)：输入序列，逻辑形状为 (seq_length, batch_size, input_size)。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
 - **weight** (`Tensor`)：拼接后的输入权重和循环权重，逻辑形状为 (input_size + hidden_size, 4 × hidden_size)。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
-- **bias** (`Tensor`)：1D张量。数据类型支持`torch.float16`、`torch.float32`；格式支持ND。
-- **seqMask** (`Tensor`)：张量。仅支持FRACTAL_NZ格式的`torch.float16`和ND格式的`torch.int32`类型。
+- **bias** (`Tensor`)：四个门的偏置，逻辑形状为`(4 * hidden_size,)`。数据类型支持`torch.float16`、`torch.float32`；格式支持ND。
+- **seqMask** (`Tensor`)：用于pack序列场景，向底层RNN传递序列长度或掩码信息。`flag_seq=False`时底层计算不读取该张量。仅支持FRACTAL_NZ格式的`torch.float16`和ND格式的`torch.int32`类型。
 - **h** (`Tensor`)：初始隐藏状态，单层单向场景的逻辑形状为 (1, batch_size, hidden_size)。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
 - **c** (`Tensor`)：初始细胞状态，单层单向场景的逻辑形状为 (1, batch_size, hidden_size)。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
 - **has_biases** (`bool`)：如果值为True，则存在偏置。
@@ -44,9 +44,9 @@ torch_npu.npu_lstm(x, weight, bias, seqMask, h, c, has_biases, num_layers, dropo
 
 ## 输出说明
 
-- **y** (`Tensor`)：4D张量。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
-- **output_h** (`Tensor`)：4D张量。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
-- **output_c** (`Tensor`)：4D张量。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
+- **y** (`Tensor`)：各时间步的输出，逻辑形状为`(seq_length, batch_size, hidden_size)`。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
+- **output_h** (`Tensor`)：各时间步的隐藏状态，逻辑形状为`(seq_length, batch_size, hidden_size)`。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
+- **output_c** (`Tensor`)：各时间步的细胞状态，逻辑形状为`(seq_length, batch_size, hidden_size)`。数据类型支持`torch.float16`、`torch.float32`；格式支持FRACTAL_NZ。
 - **i** (`Tensor`)：输入门。数据类型支持`torch.float16`、`torch.float32`。当train=True（训练模式）时，格式为FRACTAL_NZ；当train=False（推理模式）时，格式为ND。
 - **j** (`Tensor`)：候选细胞状态。数据类型支持`torch.float16`、`torch.float32`。当train=True（训练模式）时，格式为FRACTAL_NZ；当train=False（推理模式）时，格式为ND。
 - **f** (`Tensor`)：遗忘门。数据类型支持`torch.float16`、`torch.float32`。当train=True（训练模式）时，格式为FRACTAL_NZ；当train=False（推理模式）时，格式为ND。

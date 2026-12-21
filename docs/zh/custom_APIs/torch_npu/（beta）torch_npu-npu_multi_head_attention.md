@@ -45,23 +45,23 @@ torch_npu.npu_multi_head_attention(query, key, value, query_weight, key_weight, 
 - **value_bias**（`Tensor`）：值投影偏置。允许传None，传入张量时其形状为 (E,)。仅支持`torch.float16`。
 - **out_proj_bias**（`Tensor`）：输出投影偏置。允许传None，传入张量时其形状为 (E,)。仅支持`torch.float16`。
 - **dropout_mask**（`Tensor`）：仅支持`torch.float16`。
-- **attn_head_num**（`int`）：注意力头数量。
-- **attn_dim_per_head**（`int`）：每个注意力头的特征维度。
-- **src_len**（`int`）：源序列长度。
-- **tgt_len**（`int`）：目标序列长度。
+- **attn_head_num**（`int`）：必选参数，注意力头数量。
+- **attn_dim_per_head**（`int`）：必选参数，每个注意力头的特征维度。
+- **src_len**（`int`）：必选参数，源序列长度。
+- **tgt_len**（`int`）：必选参数，目标序列长度。
 - **dropout_prob**（`float`）：必选参数，注意力权重的丢弃概率。常规推理取`0`。
-- **softmax_use_float**（`bool`）：是否以float32精度计算softmax。
+- **softmax_use_float**（`bool`）：必选参数，是否以float32精度计算softmax。
 
 ## 返回值说明
 
-- **y**（`Tensor`）：仅支持`torch.float16`。
-- **dropout_mask**（`Tensor`）：仅支持`torch.float16`。
-- **query_res**（`Tensor`）：仅支持`torch.float16`。
-- **key_res**（`Tensor`）：仅支持`torch.float16`。
-- **value_res**（`Tensor`）：仅支持`torch.float16`。
-- **attn_scores**（`Tensor`）：仅支持`torch.float16`。
-- **attn_res**（`Tensor`）：仅支持`torch.float16`。
-- **context**（`Tensor`）：仅支持`torch.float16`。
+- **y**（`Tensor`）：经输出投影的注意力结果，形状为`(batch * tgt_len, E)`，数据类型为`torch.float16`。
+- **dropout_mask**（`Tensor`）：按位打包的dropout掩码，形状为`(batch * attn_head_num * tgt_len * src_len // 8,)`，数据类型为`torch.uint8`。
+- **query_res**（`Tensor`）：query投影后的分头张量，形状为`(batch, attn_head_num, tgt_len, attn_dim_per_head)`，数据类型为`torch.float16`。
+- **key_res**（`Tensor`）：key投影后的分头张量，形状为`(batch, attn_head_num, src_len, attn_dim_per_head)`，数据类型为`torch.float16`。
+- **value_res**（`Tensor`）：value投影后的分头张量，形状和数据类型与`key_res`相同。
+- **attn_scores**（`Tensor`）：注意力分数的中间结果，形状为`(batch, attn_head_num, tgt_len, src_len)`。`softmax_use_float=True`时数据类型为`torch.float32`，否则为`torch.float16`。
+- **attn_res**（`Tensor`）：注意力权重的中间结果，形状与`attn_scores`相同，数据类型为`torch.float16`。
+- **context**（`Tensor`）：输出投影前的注意力上下文，形状为`(batch * tgt_len, E)`，数据类型为`torch.float16`。
 
 ## 约束说明
 
@@ -90,7 +90,7 @@ softmax_use_float = True
 weight_col = attn_head_num * attn_dim_per_head
 query = torch.from_numpy(np.random.uniform(-1, 1, (batch * tgt_len, weight_col)).astype("float16")).npu()
 key = torch.from_numpy(np.random.uniform(-1, 1, (batch * src_len, weight_col)).astype("float16")).npu()
-value = torch.from_numpy(np.random.uniform(-1, 1, (batch * tgt_len, weight_col)).astype("float16")).npu()
+value = torch.from_numpy(np.random.uniform(-1, 1, (batch * src_len, weight_col)).astype("float16")).npu()
 query_weight = torch.from_numpy(np.random.uniform(-1, 1, (weight_col, weight_col)).astype("float16")).npu()
 key_weight = torch.from_numpy(np.random.uniform(-1, 1, (weight_col, weight_col)).astype("float16")).npu()
 value_weight = torch.from_numpy(np.random.uniform(-1, 1, (weight_col, weight_col)).astype("float16")).npu()

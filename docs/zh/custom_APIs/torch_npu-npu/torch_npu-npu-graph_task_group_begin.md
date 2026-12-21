@@ -48,9 +48,9 @@ import torch_npu
 
 torch.npu.set_device(0)
 
-length = [29]
-length_new = [100]
-scale = 1 / 0.0078125
+length = [29]  # 图捕获时的有效序列长度。
+length_new = [100]  # 本次图更新使用的有效序列长度。
+scale = 128.0  # 图调用和直接调用使用相同的注意力缩放系数。
 query = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
 key = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
 value = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
@@ -107,6 +107,7 @@ with torch.no_grad():
     print(f"output: {output}")
     print(f"softmax_lse: {softmax_lse}")
 
+    # 对照更新后重放的输出与相同输入的直接调用结果。
     print(f"equal: {torch.equal(output, res[0])}")
 
 

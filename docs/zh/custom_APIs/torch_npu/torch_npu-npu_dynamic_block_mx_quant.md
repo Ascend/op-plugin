@@ -70,7 +70,7 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 
 - **input** (`Tensor`)：必选参数，表示需要量化的数据，数据类型支持`torch.float16`、`torch.bfloat16`，shape支持2-3维度，支持非连续的Tensor，数据格式支持$ND$。当`dst_type`为`torch_npu.float4_e2m1fn_x2`或`torch_npu.float4_e1m2fn_x2`时，`input`的最后一维必须是偶数。不支持空Tensor。
 - **\***：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **round_mode** (`str`)：可选参数，指定量化结果转换到输出y的数据类型模式，默认值为`"rint"`。
+- **round_mode** (`str`)：可选参数，控制量化结果转换到输出`y`的数据类型时的舍入方式，默认值为`"rint"`。
   - 当`dst_type`为`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`时，支持取值`"rint"`、`"floor"`、`"round"`。
   - 当`dst_type`为`torch.float8_e5m2`、`torch.float8_e4m3fn`时，仅支持取值`"rint"`。
 - **dst_type** (`torch.dtype`或`int`)：可选参数，表示输出y的数据类型，支持的类型为`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`，默认类型为`torch_npu.float4_e2m1fn_x2`。
@@ -96,7 +96,7 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
   - scale1_out.shape[-1] = 2
   - scale2_out.shape[-1] = 2
   - 其他维度与输入input一致。
-  - 举例：输入input的shape为[B, M, N]，对应的y的shape为[B, M, N]，scale1_out的shape为[B, M, ceil(ceil(N / 32) / 2), 2]，scale2_out的shape为[B, ceil(ceil(M / 32) / 2), N, 2]。
+  - 举例：输入input的shape为[B, M, N]，输出`y`的shape通常为[B, M, N]，FP4打包时为[B, M, N / 2]。scale1_out的shape为[B, M, ceil(ceil(N / 32) / 2), 2]，scale2_out的shape为[B, ceil(ceil(M / 32) / 2), N, 2]。
 
 ## 调用示例
 

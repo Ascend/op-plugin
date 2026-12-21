@@ -28,6 +28,8 @@ torch.npu.set_device_limit(device, cube_num=-1, vector_num=-1) -> None
 - **cube_num** (`int`)：可选参数，设置的Cube的核数，默认为-1不设置分核。
 - **vector_num** (`int`)：可选参数，设置的Vector的核数，默认为-1不设置分核。
 
+除`-1`外，核数按无符号整数传给CANN，实际可设置的核数由设备资源决定。可通过`torch.npu.get_device_limit(device)`查询当前进程的限制。
+
 ## 返回值说明
 
 `None`

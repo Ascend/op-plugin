@@ -31,16 +31,16 @@ torch_npu.npu_rotated_iou(self, query_boxes, trans=False, mode=0, is_cross=True,
 ## 参数说明
 
 - **self** (`Tensor`)：必选参数，第一组旋转框数据，形状为(B, N, 5)，数据类型为`torch.float32`的3D张量。
-- **query_boxes** (`Tensor`)：必选参数，标注框，shape为(B, K, 5)，数据类型为`torch.float32`的3D张量，其中K值不大于1600。
+- **query_boxes** (`Tensor`)：必选参数，第二组旋转框数据，shape为(B, K, 5)，数据类型为`torch.float32`的3D张量，其中K值不大于1600。
 - **trans** (`bool`)：可选参数，指定最后一维的框参数顺序。True时为 (x1, y1, x2, y2, θ)，前四项为未旋转框的两个对角顶点坐标。False时为 (x, y, w, h, θ)，前四项为中心坐标、宽和高。θ为旋转角度，单位为度。默认值为False。
 - **mode** (`int`)：可选参数，计算模式，取值为0或1。0表示IoU，1表示IoF。默认值为0。
 - **is_cross** (`bool`)：可选参数，值为True时表示交叉计算，为False时表示一对一计算。默认值为True。
-- **v_threshold** (`float`)：可选参数，旋转框的高度阈值。默认值为0.0。
-- **e_threshold** (`float`)：可选参数，旋转框的角度阈值。默认值为0.0。
+- **v_threshold** (`float`)：可选参数，判定一个框的顶点是否位于另一个框内时使用的阈值，作用于顶点在矩形边方向上的投影。默认值为0.0。
+- **e_threshold** (`float`)：可选参数，判定两条矩形边是否相交时使用的阈值，作用于边向量与端点向量的叉积乘积。默认值为0.0。
 
 ## 返回值说明
 
-Tensor。is_cross=True时输出形状为 (B, N, K)，每个元素对应一对框的IoU或IoF。B为批大小，N和K分别为两组框的数量。
+Tensor，形状为`(B, N, K)`。`B`为批大小，`N`和`K`分别为两组框的数量。`is_cross=True`时计算两组框的两两IoU或IoF，`is_cross=False`时进行一对一计算。
 
 ## 调用示例
 

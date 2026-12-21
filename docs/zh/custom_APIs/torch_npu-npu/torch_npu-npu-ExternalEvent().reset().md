@@ -34,12 +34,12 @@
 ## 函数原型
 
 ```python
-torch_npu.npu.ExternalEvent().reset(stream) -> None
+torch_npu.npu.ExternalEvent().reset(stream=None) -> None
 ```
 
 ## 参数说明
 
-**stream** (`torch_npu.npu.Stream`)：必选参数，指定用于下发Event事件复位任务的流。
+**stream** (`torch_npu.npu.Stream`)：可选参数，指定下发事件复位任务的流。默认值为`None`，表示使用当前NPU流。
 
 ## 返回值说明
 

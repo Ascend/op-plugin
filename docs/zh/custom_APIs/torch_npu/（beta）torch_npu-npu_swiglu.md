@@ -55,6 +55,7 @@ torch_npu.npu_swiglu(Tensor input, int dim=-1) -> (Tensor)
 - 图模式调用：仅适用于<term>Ascend 950PR&950DT系列产品</term>。
 
     ```python
+    # 通过TorchAir编译SwiGLU门控计算，向模型传入NPU张量并查看输出。
     import torch
     import torch_npu
     import torchair

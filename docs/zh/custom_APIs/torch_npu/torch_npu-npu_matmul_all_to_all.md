@@ -76,7 +76,6 @@ torch_npu.npu_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, all2all_axe
     import torch_npu
     import torch.distributed as dist
     import torch.multiprocessing as mp
-    import numpy as np
 
     def run_matmul_all_to_all(rank, world_size, master_ip, master_port, x1_shape, x2_shape):
         torch_npu.npu.set_device(rank)
@@ -116,6 +115,7 @@ torch_npu.npu_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, all2all_axe
 - 图模式调用：仅适用于<term>Ascend 950PR&950DT系列产品</term>
 
     ```python
+    # 在各rank建立HCCL通信组，用TorchAir编译矩阵乘和结果分片的AllToAll交换。
     import torch
     import torch_npu
     import torchair as tng
@@ -123,8 +123,6 @@ torch_npu.npu_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, all2all_axe
     from torchair.configs.compiler_config import CompilerConfig
     import torch.distributed as dist
     import torch.multiprocessing as mp
-    import numpy as np
-    import pdb
 
     config = CompilerConfig()
     config.debug.graph_dump.type = 'pbtxt'

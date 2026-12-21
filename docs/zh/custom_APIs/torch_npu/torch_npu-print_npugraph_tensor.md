@@ -23,7 +23,7 @@ torch_npu.print_npugraph_tensor(input, tensor_name=None) -> None
 
 ## 参数说明
 
-- **input** (`Tensor`)：必选参数，用于打印的Tensor。
+- **input** (`Tensor`)：必选参数，待打印的CPU或NPU Tensor。对于NPU Tensor，接口会将数据复制为CPU上的连续张量后打印。
 - **tensor_name** (`str`)：可选参数，指定打印Tensor的tensor name，用于区分不同的Tensor，默认为None。
   - tensor_name为None时：直接输出Tensor数据内容。
   - tensor_name不为None时：以`{tensor_name}:`格式作为前缀，后接Tensor数据。

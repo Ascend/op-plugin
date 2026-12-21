@@ -57,8 +57,8 @@ box1.requires_grad = True
 box2 = torch.randn(4, 32).npu()
 box2.requires_grad = True
 ciou = npu_ciou(box1, box2)
-l = ciou.sum()
-l.backward()
+ciou_sum = ciou.sum()
+ciou_sum.backward()
 ```
 
 输出含32个得分，形状为 `(1, 32)`。对其求和后得到标量，`backward()`计算两个输入张量的梯度。

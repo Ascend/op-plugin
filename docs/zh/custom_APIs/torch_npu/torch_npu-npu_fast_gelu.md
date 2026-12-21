@@ -95,6 +95,7 @@ torch_npu.npu_fast_gelu(self) -> Tensor
 - 图模式调用
 
     ```python
+    # 将FastGELU封装为模型，以固定输入形状编译并查看图模式输出。
     import os
     import torch
     import torch_npu

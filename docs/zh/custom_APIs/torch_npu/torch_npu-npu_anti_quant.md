@@ -118,6 +118,7 @@ torch_npu.npu_anti_quant(x, scale, *, offset=None, dst_dtype=None, src_dtype=Non
 - 单算子模式调用
 
     ```python
+    # 使用scale及偏移量反量化INT8输入，查看转换为目标类型后的结果。
     import torch
     import torch_npu
 
@@ -143,7 +144,7 @@ torch_npu.npu_anti_quant(x, scale, *, offset=None, dst_dtype=None, src_dtype=Non
     import torchair as tng
     from torchair.ge_concrete_graph import ge_apis as ge
     from torchair.configs.compiler_config import CompilerConfig
-    
+
     config = CompilerConfig()
     config.debug.graph_dump.type = 'pbtxt'
     npu_backend = tng.get_npu_backend(compiler_config=config)
@@ -162,8 +163,11 @@ torch_npu.npu_anti_quant(x, scale, *, offset=None, dst_dtype=None, src_dtype=Non
     model = torch.compile(model, backend=npu_backend, dynamic=False, fullgraph=True)
     output = model(x_tensor,scale,offset)
     print(output)
+    ```
 
-    # 执行上述代码的输出类似如下
+    输出示例如下。
+
+    ```output
     tensor([ 6.,  8., 10., 12.], device='npu:0', dtype=torch.float16)
     ```
     

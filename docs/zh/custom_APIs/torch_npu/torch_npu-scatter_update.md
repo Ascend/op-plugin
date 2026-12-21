@@ -58,7 +58,7 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch.uint8`、`torch.float16`、`torch.float32`、`torch.bfloat16`、`torch.int32`。
     <!-- end id12 -->
 
-- **axis** (`int`)：必选参数。代表轴，用来表示scatter的维度，数据类型为`int64`，取值范围为\(-data\_rank, data\_rank\)（data\_rank为data的维数）且axis不能为0。
+- **axis** (`int`)：必选参数。代表轴，用来表示scatter的维度，数据类型为`int64`，取值满足`-data_rank < axis < data_rank`，且`axis`不能为0。`data_rank`为`data`的维数。
 
 ## 返回值说明
 
@@ -112,6 +112,7 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
     ```python
     import os
     import torch_npu
+    # 用TorchAir编译scatter_update调用，返回写入指定位置后的张量。
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig
     import torch.nn as nn
@@ -134,14 +135,14 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
     npu_mode = torch.compile(npu_mode, fullgraph = True, backend = npu_backend, dynamic=False)
 
     dtype = np.float32
-    x = [37,58]
-    indices = [31]
-    update = [31,22]
+    data_shape = [37, 58]
+    indices_shape = [31]
+    updates_shape = [31, 22]
     axis = 1
 
-    data_x = np.random.uniform(0, 1, x).astype(dtype)
-    data_indices = np.random.randint(0, 10, size=indices, dtype=np.int32)
-    data_update = np.random.uniform(0, 1, update).astype(dtype)
+    data_x = np.random.uniform(0, 1, data_shape).astype(dtype)
+    data_indices = np.random.randint(0, 10, size=indices_shape, dtype=np.int32)
+    data_update = np.random.uniform(0, 1, updates_shape).astype(dtype)
 
     tensor_x = torch.from_numpy(data_x).to(torch.float32)
     tensor_indices = torch.from_numpy(data_indices).to(torch.int32)

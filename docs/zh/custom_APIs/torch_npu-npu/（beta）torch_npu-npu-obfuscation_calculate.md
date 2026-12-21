@@ -61,17 +61,30 @@ torch_npu.npu.obfuscation_calculate(fd, x, param, obf_coefficient) -> Tensor
 import torch
 import torch_npu
 
-device = "npu:0"
-hidden_size = 3584
-num_tokens = 1024
-cmd = 1
-data_type = torch.bfloat16
-thread_num = 4
-tp_rank = 0
-hidden_states = torch.randn((num_tokens, hidden_size), dtype=torch.bfloat16, device=device)
-obf_cft = 1.0
-fd = torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type=data_type, thread_num= thread_num, obf_coefficient=obf_cft)
-# param提供随后混淆计算所用的隐藏维度。
-param = torch.tensor([hidden_size], dtype=torch.int32, device=device)
-x_obf_out = torch_npu.npu.obfuscation_calculate(fd, hidden_states, param, obf_coefficient=obf_cft)
+
+def calculate_example(model_obf_seed_id, data_obf_seed_id):
+    # 在已部署PMCC的环境中，传入已注册的模型和数据混淆因子ID。
+    device = "npu:0"
+    torch.npu.set_device(device)
+    hidden_size = 3584
+    num_tokens = 1024
+    tp_rank = 0
+    cmd = 1  # 浮点推理模式初始化。
+    data_type = torch.bfloat16
+    obf_coefficient = 1.0
+    hidden_states = torch.randn(num_tokens, hidden_size, dtype=data_type, device=device)
+    # param提供随后混淆计算所用的隐藏维度。
+    param = torch.tensor([hidden_size], dtype=torch.int32, device=device)
+    fd = torch_npu.npu.obfuscation_initialize(
+        hidden_size, tp_rank, cmd, data_type=data_type,
+        model_obf_seed_id=model_obf_seed_id, data_obf_seed_id=data_obf_seed_id,
+        thread_num=4, obf_coefficient=obf_coefficient,
+    )
+    try:
+        # 返回与hidden_states形状、数据类型相同的混淆结果。
+        return torch_npu.npu.obfuscation_calculate(
+            fd, hidden_states, param, obf_coefficient=obf_coefficient,
+        )
+    finally:
+        torch_npu.npu.obfuscation_finalize(fd)
 ```

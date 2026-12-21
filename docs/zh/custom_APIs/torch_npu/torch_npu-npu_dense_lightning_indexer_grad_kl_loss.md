@@ -96,7 +96,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 
 - **softmax_sum_index**(`Tensor`)：必选参数，表示Index attention softmax结果的求和。数据格式支持$ND$，数据类型支持`torch.float32`。shape支持$(B, N2index, S1)$、$(N2index, T1)$。
 
-- **scale_value**(`float`)：必选参数，表示缩放系数，传入Python浮点数。
+- **scale_value**(`float`)：必选参数，传入Python浮点数，指定对查询与键的点积结果应用的缩放系数。
 
 - **query_rope**(`Tensor`)：可选参数，表示MLA结构中的query的RoPE信息。数据格式支持$ND$，数据类型支持`torch.bfloat16`、`torch.float16`。shape支持$(B, S1, N1, Dr)$、$(T1, N1, Dr)$。
 

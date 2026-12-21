@@ -191,7 +191,6 @@ torch_npu.npu_moe_token_permute_with_routing_map(tokens, routing_map, *, probs=N
     import torch
     import torch_npu
     import torchair
-    import numpy
 
     class Model(torch.nn.Module):
         def __init__(self):

@@ -34,6 +34,8 @@
     lse_n = \log\left(\sum_{c=1}^{C}\exp(x_{n,c})\right)
     $$
 
+    其中，$lse_n$是在类别维上对第$n$个样本的输入分数执行指数求和后取对数的结果。
+
     $$
     logProb_{n,c} = x_{n,c} - lse_n
     $$

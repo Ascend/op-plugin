@@ -210,7 +210,6 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
   - band场景，`pre_tokens`和`next_tokens`之间必须要有交集。
   - `sparse_mode`配置为3时，Sq > Skv的场景自动开启无效行计算。
   - `sparse_mode`配置为7、8时，不支持可选参数`pse`。
-- `prefix`稀疏计算场景B不大于32；varlen场景不支持非压缩prefix，即不支持sparse\_mode=5。
 - 传入`query_rope`、`key_rope`时：
   - 仅在varlen场景（input_layout为TND）下支持，且必须传入`atten_mask`。
   - qRoPED必须等于kRoPED，且D必须是8的整数倍、小于等于query、key和value的D。

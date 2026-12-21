@@ -30,8 +30,8 @@ torch_npu.contrib.npu_ptiou(boxes1, boxes2, mode="ptiou", is_normalized=False, n
 
 ## 参数说明
 
-- **boxes1**（`Tensor`）：必选参数，shape为(n, 4)的预测检测框。
-- **boxes2**（`Tensor`）：必选参数，shape为(m, 4)的锚框。
+- **boxes1**（`Tensor`）：必选参数，shape为(n, 4)的预测检测框。每行按`(x1, y1, x2, y2)`排列，`(x1, y1)`和`(x2, y2)`分别为左上角和右下角坐标，需满足`x1 < x2`且`y1 < y2`。
+- **boxes2**（`Tensor`）：必选参数，shape为(m, 4)的锚框，坐标顺序和取值要求与`boxes1`相同。
 - **mode**（`str`）：可选参数，默认值为`"ptiou"`。`"ptiou"`调用`torch_npu.npu_ptiou`，`"iou"`调用`torch_npu.npu_iou`，其他值会抛出`ValueError`。
 - **is_normalized**（`bool`）：可选参数，坐标值是否已经归一化。默认值为False。
 - **normalized_scale**（`float`）：可选参数，设置恢复坐标的标准化比例，默认值为100。
@@ -47,8 +47,16 @@ torch_npu.contrib.npu_ptiou(boxes1, boxes2, mode="ptiou", is_normalized=False, n
 ```python
 import torch
 import torch_npu
-box1 = torch.randint(0, 256, size=(32, 4)).npu()
-box2 = torch.randint(0, 256, size=(16, 4)).npu()
+
+
+def make_boxes(count):
+    top_left = torch.randint(0, 128, (count, 2))
+    size = torch.randint(1, 129, (count, 2))
+    return torch.cat((top_left, top_left + size), dim=1).to(device="npu", dtype=torch.float16)
+
+
+box1 = make_boxes(32)
+box2 = make_boxes(16)
 iou = torch_npu.contrib.npu_ptiou(box1, box2)
 ```
 

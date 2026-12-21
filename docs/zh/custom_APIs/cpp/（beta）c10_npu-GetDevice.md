@@ -31,4 +31,4 @@ aclError c10_npu::GetDevice(int32_t* device)
 
 ## 参数说明
 
-device：int32_t类型的指针，输出参数，调用前需预分配用于存储设备ID的内存空间，返回获取到的设备ID。
+device：`int32_t*`类型的必选输出参数，指向调用方提供的可写`int32_t`变量。调用成功后，变量中保存当前设备ID。

@@ -208,10 +208,10 @@ torch_npu.npu_quant_scatter(self, indices, updates, quant_scales, quant_zero_poi
 - 图模式调用
 
     ```python
+    # 对相同输入分别执行单算子和TorchAir图模式调用，比较量化写入后的张量和形状。
     # 入图方式
     import torch
     import torch_npu
-    import math
     import torchair as tng
     import numpy as np
     from torchair.configs.compiler_config import CompilerConfig
@@ -227,10 +227,8 @@ torch_npu.npu_quant_scatter(self, indices, updates, quant_scales, quant_zero_poi
     config = CompilerConfig()
     config.debug.graph_dump.type = "pbtxt"
     npu_backend = tng.get_npu_backend(compiler_config=config)
-    from torch.library import Library, impl
 
     # 数据生成
-    dtype_list2 =["fp16","int8","int32","fp32","fp16"]
     dtype_list =[np.float16,np.int8,np.int32,np.float32]
     updates_shape =[1,11,1,32]
     var_shape =[1,11,1,32]

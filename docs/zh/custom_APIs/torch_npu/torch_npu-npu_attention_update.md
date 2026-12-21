@@ -48,8 +48,8 @@ torch_npu.npu_attention_update(lse, local_out, update_type) -> (Tensor, Tensor)
 
 ## 返回值说明
 
-- **out**(`Tensor`)：输出的Tensor，对应公式中的$O$。分片形态输入时shape为$(batch \times seqLen \times headNum, head\_dim)$；packed形态输入时shape不变，仍为$(batch \times seqLen \times headNum, head\_dim)$。数据类型与输入`local_out`中的Tensor数据类型一致，数据格式为$ND$。
-- **lse_out**(`Tensor`)：可选输出，对应公式中的$lse_m$。分片形态输入时shape为$(batch \times seqLen \times headNum)$；packed形态输入时shape不变，仍为$(batch \times seqLen \times headNum)$。数据类型为`torch.float32`，数据格式为$ND$。仅当`update_type=1`时为Tensor；`update_type=0`时为`None`。
+- **out**(`Tensor`)：输出的Tensor，对应公式中的$O$。两种输入形态下的输出shape均为$(batch \times seqLen \times headNum, head\_dim)$，packed形态输入中的SP维在合并后移除。数据类型与输入`local_out`中的Tensor数据类型一致，数据格式为$ND$。
+- **lse_out**(`Tensor`)：可选输出，对应公式中的$lse_m$。两种输入形态下的输出shape均为$(batch \times seqLen \times headNum)$，packed形态输入中的SP维在合并后移除。数据类型为`torch.float32`，数据格式为$ND$。仅当`update_type=1`时为Tensor；`update_type=0`时为`None`。
 
 ## 约束说明
 
@@ -65,6 +65,7 @@ torch_npu.npu_attention_update(lse, local_out, update_type) -> (Tensor, Tensor)
 <!-- end id6 -->
 - `head_dim` 取值范围为 [8, 512]，且必须是8的倍数。
 - `lse` 和 `local_out` 列表不能为空，长度必须一致，且必须采用同一种输入形式。
+- 下文中`P`为SP分片数，`T = batch * seqLen * headNum`为每个分片中的位置数，`D = head_dim`为每个头的维度。
 - 分片形态中，各`lse[i]`的shape为`[T]`，各`local_out[i]`的shape为`[T,D]`；所有分片的`T`、`D`和对应数据类型须保持一致。分片形态不支持非连续的Tensor。
 - packed形态要求`lse`中的Tensor为二维且连续，`local_out` 中的Tensor为三维，支持行padding等非连续视图。`lse`和`local_out`的`P`、`T`必须一致。
 - 支持 `T=0` 的空Tensor。
@@ -144,6 +145,7 @@ torch_npu.npu_attention_update(lse, local_out, update_type) -> (Tensor, Tensor)
 - 图模式调用：
 
     ```python
+    # 将各SP分片的局部输出和局部LSE封装为模型，编译后计算合并结果。
     import torch
     import torch_npu
     import torchair

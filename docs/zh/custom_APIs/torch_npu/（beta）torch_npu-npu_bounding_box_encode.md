@@ -36,6 +36,8 @@ torch_npu.npu_bounding_box_encode(anchor_box, ground_truth_box, means0, means1, 
 - **means1** (`float`)：必选参数，归一化垂直中心偏移时减去的均值。
 - **means2** (`float`)：必选参数，归一化宽度对数缩放量时减去的均值。
 - **means3** (`float`)：必选参数，归一化高度对数缩放量时减去的均值。
+`means0`至`means3`和`stds0`至`stds3`分别对应输出的水平偏移、垂直偏移、宽度对数缩放量和高度对数缩放量四列。各列先减对应均值，再除以对应标准差。
+
 - **stds0** (`float`)：必选参数，归一化水平中心偏移时除以的标准差。
 - **stds1** (`float`)：必选参数，归一化垂直中心偏移时除以的标准差。
 - **stds2** (`float`)：必选参数，归一化宽度对数缩放量时除以的标准差。

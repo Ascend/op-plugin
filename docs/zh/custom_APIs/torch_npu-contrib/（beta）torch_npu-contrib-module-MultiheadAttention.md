@@ -68,8 +68,9 @@ model = MultiheadAttention(embed_dim=1024, num_heads=16, dropout=0.1,
                            kdim=1024, vdim=1024, self_attention=True,
                            encoder_decoder_attention=True).npu()
 bsz, tgt_len, s_len = 16, 64, 64
+FRACTAL_NZ = 29
 query, key, value = [
-    torch_npu.npu_format_cast(torch.rand(1024, 1024, device="npu", dtype=torch.float16), 29)
+    torch_npu.npu_format_cast(torch.rand(1024, 1024, device="npu", dtype=torch.float16), FRACTAL_NZ)
     for _ in range(3)
 ]
 key_padding_mask = torch_npu.npu_format_cast(

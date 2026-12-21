@@ -146,7 +146,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
   - <term>Ascend 950PR&950DT系列产品</term>：hidden\_size、rms\_size、rope\_size由实际业务场景决定，用户按需设置，其中rope\_size必须为偶数，并且满足rms\_size+rope\_size=hidden\_size。
   <!-- end id13 -->
 
-- 量化模式：当`k_rope_scale`和`c_kv_scale`非空时，`k_cache`和`ckv_cache`的dtype为`torch.int8`，缓存形状的最后一个维度需要为32（Cache数据格式为FRACTAL\_NZ模式），`k_rope_scale`和`c_kv_scale`必须同时非空。
+- 量化模式：`k_rope_scale`和`c_kv_scale`必须同时非空。`k_cache`和`ckv_cache`使用各自参数说明中列出的量化数据类型。当选择FRACTAL\_NZ缓存格式时，缓存物理排布的最后一维为32，逻辑形状遵循上表中对应的`cache_mode`。
 - 非量化模式：当`k_rope_scale`和`c_kv_scale`为空时，`k_cache`和`ckv_cache`的dtype为`torch.bfloat16`或`torch.float16`。
 - 非对称量化参数：<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>不支持配置`k_rope_offset`和`c_kv_offset`。<term>Ascend 950PR&950DT系列产品</term>的用法见对应参数说明。
 - 索引映射：所有`cache_mode`缓存模式下，index的值不可以重复，如果传入的index值存在重复，算子的行为是未定义的且不可预知的。
@@ -218,8 +218,13 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
     c_kv_scale = torch.randn([512], dtype=torch.float32).npu()
     # 其余代码不变
 
-    # 示例3： Norm
+    # 示例3：使用Norm模式。以示例1为基础，替换缓存和索引构造。
     cache_mode = "Norm"
+    cache_length = page_size
+    k_cache = torch.ones(batch_size, 1, cache_length, 64, dtype=input_dtype).npu()
+    ckv_cache = torch.ones(batch_size, 1, cache_length, 512, dtype=input_dtype).npu()
+    k_rope_scale = None
+    c_kv_scale = None
     index_shape = (batch_size, seq_len)
     index = torch.arange(start=0, end=batch_size*seq_len, step=1, dtype=torch.int64).reshape(index_shape).npu()
     is_output_kv = False
@@ -248,6 +253,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig
     config = CompilerConfig()
+    # 保留模型在图推理过程中对输入KV缓存的原地更新。
     config.experimental_config.keep_inference_input_mutations = True
     npu_backend = tng.get_npu_backend(compiler_config=config)
     
@@ -303,8 +309,13 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
     c_kv_scale = torch.randn([512], dtype=torch.float32).npu()
     # 其余代码不变
 
-    # 示例3： Norm
+    # 示例3：使用Norm模式。以示例1为基础，替换缓存和索引构造。
     cache_mode = "Norm"
+    cache_length = page_size
+    k_cache = torch.ones(batch_size, 1, cache_length, 64, dtype=input_dtype).npu()
+    ckv_cache = torch.ones(batch_size, 1, cache_length, 512, dtype=input_dtype).npu()
+    k_rope_scale = None
+    c_kv_scale = None
     index_shape = (batch_size, seq_len)
     index = torch.arange(start=0, end=batch_size*seq_len, step=1, dtype=torch.int64).reshape(index_shape).npu()
     is_output_kv = False

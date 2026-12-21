@@ -56,13 +56,16 @@ torch_npu.npu_anti_mx_quant(x, mxscale, *, axis=-1, dst_type=15, src_type=292) -
 - 单算子模式调用
 
     ```python
+    # 第一种方式手工构造量化值和尺度，第二种方式使用动态MX量化的输出。src_type指定量化输入类型，dst_type指定反量化结果类型。
     import torch
     import torch_npu
 
     def anti_mx_quant_test(x_dtype, dst_type, src_type):
         # method 1: generate inputs manually
         x = torch.randn((16, 128), dtype=torch.float32).to(dtype=torch.float8_e5m2).npu()
-        mxscale = torch.randint(120, 140, (16, 2, 2), dtype=torch.float32).to(dtype=torch.float8_e8m0fnu).npu()
+        # 生成127附近的E8M0指数编码。127表示尺度1，每增加1，尺度翻倍。
+        scale_bytes = torch.randint(120, 140, (16, 2, 2), dtype=torch.uint8).npu()
+        mxscale = scale_bytes.view(torch.float8_e8m0fnu)
         y = torch_npu.npu_anti_mx_quant(x, mxscale, axis=-1, dst_type=dst_type, src_type=src_type)
         print("AntiMxQuant result:")
         print("x:\n", x.cpu())

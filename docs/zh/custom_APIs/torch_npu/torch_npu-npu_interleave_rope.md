@@ -42,7 +42,7 @@ torch_npu.npu_interleave_rope(x, cos, sin) -> Tensor
 
 ## 参数说明
 
-- **x** (`Tensor`)：必选参数，表示待处理张量。要求为4维张量，shape为\(B, N, S, D\)，数据格式支持$ND$。
+- **x** (`Tensor`)：必选参数，表示待处理张量。要求为4维张量，shape为\(B, N, S, D\)，其中\(B\)为批大小，\(N\)为注意力头数，\(S\)为序列长度，\(D\)为每个头的维度。数据格式支持$ND$。
 
     <!-- npu="A3,910b" id4 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：数据类型支持`torch.bfloat16`、`torch.float16`，不支持非连续的Tensor。

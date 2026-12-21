@@ -33,7 +33,7 @@ torch_npu/csrc/core/npu/NPUEvent.h
 
     NPUEvent带flags的构造函数，与at::cuda::CUDAEvent::CUDAEvent(unsigned int _flags_)相同。
 
-    flags：unsigned int类型，指定构造的事件类型。
+    flags：`unsigned int`类型，为该重载的必选参数。该值传给CANN的`aclrtCreateEventWithFlag`，例如`ACL_EVENT_SYNC`用于同步事件。使用无参构造时，运行时支持扩展事件创建接口时选用`ACL_EVENT_SYNC`，其余情况使用`ACL_EVENT_DEFAULT`。
 
 - **c10_npu::NPUEvent::\~NPUEvent()**
 

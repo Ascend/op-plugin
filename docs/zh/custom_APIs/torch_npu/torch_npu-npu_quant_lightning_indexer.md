@@ -160,6 +160,7 @@ query_dtype=None, key_dtype=None) -> Tensor
 - 图模式调用
 
     ```python
+    # 把量化索引器封装为模型，经TorchAir编译后查看稀疏注意力的候选索引。
     import torch
     import torch_npu
     import numpy as np

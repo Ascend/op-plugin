@@ -119,7 +119,7 @@ torch_npu.npu_add_rms_norm_dynamic_mx_quant(x1, x2, gamma, *, beta=None, epsilon
 
 - 该接口支持训练、推理场景下使用。
 - 该接口支持单算子模式和图模式调用。
-- 输出`y`的类型为`torch_npu.float4_e2m1fn_x2`和`torch_npu.float4_e1m2fn_x2`，即dst_type为296和297时，`x1`的最后一维必须是偶数。
+- `dst_type`为296或297时，输出`y`的逻辑数据类型分别为`torch_npu.float4_e2m1fn_x2`和`torch_npu.float4_e1m2fn_x2`，实际存储类型为`torch.uint8`。此时`x1`的最后一维必须是偶数。
 - 量化轴和norm轴都是输入`x1`的最后1维。
 - 输出`mxscale_out`和输入`x1`的shape约束关系：
   - rank(mxscale_out) = rank(x1) + 1

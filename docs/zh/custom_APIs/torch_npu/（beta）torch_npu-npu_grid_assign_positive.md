@@ -32,14 +32,14 @@ torch_npu.npu_grid_assign_positive(self, overlaps, box_responsible_flags, max_ov
 
 - **self** (`Tensor`)：必选参数，`torch.float16`或`torch.float32`类型的张量，形状为(n, )，对应调用示例中的`assigned_gt_inds`。
 - **overlaps** (`Tensor`)：必选参数，数据类型与`self`相同，表示gt_bboxes和bboxes之间的IoU，shape为(k,n)。
-- **box_responsible_flags** (`Tensor`)：必选参数，支持`torch.uint8`数据类型，表示框是否responsible的标志。
+- **box_responsible_flags** (`Tensor`)：必选参数，支持`torch.uint8`数据类型，形状为`(候选框数,)`。标记对应候选框是否参与当前网格的正样本分配。
 - **max_overlaps** (`Tensor`)：必选参数，每个候选框和所有真值框之间的最大IoU，形状为(候选框数,)，数据类型与`self`相同。
 - **argmax_overlaps** (`Tensor`)：必选参数，每个候选框的最大IoU对应的真值框索引，形状为 (候选框数,)。数据类型为torch.int32。
 - **gt_max_overlaps** (`Tensor`)：必选参数，每个真值框和所有候选框之间的最大IoU，形状为 (真值框数,)。数据类型与self相同。
 - **gt_argmax_overlaps** (`Tensor`)：必选参数，每个真值框的最大IoU对应的候选框索引，形状为 (真值框数,)。数据类型为torch.int32。
 - **num_gts** (`int`)：必选参数，表示真实GT数量，以Python `int`传入。
-- **pos_iou_thr** (`float`)：必选参数，正检测框的IoU阈值。
-- **min_pos_iou** (`float`)：必选参数，检测框被视为正检测框的最小IoU。
+- **pos_iou_thr** (`float`)：必选参数。当候选框的标志有效且其最大IoU大于该值时，分配给对应的真值框。
+- **min_pos_iou** (`float`)：必选参数。真值框与候选框之间的最大IoU大于该值时，参与按最高IoU分配正样本。
 - **gt_max_assign_all** (`bool`)：必选参数，是否将与某个真值框有相同最高重叠的所有检测框分配给该真值框。
 
 ## 返回值说明

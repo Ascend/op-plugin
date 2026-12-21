@@ -34,6 +34,7 @@ torch_npu.fast_gelu(self) -> Tensor
 示例一：
 
 ```python
+# 顺序打印随机输入以及FastGELU计算结果。
 import torch
 import torch_npu
 x = torch.rand(2).npu()
@@ -51,6 +52,7 @@ tensor([0.4403, 0.2733], device='npu:0')
 示例二：
 
 ```python
+# 用FakeTensorMode检查算子输出的形状和设备等元信息，无需执行NPU数值计算。
 import torch
 import torch_npu
 from torch._subclasses.fake_tensor import FakeTensorMode

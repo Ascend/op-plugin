@@ -52,7 +52,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 - **gamma**（`Tensor`）：必选参数，表示RMS归一化的缩放参数。数据类型支持`torch.bfloat16`、`torch.float16`，数据格式为$ND$，要求为1D的Tensor，形状为\[rms\_size\]。
 - **cos**（`Tensor`）：必选参数，表示RoPE编码的余弦分量。数据类型支持`torch.bfloat16`、`torch.float16`，数据格式为$ND$，要求为4D的Tensor，形状为\[batch\_size, 1, seq\_len, rope\_size\]。
 - **sin**（`Tensor`）：必选参数，表示RoPE位置编码的正弦分量。数据类型支持`torch.bfloat16`、`torch.float16`，数据格式为$ND$，要求为4D的Tensor，形状为\[batch\_size, 1, seq\_len, rope\_size\]。
-- **index**（`Tensor`）：必选参数，表示缓存索引张量，用于定位`k_cache`和`ckv_cache`的写入位置。数据类型支持`torch.int64`，数据格式为$ND$。shape取决于`cache_mode`。
+- **index**（`Tensor`）：必选参数，表示缓存索引张量，用于定位`k_cache`和`ckv_cache`的写入位置。值为`-1`时跳过对应的缓存更新。数据类型支持`torch.int64`，数据格式为$ND$。shape和取值范围取决于`cache_mode`。
 - **k\_cache**（`Tensor`）：必选参数，用于存储量化/非量化的k向量。数据类型支持`torch.bfloat16`、`torch.float16`、`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`，数据格式为$ND$。shape取决于`cache_mode`。输入输出同地址复用。
 - **ckv\_cache**（`Tensor`）：必选参数，用于存储量化/非量化的压缩后的kv向量。数据类型支持`torch.bfloat16`、`torch.float16`、`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`，数据格式为$ND$。shape取决于`cache_mode`。输入输出同地址复用。
 - \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
@@ -99,10 +99,10 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 
 - 量化模式：当`k_rope_scale`和`c_kv_scale`非空时，`k_cache`和`ckv_cache`的dtype为`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`，缓存形状的最后一个维度需要为32（Cache数据格式为FRACTAL\_NZ模式），`k_rope_scale`和`c_kv_scale`必须同时非空，`k_rope_offset`和`c_kv_offset`必须同时为None或同时非空。
 - 非量化模式：当`k_rope_scale`和`c_kv_scale`为空时，`k_cache`和`ckv_cache`的dtype为`torch.bfloat16`或`torch.float16`。
-- 索引映射：所有`cache_mode`缓存模式下，index的值不可以重复，如果传入的index值存在重复，算子的行为是未定义的且不可预知的。
-  - Norm：index的值表示每个batch下的偏移。
-  - PA/PA\_BNSD/PA\_NZ：index的值表示全局的偏移。
-  - PA\_BLK\_BNSD/PA\_BLK\_NZ：index的值表示每个页的全局偏移；这个场景假设cache更新是连续的，不支持非连续更新的cache。
+- 索引映射：`index`为`-1`时跳过更新，其余索引按以下规则确定写入位置：
+  - Norm：取值范围为`[-1, cache_length)`。同一batch内的有效偏移不可重复，不同batch可以使用相同的偏移。
+  - PA/PA\_BNSD/PA\_NZ：取值范围为`[-1, block_num * block_size)`。每个token对应一个全局偏移，有效偏移不可重复。
+  - PA\_BLK\_BNSD/PA\_BLK\_NZ：取值范围为`[-1, block_num * block_size)`。每个有效索引表示一个block的起始偏移，按`index // block_size`计算的块号不可重复。该模式仅支持连续更新cache。
 
 - Shape关联规则：不同的`cache_mode`缓存模式有不同的Shape规则。
   - Norm：k\_cache形状为\[batch\_size, 1, cache\_length, rope\_size\]，ckv\_cache形状为\[batch\_size, 1, cache\_length, rms\_size\]，index形状为\[batch\_size, seq\_len\]，cache\_length\>=seq\_len。
@@ -163,6 +163,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 - 图模式调用
 
     ```python
+    # 编译带KV Cache更新的模型。keep_inference_input_mutations保留图内对输入缓存的原地修改。
     import torch
     import torch_npu
     import torchair as tng

@@ -27,7 +27,7 @@ torch_npu.save_npugraph_tensor(input, save_path=None, overwrite=False) -> None
 
 ## 参数说明
 
-- **input** (`Tensor/List[Tensor]`)：必选参数，用于保存的Tensor或Tensorlist。
+- **input** (`Tensor/List[Tensor]`)：必选参数，待保存的CPU或NPU Tensor，或由同一设备上的Tensor组成的非空列表。
 
 - **save_path** (`str`)：可选参数，文件的完整保存路径。
   - 支持绝对/相对路径，需要具体到文件名。路径配置规则遵循PyTorch原生`torch.save`，需要由调用方保证父路径的存在。
@@ -109,6 +109,8 @@ torch_npu.save_npugraph_tensor(input, save_path=None, overwrite=False) -> None
 - 保存文件解析
 
     ```python
+    import torch
+
     # 读取示例在 0 号设备首次保存的PyTorch Tensor文件。
     x = torch.load("./x_device_0_0.pt")
     print(x)

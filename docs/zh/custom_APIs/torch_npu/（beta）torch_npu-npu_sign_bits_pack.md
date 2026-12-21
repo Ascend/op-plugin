@@ -53,7 +53,7 @@ torch_npu.npu_sign_bits_pack(self, size) -> Tensor
 
 `Tensor`
 
-打包后的张量。
+打包后的`torch.uint8`张量，形状为`[size, L // size]`，其中`L = (self.numel() + 7) // 8`为打包后的字节数。
 
 ## 约束说明
 

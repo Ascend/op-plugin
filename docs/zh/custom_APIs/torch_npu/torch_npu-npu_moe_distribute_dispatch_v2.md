@@ -470,8 +470,8 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     - <term>Ascend 950DT系列产品</term>：当`quant_mode`不为0时应当指定，不指定默认为`torch.int8`类型。
     <!-- end id42 -->
 
-- **x\_dtype**（`int`）：**可选参数**，表示输入的Tensor `x`的数据类型，当其为PyTorch原生不支持的数据类型需通过该参数指定。
-- **scales\_dtype**（`int`）：**可选参数**，表示输入的Tensor `scales`的数据类型，当其为PyTorch原生不支持的数据类型需通过该参数指定。
+- **x\_dtype**（`int`）：**可选参数**，指定`x`的逻辑数据类型，默认值为`None`，表示按`x.dtype`解释数据。使用PyTorch原生张量不能表示的类型时，通过此参数传入对应的TorchNPU数据类型枚举。
+- **scales\_dtype**（`int`）：**可选参数**，指定`scales`的逻辑数据类型，默认值为`None`，表示在传入`scales`时使用其张量数据类型。使用PyTorch原生张量不能表示的类型时，通过此参数传入对应的TorchNPU数据类型枚举。
 
 ## 返回值说明
 
@@ -704,6 +704,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - 单算子模式调用
 
     ```python
+    # 每个进程按rank建立EP通信组及示例所需的TP组，再把token分发给路由选中的专家。
     import os
     import torch
     import random
@@ -831,11 +832,11 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         x = torch.randn(bs, h, dtype=input_dtype).npu()
         expert_ids = torch.tensor([[5, 7, 17, 4, 2, 6, 11, 16],
                                 [10, 12, 13, 15, 19, 4, 18, 1],
-                                [19, 33, 1, 17, 9, 5, 0, 32],
+                                [19, 31, 1, 17, 9, 5, 0, 30],
                                 [19, 11, 17, 0, 10, 5, 7, 9],
-                                [10, 16, 11, 17, 33, 8, 9, 3],
+                                [10, 16, 11, 17, 31, 8, 9, 3],
                                 [12, 19, 5, 7, 1, 3, 18, 16],
-                                [11, 9, 13, 16, 12, 33, 17, 14],
+                                [11, 9, 13, 16, 12, 31, 17, 14],
                                 [16, 4, 9, 5, 0, 10, 11, 17]], dtype=torch.int32).npu()
         expert_scales = torch.randn(bs, k, dtype=torch.float32).npu()
 

@@ -35,15 +35,15 @@ cpp_extension_structured/
 >
 > 结构化适配暂未支持前反向绑定，用户可参考[cpp_extension_full/module](../cpp_extension_full/module/README.md)章节通过Python绑定。
 
-1. 在算子适配层C++代码目录（csrc）中，通过`npu_custom.yaml`文件完成结构化适配的配置。
+1. 在示例工程根目录的`npu_custom.yaml`文件中完成结构化适配配置。
 
-    - `func`：PyTorch侧暴露的算子签名（ATen IR格式）。
+    - `func`：必填字符串，填写PyTorch侧暴露的算子签名，使用ATen IR格式。
 
-    - `gen_opapi`：指定输出张量的形状（size）和数据类型（dtype）由哪个输入张量推导（例如self或grad）。
+    - `gen_opapi`：结构化代码生成配置，类型为映射。示例用`out`描述输出，`size`和`dtype`分别指定提供形状和数据类型的输入，如`self`或`grad`。
 
-    - `exec`：指定实际调用的底层aclnn接口名称。
+    - `exec`：`gen_opapi`中的字符串字段，指定实际调用的ACLNN接口名称。
 
-    - `op_api`：指定启用该算子接口的PyTorch版本范围。`all_version`表示配置中列出的所有版本。
+    - `op_api`：配置接口启用的PyTorch版本。`all_version`表示配置中列出的所有版本。
 
     具体示例如下：
 

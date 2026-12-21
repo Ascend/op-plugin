@@ -54,25 +54,25 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 - **bias**（`Tensor`）：**可选参数**，矩阵乘运算后累加的偏置，对应公式中的bias。数据类型支持`torch.float32`，维度只能为1D，shape为\(H2\)，数据格式支持$ND$。
 - **x1\_scale**（`Tensor`）：**可选参数**，表示左矩阵的量化系数，对应公式中的x1Scale。K-C量化场景下，数据类型支持`torch.float32`，维度为1D，shape为\(BS\)，数据格式支持$ND$。MX量化场景下，数据类型支持`torch.float8_e8m0fnu`，维度为3D，shape为\(BS, ceil\(H1/64\), 2\)，数据格式支持$ND$。
 - **x2\_scale**（`Tensor`）：**可选参数**，表示右矩阵的量化系数，对应公式中的x2Scale。K-C量化场景下，数据类型支持`torch.float32`，维度为1D，shape为\(H2\)，数据格式支持$ND$。MX量化场景下，数据类型支持`torch.float8_e8m0fnu`，维度为3D，shape为\(H2, ceil\(H1/64\), 2\)，数据格式支持$ND$。
-- **common\_scale**（`Tensor`）：**可选参数**，表示低比特通信的量化系数。预留参数，当前版本传默认值即可。
-- **x1\_offset**（`Tensor`）：**可选参数**，表示左矩阵的量化偏置。预留参数，当前版本传默认值即可。
-- **x2\_offset**（`Tensor`）：**可选参数**，表示右矩阵的量化偏置。预留参数，当前版本传默认值即可。
-- **x1\_quant\_mode**（`int`）：**可选参数**，表示左矩阵的量化方式。当前版本支持配置为3和6，分别表示pertoken量化和MX量化。
-- **x2\_quant\_mode**（`int`）：**可选参数**，表示右矩阵的量化方式。当前版本支持配置为2和6，分别表示perchannel量化和MX量化。
-- **common\_quant\_mode**（`int`）：**可选参数**，表示低比特通信的量化方式。预留参数，当前版本传默认值即可。
+- **common\_scale**（`Tensor`）：**可选参数**，表示低比特通信的量化系数。预留参数，使用默认值`None`即可。
+- **x1\_offset**（`Tensor`）：**可选参数**，表示左矩阵的量化偏置。预留参数，使用默认值`None`即可。
+- **x2\_offset**（`Tensor`）：**可选参数**，表示右矩阵的量化偏置。预留参数，使用默认值`None`即可。
+- **x1\_quant\_mode**（`int`）：**可选参数**，表示左矩阵的量化方式。3表示pertoken量化，6表示MX量化。
+- **x2\_quant\_mode**（`int`）：**可选参数**，表示右矩阵的量化方式。2表示perchannel量化，6表示MX量化。
+- **common\_quant\_mode**（`int`）：**可选参数**，表示低比特通信的量化方式。预留参数，使用默认值`None`即可。
 - **group\_sizes**（`List[int]`）：**可选参数**，用于Matmul计算三个方向上的量化分组大小。MX量化场景下需要配置，K-C量化场景下使用默认值即可，配置也不生效。
     - 非None时，仅支持三维列表，形如\[group\_m, group\_n, group\_k\]，分别表示在m、n、k维度上的量化分组情况。以group\_m为例，表示在m维度上group\_m个数对应一个量化参数。
     - 当\[group\_m, group\_n, group\_k\]中有1个或多个为0时，接口会根据`x1`、`x2`、`x1_scale`、`x2_scale`输入shape重新设置该值。计算原理：假设group\_m=0，表示m方向量化分组值由接口推断，推断公式为group\_m=m/scale\_m（保证m能被scale\_m整除），m与`x1` shape中的m一致，scale\_m与pertoken\_scale shape中的m一致，n和k方向同理。
     - **MX量化场景下需要配置该值为\[1, 1, 32\]**，或者保证在能够推导的情况下，确保推导后的值为\[1, 1, 32\]。
 
 - **all2all\_axes**（`List[int]`）：**可选参数**，AlltoAll和Permute数据交换的方向，支持为空或者\[-1, -2\]，表示将Matmul结果由\(BS, H2\)转为\(BS\*rankSize, H2/rankSize\)。
-- **comm\_quant\_dtype**（`int`）：**可选参数**，表示低比特通信的量化数据类型。预留参数，当前版本传默认值即可。
+- **comm\_quant\_dtype**（`int`）：**可选参数**，表示低比特通信的量化数据类型。预留参数，使用默认值`None`即可。
 - **x1\_dtype**（`int`）：**可选参数**，表示输入的左矩阵的数据类型，对于PyTorch原生不支持的数据类型（如`torch_npu.float4_e2m1fn_x2`）需要通过本参数配置数据类型。
 - **x2\_dtype**（`int`）：**可选参数**，表示输入的右矩阵的数据类型，对于PyTorch原生不支持的数据类型（如`torch_npu.float4_e2m1fn_x2`）需要通过本参数配置数据类型。
 - **x1\_scale\_dtype**（`int`）：**可选参数**，表示输入左矩阵量化系数的数据类型，MX量化场景下，可传入`torch.float8_e8m0fnu`显式指定量化系数的逻辑数据类型。
 - **x2\_scale\_dtype**（`int`）：**可选参数**，表示输入右矩阵量化系数的数据类型，MX量化场景下，可传入`torch.float8_e8m0fnu`显式指定量化系数的逻辑数据类型。
-- **output\_scale\_dtype**（`int`）：**可选参数**，表示输出量化系数的数据类型。预留参数，当前版本传默认值即可。
-- **comm\_scale\_dtype**（`int`）：**可选参数**，表示低比特通信量化系数的数据类型。预留参数，当前版本传默认值即可。
+- **output\_scale\_dtype**（`int`）：**可选参数**，表示输出量化系数的数据类型。预留参数，使用默认值`None`即可。
+- **comm\_scale\_dtype**（`int`）：**可选参数**，表示低比特通信量化系数的数据类型。预留参数，使用默认值`None`即可。
 - **y\_dtype**（`int`）：**可选参数**，表示输出数据类型，取值为5（`torch.float16`）、6（`torch.float32`）、15（`torch.bfloat16`）。
 - **comm\_mode**（`str`）：**可选参数**，表示通信引擎模式，默认值为`None`。取值支持`None`、`ai_cpu`、`ccu`，传入`None`时使用`ai_cpu`通信。
 
@@ -103,7 +103,8 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
   - 6：MX量化
   - 7：pertoken动态量化
 
-- 当前`x1_quant_mode`和`x2_quant_mode`的组合仅支持\[3, 2\]和\[6, 6\]，分别表示K-C量化和MX量化。
+- `x1_quant_mode`和`x2_quant_mode`的组合支持`[3, 2]`（K-C量化）和`[6, 6]`（MX量化）。CANN 9.0.0的`aclnnQuantMatmulAlltoAll`已支持这两种组合。
+- `comm_mode`为`ai_cpu`或`ccu`时，接口调用`aclnnQuantMatmulAlltoAllV2`选择通信引擎。CANN 9.1.0已提供该算子。若配套的算子包仅提供`aclnnQuantMatmulAlltoAll`，请使用默认值`comm_mode=None`。
 - MX量化场景下，`x2`必须转置（即需要使用.t\(\)方法），转置后的shape需满足\(H1, H2\)。
 - MX量化场景下，`x1`和`x2`的输入为`torch_npu.float4_e2m1fn_x2`时，需要满足ceil\(H1/32\)为偶数，且H1为偶数。
 - 当前场景`x1_scale`和`x2_scale`必须传入，不允许为None。
@@ -209,6 +210,7 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 - 图模式调用
 
     ```python
+    # 用TorchAir编译各rank的量化矩阵乘与AllToAll操作，每个进程从自己的通信组获取HCCL标识。
     import torch
     import torch_npu
     import torchair as tng
@@ -228,11 +230,11 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
             "fp32": np.float32,
             "fp64": np.float64,
             "int64": np.int64,
-            "uint64": np.int64,
+            "uint64": np.uint64,
             "int32": np.int32,
-            "uint32": np.int32,
+            "uint32": np.uint32,
             "int16": np.int16,
-            "uint16": np.int16,
+            "uint16": np.uint16,
             "int8": np.int8,
             "uint8": np.uint8,
             "int4": int4,

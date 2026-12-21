@@ -105,6 +105,10 @@ at::Tensor ascendc_add3(const at::Tensor &x, const at::Tensor &y)
 
 ```python
 import torch
+import torch_npu
+import op_extension
+
+length = [8, 2048]
 x = torch.randint(low=1, high=100, size=length, device='cpu', dtype=torch.int)
 y = torch.randint(low=1, high=100, size=length, device='cpu', dtype=torch.int)
 

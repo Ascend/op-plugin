@@ -120,6 +120,7 @@ torch_npu.npu_scatter_nd_update(input, indices, updates) -> Tensor
 - 图模式调用
 
     ```python
+    # 将按索引更新切片的操作编译到TorchAir图中，输出更新后的张量。
     import os
     import torch_npu
     import torchair as tng

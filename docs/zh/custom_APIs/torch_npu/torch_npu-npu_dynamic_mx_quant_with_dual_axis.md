@@ -128,7 +128,7 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 
 - **y1**（`Tensor`）：输入`x`沿-1轴量化后的结果。当`dst_type`为float8（23、24）时，形状与`x`一致，数据类型为`torch.float8_e5m2`或`torch.float8_e4m3fn`。当`dst_type`为float4（296、297）时，返回`torch.uint8`张量，最后一维为`x`最后一维的一半，其余维度不变。每个`torch.uint8`元素打包两个float4值，可通过`y1.view(torch_npu.float4_e2m1fn_x2)`查看。不支持非连续Tensor。
 - **mxscale1**（`Tensor`）：表示-1轴每个分组对应的量化尺度，对应公式中的$mxscale1$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换，如`mxscale1.view(torch.float8_e8m0fnu)`。输出沿输入最后一轴每32个元素分一组，组数向上取整并用0补齐到偶数，每两个尺度放在最后一维。形状为`[..., ceilDiv(input.shape[-1], 64), 2]`。不支持非连续Tensor。
-- **y2**（`Tensor`）：表示输入x沿-2轴量化后的对应结果。形状和输入x一致。数据类型与y1相同（float4时实际返回的数据类型为`torch.uint8`，最后一维为输入x最后一维的一半）。不支持非连续Tensor。
+- **y2**（`Tensor`）：输入`x`沿-2轴量化后的结果。当`dst_type`为float8时，形状与`x`一致，数据类型与`y1`相同。当`dst_type`为float4时，返回`torch.uint8`张量，最后一维为`x`最后一维的一半，其余维度不变。不支持非连续Tensor。
 - **mxscale2**（`Tensor`）：表示-2轴每个分组对应的量化尺度，对应公式中的$mxscale2$。逻辑数据类型为`torch.float8_e8m0fnu`，实际返回的数据类型为`torch.uint8`，查看具体值需自行转换。沿输入倒数第二轴分组，将该轴长度换为`ceilDiv(input.shape[-2], 64)`，并在末尾追加长度为2的维度，交织存放相邻两组的尺度。不支持非连续Tensor。
 
 ## 约束说明

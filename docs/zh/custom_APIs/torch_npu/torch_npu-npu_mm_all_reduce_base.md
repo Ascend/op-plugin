@@ -115,19 +115,19 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
     <!-- end id16 -->
 
-- **x1\_dtype**（`torch.dtype`或`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`x1` tensor的数据类型为`torch_npu.hifloat8`时，需要输入`torch_npu.hifloat8`，类型为`torch_npu.float4_e2m1fn_x2`时输入`torch_npu.float4_e2m1fn_x2`。
+- **x1\_dtype**（`torch.dtype`或`int`）：**可选参数**，指定`x1`的逻辑数据类型。默认值为`None`，表示使用`x1.dtype`。使用HIFLOAT8或打包的FP4输入时，传入对应的数据类型枚举，例如`torch_npu.hifloat8`或`torch_npu.float4_e2m1fn_x2`。
 
     <!-- npu="910b" id17 -->
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
     <!-- end id17 -->
 
-- **x2\_dtype**（`torch.dtype`或`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`x2` tensor的数据类型为`torch_npu.hifloat8`时，需要输入`torch_npu.hifloat8`，类型为`torch_npu.float4_e2m1fn_x2`时输入`torch_npu.float4_e2m1fn_x2`。
+- **x2\_dtype**（`torch.dtype`或`int`）：**可选参数**，指定`x2`的逻辑数据类型。默认值为`None`，表示使用`x2.dtype`。使用HIFLOAT8或打包的FP4输入时，传入对应的数据类型枚举，例如`torch_npu.hifloat8`或`torch_npu.float4_e2m1fn_x2`。
 
     <!-- npu="910b" id18 -->
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
     <!-- end id18 -->
 
-- **dequant\_scale\_dtype**（`torch.dtype`或`int`）：**可选参数**，默认值为`None`，代表输入数据类型，当`dequant_scale`数据类型为`torch.float8_e8m0fnu`时，需输入`torch.float8_e8m0fnu`类型。
+- **dequant\_scale\_dtype**（`torch.dtype`或`int`）：**可选参数**，指定`dequant_scale`的逻辑数据类型，默认值为`None`，表示使用`dequant_scale.dtype`。需要按E8M0解释数据时，传入`torch.float8_e8m0fnu`。
 
     <!-- npu="910b" id19 -->
     - <term>Atlas A2系列产品</term>：**暂不支持该参数。**
@@ -303,7 +303,7 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
 
   辅助函数`define_model`的`graph_type`取`1`时使用静态形状、在线编译，取`2`时使用支持动态形状的ACLNN入图。本例用`op_type`在`a16w16`、`a16w8`、`a8w8`三种矩阵乘场景中选择。
 
-    非量化、伪量化、全量化场景下FRACTAL\_NZ格式示例如下：
+    以下示例使用ND格式的权重，演示非量化、伪量化和全量化三种场景：
 
     ```python
     import torch
@@ -375,7 +375,6 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
         np_weight = np.random.uniform(float(-3), float(3), size=x2_shape).astype(np.int8)
         input = torch.tensor(np_input).npu()
         weight = torch.tensor(np_weight).npu()
-        # weight_nz = torch_npu.npu_format_cast(weight.contiguous(), 29)
         dequant_scale = torch.randn(x2_shape[0], dtype=torch.float32).uniform_(float(-10), float(10)).npu()
         dequant_scale = torch_npu.npu_trans_quant_param(dequant_scale)
         output_a8w8 = get_graph(input, weight, hcom_info, dequant_scale, None, None, None, None)
@@ -386,7 +385,6 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
         np_weight = np.random.uniform(float(-3), float(3), size=x2_shape).astype(np.int8)
         input = torch.tensor(np_input).npu()
         weight = torch.tensor(np_weight).npu()
-        # weight_nz = torch_npu.npu_format_cast(weight.contiguous(), 29)
         antiquant_scale = torch.randn(x2_shape[0], dtype=torch.float16).uniform_(float(-1), float(1)).npu()
         antiquant_offset = torch.ones(x2_shape[0], dtype=torch.float16).npu()
         output_a16w8 = get_graph(input, weight, hcom_info, None, None, antiquant_scale, antiquant_offset, None)

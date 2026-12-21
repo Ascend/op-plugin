@@ -145,6 +145,7 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
 - 图模式调用
 
     ```python
+    # 对相同输入分别执行单算子和TorchAir图模式，比较候选索引的内容和形状。
     import torch
     import torch_npu
     import numpy as np

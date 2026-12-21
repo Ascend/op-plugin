@@ -117,7 +117,7 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
     value_cache_npu = torch.from_numpy(value_cache).npu()
     FRACTAL_NZ = 29
     key_cache_npu_cast = torch_npu.npu_format_cast(key_cache_npu.contiguous(), FRACTAL_NZ)
-    value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), 29)
+    value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), FRACTAL_NZ)
     slot_mapping_npu = torch.from_numpy(slot_mapping).npu()
 
     torch_npu.npu_scatter_pa_kv_cache(key_npu, value_npu, key_cache_npu_cast, value_cache_npu_cast, slot_mapping_npu)
@@ -237,7 +237,7 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
         value_cache_npu = torch.from_numpy(value_cache).npu()
         FRACTAL_NZ = 29
         key_cache_npu_cast = torch_npu.npu_format_cast(key_cache_npu.contiguous(), FRACTAL_NZ)
-        value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), 29)
+        value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), FRACTAL_NZ)
         slot_mapping_npu = torch.from_numpy(slot_mapping).npu()
 
         config = CompilerConfig()
@@ -254,6 +254,7 @@ torch_npu.npu_scatter_pa_kv_cache(key, value, key_cache, value_cache, slot_mappi
 - 场景二（仅适用于<term>Ascend 950PR&950DT系列产品</term>）
 
     ```python
+    # 将场景二的缓存更新封装为模型。调用图后读取写入指定槽位的key缓存。
     import torch
     import torch_npu
     import torchair

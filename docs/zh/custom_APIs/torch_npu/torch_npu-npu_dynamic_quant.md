@@ -53,7 +53,7 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 - **\***：其后的参数只能按关键字传入，各参数的默认值见下文。
 - **smooth_scales** (`Tensor`)：可选参数，用于对`input`进行缩放的张量，数据类型支持`torch.float16`、`torch.bfloat16`，数据格式支持$ND$，支持非连续的Tensor。shape见约束说明。
 - **group_index** (`Tensor`)：可选参数，对`smooth_scales`进行分组的下标，仅在MoE场景下生效。数据类型支持`torch.int32`，数据格式支持$ND$，支持非连续的Tensor。`group_index`为1维Tensor，元素数量与`smooth_scales`的第一维一致；`group_index`不为`None`时，`smooth_scales`必须不为`None`。
-- **dst_type** (`torch.dtype`或`int`)：可选参数，指定量化输出的类型，传`None`时当作`torch.int8`处理。
+- **dst_type** (`torch.dtype`或`int`)：可选参数，指定量化输出的类型，传`None`时当作`torch.int8`处理。传入`int`时使用数据类型的枚举值，例如`1`等价于`torch.int8`。
     <!-- npu="A3,910b" id4 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：支持取值`torch.int8`、`torch.quint4x2`。
     <!-- end id4 -->

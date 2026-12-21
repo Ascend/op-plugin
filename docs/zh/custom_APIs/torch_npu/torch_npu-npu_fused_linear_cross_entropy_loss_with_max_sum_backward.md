@@ -73,7 +73,7 @@ $$
 $$
 
 $$
-\text{grad\_2d} = \text{grad\_logits}.view(-1, \text{partition\_vocab\_size}) \quad \in \mathbb{R}^{BT \times V}
+\text{grad\_2d} = \text{grad\_logits}.view(-1, V) \quad \in \mathbb{R}^{BT \times V}
 $$
 
 $$

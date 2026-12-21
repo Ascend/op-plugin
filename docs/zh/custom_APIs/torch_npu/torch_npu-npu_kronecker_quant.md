@@ -123,6 +123,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
   - 输出为`torch_npu.int4`类型
 
     ```python
+    # 对输入做左右矩阵乘，再以clip_ratio给出的裁剪比例量化为INT4。
     import torch
     import torch_npu
 
@@ -141,6 +142,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
   - 输出为`torch_npu.float4_e2m1fn_x2`类型
 
     ```python
+    # 使用相同的左右乘矩阵进行变换，并选择FP4作为量化结果类型。
     import torch
     import torch_npu
     K = 16
@@ -162,6 +164,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
   - 输出为`torch_npu.int4`类型
 
     ```python
+    # 用TorchAir编译INT4 Kronecker量化，读取量化张量及其尺度。
     import torch
     import torch_npu
     import torchair
@@ -193,6 +196,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
   - 输出为`torch_npu.float4_e2m1fn_x2`类型
 
     ```python
+    # 用TorchAir编译FP4 Kronecker量化，读取量化张量及其尺度。
     import torch
     import torch_npu
     import torchair

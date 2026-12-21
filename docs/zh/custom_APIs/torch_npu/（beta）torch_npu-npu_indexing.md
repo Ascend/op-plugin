@@ -33,7 +33,7 @@ torch_npu.npu_indexing(self, begin, end, strides, begin_mask=0, end_mask=0, elli
 - **self** (`Tensor`)：必选参数，输入张量。
 - **begin** (`List[int]`)：必选参数，待选择的第一个值的索引。
 - **end** (`List[int]`)：必选参数，结束索引（不包含该位置），即索引区间为左闭右开`[begin, end)`。
-- **strides** (`List[int]`)：必选参数，索引增量。
+- **strides** (`List[int]`)：必选参数，按输入张量的维度顺序给出切片步长。步长不能为`0`。例如`[1, 1]`表示在两个维度上均逐个取元素。
 - **begin_mask** (`int`)：可选参数，位掩码（bitmask），其中位“i”为“1”意味着忽略begin中第“i”个元素的取值，该维度从起始位置开始取到最大范围。默认值为0。
 - **end_mask** (`int`)：可选参数，位掩码，其中位“i”为“1”意味着忽略end中第“i”个元素的取值，该维度取到最大范围。默认值为0。
 - **ellipsis_mask** (`int`)：可选参数，位掩码，其中位“i”为“1”意味着第“i”个位置实际上是省略号。默认值为0。

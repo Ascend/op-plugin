@@ -107,7 +107,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 - **x**（`Tensor`）：必选参数，表示算子输入的Tensor，公式中的输入$x$。维度仅支持2维，数据格式支持ND，数据类型支持`torch.float16`、`torch.bfloat16`。支持非连续Tensor，支持空Tensor。
 - **group\_index**（`Tensor`）：必选参数，表示量化分组的起始索引。维度仅支持1维，数据格式支持ND，数据类型支持`torch.int32`。支持非连续Tensor，不支持空Tensor。索引要求大于等于0、非递减，且最后一个数与x的第0维大小相等。
 - \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **round\_mode**（`str`）：可选参数，表示数据转换的模式，公式中的$round\_mode$。默认值为"rint"。
+- **round\_mode**（`str`）：可选参数，表示数据转换的模式，公式中的$round\_mode$。默认值为"rint"。`"rint"`就近舍入，等距时选择最低有效位为偶数的结果。`"round"`按四舍五入规则就近舍入。`"floor"`向负无穷方向舍入。
   - 当dst\_type为`torch.float8_e5m2`、`torch.float8_e4m3fn`时，仅支持"rint"。
   - 当dst\_type为`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`时，支持"rint"、"round"、"floor"。
 - **dst\_type**（`torch.dtype`或`int`）：可选参数，表示数据转换后y的数据类型。默认值为23，支持取值：
@@ -137,7 +137,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 - 确定性计算：默认确定性实现。
 - 关于x、group\_index、y、mxscale的shape约束说明如下（假设x的shape为[m, n]，group\_index的shape为[g]）：
   - rank(mxscale) = rank(x) + 1。
-  - mxscale.shape[0] = m / (blocksize ∗ 2) + g。
+  - `mxscale.shape[0] = m // (blocksize * 2) + g`，除法向下取整。
   - mxscale.shape[-1] = 2，其它维度与输入x一致。
   - 输出y的shape和x保持一致（float4输出时y的实际最后一维为x最后一维的一半）。
 - dst\_type、scale\_alg、round\_mode、dst\_type\_max的参数组合约束如下表：

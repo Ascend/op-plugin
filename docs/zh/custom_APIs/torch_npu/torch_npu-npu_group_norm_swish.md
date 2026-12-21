@@ -63,9 +63,9 @@ torch_npu.npu_group_norm_swish(input, num_groups, weight, bias, eps=1e-5, swish_
 
 - **bias**(`Tensor`)：必选参数，表示偏置，支持1D张量，并且第0维大小与`input`的第1维相同；数据类型支持`torch.float16`、`torch.float32`、`torch.bfloat16`，并且需要与`input`一致。
 
-- **eps**(`float`)：可选参数，组归一化时加到方差上，用于提高数值稳定性。默认值为`1e-5`。
+- **eps**(`float`)：可选参数，组归一化时加到方差上，用于提高数值稳定性。默认值为`1e-5`，转换为`float32`后须为非负有限值。
 
-- **swish_scale**(`float`)：可选参数，swish计算的缩放因子。默认值为1.0。
+- **swish_scale**(`float`)：可选参数，Swish激活函数中输入的缩放因子，转换为`float32`后须为有限值。默认值为`1.0`，此时激活函数为$x \cdot \mathrm{sigmoid}(x)$。
 
 ## 返回值说明
 

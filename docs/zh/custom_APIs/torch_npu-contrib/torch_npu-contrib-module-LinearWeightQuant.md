@@ -43,6 +43,7 @@ torch_npu.contrib.module.LinearWeightQuant(in_features, out_features, bias=True,
     - <term>Atlas推理系列产品</term>：暂不支持此参数。
     <!-- end id4 -->
 - **inner_precise**（`int`）：计算模式选择，默认为0。0表示高精度模式，1表示高性能模式，可能会影响精度。当`weight`以`torch.int32`类型且以FRACTAL_NZ格式输入，M不大于16的pergroup场景下可以设置为1，提升性能。其他场景不建议使用高性能模式。
+- **weight_dtype**（`torch.dtype`或`int`）：可选参数，默认值为`None`。用于向[torch_npu.npu_weight_quant_batchmatmul](../torch_npu/torch_npu-npu_weight_quant_batchmatmul.md)指定权重的扩展数据类型。本文所列产品使用默认值`None`。权重的实际存储类型及其与`antiquant_scale`的配套要求见下方变量说明。
 
 **计算输入**
 
@@ -54,8 +55,6 @@ torch_npu.contrib.module.LinearWeightQuant(in_features, out_features, bias=True,
 <!-- npu="310p" id6 -->
 - <term>Atlas推理系列产品</term>：数据类型仅支持`torch.float16`。
 <!-- end id6 -->
-
-- **weight_dtype**（`torch.dtype`）：可选参数，默认值为None。指定`npu_weight_quant_batchmatmul`解释权重时的数据类型。
 
 ## 变量说明
 
@@ -156,6 +155,7 @@ torch_npu.contrib.module.LinearWeightQuant(in_features, out_features, bias=True,
 - 图模式调用
 
     ```python
+    # 把使用预量化权重的LinearWeightQuant层封装为模型，编译后检查矩阵乘输出。
     import torch
     import torch_npu
     import torchair as tng

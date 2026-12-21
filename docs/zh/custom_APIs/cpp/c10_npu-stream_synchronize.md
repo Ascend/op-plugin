@@ -38,6 +38,7 @@ void stream_synchronize(aclrtStream stream)
 ## 调用示例
 
 ```cpp
+// 获取当前设备的NPU流，等待该流上已提交的任务完成。
 auto stream = c10_npu::getCurrentNPUStream();
 c10_npu::stream_synchronize(stream.stream());
 ```

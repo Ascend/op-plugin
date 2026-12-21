@@ -142,7 +142,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
                                                 ep_world_size = ep_world_size,
                                                 send_counts = list(send_counts),
                                                 recv_counts = list(recv_counts),
-                                                send_counts_tensor = None, #send_counts_tensor,
+                                                send_counts_tensor = None,
                                                 recv_counts_tensor = None, #recv_counts_tensor,
                                                 mm_x = None,
                                                 mm_weight = None,
@@ -190,7 +190,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
                                                 ep_world_size = ep_world_size,
                                                 send_counts = list(send_counts),
                                                 recv_counts = list(recv_counts),
-                                                send_counts_tensor = None, #send_counts_tensor,
+                                                send_counts_tensor = None,
                                                 recv_counts_tensor = None, #recv_counts_tensor,
                                                 mm_x = mm_x,
                                                 mm_weight = mm_weight,
@@ -214,7 +214,7 @@ torch_npu.npu_gmm_alltoallv(gmm_x, gmm_weight, hcom, ep_world_size, send_counts,
         model = GMM_ALLTOALLV_GRAPH_Model()
         npu_backend = torchair.get_npu_backend(compiler_config=None)
         # 静态图：dynamic=False；动态图：dynamic=True
-        model = torch.compile(GMM_ALLTOALLV_GRAPH_Model(), backend=npu_backend, dynamic=False)
+        model = torch.compile(model, backend=npu_backend, dynamic=False)
         print(model(gmm_x=input,
                         gmm_weight=weight,
                         send_counts_tensor=None,

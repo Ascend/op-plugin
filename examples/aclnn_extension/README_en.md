@@ -82,7 +82,7 @@ A successful test run indicates that the sample has executed correctly, and the 
 
 ### 1. Writing the Custom Operator YAML (Structured Description)
 
-In the `custom` section of `npu_fast_gelu.yaml`, define a strict one-to-one mapping between ATen IR and ACLNN.
+In the `custom` section of `npu_custom.yaml`, define a strict one-to-one mapping between ATen IR and ACLNN.
 A YAML is considered structurally compatible if **the ACLNN API corresponding to `opapi` is semantically consistent with the ATen IR, and the adaptation layer contains no complex logic except for allocating the output tensor**.
 
 The code sample (forward + backward) is as follows:
@@ -106,6 +106,7 @@ custom:
 ```
 
 - `func`: The operator signature exposed on the PyTorch side (ATen IR format).
+- `op_api` selects the PyTorch versions for which to generate ACLNN adaptation code. Set it to `all_version` to use the PyTorch versions in the top-level `all_version` list.
 - `gen_opapi.out`: Input (such as `self` or `grad`) used to deduce the shape and data type of the output tensor.
 - `exec`: The ACLNN API to be called.
 
@@ -157,8 +158,7 @@ This section describes the structure of the `gen.sh` script in the current direc
 
 ### Script Parameters and Environment
 
-- **Input parameters**: `gen.sh` accepts two parameters (the second is optional).
-  - `$1`: The operator YAML file (required), such as `npu_custom.yaml`.
+- **Argument**: `gen.sh` takes one required argument, `$1`, which specifies the operator YAML file, such as `npu_custom.yaml`.
 - **Working directory**: The script changes the directory to its own location (`aclnn_extension/`), and all subsequent paths are relative to this directory.
 - **Version and directory name**: The script parses `PYTORCH_VERSION` (such as `2.7.0`) from `torch.__version__`, and derives `PYTORCH_VERSION_DIR` (such as `v2r7`) for paths such as `op_plugin/config/v2r7/`.
 - **Environment variables**: The script sets and exports the following variables:
@@ -175,7 +175,7 @@ The script calls the following `torchnpugen` modules in sequence, each correspon
 | Order| Module| Purpose| Key Parameters|
 |------|------|------|----------|
 | 1 | `torchnpugen.gen_op_plugin_functions` | Generates and processes `op_plugin_functions.yaml` (ATen IR and version metadata).| `--version`, `--output_dir` (such as `op_plugin/config/v2r7/`), `--source_yaml` (input operator YAML)|
-| 2 | `torchnpugen.gen_derivatives` | Executes only when `$2` is provided; generates the forward/backward binding file `derivatives.yaml`.| `--version`, `--output_dir`, `--source_yaml` (input derivatives YAML)|
+| 2 | `torchnpugen.gen_derivatives` | Reads `npu_custom_derivatives.yaml` in the example directory to generate the forward/backward binding file `derivatives.yaml`.| `--version`, `--output_dir`, `--source_yaml` (input derivatives YAML)|
 | 3 | `torchnpugen.gen_op_backend` | Generates `op_plugin` APIs and routing layers (such as `OpInterface` and `OpApiInterface`).| `--version`, `--output_dir` (`op_plugin/`), `--source_yaml` (generated `op_plugin_functions.yaml`), `--deprecate_yaml`|
 | 4 | `torchnpugen.struct.gen_struct_opapi` | Generates structured ACLNN adaptation code (such as `StructKernelNpuOpApi.cpp`).| `--output_dir` (`op_plugin/ops/opapi/`), `--native_yaml`, `--struct_yaml` (input operator YAML)|
 | 5 | `torchnpugen.gen_backend_stubs` | Generates TorchNPU backend stub code under `csrc/aten` based on `test_native_functions.yaml`.| `--output_dir`, `--source_yaml` (`test_native_functions.yaml`), `--impl_path`, `--op_plugin_impl_path`, `--op_plugin_yaml_path`|

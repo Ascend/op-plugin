@@ -81,7 +81,7 @@
     \end{cases}
     $$
 
-  * 其中defLogit取决于入参属性Attr.optional.Bool.input_is_logits，该属性控制输入logits和输出`logits_top_kp_select`的归一化：
+  * 其中defLogit取决于入参`input_is_logits`，该属性控制输入logits和输出`logits_top_kp_select`的归一化：
     $$
     \text{defLogit} =
       \begin{cases}
@@ -92,7 +92,7 @@
 
   topP采样
 
-  * 根据入参约束属性Attr.optional.Bool.input_is_logits(false)，如果该属性为True，则对排序后结果进行归一化：
+  * 如果`input_is_logits=True`，则对排序后的结果进行归一化：
 
     $$
     \text{logits\_sortProb} =
@@ -138,7 +138,7 @@
     \end{cases}
     $$
 
-  * 取过滤后$sortedValue[b][v]$每行中前topK个元素，查找这些元素在输入中的原始索引，整合为logits_idx：
+  * 取过滤后$sortedValue[b][v]$每行中前topK个元素，查找这些元素在输入中的原始索引，整合为`logitsIdx`：
 
     $$
     logitsIdx[b][v] = Index(sortedValue[b][v] \in Logits)
@@ -187,13 +187,14 @@
   * 其他情况：
 
     $$
-    \text{logitsSortMasked}[b, :] =
+    \text{logitsSortMasked}[b, j] \leftarrow
     \begin{cases}
-        \text{logitsSortMasked}[b, :], & \text{if } minPs[b] \leq 0 \\
-        \max(\text{logitsSortMasked}[b, :]), & \text{if } minPs[b] \geq 1
+        \text{logitsSortMasked}[b, j], & \text{if } minPs[b] \leq 0 \\
+        \text{logitsSortMasked}[b, j], & \text{if } minPs[b] \geq 1 \text{ and } j = j_{\max} \\
+        \text{defLogit}, & \text{if } minPs[b] \geq 1 \text{ and } j \neq j_{\max}
     \end{cases}
     $$
-    min_ps[b]≥1时，每个batch仅取1个最大token，其余位置填充defLogit。
+    min_ps[b]≥1时，每个batch仅保留下标为\(j_{\max}\)的一个最大token，其余位置填充defLogit。
 
   可选输出
 
@@ -221,7 +222,7 @@
 
   * 此阶段输入为前序topK-topP-minP采样的联合结果logitsSortMasked。
 
-  * 此处输入需要确保logitsSortMasked∈(0,1)，根据输入logits的实际情况，配置入参约束属性Attr.optional.Bool.input_is_logits，即：
+  * 此处输入需要确保logitsSortMasked∈(0,1)，根据输入logits的实际情况，配置入参`input_is_logits`，即：
 
     $$
     \text{inputIsLogits} =
@@ -248,7 +249,7 @@
   * 先对probs进行指数分布采样：
 
     $$
-    qCnt = \text{Sum}(\text{MinPMask} == 1)
+    qCnt = \text{Sum}(\text{minPMask} == 1)
     $$
     $$
     \text{probsOpt}[b] = \frac{\text{probs}[b]}{q[b, :qCnt] + \text{eps}}
@@ -308,7 +309,7 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
 
 ## 返回值说明
 
-- **logits_select_idx**（`Tensor`）：表示经过topK-topP-sample计算流程后，每个batch中词频最大元素max(probs_opt[batch, :])在输入`logits`中的位置索引。数据类型支持`torch.int64`，数据格式支持$ND$。
+- **logits_select_idx**（`Tensor`）：表示经过topK-topP-minP采样及后续选取流程后，每个batch中词频最大元素max(probs_opt[batch, :])在输入`logits`中的位置索引。数据类型支持`torch.int64`，数据格式支持$ND$。
 - **logits_top_kp_select**（`Tensor`）：表示经过topK-topP-minP采样获得mask，对原输入`logits`中高频token的过滤结果。仅在`is_need_logits=True`时输出计算和搬运，否则直接输出相应尺寸的空Tensor。数据类型支持`torch.float32`，数据格式支持$ND$。
 
 ## 约束说明

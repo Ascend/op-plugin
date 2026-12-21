@@ -193,6 +193,7 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
 - 图模式调用
 
     ```python
+    # 在各rank编译AllGather与矩阵乘。输出是矩阵乘结果及按gather_output要求返回的聚合张量。
     import torch
     import torch_npu
     import torch.distributed as dist

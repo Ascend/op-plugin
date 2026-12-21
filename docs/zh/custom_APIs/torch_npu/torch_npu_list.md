@@ -52,8 +52,8 @@
 | [（beta）torch_npu.npu_multi_head_attention](（beta）torch_npu-npu_multi_head_attention.md) | 实现Transformer模块中的MultiHeadAttention计算逻辑。 |
 | [（beta）torch_npu.npu_rms_norm](（beta）torch_npu-npu_rms_norm.md) | RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。 |
 | [（beta）torch_npu.npu_dropout_with_add_softmax](（beta）torch_npu-npu_dropout_with_add_softmax.md) | 实现axpy_v2、softmax_v2、drop_out_domask_v3功能。 |
-| [torch_npu.npu_rms_norm_quant](torch_npu-npu_rms_norm_quant.md) | RmsNormQuant算子是大模型常用的标准化操作，相比LayerNorm算子，其去掉了减去均值的部分。RmsNormQuant算子将RMSNorm算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出的操作。 |
-| [torch_npu.npu_rms_norm_quant_v2](torch_npu-npu_rms_norm_quant_v2.md) | RMSNorm算子是大模型常用的标准化操作，相比LayerNorm算子，其去掉了减去均值的部分。RmsNormQuantV2算子将RMSNorm算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。同时在RmsNormQuant算子的基础上新增了Rstd的输出。 |
+| [torch_npu.npu_rms_norm_quant](torch_npu-npu_rms_norm_quant.md) | RmsNormQuant算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。RmsNormQuant算子将RMSNorm算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出的操作。 |
+| [torch_npu.npu_rms_norm_quant_v2](torch_npu-npu_rms_norm_quant_v2.md) | RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。RmsNormQuantV2算子将RMSNorm算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。同时在RmsNormQuant算子的基础上新增了Rstd的输出。 |
 | [torch_npu.npu_rms_norm_dynamic_mx_quant](torch_npu-npu_rms_norm_dynamic_mx_quant.md) | 实现RMSNorm算子与DynamicMxQuant算子融合，先对输入进行RMSNorm归一化，将RMSNorm结果与beta相加后再进行动态MX量化，减少搬入搬出操作。其中RMSNorm是大模型常用的归一化操作，相比LayerNorm其去掉了减去均值的部分。 |
 | [torch_npu.npu_rotary_mul](torch_npu-npu_rotary_mul.md) | 实现Rotary Position Embedding (RoPE) 旋转位置编码，通过对输入特征进行二维平面旋转注入位置信息，支持FakeTensor模式。 |
 | [torch_npu.npu_scaled_masked_softmax](torch_npu-npu_scaled_masked_softmax.md) | 计算输入张量x经缩放和mask遮蔽后的Softmax结果。 |
@@ -61,7 +61,7 @@
 | [torch_npu.npu_group_norm_swish](torch_npu-npu_group_norm_swish.md) | 对输入做组归一化和Swish激活，返回激活结果`y`、各组的均值`mean`和标准差的倒数`rstd`。 |
 | [torch_npu.npu_cross_entropy_loss](torch_npu-npu_cross_entropy_loss.md) | 计算输入input和标签target之间的交叉熵损失，此API将原生`CrossEntropyLoss`中的`log_softmax`和`nll_loss`融合，降低计算时使用的内存。|
 | [torch_npu.npu_add_quant_gmm_](torch_npu-npu_add_quant_gmm_.md) | 在micro-batch训练场景，需要做micro-batch的梯度累积，会存在大量GroupedMatmul操作接InplaceAdd操作的融合场景。 |
-| [torch_npu.npu_add_rms_norm_quant](torch_npu-npu_add_rms_norm_quant.md) | RMSNorm是大模型常用的标准化操作，相比LayerNorm其去掉了减去均值的部分，torch_npu.npu_add_rms_norm_quant算子将RMSNorm前的Add算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。 |
+| [torch_npu.npu_add_rms_norm_quant](torch_npu-npu_add_rms_norm_quant.md) | RMSNorm是大模型常用的归一化操作，相比LayerNorm其去掉了减去均值的部分，torch_npu.npu_add_rms_norm_quant算子将RMSNorm前的Add算子以及RMSNorm后的Quantize算子融合起来，减少搬入搬出操作。 |
 | [torch_npu.npu_advance_step_flashattn](torch_npu-npu_advance_step_flashattn.md) | 在NPU上实现vLLM库中advance_step_flashattn的功能，在每个生成步骤中原地更新input_tokens、input_positions、seq_lens和slot_mapping。 |
 | [torch_npu.npu_all_gather_base_mm](torch_npu-npu_all_gather_base_mm.md) | TP切分（Tensor Parallelism，张量并行）场景下，实现allgather和matmul的融合，实现通信和计算流水并行。 |
 | [torch_npu.npu_all_gather_quant_mm](torch_npu-npu_all_gather_quant_mm.md) | 在TP切分场景下，对输入的MM左矩阵x1执行AllGather集合通信后，与右矩阵x2进行MatMul计算，支持量化场景下的反量化计算，并可同时输出AllGather通信结果gatherOut与MatMul计算结果的最大值amaxOut。 |
@@ -153,7 +153,7 @@
 | [torch_npu.npu_dequant_swiglu_quant](torch_npu-npu_dequant_swiglu_quant.md) | 对张量x做dequant反量化+SwiGLU+quant量化操作，同时支持分组。 |
 | [torch_npu.npu_swiglu_mx_quant](torch_npu-npu_swiglu_mx_quant.md) | 在Swish门控线性单元（SwiGLU）激活函数后接DynamicMxQuant（动态MX量化）操作，对输入x完成SwiGLU激活后量化输出。接口支持MoE分组场景与多种SwiGLU计算模式。 |
 | [torch_npu.npu_kv_rmsnorm_rope_cache](torch_npu-npu_kv_rmsnorm_rope_cache.md) | 融合了MLA（Multi-head Latent Attention）结构中RMSNorm归一化计算与RoPE（Rotary Position Embedding）位置编码以及更新KVCache的ScatterUpdate操作。 |
-| [torch_npu.npu_kv_rmsnorm_rope_cache_v2](torch_npu-npu_kv_rmsnorm_rope_cache_v2.md) | 融合了MLA（Multi-head Latent Attention）结构中RMSNorm归一化计算与RoPE（Rotary Position Embedding）位置编码以及更新KVCache的ScatterUpdate操作。 |
+| [torch_npu.npu_kv_rmsnorm_rope_cache_v2](torch_npu-npu_kv_rmsnorm_rope_cache_v2.md) | 融合MLA的RMSNorm、RoPE和KV Cache更新。原地更新两个缓存，返回RoPE和RMSNorm结果，并可显式指定两个缓存的数据类型。 |
 | [torch_npu.npu_interleave_rope](torch_npu-npu_interleave_rope.md) | 针对单输入x进行旋转位置编码。 |
 | [torch_npu.npu_mrope](torch_npu-npu_mrope.md) | 推理场景下将sin、cos以预计算cache形式传入，对query、key做旋转式位置嵌入（RoPE）。 |
 | [torch_npu.npu_moe_re_routing](torch_npu-npu_moe_re_routing.md) | MoE网络中，进行AlltoAll操作从其他卡上拿到需要计算的token后，将token按照专家顺序重新排列。 |
@@ -184,7 +184,7 @@
 | [torch_npu.npu_add_rms_norm_v2](torch_npu-npu_add_rms_norm_v2.md) | AddRmsNorm算子是Add算子和RMSNorm算子的融合，其中RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，去掉了减去均值的部分。 |
 | [torch_npu.npu_add_rms_norm_cast](torch_npu-npu_add_rms_norm_cast.md) | RMSNorm算子是大模型常用的归一化操作，AddRmsNormCast算子将AddRmsNorm后的Cast算子融合起来，减少搬入搬出操作。 |
 | [torch_npu.npu_add_rms_norm_dynamic_quant](torch_npu-npu_add_rms_norm_dynamic_quant.md) | RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。DynamicQuant算子则是为输入张量进行对称动态量化的算子。AddRmsNormDynamicQuant算子将RMSNorm前的Add算子和RMSNorm归一化输出后的1个或2个DynamicQuant算子融合起来，减少搬入搬出操作。 |
-| [torch_npu.npu_add_rms_norm_dynamic_mx_quant](torch_npu-npu_add_rms_norm_dynamic_mx_quant.md) | RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。DynamicMxQuant算子则是在尾轴上按blocksize分组进行动态MX量化的算子。AddRmsNormDynamicMxQuant算子将RMSNorm前的Add算子和RMSNorm归一化输出给到的DynamicMxQuant算子融合起来，减少搬入搬出操作。 |
+| [torch_npu.npu_add_rms_norm_dynamic_mx_quant](torch_npu-npu_add_rms_norm_dynamic_mx_quant.md) | RMSNorm算子是大模型常用的归一化操作，相比LayerNorm算子，其去掉了减去均值的部分。DynamicMxQuant算子则是在尾轴上按blocksize分组进行动态MX量化的算子。AddRmsNormDynamicMxQuant算子将RMSNorm前的Add算子和对RMSNorm输出执行动态MX量化的DynamicMxQuant算子融合起来，减少搬入搬出操作。 |
 | [torch_npu.npu_fused_floyd_attention](torch_npu-npu_fused_floyd_attention.md) | 训练场景下，npu_fused_floyd_attention相较于传统Flash Attention(npu_fusion_attention)主要是计算QK/PV注意力时，会额外将维度(seq)作为batch轴处理，从而将注意力计算转换为批量矩阵乘法(batchMatmul)。 |
 | [torch_npu.npu_masked_causal_conv1d](torch_npu-npu_masked_causal_conv1d.md) | 在hidden层的token之间进行带mask的因果一维分组卷积操作。 |
 | [torch_npu.npu_clipped_swiglu](torch_npu-npu_clipped_swiglu.md) | 带截断的Swish门控线性单元激活函数，实现x的变体SwiGLU计算。 |

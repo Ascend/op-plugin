@@ -91,6 +91,7 @@ torch_npu.npu_moe_init_routing(x, row_idx, expert_idx, active_num) -> (Tensor, T
 - 单算子模式调用
 
     ```python
+    # 根据row_idx和expert_idx把各输入token展开为专家路由所需的排列。
     import torch
     import torch_npu
     x = torch.tensor([[0.1, 0.1, 0.1, 0.1], [0.2, 0.2, 0.2, 0.2],[0.3, 0.3, 0.3, 0.3]], dtype=torch.float32).to("npu")
@@ -103,6 +104,7 @@ torch_npu.npu_moe_init_routing(x, row_idx, expert_idx, active_num) -> (Tensor, T
 - 图模式调用
 
     ```python
+    # 将token路由展开封装为模型，在TorchAir图中获取展开的张量与索引。
     import torch
     import torch_npu
     import torchair as tng

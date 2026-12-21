@@ -31,6 +31,8 @@ torch.npu.set_stream_limit(stream, cube_num=-1, vector_num=-1) -> None
 - **cube_num** (`int`)：可选参数，设置的Cube核数，默认为-1。-1表示不修改该Stream当前的Cube核数限制：若之前调用本接口设置过，则沿用之前设置的值；若之前未设置过，则沿用当前进程的Device资源限制（调用`torch.npu.set_device_limit`接口设置）或硬件默认资源限制。
 - **vector_num** (`int`)：可选参数，设置的Vector核数，默认为-1，含义与`cube_num`相同。
 
+除`-1`外，核数按无符号整数传给CANN，实际可设置的核数由设备资源决定。可通过`torch.npu.get_stream_limit(stream)`查询当前流的限制。
+
 ## 返回值说明
 
 `None`
@@ -63,6 +65,7 @@ torch.npu.set_stream_limit(stream, cube_num=-1, vector_num=-1) -> None
    > **说明**：Ascend PyTorch Profiler是CANN针对PyTorch框架开发的性能分析工具，通过在PyTorch脚本中添加Ascend PyTorch Profiler接口（推荐torch_npu.profiler.profile接口）采集指定指标数据，模型执行时同步采集性能数据，详细的使用方法和结果文件介绍请参见“<a href="https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/zh/developer_notes/ascend_pytorch_profiler_user_guide.md">Ascend PyTorch调优工具</a>”。
 
      ```python
+     # 在两个流中设置不同的核数限制，用Profiler记录对应的SwiGLU调用。
      import torch
      import torch_npu
      torch_npu.npu.config.allow_internal_format = False

@@ -125,7 +125,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
     <!-- end id19 -->
 
 - **comm\_turn**（`int`）：**可选参数**，表示rank间通信切分粒度，默认值为0，表示默认的切分方式。**当前版本仅支持输入0。**
-- **output\_dtype**（`ScalarType`）：**可选参数**，表示输出数据类型。仅支持在量化场景且`x1_scale`和`x2_scale`均为`torch.float32`时，可指定输出数据类型为`torch.bfloat16`或`torch.float16`，默认值为`torch.bfloat16`。
+- **output\_dtype**（`ScalarType`）：**可选参数**，表示输出数据类型。在量化场景中，`x2_scale`为`torch.float32`时可通过此参数指定输出类型，`x1_scale`可省略或传入`torch.float32`。支持`torch.bfloat16`或`torch.float16`，默认值为`torch.bfloat16`。
 
     <!-- npu="950" id20 -->
     - <term>Ascend 950PR&950DT系列产品</term>：**暂不支持该参数。**
@@ -147,7 +147,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 输出shape为\(m // world\_size, n\)。
 
 <!-- npu="A3,910b" id23 -->
-- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：基础场景下，数据类型和`input`保持一致。量化场景下，当`x2_scale`为`torch.int64`时，输出数据类型为`torch.float16`；当`x1_scale`和`x2_scale`均为`torch.float32`时，输出数据类型由`output_dtype`指定，默认为`torch.bfloat16`。
+- <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：基础场景下，数据类型和`input`保持一致。量化场景下，当`x2_scale`为`torch.int64`时，输出数据类型为`torch.float16`；当`x2_scale`为`torch.float32`且`x1_scale`未传入或为`torch.float32`时，输出数据类型由`output_dtype`指定，默认为`torch.bfloat16`。
 <!-- end id23 -->
 <!-- npu="950" id24 -->
 - <term>Ascend 950PR&950DT系列产品</term>：仅支持基础场景，数据类型和`input`保持一致。
@@ -255,6 +255,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 - 图模式调用
 
     ```python
+    # 在HCCL通信组的各个rank编译矩阵乘与ReduceScatter，输出该rank对应的分片。
     import torch
     import torch_npu
     import torch.distributed as dist

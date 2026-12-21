@@ -239,6 +239,7 @@ torch_npu.npu_quant_gmm_alltoallv(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 - 图模式调用示例
 
     ```python
+    # 每个rank先执行量化分组矩阵乘，再按收发计数交换结果。示例用TorchAir编译该过程。
     import torch
     import torch_npu
     import torch.distributed as dist

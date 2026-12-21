@@ -14,7 +14,7 @@
 
 - **计算公式**：
 
-  K是卷积核宽度（固定为3），L是原始序列长度，dim是特征维度。
+  K是卷积核宽度（固定为3），L是当前序列的长度，dim是特征维度。batchId是当前序列在batch中的索引，C是`conv_states`第二维的缓存状态长度，B是APC块大小，对应`block_size`。idxFirst和idxLast分别取当前序列在`block_idx_first_scheduled_token`和`block_idx_last_scheduled_token`中的值。
   - 缓存读取
 
       缓存行索引：
@@ -76,6 +76,8 @@
       $$
       M = \min(C, \; Len)
       $$
+
+      M表示本次保留并写回缓存的状态数。
 
       $$
       writeCacheLine = \begin{cases}
@@ -271,13 +273,13 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - activation: （无作用）
     - pad_slot_id: 默认值 -1
     - run_mode: （无作用）
-    - max_query_len: 默认值 1
+    - max_query_len: 单token解码示例中取1
     - residual_connection: 不做残差: 0, 做残差：1
     - block_size: 典型值 128/256
     - conv_mode：Qwen3-Next模式: "default", Pangu V2: "pangu"
     - y: [cu_seq_len, dim]
 
-    其中`state_len`表示`conv_states`的状态长度，必须大于所有batch中最大的token个数加1。
+    其中`m`表示为投机解码预留的token数量，`state_len = K - 1 + m`。`num_accepted_tokens`记录各序列实际接受的token数量。
 
     输入shape限制：
     - x支持2维[cu_seq_len, dim]
@@ -303,7 +305,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - activation: （无作用）
     - pad_slot_id: 默认值 -1
     - run_mode: （无作用）
-    - max_query_len: 默认值 1
+    - max_query_len: 单token解码示例中取1
     - residual_connection: 不做残差: 0, 做残差：1
     - block_size: 典型值 128/256
     - conv_mode：Qwen3-Next模式: "default", Pangu V2: "pangu"

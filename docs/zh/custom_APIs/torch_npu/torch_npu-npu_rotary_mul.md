@@ -81,9 +81,9 @@
      
      # mode = 1：按最后一维奇偶位置交错旋转。
      def rotate_interleaved(x):
-        x1 = x[..., ::2]
-        x2 = x[..., 1::2]
-        return rearrange(torch.stack((-x2, x1), dim=-1), "... d two -> ...(d two)", two=2)
+         x1 = x[..., ::2]
+         x2 = x[..., 1::2]
+         return rearrange(torch.stack((-x2, x1), dim=-1), "... d two -> ...(d two)", two=2)
      
      def fused_rotary_position_embedding(x, cos, sin, interleaved=False):
          if not interleaved:
@@ -175,7 +175,7 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
 <!-- end id13 -->
 <!-- npu="A3,910b" id14 -->
 - rotate推荐使用场景（适用<term>Atlas A2训练系列产品</term>、<term>Atlas A3训练系列产品</term>）：
-  - interleave模式
+  - interleave模式下，需要沿最后一维对相邻元素配对旋转时推荐使用。
   - half模式仅在以下场景时推荐使用：输入矩阵x需要在最后一个维度切分多份时，可以通过构造旋转编码矩阵实现一次调用获得性能收益，以x的layout为BSND需要切分为3份为例：
      x切分为3份，$x = [x1|x2|x3]_{(dim=4)} ∈ R^{B×S×N×D}, x1 ∈ R^{B×S×N×D1},x2 ∈ R^{B×S×N×D2},x3 ∈ R^{B×S×N×D3}, 其中D = D1 + D2 + D3$，
      那么可以构造一个rotate矩阵，实现调用一次完成x的旋转位置编码计算功能，rotate矩阵构造如下：
@@ -188,6 +188,7 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
 - 四维输入示例：
 
     ```python
+    >>> # 输入按BSND排布，r1和r2在批次和注意力头维度上广播。
     >>> import torch
     >>> import torch_npu
     >>>
@@ -277,22 +278,16 @@ torch_npu.npu_rotary_mul(input, r1, r2, rotary_mode='half', rotate=None) -> Tens
             matrix[i + 1, i + 0] = -1
         return matrix
 
-    def get_half_matrix(n):
-        matrix = torch.zeros(n, n, dtype=torch.bfloat16)
-        half = n // 2
-        matrix[:half, half:] = torch.eye(half)
-        matrix[half:, :half] = -torch.eye(half)
-        return matrix
-
     def main():
-        # interleave
-        inter_mat_128 = get_interleave_matrix(128)
-        # interleave 2D
+        # 为相邻元素配对的interleave模式构造旋转矩阵。
+        rotate = get_interleave_matrix(128).npu()
+        x = torch.rand(2, 2, 5, 128, dtype=torch.bfloat16, device="npu")
+        r1 = torch.rand(1, 2, 1, 128, dtype=x.dtype, device=x.device)
+        r2 = torch.rand(1, 2, 1, 128, dtype=x.dtype, device=x.device)
+        return torch_npu.npu_rotary_mul(x, r1, r2, "interleave", rotate)
 
-        x = torch.rand(2, 2, 5, 128).npu()
-        r1 = torch.rand(1, 2, 1, 128).npu()
-        r2 = torch.rand(1, 2, 1, 128).npu()
-        out = torch_npu.npu_rotary_mul(x, r1, r2, "interleave", inter_mat_128.npu())
+    if __name__ == "__main__":
+        out = main()
     ```
 <!-- end id16 -->
 <!-- npu="950" id17 -->

@@ -48,4 +48,5 @@ event = torch_npu.npu.Event(enable_timing=True)
 # 先记录启用了计时的Event，再读取其记录时间戳（微秒）。
 event.record()
 res = event.recorded_time()
+print(res)  # 整数时间戳，单位为微秒。
 ```

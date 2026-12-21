@@ -46,7 +46,7 @@ torch_npu.npu_fused_floyd_attention(query_ik, key_ij, value_ij, key_jk, value_jk
 
 ## 约束说明
 
-- 关于数据shape的约束，其中：
+- 数据shape中，`B`表示批大小，`H`表示注意力头数，`N`、`K`、`M`分别为节点`i`、邻居`j`和支点`k`所在轴的长度，`D`表示每个头的特征维度。各维度约束如下：
 
     B：取值范围为1~2K。
 

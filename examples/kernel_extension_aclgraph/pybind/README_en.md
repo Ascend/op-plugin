@@ -34,7 +34,7 @@ This sample wraps the Ascend C operator as a Python interface through pybind11, 
   Adds two input tensors and returns the result. The corresponding operator prototype is as follows:
 
   ```python
-  ascendc_add(Tensor x, Tensor y) -> Tensor
+  ascendc_add(Tensor a, Tensor b) -> Tensor
   ```
 
 - Specifications
@@ -42,8 +42,8 @@ This sample wraps the Ascend C operator as a Python interface through pybind11, 
   <table>
    <tr><td rowspan="1" align="center">Kernel Function Name</td><td colspan="4" align="center">add_custom</td></tr>
   <tr><td rowspan="3" align="center">Operator input</td><td align="center">Name</td><td align="center">Shape</td><td align="center">Data Type</td><td align="center">Data Layout</td></tr>
-  <tr><td align="center">x</td><td align="center">(8, 2048)</td><td align="center">int</td><td align="center">ND</td></tr>
-  <tr><td align="center">y</td><td align="center">(8, 2048)</td><td align="center">int</td><td align="center">ND</td></tr>
+  <tr><td align="center">a</td><td align="center">(8, 2048)</td><td align="center">int</td><td align="center">ND</td></tr>
+  <tr><td align="center">b</td><td align="center">(8, 2048)</td><td align="center">int</td><td align="center">ND</td></tr>
   <tr><td rowspan="1" align="center">Operator output</td><td align="center">z</td><td align="center">(8, 2048)</td><td align="center">int</td><td align="center">ND</td></tr>
   </table>
 

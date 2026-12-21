@@ -104,7 +104,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 
 - **layout**(`str`)：可选参数，用于标识输入`query`的数据排布格式。当前支持$BSND$、$TND$，默认值为"BSND"。
 
-- **sparse_mode**(`int`)：可选参数，表示sparse的模式，数据类型支持`int32`，默认值为`3`。默认模式`3`使用右下角对齐的因果掩码（`rightDownCausal`）。
+- **sparse_mode**(`int`)：可选参数，表示稀疏模式，仅支持默认值`3`，表示使用右下角对齐的因果掩码（`rightDownCausal`）。
 
 - **pre_tokens**(`int`)：可选参数，用于稀疏计算，表示Attention需要和前几个token计算关联。数据类型支持`int64`，默认值为2^63-1。
 
@@ -140,7 +140,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
   | N2index | 1                                     | -                     |
   | D       | 512（query/key）/ 128（query_index/key_index） | query与query_index的D可取不同值 |
   | Dr      | 64                                    | -                     |
-  | K       | 1024、2048、3072、4096、5120、6144、7168、8192 | -                     |
+  | topK | 1024、2048、3072、4096、5120、6144、7168、8192 | `sparse_indices`末维的索引数 |
   | layout  | BSND/TND                              | -                     |
 
   <!-- npu="950" id5 -->
@@ -154,6 +154,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
   构造`weights`时，用`a`和`b`设置正态分布的目标区间。示例取`kk=3.0`，使该区间覆盖均值两侧各三个标准差。
 
     ```python
+    # 根据各样本的查询与KV长度构造测试数据。TND布局把各样本的token沿同一维度拼接。
     import torch
     import torch_npu
     import math

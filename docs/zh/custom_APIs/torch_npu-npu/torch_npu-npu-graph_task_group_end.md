@@ -86,7 +86,7 @@ with torch.no_grad():
         workspace = torch_npu._npu_fused_infer_attention_score_get_max_workspace(
             query, key, value, num_heads=num_heads, input_layout="BNSD", scale=scale, pre_tokens=attention_window, next_tokens=attention_window,
             softmax_lse_flag=False, actual_seq_lengths=length)
-        output = torch.empty(1, 32, 1, 128, dtype=torch.float16, device="npu")
+        output = torch.empty(1, num_heads, 1, head_dim, dtype=torch.float16, device="npu")
         softmax_lse = torch.empty(1, dtype=torch.float16, device="npu")
 
         event.wait(stream)
@@ -115,6 +115,7 @@ with torch.no_grad():
     print(f"softmax_lse: {softmax_lse}")
 
     # 预期输出True，表示图更新后的计算结果与直接调用结果一致，说明任务组更新生效。
+    # 对照任务组更新后的重放输出与相同输入的直接调用结果。
     print(f"equal: {torch.equal(output, res[0])}")
 
 

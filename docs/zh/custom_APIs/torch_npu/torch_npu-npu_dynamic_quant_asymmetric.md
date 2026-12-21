@@ -93,6 +93,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - 只有一个输入`input`，进行`torch.int8`量化
 
         ```python
+        # 对输入做动态非对称INT8量化，返回量化结果、尺度和偏移量。
         import torch
         import torch_npu
         x = torch.rand((3, 8), dtype=torch.half).npu()
@@ -103,6 +104,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - 只有一个输入`input`，进行`torch_npu.int4`量化
 
         ```python
+        # 选择INT4作为目标类型，返回量化结果及对应的尺度和偏移量。
         import torch
         import torch_npu
         x = torch.rand((3, 8), dtype=torch.half).npu()
@@ -113,6 +115,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - 使用`smooth_scales`输入，非MoE场景（不使用`group_index`），进行`torch.int8`量化
 
         ```python
+        # 非MoE场景向量化前的输入应用smooth_scales。
         import torch
         import torch_npu
         x = torch.rand((3, 8), dtype=torch.half).npu()
@@ -124,6 +127,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - 使用`smooth_scales`输入，MoE场景（使用`group_index`），进行`torch.int8`量化
 
         ```python
+        # MoE场景通过group_index划分token，使用各组的smooth_scales处理输入。
         import torch
         import torch_npu
         x = torch.rand((3, 8), dtype=torch.half).npu()

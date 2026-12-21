@@ -31,4 +31,4 @@ void torch::npu::synchronize(int64_t device_index = -1)
 
 ## 参数说明
 
-device_index：int64_t类型，可选参数，指定用于同步的设备索引，取值为设备索引号或-1，默认为-1，即同步当前设备。
+device_index：int64_t类型，可选参数，指定用于同步的设备索引，默认值为`-1`，表示同步当前设备。显式编号取值为`[0, c10_npu::device_count() - 1]`，例如`0`表示同步逻辑设备0。

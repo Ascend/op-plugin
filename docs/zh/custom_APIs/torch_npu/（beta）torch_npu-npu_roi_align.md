@@ -33,7 +33,7 @@ torch_npu.npu_roi_align(features, rois, spatial_scale, pooled_height, pooled_wid
 - **pooled_height** (`int`)：必选参数，指定输出图像的高度。数据类型支持`int32`。
 - **pooled_width** (`int`)：必选参数，指定输出图像的宽度。数据类型支持`int32`。
 - **sample_num** (`int`)：必选参数，指定每个池化单元在高、宽两个方向上的采样点数。取值为`0`时，根据缩放后的ROI尺寸和池化输出尺寸自适应确定采样点数。数据类型支持`int32`。
-- **roi_end_mode** (`int`)：必选参数，指定ROI结束边界的坐标处理方式。数据类型支持`int32`。
+- **roi_end_mode** (`int`)：必选参数，指定池化前的ROI坐标处理方式，数据类型支持`int32`。`0`表示不偏移坐标。`1`表示在缩放后的右下角坐标上加上`spatial_scale`。`2`和`3`均将缩放后的四个坐标减去`0.5`，分别用于PyTorch和MMDetection的对齐模式。
 
 ## 约束说明
 
@@ -42,14 +42,15 @@ torch_npu.npu_roi_align(features, rois, spatial_scale, pooled_height, pooled_wid
 ## 调用示例
 
 ```python
+>>> # 从6×6单通道特征图提取一个ROI，输出空间大小由pooled_height和pooled_width指定为3×3。
 >>> import torch
 >>> import torch_npu
 >>> x = torch.FloatTensor([[[[1, 2, 3 , 4, 5, 6],
-                            [7, 8, 9, 10, 11, 12],
-                            [13, 14, 15, 16, 17, 18],
-                            [19, 20, 21, 22, 23, 24],
-                            [25, 26, 27, 28, 29, 30],
-                            [31, 32, 33, 34, 35, 36]]]]).npu()
+...                         [7, 8, 9, 10, 11, 12],
+...                         [13, 14, 15, 16, 17, 18],
+...                         [19, 20, 21, 22, 23, 24],
+...                         [25, 26, 27, 28, 29, 30],
+...                         [31, 32, 33, 34, 35, 36]]]]).npu()
 >>> rois = torch.tensor([[0, -2.0, -2.0, 22.0, 22.0]]).npu()
 >>> out = torch_npu.npu_roi_align(x, rois, 0.25, 3, 3, 2, 0)
 >>> print(out)

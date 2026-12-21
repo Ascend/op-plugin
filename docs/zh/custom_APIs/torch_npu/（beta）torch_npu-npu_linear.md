@@ -65,13 +65,17 @@ torch_npu.npu_linear(input, weight, bias=None) -> Tensor
 单算子模式调用如下：
 
 ```python
->>> import torch
->>> import torch_npu
->>> x = torch.rand(2, 16).npu()
->>> w = torch.rand(4, 16).npu()
->>> b = torch.rand(4).npu()
->>> output = torch_npu.npu_linear(x, w, b)
->>> print(output)
+# 输入含2个样本和16个特征，权重定义4个输出特征，返回形状为(2, 4)的张量。
+import torch
+import torch_npu
+x = torch.rand(2, 16).npu()
+w = torch.rand(4, 16).npu()
+b = torch.rand(4).npu()
+output = torch_npu.npu_linear(x, w, b)
+print(output)
+```
+
+```output
 tensor([[3.6335, 4.3713, 2.4440, 2.0081],
         [5.3273, 6.3089, 3.9601, 3.2410]], device='npu:0')
 ```

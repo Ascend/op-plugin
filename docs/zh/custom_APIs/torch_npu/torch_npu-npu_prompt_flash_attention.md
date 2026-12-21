@@ -235,26 +235,29 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
 - 单算子调用
 
     ```python
-    >>> import torch
-    >>> import torch_npu
-    >>> import math
-    >>>
-    >>> # 生成随机数据，并发送到npu
-    >>> q = torch.randn(1, 8, 164, 128, dtype=torch.float16).npu()
-    >>> k = torch.randn(1, 8, 1024, 128, dtype=torch.float16).npu()
-    >>> v = torch.randn(1, 8, 1024, 128, dtype=torch.float16).npu()
-    >>> scale = 1/math.sqrt(128.0)
-    >>> actseqlen = [164]
-    >>> actseqlenkv = [1024]
-    >>> atten_mask = torch.triu(torch.ones((164, 1024), dtype=torch.bool), diagonal=1).npu()
-    >>>
-    >>> # 调用PFA算子
-    >>> out = torch_npu.npu_prompt_flash_attention(q, k, v,
-    ... atten_mask = atten_mask, actual_seq_lengths = actseqlen, actual_seq_lengths_kv = actseqlenkv,
-    ... num_heads = 8, input_layout = "BNSD", scale_value=scale, pre_tokens=65535, next_tokens=65535)
-    >>> print(out.shape)
+    import torch
+    import torch_npu
+    import math
+
+    # 生成随机数据，并发送到npu
+    q = torch.randn(1, 8, 164, 128, dtype=torch.float16).npu()
+    k = torch.randn(1, 8, 1024, 128, dtype=torch.float16).npu()
+    v = torch.randn(1, 8, 1024, 128, dtype=torch.float16).npu()
+    scale = 1/math.sqrt(128.0)
+    actseqlen = [164]
+    actseqlenkv = [1024]
+    atten_mask = torch.triu(torch.ones((164, 1024), dtype=torch.bool), diagonal=1).npu()
+
+    # 调用PFA算子
+    out = torch_npu.npu_prompt_flash_attention(q, k, v,
+        atten_mask = atten_mask, actual_seq_lengths = actseqlen, actual_seq_lengths_kv = actseqlenkv,
+        num_heads = 8, input_layout = "BNSD", scale_value=scale, pre_tokens=65535, next_tokens=65535)
+    print(out.shape)
+    print(out.dtype)
+    ```
+
+    ```output
     torch.Size([1, 8, 164, 128])
-    >>> print(out.dtype)
     torch.float16
     ```
 
@@ -269,8 +272,6 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
-    TORCHDYNAMO_VERBOSE=1
-    TORCH_LOGS="+dynamo"
 
     # 支持入图的打印宏
     import logging

@@ -131,6 +131,7 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
 - 单算子模式调用
 
     ```python
+    # 按路由映射把已重排的专家输出合并到原token位置。
     import torch
     import torch_npu
 
@@ -153,6 +154,7 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
     drop_and_pad模式调用：
 
     ```python
+    # 按路由映射合并经过drop-and-pad处理的专家输出，并查看恢复后的token。
     import torch
     import torch_npu
 
@@ -178,7 +180,6 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
     import torch
     import torch_npu
     import torchair
-    import numpy
 
     class Model(torch.nn.Module):
         def __init__(self):

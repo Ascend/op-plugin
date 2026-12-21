@@ -56,6 +56,7 @@ torch_npu.npu_moe_gating_top_k_softmax(x, finished=None, k=1) -> (Tensor, Tensor
 - 单算子模式调用
 
     ```python
+    # 根据门控分数选出每个token的Top-K专家，并返回选中权重和索引。
     import torch
     import torch_npu
     x = torch.rand((3, 3), dtype=torch.float32).to("npu")

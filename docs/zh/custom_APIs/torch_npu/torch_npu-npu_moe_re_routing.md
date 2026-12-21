@@ -96,6 +96,7 @@ torch_npu.npu_moe_re_routing(tokens, expert_token_num_per_rank, *, per_token_sca
 - 单算子模式调用
 
     ```python
+    # 按各rank的专家token计数对token及其对应的尺度重排，并返回重排索引。
     import torch
     import torch_npu
     import random

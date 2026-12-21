@@ -45,7 +45,7 @@ torch_npu.npu_get_float_status(self) -> Tensor
 ```python
 import torch, torch_npu
 x = torch.rand(2).npu()
-torch_npu.npu_get_float_status(x)
+print(torch_npu.npu_get_float_status(x))
 ```
 
 一次运行的输出：

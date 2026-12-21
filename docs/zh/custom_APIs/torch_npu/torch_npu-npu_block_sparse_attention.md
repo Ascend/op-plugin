@@ -40,9 +40,9 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 - **value** (`Tensor`)：必选参数，表示注意力中的value，对应公式中的$value$。shape和数据类型与`key`一致。
 
-- **block_sparse_mask** (`Tensor`)：必选参数，块稀疏掩码。shape为`[batch, headNum, ceilDiv(maxQSeqLength, blockShapeX), ceilDiv(maxKvSeqLength, blockShapeY)]`，表示按块划分后哪些块参与计算（当取值为1则对应的块参与注意力计算，当取值为0则表示不参与）。数据类型为`torch.int8`。
+- **block_sparse_mask** (`Tensor`)：必选参数，块稀疏掩码。shape为`[batch, headNum, ceilDiv(maxQSeqLength, blockShapeX), ceilDiv(maxKvSeqLength, blockShapeY)]`，其中`batch`为输入序列数，`headNum`为`query`的头数。TND布局将各序列拼接到token轴，掩码仍按序列组织。掩码表示按块划分后哪些块参与计算（当取值为1则对应的块参与注意力计算，当取值为0则表示不参与）。数据类型为`torch.int8`。
 
-- **block_shape** (`list[int]`)：必选参数，稀疏块shape。至少需要包含两个元素，如`[blockShapeX, blockShapeY]`，且均大于0。blockShapeX：Q方向块大小；blockShapeY：KV方向块大小。
+- **block_shape** (`list[int]`)：必选参数，稀疏块shape，必须包含两个正整数`[blockShapeX, blockShapeY]`，分别表示Q方向和KV方向的块大小。
   <!-- npu="A3,910b" id4 -->
   - 在<term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>上：**blockShapeY必须为128的倍数**。
   <!-- end id4 -->
@@ -110,6 +110,7 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 - BNSD布局
 
     ```python
+    # 输入按BNSD排布。掩码的后两维索引Q块与KV块，本例将所有块置为参与计算。
     import torch
     import torch_npu
 
@@ -136,6 +137,7 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 - TND布局
 
     ```python
+    # TND布局将本例的一个样本展平为T个token。长度列表和掩码首维均对应这个样本。
     import torch
     import torch_npu
 

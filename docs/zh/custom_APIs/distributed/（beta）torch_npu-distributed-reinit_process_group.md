@@ -38,6 +38,7 @@ torch_npu.distributed.reinit_process_group(group: Optional[ProcessGroup] = None,
 ## 调用示例
 
 ```python
+# 各进程先初始化HCCL组，再重建通信组。随后对每个rank上的全1张量执行求和。
 import os
 import torch
 import torch.distributed as dist

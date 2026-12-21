@@ -34,7 +34,7 @@
   Add算子实现了两个数据相加，返回相加结果的功能。对应的算子原型为：
   
   ```python
-  ascendc_add(Tensor x, Tensor y) -> Tensor
+  ascendc_add(Tensor a, Tensor b) -> Tensor
   ```
 
 - 算子规格：
@@ -42,8 +42,8 @@
   <table>
    <tr><td rowspan="1" align="center">核函数名</td><td colspan="4" align="center">add_custom</td></tr>
   <tr><td rowspan="3" align="center">算子输入</td><td align="center">name</td><td align="center">shape</td><td align="center">data type</td><td align="center">format</td></tr>
-  <tr><td align="center">x</td><td align="center">8 * 2048</td><td align="center">int</td><td align="center">ND</td></tr>
-  <tr><td align="center">y</td><td align="center">8 * 2048</td><td align="center">int</td><td align="center">ND</td></tr>
+  <tr><td align="center">a</td><td align="center">8 * 2048</td><td align="center">int</td><td align="center">ND</td></tr>
+  <tr><td align="center">b</td><td align="center">8 * 2048</td><td align="center">int</td><td align="center">ND</td></tr>
   <tr><td rowspan="1" align="center">算子输出</td><td align="center">z</td><td align="center">8 * 2048</td><td align="center">int</td><td align="center">ND</td></tr>
   </table>
 
@@ -83,7 +83,9 @@
   ```c++
   PYBIND11_MODULE(custom_ops, m)
   {
+      // 返回两个输入张量逐元素相加的结果。
       m.def("run_add_custom", &ascendc_ops::run_add_custom, "");
+      // 将sin和cos结果分别写入out_sin和out_cos，返回tan结果。
       m.def("run_trig_custom", &ascendc_ops::run_trig_custom, "");
   }
   ```

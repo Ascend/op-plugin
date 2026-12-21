@@ -30,7 +30,7 @@ torch_npu.npu.check_uce_in_memory(device_id:int)
 
 ## 参数说明
 
-**device_id** (`int`)：必选参数，指定要查询的设备编号，例如`0`表示0号设备。
+**device_id** (`int`)：必选参数，指定要查询的NPU逻辑设备编号，取值为`[0, torch.npu.device_count() - 1]`。例如`0`表示逻辑设备0。
 
 ## 返回值说明
 

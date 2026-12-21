@@ -100,11 +100,10 @@ torch_npu.npu_gelu(self, *, approximate='none') -> Tensor
 - 图模式调用
 
     ```python
+    # 把GELU封装成模型并用TorchAir编译，检查编译后的激活输出。
     # 入图方式
-    import os
     import torch
     import torch_npu
-    import numpy as np
     import torch.nn as nn
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig

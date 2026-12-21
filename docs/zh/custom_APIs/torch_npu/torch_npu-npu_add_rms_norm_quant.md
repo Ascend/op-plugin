@@ -188,6 +188,7 @@ import torch
 import torch_npu
 
 def test_npu_add_rms_norm_quant():
+    # 每项依次给出两路输入的形状和量化参数的形状。
     shape_list = [[[16, ], [16, ]],
                   [[2, 16], [16, ]],
                   [[2, 16], [2, 16]],
@@ -219,8 +220,14 @@ def test_npu_add_rms_norm_quant():
         scales1_npu = scales1.npu()
         zero_points1_npu = zero_points1.npu()
 
-        y1_v1, _, x_out = torch_npu.npu_add_rms_norm_quant(x1_npu, x2_npu, gamma_npu, scales1_npu, zero_points1_npu)
-        y1_v2, _, x_out = torch_npu.npu_add_rms_norm_quant(x1_npu, x2_npu, gamma_npu, scales1_npu, zero_points1_npu, beta_npu) 
+        y1_without_beta, _, _ = torch_npu.npu_add_rms_norm_quant(
+            x1_npu, x2_npu, gamma_npu, scales1_npu, zero_points1_npu
+        )
+        y1_with_beta, _, _ = torch_npu.npu_add_rms_norm_quant(
+            x1_npu, x2_npu, gamma_npu, scales1_npu, zero_points1_npu, beta=beta_npu
+        )
+        print("without beta:", y1_without_beta.shape, y1_without_beta.dtype)
+        print("with beta:", y1_with_beta.shape, y1_with_beta.dtype)
 
 if __name__ == "__main__":
     test_npu_add_rms_norm_quant()

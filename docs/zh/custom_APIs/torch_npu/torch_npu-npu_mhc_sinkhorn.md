@@ -20,7 +20,7 @@
         \end{aligned}
         $$
 
-    2. 第i次迭代\(i=1,2,..., \(num\_iters-1\)\)：
+    2. 第 \(i\) 次迭代，其中 \(i=1,2,\ldots,\mathrm{num\_iters}-1\)：
 
         $$
         \begin{aligned}
@@ -45,7 +45,7 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
 
 ## 参数说明
 
-- **x**（`Tensor`）：必选参数，待计算的张量，表示网络中mHC层的输入数据，数据类型支持`torch.float32`，shape为\[B, S, n, n\]或\[T, n, n\]，数据格式支持ND，支持非连续Tensor，不支持空Tensor。shape的n仅支持4、6、8三个值。
+- **x**（`Tensor`）：必选参数，待计算的张量，表示网络中mHC层的输入数据，数据类型支持`torch.float32`，shape为\[B, S, n, n\]或\[T, n, n\]，其中`B`为批大小，`S`为序列长度，`T`为合轴后的token数，`n`为mHC分支数，数据格式支持ND，支持非连续Tensor，不支持空Tensor。shape的n仅支持4、6、8三个值。
 - **eps**（`float`）：可选参数，归一化防除零的参数，数据类型支持`float32`，默认值为1e-6。
 - **num\_iters**（`int`）：可选参数，指定迭代次数，默认值为20，数据范围\[1,100\]。
 - **out\_flag**（`int`）：可选参数，默认值为`0`，控制是否计算中间结果。接口始终返回三元组。设为`0`时返回`(y, None, None)`；设为`1`时返回`(y, norm_out, sum_out)`。
@@ -67,6 +67,7 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
 - 单算子模式调用
 
     ```python
+    # 输入每个token的方阵，迭代归一化行与列，并读取归一化矩阵。
     import torch
     import torch_npu
     device=torch.device(f'npu:0')
@@ -84,6 +85,7 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
 - TorchAir图模式调用（aclgraph）
 
     ```python
+    # 将Sinkhorn归一化编译到图中，读取各token归一化后的方阵。
     import torch
     import torch_npu
     import torchair as tng

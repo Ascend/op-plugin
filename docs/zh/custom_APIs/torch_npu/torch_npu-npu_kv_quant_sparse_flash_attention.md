@@ -26,7 +26,7 @@
 ## 函数原型
 
 ```python
-torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices, scale_value, key_quant_mode, value_quant_mode, *, key_dequant_scale=None, value_dequant_scale=None, block_table=None, actual_seq_lengths_query=None, actual_seq_lengths_kv=None, sparse_block_size=1, layout_query="BSND", layout_kv="BSND", sparse_mode=3, pre_tokens=2^63-1, next_tokens=2^63-1, attention_mode=0, quant_scale_repo_mode=1, tile_size=128, rope_head_dim=64, key_dtype=None, value_dtype=None) -> Tensor
+torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices, scale_value, key_quant_mode, value_quant_mode, *, key_dequant_scale=None, value_dequant_scale=None, block_table=None, actual_seq_lengths_query=None, actual_seq_lengths_kv=None, sparse_block_size=1, layout_query="BSND", layout_kv="BSND", sparse_mode=3, pre_tokens=2**63-1, next_tokens=2**63-1, attention_mode=0, quant_scale_repo_mode=1, tile_size=128, rope_head_dim=64, key_dtype=None, value_dtype=None) -> Tensor
 ```
 
 ## 参数说明
@@ -68,7 +68,7 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
 
 - **layout\_kv**（`str`）：可选参数，用于标识输入`key`的数据排布格式，默认值"BSND"，支持传入BSND、TND和PA\_BSND，PA\_BSND在开启PagedAttention时使用。
 
-- **sparse\_mode**（`int`）：可选参数，表示sparse的模式。数据类型支持`int64`。
+- **sparse\_mode**（`int`）：可选参数，表示稀疏计算的模式。数据类型支持`int64`，默认值为`3`。
     - sparse\_mode为0时，代表全部计算。
     - sparse\_mode为3时，代表rightDownCausal模式的mask，对应以右下顶点往左上为划分线的下三角场景。
 
@@ -141,7 +141,6 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
 
     query = torch.tensor(np.random.uniform(-10, 10, (b, s1, n1, dn))).to(query_type)
     key = torch.tensor(np.random.uniform(-5, 10, (b * (s2 // block_size), block_size, n2, dn))).to(torch.int8)
-    value = key.clone().npu()
     idxs = random.sample(range(s2_act - s1 + 1), sparse_block_count)
     sparse_indices = torch.tensor([idxs for _ in range(b * s1 * n2)]).reshape(b, s1, n2, sparse_block_count). \
         to(torch.int32).npu()
@@ -152,6 +151,8 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
     antiquant_scale = torch.tensor(np.random.uniform(-100, 100, (b * (s2 // block_size), block_size, n2,
         dn // tile_size))).to(torch.float32)
     key = torch.cat((key, key_rope.view(torch.int8), antiquant_scale.view(torch.int8)), axis=3).npu()
+    # value采用与key相同的完整缓存布局。
+    value = key.clone()
     query = torch.cat((query, query_rope), axis=3).npu()
     block_table = torch.tensor([range(b * s2 // block_size)], dtype=torch.int32).reshape(b, -1).npu()
 
@@ -221,7 +222,6 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
 
     query = torch.tensor(np.random.uniform(-10, 10, (b, s1, n1, dn))).to(query_type)
     key = torch.tensor(np.random.uniform(-5, 10, (b * (s2 // block_size), block_size, n2, dn))).to(torch.int8)
-    value = key.clone().npu()
     idxs = random.sample(range(s2_act - s1 + 1), sparse_block_count)
     sparse_indices = torch.tensor([idxs for _ in range(b * s1 * n2)]).reshape(b, s1, n2, sparse_block_count). \
         to(torch.int32).npu()
@@ -232,6 +232,8 @@ torch_npu.npu_kv_quant_sparse_flash_attention(query, key, value, sparse_indices,
     antiquant_scale = torch.tensor(np.random.uniform(-100, 100, (b * (s2 // block_size), block_size, n2,
         dn // tile_size))).to(torch.float32)
     key = torch.cat((key, key_rope.view(torch.int8), antiquant_scale.view(torch.int8)), axis=3).npu()
+    # value采用与key相同的完整缓存布局。
+    value = key.clone()
     query = torch.cat((query, query_rope), axis=3).npu()
     block_table = torch.tensor([range(b * s2 // block_size)], dtype=torch.int32).reshape(b, -1).npu()
 

@@ -597,7 +597,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   >   - perchannel伪量化场景，且输入`x`为`torch.float16`/`torch.bfloat16`、`weight`为`torch.int8`/`torch.int32`（`torch_npu.int4`）时。
   >   - pergroup伪量化场景，且输入`x`为`torch.float16`/`torch.bfloat16`、`weight`为`torch.int32`（`torch_npu.int4`）时。
   > - 伪量化场景不支持激活函数计算。全量化场景下，当x和weight为`torch.int8`，量化模式为静态T-C量化或动态K-C量化，且scale类型为`torch.float32`/`torch.bfloat16`时，`act_type`参数支持传入0、1、2、4、5。其余全量化场景`act_type`参数仅支持传入0。
-  > - 非量化场景在x、weight、out数据类型为`torch.float16`/`torch.bfloat16`、数据格式为ND且`group_type`为0/-1场景下支持`act_type`参数传入0/2；其余场景`act_type`参数仅支持传入0。
+  > - 非量化场景在`x`、`weight`、`y`的数据类型为`torch.float16`/`torch.bfloat16`、数据格式为ND且`group_type`为0/-1场景下支持`act_type`参数传入0/1/2。其余场景`act_type`参数仅支持传入0。
   > x、weight、y输入为TensorList。“单” = 单元素TensorList，“多” = 多元素TensorList。
 
   | group_type | x | weight | y | split_item | group_list | 转置 | 其余场景限制 |
@@ -664,7 +664,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
 
   <!-- npu="310p" id71 -->
   - <term>Atlas推理系列产品</term>：
-    - `per_token_scale`只支持`torch.float32`数据类型，`x`、`weight`、`bias`、`output_dtype`、`y`只支持`torch.float16`数据类型。
+    - `x`、`weight`、`bias`、`output_dtype`、`y`只支持`torch.float16`数据类型。
     - 输出`y`的n轴大小需要是16的倍数。
     - `group_type`仅支持取0，`act_type`仅支持传入0，`split_item`仅支持2或3。
     - 支持`weight`转置，不支持`x`转置。
@@ -807,7 +807,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     | perchannel伪量化 | `torch.float16`/`torch.bfloat16` | `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8` | `torch.float16`/`torch.bfloat16`/`torch.float32`/None | `torch.float16`/`torch.bfloat16` | None | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16` |
     | perchannel伪量化 | `torch.float16`/`torch.bfloat16` | `torch.int8`/`torch.int32`（`torch_npu.int4`） | `torch.float16`/`torch.bfloat16`/`torch.float32`/None | `torch.float16`/`torch.bfloat16` | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16` |
     | pergroup伪量化 | `torch.float16`/`torch.bfloat16` | `torch.int32`(`torch_npu.int4`) | `torch.float16`/`torch.float32`/None | `torch.float16`/`torch.bfloat16` | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16` |
-    | S8S4 K-C伪量化 | `torch.int8` | `torch_npu.int4` | `torch.float32` | `torch.uint64` | None | `torch.float16`/`torch.bfloat16` | `torch.float16`/`torch.bfloat16` |
+    | S8S4 K-C伪量化 | `torch.int8` | `torch_npu.int4` | `torch.float32` | None | None | `torch.float16`/`torch.bfloat16` | `torch.float16`/`torch.bfloat16` |
 
   - 各模式对`antiquant_scale`、`scale`和`per_token_scale`的shape限制如下（其中g为`group_list`的shape大小，M和K与x的m和k一致，N与weight的n一致）：
 
@@ -820,7 +820,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     | 0 | S8S4 K-C | scale和offset均为单tensor，shape为（g, 1, N）；per_token_scale为单tensor，shape为（M）。 |
 
   - `group_type`支持取-1、0，不支持激活函数计算（`act_type`仅支持传入0）。
-  - `offset`仅S8S4 K-C支持`torch.float32`。
+  - S8S4 K-C伪量化的`scale`使用`torch.uint64`。配置`offset`时，其数据类型为`torch.float32`。
   - 当`weight`为`torch.float32`/`torch.int32`类型时，可通过[torch\_npu.npu\_convert\_weight\_to\_int4pack](torch_npu-npu_convert_weight_to_int4pack.md)实现1个`torch.float32`承载8个`torch_npu.float4_e2m1fn_x2`、1个`torch.int32`承载8个`torch_npu.int4`的输入，此时不传入`weight_dtype`；`weight`为`torch_npu.int4`时也需进行pack操作。
   - MXA8W4场景下，`weight`可用`torch.uint8`承载FP4（`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`），每个字节存放两个FP4值，静态图和动态图均不支持E=1或K=64，其中E为分组数。
   - pergroup场景，`weight`最后一维需为偶数，K为`group_size`整数倍；多多多场景下不支持`weight`非转置。
@@ -1147,7 +1147,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
     scale = torch.randint(-1, 1, (g, math.ceil(K/64),N,2), dtype=torch.int8).npu()
     per_token_scale = torch.randint(-1, 1, (M, math.ceil(K/64),2), dtype=torch.int8).npu()
 
-    group_list = torch.Tensor([1]).to(torch.int64).npu()
+    group_list = torch.tensor([M], dtype=torch.int64).npu()
     split_item = 2
     npu_out = torch_npu.npu_grouped_matmul([x], [weight], scale=[scale], per_token_scale = [per_token_scale], group_list=group_list,
     split_item=split_item, group_type=0, output_dtype=torch.bfloat16, x_dtype=torch_npu.float4_e2m1fn_x2, weight_dtype=torch_npu.float4_e2m1fn_x2,
@@ -1431,6 +1431,8 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   - <term>Ascend 950PR&950DT系列产品</term>：全量化`torch.int8`，动态K-C量化支持激活示例<a id="全量化int8-动态k-c示例"></a>
 
     ```python
+    # 按group_list分组执行INT8矩阵乘，scale和pertoken分别提供权重侧与输入侧的量化尺度。
+    # act_type选择矩阵乘后的激活方式。示例打印结果形状。
     import torch
     import torch_npu
     x = torch.randint(-1, 1, (4, 4), dtype=torch.int8).npu()
@@ -1767,7 +1769,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
           weight = torch.randint(1, 3, (g, K, int(N/2)), dtype=torch.uint8).npu()
           scale = torch.randint(-1, 1, (g, math.ceil(K/64),N,2), dtype=torch.int8).npu()
           per_token_scale = torch.randint(-1, 1, (M,math.ceil(K/64),2), dtype=torch.int8).npu()
-          group_list = torch.Tensor([1]).to(torch.int64).npu()
+          group_list = torch.tensor([M], dtype=torch.int64).npu()
           split_item = 2
           model = GMMModel().npu()
           model = torch.compile(model, backend=npu_backend, dynamic=False)

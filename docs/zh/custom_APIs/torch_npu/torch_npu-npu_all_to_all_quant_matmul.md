@@ -96,7 +96,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
 
 ## 返回值说明
 
-- **y**（`Tensor`）：表示最终的计算结果，公式中的output，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，维度为2D，shape为\(BS/rankSize, N\)，数据格式支持$ND$，不支持非连续的Tensor。当`y_dtype`传入且不为undefined时，根据`y_dtype`决定数据类型；当`y_dtype`为默认值None或者为undefined时，数据类型默认为`torch.float32`，表示高精度。
+- **y**（`Tensor`）：表示最终的计算结果，公式中的output，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，维度为2D，shape为\(BS/rankSize, N\)，数据格式支持$ND$，不支持非连续的Tensor。输出数据类型由`y_dtype`指定。未传入`y_dtype`或传入`None`时，输出数据类型为`torch.float32`。
 - **all2all\_out**（`Tensor`）：表示AlltoAll和Permute后的结果，公式中的permutedOut。当`all2all_out_flag`为True时输出实际Tensor，数据类型与计算输入`x1`的类型一致，维度为2D，shape为\(BS/rankSize, H\*rankSize\)，数据格式支持$ND$，不支持非连续的Tensor；当`all2all_out_flag`为False时输出None。
 
 ## 约束说明
@@ -219,6 +219,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
 - 图模式调用
 
     ```python
+    # 各rank用TorchAir编译AllToAll和量化矩阵乘，输出该rank处理本地权重后得到的结果。
     import torch
     import torch_npu
     import torchair as tng

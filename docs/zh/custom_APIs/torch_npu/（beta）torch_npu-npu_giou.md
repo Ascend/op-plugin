@@ -39,6 +39,7 @@ torch_npu.npu_giou(self, gtboxes, trans=False, is_cross=False, mode=0) -> Tensor
 ## 调用示例
 
 ```python
+>>> # 在is_cross=False的场景下，对应位置的两个框逐对计算GIoU。
 >>> import torch
 >>> import torch_npu
 >>> import numpy as np

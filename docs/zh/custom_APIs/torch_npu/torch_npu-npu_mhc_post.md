@@ -46,9 +46,9 @@ torch_npu.npu_mhc_post(x, h_res, h_out, h_post) -> Tensor
 - 单算子模式调用
 
     ```python
+    # 此处使用合轴布局。输入x的三个维度依次为token数、mHC分支数、隐藏维度。
     import torch 
     import torch_npu
-    import numpy as np
     print(torch.npu.is_available())
     # 检查 NPU 可用性
     assert torch.npu.is_available(), "NPU not available"

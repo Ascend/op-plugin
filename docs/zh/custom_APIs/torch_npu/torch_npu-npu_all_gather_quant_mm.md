@@ -322,6 +322,7 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
                 input, weight, hcomm_info, world_size,
                 gather_output=gather_output, comm_mode="aiv") #运行于A2/A3上，需要添加comm_mode="aiv"
             return y, gather_out
+    # 用TorchAir编译AllGather与矩阵乘融合算子，按参数选择静态图或动态图。
     def define_model(model, graph_type):
         import torchair
         if graph_type == 1:

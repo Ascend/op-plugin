@@ -30,8 +30,8 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
 - **dst_dtype**（`torch.dtype`或`int`）：可选输入，指定量化输出的类型，传None时当做`torch.int8`处理。支持的量化输出类型包括：`torch.int8`、`torch.quint4x2`、`torch_npu.float4_e2m1fn_x2`、`torch.float8_e5m2`、`torch.float8_e4m3fn`。在<term>Ascend 950PR&950DT系列产品</term> 上，请按下方约束说明显式选择该产品支持的类型。
 - **axis**（`int`）：可选输入，指定量化输出的轴，默认值为-1。
 - **round_mode**（`str`）：可选输入，指定取整模式，支持"rint"、"round"、"floor"，默认值为"rint"。
-- **scale_alg**（`int`）：可选输入，指定尺度算法，默认值为0。各取值对应的尺度算法与配套参数见下方约束说明。
-- **dst_type_max**（`float`）：可选输入，指定量化输出的最大值，默认值为0.0。 在<term>Ascend 950PR&950DT系列产品</term> 上使用`scale_alg=2`时，按下方约束说明为此参数显式提供量化上界。
+- **scale_alg**（`int`）：可选输入，指定量化缩放因子的计算方法，默认值为0。各取值的含义和适用的输出类型见下方约束说明。
+- **dst_type_max**（`float`）：可选输入，指定计算缩放因子时使用的量化上界，默认值为0.0。使用`scale_alg=2`时需要显式指定该值。
 - **transpose_y**（`bool`）：可选输入，指定输出是否转置，默认值为False，当前版本仅支持False。
 
 ## 返回值说明
@@ -85,10 +85,13 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
     - 在Ascend 950PR&950DT系列产品上，当`dst_dtype`为`torch.float8_e5m2`或`torch.float8_e4m3fn`时，`round_mode`仅支持"rint"。
     <!-- end id15 -->
     <!-- npu="A3,910b" id16 -->
-    - `scale_alg`在Atlas A2系列产品和Atlas A3系列产品上仅支持0。
+    - `scale_alg`在Atlas A2系列产品和Atlas A3系列产品上仅支持0，按行计算缩放因子，取每行元素的最大绝对值除以目标量化范围的最大值。
     <!-- end id16 -->
     <!-- npu="950" id17 -->
-    - `scale_alg`在Ascend 950PR&950DT系列产品上支持取值0、1、2，其中当`dst_dtype`为`torch.float8_e5m2`或`torch.float8_e4m3fn`时仅支持0和1，当`dst_dtype`为`torch_npu.float4_e2m1fn_x2`时仅支持0和2。
+    - 在Ascend 950PR&950DT系列产品上，MX量化沿量化轴每32个元素分为一组。`scale_alg`的取值含义如下：
+        - 0：根据组内最大绝对值的指数和目标类型的最大正则数指数计算共享指数，支持FP8和FP4输出。
+        - 1：将组内最大绝对值除以目标类型可表示的最大值，再将结果向上舍入到2的整数次幂作为缩放因子，仅适用于`torch.float8_e5m2`和`torch.float8_e4m3fn`。
+        - 2：根据组内最大绝对值和`dst_type_max`确定共享指数，仅适用于`torch_npu.float4_e2m1fn_x2`。
     <!-- end id17 -->
     <!-- npu="A3,910b" id18 -->
     - `dst_type_max`在Atlas A2系列产品和Atlas A3系列产品上仅支持0.0。
@@ -105,6 +108,7 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>
 
     ```python
+    # 对输入执行旋转和INT8量化，分别返回量化张量与量化尺度。
     import torch
     import torch_npu
 
@@ -116,6 +120,7 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
   - <term>Ascend 950PR&950DT系列产品</term>
 
     ```python
+    # 显式设置量化选项，分别读取旋转后的量化张量及其尺度。
     import torch
     import torch_npu
 

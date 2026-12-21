@@ -30,9 +30,9 @@ torch_npu.npu_diou(self, gtboxes, trans=False, is_cross=False, mode=0) -> Tensor
 
 ## 参数说明
 
-- **self** (`Tensor`)：格式为xywh，shape为(4, n)的预测检测框。
-- **gtboxes** (`Tensor`)：相应的gt检测框，shape为(4, n)。
-- **trans** (`bool`)：是否有偏移，默认值为False。
+- **self** (`Tensor`)：必选参数，shape为`(4, n)`的预测检测框，坐标格式由`trans`指定。
+- **gtboxes** (`Tensor`)：必选参数，shape为`(4, n)`的真实检测框，使用与`self`相同的坐标格式。
+- **trans** (`bool`)：可选参数，默认值为`False`。为`False`时，两个输入均按左上角和右下角坐标`(x1, y1, x2, y2)`解释。为`True`时，按中心点和宽高`(cx, cy, w, h)`解释，并转换为角点后计算。
 - **is_cross** (`bool`)：`self`和`gtboxes`是否两两计算。默认值为False，此时按对应位置逐对计算。
 - **mode** (`int`)：选择DIoU的计算方式。0表示IoU，1表示IoF。默认值为0。
 

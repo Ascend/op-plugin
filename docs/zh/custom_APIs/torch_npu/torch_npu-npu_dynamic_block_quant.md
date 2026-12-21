@@ -74,7 +74,7 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
     - <term>Ascend 950PR&950DT系列产品</term>：数据类型支持`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e5m2`、`torch.float8_e4m3fn`。
     <!-- end id7 -->
 
-- **row_block_size** (`int`)：可选参数，指定单个量化的数据块的行大小。
+- **row_block_size** (`int`)：可选参数，指定单个量化的数据块的行大小，默认值为`1`。
 
     <!-- npu="A3,910b" id8 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持取值1。
@@ -83,7 +83,7 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
     - <term>Ascend 950PR&950DT系列产品</term>：支持取值1、128、256、512。
     <!-- end id9 -->
 
-- **col_block_size** (`int`)：可选参数，指定单个量化的数据块的列大小。
+- **col_block_size** (`int`)：可选参数，指定单个量化的数据块的列大小，默认值为`128`。
 
     <!-- npu="A3,910b" id10 -->
     - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>：仅支持取值1或128。
@@ -123,12 +123,13 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
 - 单算子模式调用
 
     ```python
+    # 对三行输入分块量化，dst_type指定量化结果类型。调用后查看量化张量及各块尺度。
     import torch
     import torch_npu
 
     x = torch.rand(3, 4).to("npu").to(torch.float16)
     min_scale = 0
-    dst_type = 1
+    dst_type = torch.int8
     row_block_size = 1
     col_block_size = 128
 

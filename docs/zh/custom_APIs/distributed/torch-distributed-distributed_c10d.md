@@ -64,12 +64,15 @@ import torch.distributed as dist
 def example(rank, world_size):
     torch.npu.set_device("npu:" + str(rank))
     dist.init_process_group("hccl", rank=rank, world_size=world_size)
-    default_pg = _get_default_group()
-    if torch.__version__ >= torch.torch_version.TorchVersion("2.1.0"):
-        hcomm_info = default_pg._get_backend(torch.device("npu")).get_hccl_comm_name(rank)
-    else:
-        hcomm_info = default_pg.get_hccl_comm_name(rank)
-    print(hcomm_info)
+    try:
+        default_pg = _get_default_group()
+        if torch.__version__ >= torch.torch_version.TorchVersion("2.1.0"):
+            hcomm_info = default_pg._get_backend(torch.device("npu")).get_hccl_comm_name(rank)
+        else:
+            hcomm_info = default_pg.get_hccl_comm_name(rank)
+        print(hcomm_info)
+    finally:
+        dist.destroy_process_group()
 def main():
     world_size = 2
     mp.spawn(example,
@@ -78,7 +81,7 @@ def main():
             join=True)
 if __name__ == "__main__":
     os.environ["MASTER_ADDR"] = "localhost"
-    os.environ["MASTER_PORT"] = "29505"
+    os.environ.setdefault("MASTER_PORT", "29505")
     main()
 ```
 

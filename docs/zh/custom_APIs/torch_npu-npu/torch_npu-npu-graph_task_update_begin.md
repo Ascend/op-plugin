@@ -31,7 +31,7 @@ torch_npu.npu.graph_task_update_begin(stream, handle) -> None
 ## 参数说明
 
 - **stream** (`torch_npu.npu.Stream`)：必选参数，指定图更新状态的Stream。
-- **handle**：必选参数，任务组句柄，由[torch_npu.npu.graph_task_group_end](torch_npu-npu-graph_task_group_end.md)接口生成。
+- **handle**（`_NPUTaskGroupHandle`）：必选参数，任务组句柄，由[torch_npu.npu.graph_task_group_end](torch_npu-npu-graph_task_group_end.md)接口生成。
 
 ## 返回值说明
 

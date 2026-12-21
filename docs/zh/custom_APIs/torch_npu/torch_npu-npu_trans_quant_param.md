@@ -120,6 +120,7 @@ torch_npu.npu_trans_quant_param(scale, offset=None, round_mode=0) -> Tensor
     图模式下，`npu_trans_quant_param`计算出的结果Tensor为`torch.uint64`数据类型。由于PyTorch不支持该数据类型，需要搭配其他接口使用，如示例代码中的`npu_quant_matmul`。
 
     ```python
+    # 在TorchAir图中生成量化参数，再把它传给npu_quant_matmul。
     import torch
     import torch_npu
     import torchair as tng

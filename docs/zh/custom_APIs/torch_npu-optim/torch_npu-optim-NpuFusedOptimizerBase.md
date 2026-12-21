@@ -27,7 +27,7 @@ class torch_npu.optim.NpuFusedOptimizerBase(params, default)
 
 ## 参数说明
 
-- **params** (`iterable`)：必选参数，模型参数或模型参数组。
+- **params** (`iterable`)：必选参数，可迭代的模型参数（如`model.parameters()`），或由字典组成的参数组。参数组字典的`params`字段指定本组参数，其他字段可按优化器约定覆盖该组配置。
 - **default** (`dict`)：必选参数。键为参数组选项名，值为选项的默认值，例如 {"lr": 0.01, "momentum": 0.0}。各参数组可覆盖默认值。
 
 ## 返回值说明

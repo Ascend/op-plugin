@@ -105,6 +105,10 @@ Finally, by creating the `ops` path and defining the Python interface, you can c
 
 ```python
 import torch
+import torch_npu
+import op_extension
+
+length = [8, 2048]
 x = torch.randint(low=1, high=100, size=length, device='cpu', dtype=torch.int)
 y = torch.randint(low=1, high=100, size=length, device='cpu', dtype=torch.int)
 

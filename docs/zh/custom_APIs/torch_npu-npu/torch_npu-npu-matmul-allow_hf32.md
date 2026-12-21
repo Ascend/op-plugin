@@ -45,6 +45,7 @@ torch_npu.npu.matmul.allow_hf32 = bool
 ## 调用示例
 
 ```python
+# 依次查询当前状态、开启和关闭matmul的HF32，并在每次设置后读取实际状态。
 import torch
 import torch_npu
 print(torch_npu.npu.matmul.allow_hf32)

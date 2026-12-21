@@ -33,7 +33,7 @@ torch_npu.npu_nms_v4(boxes, scores, max_output_size, iou_threshold, scores_thres
 - **boxes** (`Tensor`)：必选参数，shape为`[num_boxes, 4]`的二维浮点张量。每个框按`[y1, x1, y2, x2]`提供一对对角顶点坐标。
 - **scores** (`Tensor`)：必选参数，shape为`[num_boxes]`的1维浮点张量，表示每个框对应的一个分数。
 - **max_output_size** (`Scalar`)：必选参数，表示non-max suppression下要选择的最大框数的标量。
-- **iou_threshold** (`Tensor`)：必选参数，0维浮点张量，框间IoU阈值。
+- **iou_threshold** (`Tensor`)：必选参数，0维浮点张量，框间IoU阈值。当候选框与已保留的高分框的IoU超过该值时，候选框会被抑制。
 - **scores_threshold** (`Tensor`)：必选参数，0维浮点张量，候选框的最低分数阈值。取值应与输入scores使用的尺度一致。
 - **pad_to_max_output_size** (`bool`)：可选参数，如果为True，则输出的selected_indices将填充为max_output_size长度。默认值为False。
 

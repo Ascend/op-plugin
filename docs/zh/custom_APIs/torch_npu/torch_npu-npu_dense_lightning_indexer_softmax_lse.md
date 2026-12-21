@@ -60,6 +60,8 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 ## 返回值说明
 
+两个返回张量形状相同。`layout`为`BSND`时形状为`(B, N2index, S1)`，为`TND`时形状为`(N2index, T1)`。
+
 - **softmax_max_index**(`Tensor`)：表示softmax计算使用的最大值，对应公式中的$maxIndex$，数据格式支持$ND$，数据类型支持`torch.float32`。
 - **softmax_sum_index**(`Tensor`)：表示softmax计算使用的求和值，对应公式中的$sumIndex$，数据格式支持$ND$，数据类型支持`torch.float32`。
 

@@ -27,9 +27,9 @@ torch_npu.contrib.function.npu_single_level_responsible_flags(featmap_size, gt_b
 
 ## 参数说明
 
-- **featmap_size** (`tuple[int, int] | list[int]`)：特征图的尺寸。
-- **gt_bboxes** (`Tensor`)：Ground Truth的边界框。
-- **stride** (`tuple[int, int] | list[int]`)：当前等级的步长。
+- **featmap_size** (`tuple[int, int] | list[int]`)：特征图的尺寸，按`[高度, 宽度]`排列。
+- **gt_bboxes** (`Tensor`)：形状为`(num_boxes, 4)`的真值框，坐标依次为`(x1, y1, x2, y2)`。
+- **stride** (`tuple[int, int] | list[int]`)：当前等级的采样步长，按`[宽度方向步长, 高度方向步长]`排列。
 - **num_base_anchors** (`int`)：基础锚框数。
 
 ## 返回值说明
@@ -52,11 +52,10 @@ import torch_npu
 from torch_npu.contrib.function import npu_single_level_responsible_flags
 featmap_sizes = [[10, 10], [20, 20], [40, 40]]
 stride = [[32, 32], [16, 16], [8, 8]]
-gt_bboxes = torch.randint(0, 512, size=(128, 4))
+gt_bboxes = torch.randint(0, 512, size=(128, 4)).npu()
 num_base_anchors = 3
 featmap_level = len(featmap_sizes)
 for i in range(featmap_level):
-    gt_bboxes = gt_bboxes.npu()
     out = npu_single_level_responsible_flags(featmap_sizes[i],gt_bboxes,stride[i],num_base_anchors)
     print(out.shape, out.max(), out.min())
 ```

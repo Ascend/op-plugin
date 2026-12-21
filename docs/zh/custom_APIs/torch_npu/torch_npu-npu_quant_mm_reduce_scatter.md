@@ -213,6 +213,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
   - 非量化输入场景：
   
     ```python
+    # 每个rank使用本卡的非量化矩阵执行矩阵乘和ReduceScatter，打印本卡收到的结果分片形状。
     import torch
     import torch_npu
     import torch.distributed as dist

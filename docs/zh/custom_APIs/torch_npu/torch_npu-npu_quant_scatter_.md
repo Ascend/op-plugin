@@ -217,8 +217,6 @@ torch_npu.npu_quant_scatter_(self, indices, updates, quant_scales, quant_zero_po
     import numpy as np
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
-    TORCHDYNAMO_VERBOSE=1
-    TORCH_LOGS="+dynamo"
 
     # 支持入图的打印宏
     import logging

@@ -49,7 +49,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 
 - **value** (`Tensor`)：必选参数，对应公式中的$v$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_v$, $D_v$），不支持空Tensor。
 
-- **beta** (`Tensor`)：可选参数，对应公式中的$β$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_v$），不支持空Tensor。
+- **beta** (`Tensor`)：可选参数，对应公式中的$\beta_t$，数据类型支持`torch.bfloat16`，数据格式支持ND，shape为（$T$, $N_v$），不支持空Tensor。
 
 - **initial_state** (`Tensor`)：可选参数，对应公式中的状态矩阵$S_0$，数据类型支持`torch.bfloat16`、`torch.float32`，数据格式支持ND，shape为（$B$, $N_v$, $D_v$, $D_k$），不支持空Tensor。
 
@@ -57,7 +57,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 
 - **scale** (`float`)：可选参数，表示query的缩放因子，对应公式中的 $scale$。类型支持`torch.float32`。默认值None表示为1.0。实际场景一般设为 $1/\sqrt{D_k}$。
 
-- **g** (`Tensor`)：可选参数，衰减系数，对应公式中的$α=e^g$。默认为None，表示全0。数据类型支持`torch.float32`，数据格式支持ND，shape为（$T$, $N_v$），不支持空Tensor。
+- **g** (`Tensor`)：可选参数，衰减系数，对应公式中的$\alpha_t=e^{g_t}$。默认为None，表示全0。数据类型支持`torch.float32`，数据格式支持ND，shape为（$T$, $N_v$），不支持空Tensor。
 
 ## 返回值说明
 
@@ -120,7 +120,6 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
     import logging
     import os
     import warnings
-    import torch.nn.functional as F
 
     from torchair.core.utils import logger
 
@@ -181,8 +180,6 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
         initial_state = torch.rand((bs, nv, dv, dk), dtype=torch.bfloat16, device='npu')
         beta = torch.rand((T, nv), dtype=torch.bfloat16, device='npu')
         gamma = torch.rand((T, nv), dtype=torch.float32).npu() * (-1.0)
-        cu_seqlens = F.pad(actual_seq_lengths, (1, 0)).cumsum(dim=0).npu().to(torch.int32)
-        cu_seqlens = cu_seqlens[1:]
 
         # query = torch.nn.functional.normalize(query, p=2, dim=-1)
         # key = torch.nn.functional.normalize(key, p=2, dim=-1)
@@ -190,7 +187,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 
         print(f"\nInput Shape:\nQ:{query.shape}, K:{key.shape}, V:{value.shape},"
             f"\ninitial_state:{initial_state.shape}, beta:{beta.shape}, gamma:{gamma.shape},"
-            f"\ncu_seqlens:{cu_seqlens.shape}, scale:{scale}")
+            f"\nactual_seq_lengths:{actual_seq_lengths.shape}, scale:{scale}")
 
         print("\nTest Torch Adapter Graph...")
 
@@ -208,7 +205,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
             value=value,
             initial_state=initial_state,
             beta=beta,
-            actual_seq_lengths=cu_seqlens,
+            actual_seq_lengths=actual_seq_lengths,
             scale=scale,
             gamma=gamma
         )

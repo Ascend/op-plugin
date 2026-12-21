@@ -46,7 +46,7 @@ torch_npu.npu_sign_bits_unpack(x, size, dtype) -> Tensor
 ## 参数说明
 
 - **x** (`Tensor`)：必选参数，1D `torch.uint8`张量。
-- **size** (`int`)：必选参数，用于reshape输出张量的第一个维度。
+- **size** (`int`)：必选参数，指定输出的第一维长度。`size`为正整数，且须整除解包后的元素数`8 * input.numel()`。例如，含2个元素的输入可传入`size=4`，输出形状为`(4, 4)`。
 - **dtype** (`torch.dtype`)：必选参数，值为`torch.float16`时设置输出类型为`torch.float16`，值为`torch.float32`时设置输出类型为`torch.float32`。
 
 ## 返回值说明

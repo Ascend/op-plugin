@@ -48,6 +48,7 @@ torch_npu.npu_group_quant(x, scale, group_index, *, offset=None, dst_dtype=None)
 - 单算子模式调用
 
     ```python
+    # 按group_index划分输入行，使用各组的尺度及偏移量执行量化。
     import torch
     import torch_npu
 
@@ -94,6 +95,7 @@ torch_npu.npu_group_quant(x, scale, group_index, *, offset=None, dst_dtype=None)
 - 图模式调用
 
     ```python
+    # 将按组量化封装为模型，经TorchAir编译后检查量化输出。
     import torch
     import torch_npu
     import torchair as tng

@@ -28,7 +28,7 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
 
 - **in_features**（`int`）：矩阵乘计算中k轴的值。
 - **out_features**（`int`）：矩阵乘计算中n轴的值。
-- **bias**（`bool`）：代表是否需要bias计算参数。如果设置成False，则bias不会加入量化矩阵乘的计算。
+- **bias**（`bool`）：可选参数，默认值为True，表示是否在量化矩阵乘中添加偏置。如果设置成False，则bias不会加入量化矩阵乘的计算。
 - **offset**（`bool`）：代表是否需要offset计算参数。如果设置成False，则offset不会加入量化矩阵乘的计算。
 - **pertoken_scale**（`bool`）：可选参数，代表是否需要pertoken_scale计算参数。如果设置成False，则pertoken_scale不会加入量化矩阵乘的计算。
     <!-- npu="310p" id4 -->

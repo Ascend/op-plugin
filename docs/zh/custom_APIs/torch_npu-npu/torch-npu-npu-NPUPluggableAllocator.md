@@ -51,14 +51,14 @@ torch_npu.npu.memory.NPUPluggableAllocator(path_to_so_file, alloc_fn_name, free_
 **Python代码示例**：
 
 ```python
->>> import torch
->>> import torch_npu
+import torch
+import torch_npu
 # Load the allocator
->>> new_alloc = torch_npu.npu.memory.NPUPluggableAllocator('pluggable_allocator_extensions.so', 'my_malloc', 'my_free')
+new_alloc = torch_npu.npu.memory.NPUPluggableAllocator('pluggable_allocator_extensions.so', 'my_malloc', 'my_free')
 # Swap the current allocator
->>> torch_npu.npu.memory.change_current_allocator(new_alloc)
+torch_npu.npu.memory.change_current_allocator(new_alloc)
 # This will allocate memory in the device using the new allocator
->>> npu_tensor = torch.zeros(10, device='npu')
+npu_tensor = torch.zeros(10, device='npu')
 ```
 
 风险提示：自定义的so建议严格参照安全代码示例，内存申请、释放函数必须正确实现。错误的so文件可能出现内存申请失败、内存泄漏等问题。
@@ -81,8 +81,10 @@ extern "C" {
 // 分配回调接收申请字节数以及调用方传入的设备和流。
 void* my_malloc(ssize_t size, int device, aclrtStream stream)
 {
-    void *ptr;
-    aclrtMallocAlign32(&ptr, size, aclrtMemMallocPolicy::ACL_MEM_MALLOC_HUGE_FIRST);
+    void* ptr = nullptr;
+    if (aclrtMallocAlign32(&ptr, size, aclrtMemMallocPolicy::ACL_MEM_MALLOC_HUGE_FIRST) != ACL_SUCCESS) {
+        return nullptr;
+    }
     std::cout<<"alloc ptr = "<<ptr<<", size = "<<size<<std::endl;
     return ptr;
 }

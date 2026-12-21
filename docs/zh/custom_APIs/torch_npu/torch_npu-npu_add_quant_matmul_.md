@@ -121,6 +121,7 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
     本示例使用原生数据类型`torch.float4_e2m1fn_x2`，要求PyTorch 2.8及以上版本，并安装配套且支持该数据类型的TorchNPU版本。
 
     ```python
+    # 每个字节承载两个FP4值。用E8M0尺度反量化矩阵乘输入，并把结果累加到y。
     import torch
     import torch_npu
 

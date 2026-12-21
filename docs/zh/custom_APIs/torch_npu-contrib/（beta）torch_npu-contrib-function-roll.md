@@ -44,11 +44,15 @@ torch_npu.contrib.function.roll(x, shifts, dims)
 ## 调用示例
 
 ```python
->>> import torch, torch_npu
->>> from torch_npu.contrib.function import roll
->>> input1 = torch.randn(32, 56, 56, 16).npu()
->>> shift_size = 3
->>> shifted_x_npu = roll(input1, shifts=(-shift_size, -shift_size), dims=(1, 2))
->>> print(shifted_x_npu.shape)
+# 沿示例指定的维度移动元素，从末尾移出的元素回到相应维度的开头。
+import torch, torch_npu
+from torch_npu.contrib.function import roll
+input1 = torch.randn(32, 56, 56, 16).npu()
+shift_size = 3
+shifted_x_npu = roll(input1, shifts=(-shift_size, -shift_size), dims=(1, 2))
+print(shifted_x_npu.shape)
+```
+
+```output
 torch.Size([32, 56, 56, 16])
 ```

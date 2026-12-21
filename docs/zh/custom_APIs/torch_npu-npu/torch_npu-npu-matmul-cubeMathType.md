@@ -53,16 +53,20 @@ torch_npu.npu.matmul.cube_math_type = CubeMathType
 ## 调用示例
 
 ```python
->>>import torch
->>>import torch_npu
->>>from torch_npu.npu import CubeMathType
->>>print(torch_npu.npu.matmul.cube_math_type)
+# 读取当前矩阵乘计算模式，再设置枚举值并打印其整数表示。
+import torch
+import torch_npu
+from torch_npu.npu import CubeMathType
+print(torch_npu.npu.matmul.cube_math_type)
+torch_npu.npu.matmul.cube_math_type = CubeMathType.USE_HF32
+print(int(torch_npu.npu.matmul.cube_math_type))
+torch_npu.npu.matmul.cube_math_type = CubeMathType.KEEP_DTYPE
+print(int(torch_npu.npu.matmul.cube_math_type))
+```
+
+```output
 None
 
->>>torch_npu.npu.matmul.cube_math_type = CubeMathType.USE_HF32
->>>print(int(torch_npu.npu.matmul.cube_math_type))
 3
->>>torch_npu.npu.matmul.cube_math_type = CubeMathType.KEEP_DTYPE
->>>print(int(torch_npu.npu.matmul.cube_math_type))
 0
 ```

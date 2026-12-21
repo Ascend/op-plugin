@@ -88,6 +88,7 @@ torch_npu.distributed.functional_all_reduce(
 在Ascend 950DT单机8个rank环境中，创建以下文件test.py并保存。
 
 ```python
+# 每个rank初始化HCCL组。示例分别检查sum、反向求导和premul_sum，以及图编译调用。
 import os
 
 import torch

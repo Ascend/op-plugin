@@ -116,7 +116,6 @@ torch_npu.scatter_update_(data, indices, updates, axis) -> Tensor
     import torch.nn as nn
     import torch
     import numpy as np
-    import numpy
     torch_npu.npu.set_compile_mode(jit_compile=True)
 
     os.environ["ENABLE_ACLNN"] = "false"

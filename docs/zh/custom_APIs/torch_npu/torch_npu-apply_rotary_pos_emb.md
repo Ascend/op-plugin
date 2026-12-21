@@ -63,7 +63,7 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
   - Ascend 950DT系列产品：支持空张量，非空张量使用四维布局时，B维与`query`、`key`的B维一致或为1，N维为1，shape最后一维（D）小于等于1024。
   <!-- end id12 -->
 
-- **layout**（`str`）：可选参数，张量布局格式，支持"BSND"、"SBND"、"BNSD"、"TND"。默认值为"BSND"。
+- **layout**（`str`）：可选参数，张量布局格式，默认值为"BSND"。`BSND`、`SBND`、`BNSD`、`TND`分别对应`[B, S, N, D]`、`[S, B, N, D]`、`[B, N, S, D]`、`[T, N, D]`。`B`为批大小，`S`为序列长度，`N`为注意力头数，`D`为每个头的维度，`T`为合并批与序列后的token数。
 
   <!-- npu="A3,910b,310p" id13 -->
   - Atlas推理系列产品、Atlas A2系列产品、Atlas A3系列产品：支持BSND的4维张量、TND的3维张量。
@@ -72,7 +72,10 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
   - Ascend 950DT系列产品：支持BSND、SBND、BNSD的4维张量，TND的3维张量。
   <!-- end id14 -->
 
-- **rotary_mode**（`str`）：可选参数，旋转位置编码模式，支持"half"、"quarter"、"interleave"，默认值为"half"。
+- **rotary_mode**（`str`）：可选参数，指定最后一维的旋转配对方式，默认值为`"half"`。
+  - `"half"`：前后两半对应位置配对。
+  - `"quarter"`：将最后一维等分为四段，第一、二段配对，第三、四段配对。
+  - `"interleave"`：每两个相邻位置配对。
 
   <!-- npu="A3,910b,310p" id15 -->
   - Atlas推理系列产品、Atlas A2系列产品、Atlas A3系列产品：支持"half"模式。

@@ -58,7 +58,7 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
 
 - **input**（`Tensor`）：必选参数，表示待量化的数据，对应公式中的$x_{i}$，支持1-7维，最后一维必须是偶数。支持非连续Tensor。数据格式支持ND。数据类型支持`torch.bfloat16`、`torch.float16`。不支持空Tensor。
 - \*：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
-- **smooth\_scale**（`Tensor`）：可选参数，当前该功能暂不支持，传入默认值即可。
+- **smooth\_scale**（`Tensor`）：可选参数，预留的平滑缩放系数。当前版本仅支持默认值`None`。
 - **round\_mode**（`str`）：可选参数，表示数据转换模式，对应公式中的$round\_mode$，支持\{"rint", "round", "floor"\}，默认值为"rint"。
 
 ## 返回值说明
@@ -101,6 +101,7 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
 - 图模式调用
 
     ```python
+    # 把两级MX量化封装成模型后编译，读取量化张量和两级缩放因子。
     import torch
     import torch_npu
     import torchair

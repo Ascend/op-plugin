@@ -522,7 +522,7 @@ torch_npu.npu_fused_infer_attention_score(
 <!-- end id29 -->
 <!-- npu="950" id30 -->
 - <term>Ascend 950PR&950DT系列产品</term>：
-  - 不支持左padding、tensorlist、pseType=0、prefix。
+  - 不支持左padding、tensorlist、prefix，以及底层`pseType=0`时通过`pse_shift`传入的位置编码。此接口在调用底层算子时将`pseType`设为0。
 <!-- end id30 -->
 
 ### <a id="qs_gt_1"></a>Q_S > 1（Prefill）专属约束

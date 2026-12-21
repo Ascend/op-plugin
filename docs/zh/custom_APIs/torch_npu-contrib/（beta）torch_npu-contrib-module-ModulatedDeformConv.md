@@ -42,9 +42,9 @@ torch_npu.contrib.module.ModulatedDeformConv(in_channels, out_channels, kernel_s
 
 **计算输入**
 
-- **x** (`Tensor | tuple[Tensor, Tensor, Tensor]`)：当`pack=True`时为形状 `(N, C, H, W)`的输入张量。当`pack=False`时为 `(input, offset, mask)`。
-- **offset** (`Tensor`)：每个卷积采样点的二维偏移，形状为 `(N, 2 * K, H_out, W_out)`。
-- **mask** (`Tensor`)：每个采样点的调制掩码，形状为 `(N, K, H_out, W_out)`。内部生成的掩码经sigmoid映射到 `[0, 1]`。
+- **x** (`Tensor | tuple[Tensor, Tensor, Tensor]`)：必选输入。当`pack=True`时为形状 `(N, C, H, W)`的输入张量。当`pack=False`时为 `(input, offset, mask)`。
+- **offset** (`Tensor`)：`pack=False`时由调用方在输入元组中提供。表示每个卷积采样点的二维偏移，形状为 `(N, 2 * K, H_out, W_out)`。
+- **mask** (`Tensor`)：`pack=False`时由调用方在输入元组中提供。表示每个采样点的调制掩码，形状为 `(N, K, H_out, W_out)`。内部生成的掩码经sigmoid映射到 `[0, 1]`。
 
 其中`K = deformable_groups * kernel_height * kernel_width`，`H_out`和`W_out`为输出空间尺寸。
 

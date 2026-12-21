@@ -653,6 +653,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT系列产品：MX量化场景示例-MXFP8
 
     ```python
+    # 执行MXFP8分组矩阵乘和SwiGLU，使用分组索引和对应的量化尺度。
     import unittest
     import itertools
     import numpy as np
@@ -690,6 +691,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT系列产品：mx量化场景示例-mxfp4
 
     ```python
+    # 执行MXFP4分组矩阵乘和SwiGLU，分别查看量化结果及其尺度的形状。
     import numpy as np
     import torch
     import torch_npu
@@ -727,6 +729,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT系列产品：Pertoken量化场景示例
 
     ```python
+    # 使用逐token尺度处理输入，再执行分组矩阵乘和SwiGLU。
     import numpy as np
     import torch
     import torch_npu
@@ -756,6 +759,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT系列产品：MxFP8FP4量化（FRACTAL_NZ格式）场景示例
 
     ```python
+    # 使用FRACTAL_NZ排布的FP4权重与FP8输入进行MX量化计算。
     import numpy as np
     import torch
     import torch.nn as nn
@@ -820,9 +824,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
         return x, weight, pertoken_scale, scale
 
     def main():
-        g, m, k, n, is_dynamic = 4, 128, 32, 512, True
+        g, m, k, n = 4, 128, 32, 512
 
-        groupType = 0
         group_list_type = 1
         dequant_mode = 2  # mx量化
         dequant_dtype = torch.float32
@@ -862,6 +865,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT系列产品：MxFP8FP4量化（FRACTAL_NZ格式）单多单场景示例
 
     ```python
+    # 将一个输入张量按组分配给权重列表中的对应权重，执行FP8和FP4混合量化。
     import numpy as np
     import torch
     import torch.nn as nn
@@ -928,8 +932,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
             weight_scale_list.append(scale.npu())
         return x, weight_list, pertoken_scale, weight_scale_list
     def main():
-        g, m, k, n, is_dynamic = 4, 128, 32, 512, True
-        groupType = 0
+        g, m, k, n = 4, 128, 32, 512
         group_list_type = 1
         dequant_mode = 2  # mx量化
         dequant_dtype = torch.float32
@@ -1011,6 +1014,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT系列产品：mx量化场景示例-mxfp8
 
     ```python
+    # 将MXFP8分组计算封装为模型，通过TorchAir编译后执行。
     import os
     import unittest
     import itertools
@@ -1022,7 +1026,6 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     import torchair as tng
     from typing import Tuple
     import logging
-    import torch_npu
     from torchair import logger
     from torchair.ge_concrete_graph import ge_apis as ge
     from torchair.configs.compiler_config import CompilerConfig
@@ -1085,6 +1088,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT系列产品：mx量化场景示例-mxfp4
 
     ```python
+    # 将MXFP4分组计算封装为模型，编译后分别查看量化结果与尺度的形状。
     import os
     import torch
     import torch.nn as nn
@@ -1207,6 +1211,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT系列产品：Pertoken量化场景示例
 
     ```python
+    # 使用TorchAir编译逐token量化示例。每个输入token的量化尺度随输入传入。
     import os
     import unittest
     import itertools
@@ -1218,7 +1223,6 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     import torchair as tng
     from typing import Tuple
     import logging
-    import torch_npu
     from torchair import logger
     from torchair.ge_concrete_graph import ge_apis as ge
     from torchair.configs.compiler_config import CompilerConfig

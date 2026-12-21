@@ -182,7 +182,7 @@ torch_npu.npu_format_cast(input, acl_format, *, customize_dtype=None, input_dtyp
     >>> # Atlas A2/A3系列上allow_internal_format默认为False，需先开启私有格式开关，否则FRACTAL_NZ目标会被降级为ND
     >>> torch_npu.npu.config.allow_internal_format = True
     >>> t = torch.randint(0, 100, (32, 32), dtype=torch.int32).npu()
-        >>> out = torch_npu.npu_format_cast(t, 29, customize_dtype=3)
+    >>> out = torch_npu.npu_format_cast(t, 29, customize_dtype=3)
     >>> torch_npu.get_npu_format(out)
     29
     ```

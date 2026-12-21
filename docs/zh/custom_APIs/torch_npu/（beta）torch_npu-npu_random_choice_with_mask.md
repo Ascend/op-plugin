@@ -31,7 +31,7 @@ torch_npu.npu_random_choice_with_mask(x, count=256, seed=0, seed2=0) -> (Tensor,
 ## 参数说明
 
 - **x** (`Tensor`)：必选参数，输入张量，数据类型仅支持`torch.bool`。
-- **count** (`int`)：可选参数，输出计数，默认值为256。如果值为0，则输出所有非零元素。
+- **count** (`int`)：可选参数，指定输出中索引和有效标志的数量，默认值为256。`count`必须是正整数。若True元素少于`count`，有效标志会将多出的输出位置标记为False。
 - **seed** (`int`)：可选参数，随机种子值，默认值为0，数据类型支持`int32`、`int64`。
 - **seed2** (`int`)：可选参数，随机种子值之一，与seed共同决定随机结果，默认值为0，数据类型支持`int32`、`int64`。
 

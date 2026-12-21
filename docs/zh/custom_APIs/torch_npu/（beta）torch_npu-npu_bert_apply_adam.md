@@ -32,11 +32,11 @@ torch_npu.npu_bert_apply_adam(lr, beta1, beta2, epsilon, grad, max_grad_norm, gl
 - **beta2** (`Scalar`)：必选参数，梯度二阶矩的指数衰减系数。数据类型与`var`相同。
 - **epsilon** (`Scalar`)：必选参数，加到分母的数值稳定项。数据类型与`var`相同。
 - **grad** (`Tensor`)：必选参数，用于更新参数的输入梯度，数据类型和shape与`var`相同。
-- **max\_grad\_norm** (`Scalar`)：必选参数，数据类型与`var`相同。
-- **global\_grad\_norm** (`Scalar`)：必选参数，数据类型与`var`相同。
-- **weight\_decay** (`Scalar`)：必选参数，数据类型与`var`相同。
+- **max\_grad\_norm** (`Scalar`)：必选参数，梯度裁剪开关。仅在`adam_mode=0`且该值大于0时启用梯度裁剪，设为`-1`时关闭。数据类型与`var`相同。
+- **global\_grad\_norm** (`Scalar`)：必选参数，全局梯度范数。启用梯度裁剪时，若该值为大于1的有限值，则将梯度除以该值。数据类型与`var`相同。
+- **weight\_decay** (`Scalar`)：必选参数，权重衰减系数，设为0时跳过权重衰减。数据类型与`var`相同。
 - **step\_size** (`Scalar`)：可选参数，默认值为None，数据类型与`var`相同。
-- **adam\_mode** (`int`)：可选参数，默认值为0，选择adam模式。0表示“adam”，1表示“mbert\_adam”。
+- **adam\_mode** (`int`)：可选参数，默认值为0。0表示`adam`模式，1表示`mbart_adam`模式。
 - **out** (`tuple[Tensor, Tensor, Tensor]`)：必选关键字参数，包含`var`、`m`、`v`三个输出张量的元组。其中`var`为`torch.float16`或`torch.float32`类型张量；`m`、`v`的数据类型和shape与`var`相同。
 
 ## 返回值说明

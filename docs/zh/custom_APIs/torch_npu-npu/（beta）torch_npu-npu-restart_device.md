@@ -27,7 +27,7 @@ torch_npu.npu.restart_device(device_id, rebuild_all_resources=False, disable_ten
 
 ## 参数说明
 
-- **device_id** (`int`)：必选参数，指定需要恢复的NPU设备编号。例如`0`表示0号设备。
+- **device_id** (`int`)：必选参数，指定需要恢复的NPU逻辑设备编号，取值为`[0, torch.npu.device_count() - 1]`。例如`0`表示逻辑设备0。
 - **rebuild_all_resources** (`bool`)：可选参数，是否重建该device上的资源，默认为False。设置为True时，会恢复该device上的所有NPU stream，并联动`disable_tensor_unsafe_check`决定是否进行数据标脏。
 - **disable_tensor_unsafe_check** (`bool`)：可选参数，是否禁用数据标脏，默认为False。仅在`rebuild_all_resources=True`时生效。为False时将该device上的所有NPU Tensor标记为脏；为True时跳过标脏。
 

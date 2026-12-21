@@ -31,4 +31,4 @@ c10_npu::NPUStream c10_npu::getNPUStreamFromPool(c10::DeviceIndex device = -1)
 
 ## 参数说明
 
-device：DeviceIndex类型，可选参数，获取流的NPU设备ID，取值范围为有效的NPU设备编号，默认值为-1，取-1时表示使用当前NPU设备。
+device：DeviceIndex类型，可选参数，获取流的NPU设备ID，默认值为`-1`，表示使用当前NPU设备。显式编号取值为`[0, c10_npu::device_count() - 1]`，例如`0`表示逻辑设备0。

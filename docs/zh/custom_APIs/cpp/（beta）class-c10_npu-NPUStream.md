@@ -35,7 +35,9 @@ torch_npu/csrc/core/npu/NPUStream.h
 
     NPUStream构造函数，从指定流构造NPU流，不检测是否为NPU流，与c10::cuda::CUDAStream::CUDAStream(Unchecked, c10::Stream _stream_)相同。
 
-    stream：Stream类型，指定输入流。
+    stream：`c10::Stream`类型，指定要包装的输入流。
+
+带`Unchecked`的重载传入`NPUStream::UNCHECKED`作为第一个参数，直接包装已知属于NPU的流，跳过设备类型检查。
 
 - **c10_npu::NPUStream::\~NPUStream()**
 

@@ -93,13 +93,13 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
 - 所有场景下需满足通用维度约束：$K1=N2$、$K1<65536$、$K2<65536$、$M$轴在32Byte对齐后小于`torch.int32`的最大值。此外，$N1$与$K2$的对应关系由激活函数类型决定，`geglu/swiglu/reglu`要求$N1=2*K2$，`gelu/fastgelu/relu/silu`要求$N1=K2$。
 - 非量化场景不能输入量化参数和伪量化参数，量化场景不能输入伪量化参数，伪量化场景不能输入量化参数。
 - 量化场景参数类型：`x`为`torch.int8`、`weight1`、`weight2`为`torch.int8`、`bias1`、`bias2`为`torch.int32`、`scale`为`torch.float32`、`offset`为`torch.float32`，其余参数类型根据`y`不同分两种情况：
-    - `y`为`torch.float16`，`deq_scale`支持数据类型`torch.uint64`、`torch.int64`、`torch.float32`。
-    - `y`为`torch.bfloat16`，`deq_scale`支持数据类型`torch.bfloat16`。
+    - `y`为`torch.float16`，`deq_scale1`和`deq_scale2`支持的数据类型为`torch.uint64`、`torch.int64`、`torch.float32`。
+    - `y`为`torch.bfloat16`，`deq_scale1`和`deq_scale2`支持的数据类型为`torch.bfloat16`。
     - 要求`deq_scale1`与`deq_scale2`的数据类型保持一致。
 
 - 量化场景支持`scale`的perchannel模式参数类型：`x`为`torch.int8`、`weight1`、`weight2`为`torch.int8`、`bias1`、`bias2`为`torch.int32`、`scale`为`torch.float32`、`offset`为`torch.float32`，其余参数类型根据`y`不同分两种情况：
-    - `y`为`torch.float16`，`deq_scale`支持数据类型`torch.uint64`、`torch.int64`。
-    - `y`为`torch.bfloat16`，`deq_scale`支持数据类型`torch.bfloat16`。
+    - `y`为`torch.float16`，`deq_scale1`和`deq_scale2`支持的数据类型为`torch.uint64`、`torch.int64`。
+    - `y`为`torch.bfloat16`，`deq_scale1`和`deq_scale2`支持的数据类型为`torch.bfloat16`。
     - 要求`deq_scale1`与`deq_scale2`的数据类型保持一致。
 
 - 伪量化场景支持两种不同参数类型：
@@ -137,6 +137,7 @@ torch_npu.npu_ffn(x, weight1, weight2, activation, *, expert_tokens=None, expert
 - 图模式调用
 
     ```python
+    # 使用TorchAir编译两路权重参与的FFN计算，打印输出张量和形状。
     import torch
     import torch_npu
     import torchair as tng

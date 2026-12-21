@@ -25,7 +25,7 @@
   $$
 
   $$
-  \operatorname{RMSNorm}(x_i)=\frac{x_i}{\operatorname{RMS}(\mathbf{x})} gamma_i, \quad \text { where } \operatorname{RMS}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+epsilon}
+  \operatorname{RMSNorm}(x_i)=\frac{x_i}{\operatorname{RMS}(\mathbf{x})} \gamma_i, \quad \text { where } \operatorname{RMS}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+\epsilon}
   $$
 
 ## 函数原型
@@ -38,8 +38,8 @@ torch_npu.npu_add_rms_norm(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor, Ten
 
 - **x1**(`Tensor`)：必选参数，表示用于Add计算的第一个输入，对应公式中的$x1$。数据格式支持$ND$，支持空Tensor，支持非连续Tensor。数据类型支持`torch.float32`、`torch.float16`、`torch.bfloat16`。支持1-8维张量。
 - **x2**(`Tensor`)：必选参数，表示用于Add计算的第二个输入，对应公式中的$x2$。数据格式支持$ND$，支持空Tensor，支持非连续Tensor。数据类型支持`torch.float32`、`torch.float16`、`torch.bfloat16`。支持1-8维张量，shape和`x1`保持一致。
-- **gamma**(`Tensor`)：必选参数，表示RMSNorm的缩放因子（权重），对应公式中的$gamma$。数据格式支持$ND$，支持空Tensor，支持非连续Tensor。数据类型与`x1`的数据类型保持一致，shape要与`x1`需要norm的维度保持一致。
-- **epsilon**(`float`)：可选参数，表示添加到分母中的值，以确保数值稳定，对应公式中的$epsilon$。默认值为`1e-6`。
+- **gamma**(`Tensor`)：必选参数，表示RMSNorm的缩放因子（权重），对应公式中的$\gamma$。数据格式支持$ND$，支持空Tensor，支持非连续Tensor。数据类型与`x1`的数据类型保持一致，shape要与`x1`需要norm的维度保持一致。
+- **epsilon**(`float`)：可选参数，表示添加到分母中的值，以确保数值稳定，对应公式中的$\epsilon$。默认值为`1e-6`。
 
 ## 返回值说明
 
@@ -83,6 +83,7 @@ torch_npu.npu_add_rms_norm(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor, Ten
 - 图模式调用
 
     ```python
+    # 编译张量相加与RMSNorm。返回归一化输出、rstd和相加后的张量。
     import torch
     import torch_npu
     import torchair

@@ -42,7 +42,7 @@
         expert\_token\_cumsum\_or\_count[i]=Histogram(sorted\_expert\_idx)
         $$
 
-    4. 如果`quant_mode`不等于-1，计算量化结果：
+    4. 以下公式对应`quant_mode=0`的静态量化和`quant_mode=1`的INT8动态量化。其他量化模式见`quant_mode`参数说明。
         - 静态量化：
             $$
             quant\_result=round((x∗scale)+offset)
@@ -66,7 +66,7 @@
                 quant\_result = round((x * scale) / dynamic\_quant\_scale)
                 $$
   
-    5. 若活跃的expert范围为全专家范围时，按照scatter索引搬运token；反之按照gather索引搬运token。在`drop_pad_mode`为1时将每个专家需要处理的Token个数对齐为`expert_capacity`个，超过`expert_capacity`个的Token会被Drop，不足的会用0填充。得出`expanded_x`：
+    5. 若活跃的expert范围为全专家范围时，按照scatter索引搬运token；反之按照gather索引搬运token。在`drop_pad_mode`为1时将每个专家需要处理的Token个数对齐为`expert_capacity`个，超过`expert_capacity`个的Token会被Drop，不足的会用0填充。得出`expanded_x`。下式中的`scatter_row_idx`和`gather_row_idx`分别表示步骤2中按scatter或gather方式生成的`expanded_row_idx`。
         - 非量化场景
             - 按照Scatter索引搬运
                 $$
@@ -247,7 +247,7 @@
         def cpu_op_exec(x, expert_idx, scale=None, offset=None, expert_range=None, 
                         quant_mode=-1, row_idx_type=0, expert_tokens_num_flag=False, 
                         expert_tokens_num_type=0, drop_pad_mode=0, active_num=-1, 
-                        expert_capacity=-1, expert_num=None):
+                        expert_capacity=-1, *, expert_num):
             """
             CPU上MoeInitRoutingV2的等价计算逻辑
             
@@ -264,7 +264,7 @@
                 drop_pad_mode: drop_pad模式 (0或1)
                 active_num: 激活数量
                 expert_capacity: 专家容量
-                expert_num: 专家总数。省略时使用专家范围的右端点。
+                expert_num: 专家总数，与算子调用传入的`expert_num`一致。
                 
             返回:
                 expanded_x, expanded_row_idx, expert_tokens_count, expanded_scale
@@ -274,8 +274,6 @@
                 
             expert_start = expert_range[0]
             expert_end = expert_range[1]
-            if expert_num is None:
-                expert_num = expert_end
             num_rows = x.shape[0]
             h = x.shape[1]
             k = expert_idx.shape[-1]
@@ -638,8 +636,8 @@ torch_npu.npu_moe_init_routing_v2(x, expert_idx, *, scale=None, offset=None, act
     - 动态量化场景下不输入。
 
 - **active_num** (`int`)：可选参数，默认值为-1，表示总的最大处理row数，输出`expanded_x`只有这么多行是有效的。在dropless场景下，取值需大于等于-1；-1和0均表示按全部token处理，大于0时表示Active场景，约束所有专家共同处理token总量。
-- **expert_capacity** (`int`)：可选参数，默认值为-1，表示每个专家能够处理的tokens数，入参校验大于0小于NUM_ROWS。
-- **expert_num** (`int`)：可选参数，默认值为-1，表示专家数。`expert_tokens_num_type`为key_value模式时，取值范围为[0, 5120]；其他模式取值范围为[0, 10240]。
+- **expert_capacity** (`int`)：可选参数，表示每个专家能够处理的token数，默认值为`-1`。`drop_pad_mode=0`时不校验该参数。`drop_pad_mode=1`时，传入的容量需大于0且小于`NUM_ROWS`。
+- **expert_num** (`int`)：可选参数，表示专家数，函数签名的默认值为`-1`。`active_expert_range`只指定活跃区间，算子不会从该区间的右端点推断专家总数。显式传入专家数时，key_value模式的取值范围为[0, 5120]，其他模式为[0, 10240]。
 - **drop_pad_mode** (`int`)：可选参数，默认值为0，表示是否为drop_pad场景。0表示dropless场景，该场景下不校验`expert_capacity`。1表示drop_pad场景。
 - **expert_tokens_num_type** (`int`)：可选参数，默认值为0，表示直方图的不同模式。取值为0、1和2。0表示cumsum模式；1表示count模式，即输出的值为各个专家处理的token数量；2表示key_value模式，即输出的值为专家和对应专家处理token数量的键值对。
 - **expert_tokens_num_flag** (`bool`)：可选参数，默认值为False，取值为False和True，表示是否输出`expert_token_cumsum_or_count`。

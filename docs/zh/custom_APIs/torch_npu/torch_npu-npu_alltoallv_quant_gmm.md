@@ -252,6 +252,7 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
     - mx量化场景示例-mxfp8
 
         ```python
+        # 使用MXFP8做跨rank的token交换与分组矩阵乘，并按各输入对应的尺度类型解释缩放张量。
         import torch
         import torch_npu
         import torch.distributed as dist
@@ -480,8 +481,12 @@ torch_npu.npu_alltoallv_quant_gmm(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
                     mm_weight_quant_mode=_mm_weight_quant_mode,
                     gmm_x_dtype=_gmm_x_dtype,
                     gmm_weight_dtype=_gmm_weight_dtype,
+                    gmm_x_scale_dtype=_gmm_x_scale_dtype,
+                    gmm_weight_scale_dtype=_gmm_weight_scale_dtype,
                     mm_x_dtype=_mm_x_dtype,
-                    mm_weight_dtype=_mm_weight_dtype
+                    mm_weight_dtype=_mm_weight_dtype,
+                    mm_x_scale_dtype=_mm_x_scale_dtype,
+                    mm_weight_scale_dtype=_mm_weight_scale_dtype,
                 )
                 return gmm_y, mm_y, permute_out
 

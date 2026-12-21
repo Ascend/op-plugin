@@ -30,13 +30,14 @@ torch_npu.npu.is_autocast_enabled()
 
 ## 返回值说明
 
-`bool`
+`bool`。True表示NPU自动混合精度已启用，False表示未启用。
 
 ## 调用示例
 
 ```python
 import torch
 import torch_npu
-# 查询当前NPU autocast是否开启，返回布尔值。
-torch_npu.npu.is_autocast_enabled()
+# 查询当前NPU autocast是否开启。
+enabled = torch_npu.npu.is_autocast_enabled()
+print(enabled)
 ```

@@ -30,17 +30,17 @@ torch_npu.npu_clear_float_status(self) -> Tensor
 
 ## 参数说明
 
-**self**(`Tensor`)：数据类型为`torch.float32`的张量。
+**self**(`Tensor`)：必选参数，提供返回张量的设备和数据类型等属性，数据类型为`torch.float32`。
 
 ## 返回值说明
 
 `Tensor`
 
-一个包含8个`torch.float32`类型全零值的Tensor。
+形状为`(8,)`、数据类型为`torch.float32`的张量。接口通过设备上的状态清除操作生效。
 
 ## 调用示例
 
-清除设备浮点溢出状态。示例使用状态缓冲区调用该接口。
+清除设备浮点溢出状态。示例传入一个NPU张量以指定设备。
 
 ```python
 import torch, torch_npu

@@ -154,10 +154,11 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   - MX量化（MXFP4）
 
     ```python
+    # 使用MXFP4输入及其分组尺度计算矩阵乘，将结果原地累加至y。
     import torch
     import torch_npu
 
-    DEV = "npu:2"
+    DEV = "npu"
     M = 576
     N = 7168
     K = 512

@@ -155,17 +155,20 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
     - <term>Atlas A2系列产品</term>
 
         ```python
-        >>> import torch
-        >>> import torch_npu
-        >>>
-        >>> x = torch.randn(1, 1, 12).bfloat16().npu()
-        >>> scale = torch.tensor([0.1] * 12).bfloat16().npu()
-        >>> out = torch_npu.npu_quantize(x, scale, None, torch.qint8, -1, False)
-        >>> print(x)
+        import torch
+        import torch_npu
+
+        x = torch.randn(1, 1, 12).bfloat16().npu()
+        scale = torch.tensor([0.1] * 12).bfloat16().npu()
+        out = torch_npu.npu_quantize(x, scale, None, torch.qint8, -1, False)
+        print(x)
+        print(out)
+        ```
+
+        ```output
         tensor([[[ 0.9609,  1.3281, -0.6172,  0.5469, -1.1797, -1.1719, -0.7422,
                 0.9727, -0.9062, -0.0815, -0.8047,  1.0703]]], device='npu:0',
             dtype=torch.bfloat16)
-        >>> print(out)
         tensor([[[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]], device='npu:0',
             dtype=torch.int8)
         ```
@@ -174,13 +177,17 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
     - <term>Atlas推理系列产品</term>
 
         ```python
-        >>> import torch
-        >>> import torch_npu
-        >>>
-        >>> x = torch.randn((2, 3, 12), dtype=torch.float).npu()
-        >>> scale = torch.tensor(([3] * 12),dtype=torch.float).npu()
-        >>> out = torch_npu.npu_quantize(x, scale, None, torch.qint8, -1, False)
-        >>> print(x)
+        import torch
+        import torch_npu
+
+        x = torch.randn((2, 3, 12), dtype=torch.float).npu()
+        scale = torch.tensor(([3] * 12),dtype=torch.float).npu()
+        out = torch_npu.npu_quantize(x, scale, None, torch.qint8, -1, False)
+        print(x)
+        print(out)
+        ```
+
+        ```output
         tensor([[[-7.7834e-01, -1.0473e+00, -1.1155e+00,  1.2233e+00, -1.2271e+00,
                 -2.5612e+00, -1.8274e-01,  2.8293e+00,  1.9029e-01, -1.9333e+00,
                 -4.9270e-01, -1.0650e+00],
@@ -200,7 +207,6 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
                 [-1.2505e+00,  1.5474e+00, -7.4332e-02, -1.6657e+00,  1.3275e+00,
                 5.8914e-02,  8.4287e-01, -1.7109e+00,  1.8256e-01,  3.2937e-01,
                 2.4875e+00,  1.3921e+00]]], device='npu:0')
-        >>> print(out)
         tensor([[[-2, -3, -3,  4, -4, -8, -1,  8,  1, -6, -1, -3],
                 [-3,  0, -2, -1,  0, -1,  0, -2,  2, -1, -4, -1],
                 [ 0,  0, -3, -3,  0,  3,  0,  4,  3, -1,  0, -2]],
@@ -219,7 +225,6 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
     import torch
     import torch_npu
     import torchair as tng
-    from torchair.ge_concrete_graph import ge_apis as ge
     from torchair.configs.compiler_config import CompilerConfig
 
     x = torch.randn((2, 3, 12), dtype=torch.float16).npu()
@@ -232,8 +237,8 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         def __init__(self):
             super(Network, self).__init__()
 
-        def forward(self, x, scale, zero_points, dst_type, div_mode):
-            return torch_npu.npu_quantize(x, scale, zero_points=zero_points, dtype=dst_type, div_mode=div_mode)
+        def forward(self, x, scale, zero_points, dst_type, axis, div_mode):
+            return torch_npu.npu_quantize(x, scale, zero_points=zero_points, dtype=dst_type, axis=axis, div_mode=div_mode)
 
 
     model = Network()
@@ -241,7 +246,7 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
     npu_backend = tng.get_npu_backend(compiler_config=config)
     config.debug.graph_dump.type = 'pbtxt'
     model = torch.compile(model, fullgraph=True, backend=npu_backend, dynamic=True)
-    output_data = model(x, scale, None, dst_type=torch.qint8, div_mode=div_mode)
+    output_data = model(x, scale, None, dst_type=torch.qint8, axis=axis, div_mode=div_mode)
     print("shape of x:", x.shape)
     print("shape of output_data:", output_data.shape)
     print("x:", x)

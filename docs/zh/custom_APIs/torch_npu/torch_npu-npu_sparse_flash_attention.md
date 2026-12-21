@@ -152,6 +152,7 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
 - 单算子模式调用
 
     ```python
+    # 构造查询张量与KV缓存，稀疏索引指定各查询参与注意力计算的位置。
     import torch
     import torch_npu
     import numpy as np
@@ -161,7 +162,6 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
     scale_value = 0.041666666666666664
     sparse_block_size = 1
     sparse_block_count = 2048
-    t = 10
     b = 4
     s1 = 1
     s2 = 8192
@@ -169,8 +169,6 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
     n2 = 1
     dn = 512
     dr = 64
-    tile_size = 128
-    block_size = 256
     s2_act = 4096
     attention_mode = 2
     return_softmax_lse = False
@@ -219,7 +217,6 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
     scale_value = 0.041666666666666664
     sparse_block_size = 1
     sparse_block_count = 2048
-    t = 10
     b = 4
     s1 = 1
     s2 = 8192
@@ -227,8 +224,6 @@ torch_npu.npu_sparse_flash_attention(query, key, value, sparse_indices, scale_va
     n2 = 1
     dn = 512
     dr = 64
-    tile_size = 128
-    block_size = 256
     s2_act = 4096
     attention_mode = 2
     return_softmax_lse = False

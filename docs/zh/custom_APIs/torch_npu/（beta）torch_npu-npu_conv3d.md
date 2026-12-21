@@ -30,8 +30,8 @@ torch_npu.npu_conv3d(input, weight, bias, stride, padding, dilation, groups) -> 
 
 ## 参数说明
 
-- **input**（`Tensor`）：必选参数，输入张量，形状为(minibatch, in_channels, iT, iH, iW)。
-- **weight**（`Tensor`）：必选参数，卷积核张量，形状为(out_channels, in_channels/groups, kT, kH, kW)。
+- **input**（`Tensor`）：必选参数，输入张量，形状为`(minibatch, in_channels, iT, iH, iW)`。`iT`、`iH`、`iW`分别为输入的深度、高度和宽度。
+- **weight**（`Tensor`）：必选参数，卷积核张量，形状为`(out_channels, in_channels/groups, kT, kH, kW)`。`kT`、`kH`、`kW`分别为卷积核的深度、高度和宽度。
 - **bias**（`Tensor`）：必选参数。无偏置时传`None`，传入张量时形状为`(out_channels,)`。
 - **stride**（`List[int]`）：必选参数。按深度、高度和宽度指定卷积步长，各元素为正整数。
 - **padding**（`List[int]`）：必选参数。按深度、高度和宽度指定输入两侧的填充量，各元素为非负整数。

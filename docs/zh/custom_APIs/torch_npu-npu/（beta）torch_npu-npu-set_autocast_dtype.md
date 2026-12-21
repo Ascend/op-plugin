@@ -30,7 +30,7 @@ torch_npu.npu.set_autocast_dtype(dtype)
 
 ## 参数说明
 
-**dtype**（`torch.dtype`）：必填参数，指定AMP的目标数据类型，例如`torch.float16`。
+**dtype**（`torch.dtype`）：必填参数，指定AMP的目标数据类型，例如`torch.float16`。可调用`torch.npu.get_amp_supported_dtype()`查询当前设备支持的AMP数据类型。
 
 ## 调用示例
 

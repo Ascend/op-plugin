@@ -37,4 +37,4 @@ at::Tensor npu_dropout_gen_mask(const at::Tensor &self, at::IntArrayRef size, do
 - seed：int64_t类型，随机数的种子，影响生成的随机数序列。
 - offset：int64_t类型，随机数的偏移量，影响生成的随机数序列的位置。
 - parallel：可选bool参数，未指定时按True处理。True时在二级流生成掩码，False时使用当前流。
-- sync：可选bool参数，未指定时按False处理。parallel为True且sync为True时，同步原计算流。
+- sync：可选bool参数，未指定时按False处理。仅当parallel为True时读取该参数。设为True时同步原计算流，设为False时不执行该同步。

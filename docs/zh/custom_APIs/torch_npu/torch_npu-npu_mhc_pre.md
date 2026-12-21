@@ -8,7 +8,7 @@
 
 ## 功能说明
 
-- API功能：基于一系列计算得到mHC\(Manifold-Constrained Hyper-Connections\)架构中hidden层的H<sup>res</sup>和H<sup>post</sup>投影矩阵，以及Atten层或MLP层的输入矩阵h<sup>in</sup>。
+- API功能：基于一系列计算得到mHC\(Manifold-Constrained Hyper-Connections\)架构中hidden层的变换矩阵H<sup>res</sup>和H<sup>post</sup>（分别对应返回值`h_res`和`h_post`），以及Atten层或MLP层的输入矩阵h<sup>in</sup>。
 - 计算公式：
 
 $$
@@ -79,7 +79,6 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
     # 构造mHC的输入、投影矩阵及偏置，输出中间变换和经混合的张量，逐项查看形状。
     import torch
     import torch_npu
-    import numpy as np
     T=1024
     n=4
     D=2560
@@ -109,6 +108,7 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
     import warnings
     from torchair.core.utils import logger
     warnings.filterwarnings("ignore", category=DeprecationWarning)
+    # 设置图模式示例的算子执行配置，并开启TorchAir调试日志。
     logger.setLevel(logging.DEBUG)
     os.environ["ENABLE_ACLNN"] = "false"
     # 配置图模式config

@@ -71,6 +71,7 @@ torch_npu.npu_gelu_mul(input, *, approximate="none") -> Tensor
 
 ```python
 >>> import torch, torch_npu
+>>> # 对同一输入分别执行精确和近似GELU，两种结果的最后一维均为输入的一半。
 >>> shape = [100, 400]
 >>> input = torch.rand(shape, dtype=torch.float16).npu()
 

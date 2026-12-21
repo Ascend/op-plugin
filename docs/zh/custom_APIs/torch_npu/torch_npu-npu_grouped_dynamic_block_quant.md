@@ -79,6 +79,7 @@ torch_npu.npu_grouped_dynamic_block_quant(input, group_list, *, min_scale=0.0, r
 - 图模式调用
 
     ```python
+    # 将按组分块量化封装为模型并编译，分别查看量化结果和各块的尺度。
     import torch
     import torch_npu
     import torchair

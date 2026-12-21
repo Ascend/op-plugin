@@ -367,7 +367,10 @@ torch_npu.npu_moe_update_expert(expert_ids, eplb_table, *, expert_scales=None, p
                                                     scales=scales,
                                                     quant_mode=quant_mode,
                                                     global_bs=global_bs)
-            expand_x_npu, _, assist_info_for_combine_npu, _, ep_recv_counts_npu, tp_recv_counts_npu = output_dispatch_npu
+            (
+                expand_x_npu, _, assist_info_for_combine_npu, _,
+                ep_recv_counts_npu, tp_recv_counts_npu, _,
+            ) = output_dispatch_npu
             if expand_x_npu.dtype == torch.int8:
                 expand_x_npu = expand_x_npu.to(input_dtype)
             output_combine_npu = torch_npu.npu_moe_distribute_combine_v2(expand_x=expand_x_npu,

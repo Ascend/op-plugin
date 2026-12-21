@@ -65,6 +65,9 @@
       shared\_exp = \begin{cases} ceil(log_2(max_i(|V_i|))) - emax, & \text{如果尾数位的高比特前一/两位为1，且尾数不全为0} \\ floor(log_2(max_i(|V_i|))) - emax, & \text{否则} \end{cases}
       $$
       $$
+      mxscale = 2^{shared\_exp}
+      $$
+      $$
       P_i = cast\_to\_dst\_type(V_i/mxscale, round\_mode), \space i\space from\space 1\space to\space block\_size
       $$
       - 量化后的$P_i$按对应的$V_i$的位置组成输出`y`，`mxscale`按对应的`axis`维度上的分组组成输出`mxscale`。
@@ -106,10 +109,10 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 - **input** (`Tensor`)：必选参数，待量化的输入张量，数据类型支持`torch.float16`、`torch.bfloat16`、`torch.float32`，shape支持1-7维度，支持非连续的Tensor，数据格式支持$ND$。
 - **\***：代表其之前的变量是位置相关的，必须按照顺序输入；之后的变量是可选参数，位置无关，需要使用键值对赋值，不赋值会使用默认值。
 - **axis** (`int`)：可选参数，量化发生的轴，取值范围为[-D, D-1]，D为`input`的维数，默认值为-1。
-- **round_mode** (`str`)：可选参数，数据转换的模式，默认值为`"rint"`。
+- **round_mode** (`str`)：可选参数，指定量化结果转换为目标数据类型时的舍入模式。默认值为`"rint"`。`"rint"`就近舍入，等距时选择最低有效位为偶数的结果。`"round"`按四舍五入规则就近舍入。`"floor"`向负无穷方向舍入。
   - 当`dst_type`为`torch_npu.float4_e2m1fn_x2`或`torch_npu.float4_e1m2fn_x2`时，支持取值`"rint"`、`"floor"`、`"round"`。
   - 当`dst_type`为`torch.float8_e4m3fn`或`torch.float8_e5m2`时，仅支持取值`"rint"`。
-- **dst_type** (`torch.dtype`或`int`)：可选参数，指定量化后输出y的数据类型。支持的类型为`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`，默认值为`torch_npu.float4_e2m1fn_x2`。
+- **dst_type** (`torch.dtype`或`int`)：可选参数，指定量化后输出y的数据类型。支持的类型为`torch.float8_e5m2`、`torch.float8_e4m3fn`、`torch_npu.float4_e2m1fn_x2`、`torch_npu.float4_e1m2fn_x2`，默认值为`torch_npu.float4_e2m1fn_x2`。也可使用对应的整数枚举值，例如`291`（`torch.float8_e5m2`）、`292`（`torch.float8_e4m3fn`）、`296`（`torch_npu.float4_e2m1fn_x2`）和`297`（`torch_npu.float4_e1m2fn_x2`）。
 - **block_size** (`int`)：可选参数，指定每次量化的元素个数，当`scale_alg`不为3时必须是32的倍数，取值范围为(0, 1024]，默认值为32。当`scale_alg`为3时必须显式设置为16。当`scale_alg`为2时，仅支持取值32。当`input`的数据类型为`torch.float32`时，仅支持取值32，且`axis`对应的维度大小不能小于32。
 - **scale_alg** (`int`)：可选参数，指定计算`mxscale`的算法，默认值为0。取值范围：0代表场景1、1代表场景2、2代表场景3、3代表场景4（NVFP4）。
   - 当`dst_type`为`torch_npu.float4_e1m2fn_x2`时仅支持取值为0。

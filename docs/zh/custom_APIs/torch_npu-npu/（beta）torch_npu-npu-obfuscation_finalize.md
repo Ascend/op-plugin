@@ -51,18 +51,18 @@ torch_npu.npu.obfuscation_finalize(fd_to_close) -> Tensor
 import torch
 import torch_npu
 
-device = "npu:0"
-hidden_size = int(3584)
-cmd = 1
-data_type = torch.bfloat16
-model_obf_seed = 0
-data_obf_seed = 0
-thread_num = 4
-tp_rank = 0
-i = 0
-hidden_states = torch.randn((1024,3584), dtype=torch.bfloat16, device=device)
-obf_cft = 1.0
-fd = torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type=data_type, thread_num= thread_num, obf_coefficient=obf_cft)
-# 用初始化返回的socket连接符释放连接资源。
-torch_npu.npu.obfuscation_finalize(fd)
+
+def finalize_example(model_obf_seed_id, data_obf_seed_id):
+    # 浮点推理模式初始化使用已注册的模型和数据混淆因子ID。
+    torch.npu.set_device(0)
+    hidden_size = 3584
+    tp_rank = 0
+    cmd = 1
+    fd = torch_npu.npu.obfuscation_initialize(
+        hidden_size, tp_rank, cmd, data_type=torch.bfloat16,
+        model_obf_seed_id=model_obf_seed_id, data_obf_seed_id=data_obf_seed_id,
+        thread_num=4, obf_coefficient=1.0,
+    )
+    # 用初始化返回的socket连接符释放连接资源。
+    return torch_npu.npu.obfuscation_finalize(fd)
 ```

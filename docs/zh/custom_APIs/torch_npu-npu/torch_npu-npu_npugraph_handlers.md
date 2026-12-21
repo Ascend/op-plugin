@@ -115,6 +115,8 @@ def register_npu_graph_handler(op_names: str | list[str]): ...
 
 本示例展示如何自定义一个Handler，同时实现输出预分配（`prepare_capture`）、返回值格式调整（`postprocess_result`）、动态参数更新（`update_args`）以及kwargs自定义存储（`record_wrap_kwarg`）。
 
+使用此示例时，请将`my_namespace.my_custom_op`及其`.out`变体替换为已注册的自定义算子。`x`、`weight`和`seq_len`由调用方按算子签名提供，`new_seq_len`是重放时使用的序列长度。
+
 ```python
 import torch
 import torch_npu
@@ -123,7 +125,7 @@ from torch_npu.npu import (
     register_npu_graph_handler
 )
 
-@register_npu_graph_handler(["my_custom_op.default"])
+@register_npu_graph_handler(["my_custom_op", "my_custom_op.default"])
 class ComprehensiveOpHandler(NpuGraphOpHandler):
     # 定义参数映射：第 3 个参数 (index 2) 对应 update_input 中的 "seq_len"
     _OP_ARG_SPECS = {
