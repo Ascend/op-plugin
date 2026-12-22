@@ -204,7 +204,7 @@ stages:
             include:
               - branch: "master"
                 arch: "x86"
-                img: "pytorch_2.15.0_x86_64_builder:20261110"
+                img: "pytorch_master_x86_64_builder:20261123"
               - branch: "v2.10.0"
                 arch: "x86"
                 img: "pytorch_2.10.0_x86_64_builder:20261110"
@@ -216,7 +216,7 @@ stages:
                 img: "pytorch_2.12.0_x86_64_builder:20261110"
               - branch: "master"
                 arch: "arm"
-                img: "pytorch_2.15.0_aarch64_builder:20261110"
+                img: "pytorch_master_aarch64_builder:20261123"
               - branch: "v2.10.0"
                 arch: "arm"
                 img: "pytorch_2.10.0_aarch64_builder:20261110"
@@ -226,6 +226,37 @@ stages:
               - branch: "v2.12.0"
                 arch: "arm"
                 img: "pytorch_2.12.0_aarch64_builder:20261110"
+
+      Build_2630:
+        name: Build_2630
+        if : ${{ jobs.Detect_file_changes.outputs.need_build_ut == 'yes' && env.TARGET_BRANCH == '26.3.0' }}
+        uses: .gitcode/workflows/build_job.yml
+        with:
+          pytorch_branch: ${{ matrix.branch }}
+          CP_DOCKER_IMG: ${{ matrix.img }}
+          runs_on_arch: ${{ matrix.arch }}
+          runs_on_spec: "cpu=32"
+        strategy:
+          matrix:
+            include:
+              - branch: "v2.13.0"
+                arch: "x86"
+                img: "pytorch_2.13.0_x86_64_builder:20261110"
+              - branch: "v2.14.0"
+                arch: "x86"
+                img: "pytorch_2.14.0_x86_64_builder:20261110"
+              - branch: "v2.15.0"
+                arch: "x86"
+                img: "pytorch_2.15.0_x86_64_builder:20261110"
+              - branch: "v2.13.0"
+                arch: "arm"
+                img: "pytorch_2.13.0_aarch64_builder:20261110"
+              - branch: "v2.14.0"
+                arch: "arm"
+                img: "pytorch_2.14.0_aarch64_builder:20261110"
+              - branch: "v2.15.0"
+                arch: "arm"
+                img: "pytorch_2.15.0_aarch64_builder:20261110"
 
   stage_4:
     name: UT
@@ -244,11 +275,11 @@ stages:
           matrix:
             include:
               - branch: "master"
-                img: "pytorch_2.15.0_aarch64_test:cann-9.2.0-20261112"
+                img: "pytorch_master_aarch64_test:cann-9.2.0-20261202"
                 TEST_RANK: "1"
                 TEST_WORLD_SIZE: "2"
               - branch: "master"
-                img: "pytorch_2.15.0_aarch64_test:cann-9.2.0-20261112"
+                img: "pytorch_master_aarch64_test:cann-9.2.0-20261202"
                 TEST_RANK: "2"
                 TEST_WORLD_SIZE: "2"
               - branch: "v2.10.0"
@@ -257,6 +288,25 @@ stages:
                 img: "pytorch_2.11.0_a2_aarch64_builder:20260804"
               - branch: "v2.12.0"
                 img: "pytorch_2.12.0_a2_aarch64_builder:20260804"
+
+      UT_2630:
+        name: UT_2630
+        if : ${{ jobs.Detect_file_changes.outputs.need_build_ut == 'yes' && env.TARGET_BRANCH == '26.3.0' }}
+        uses: .gitcode/workflows/ut_job.yml
+        with:
+          pytorch_branch: ${{ matrix.branch }}
+          CP_DOCKER_IMG: ${{ matrix.img }}
+          TEST_RANK: ${{ matrix.TEST_RANK || '1' }}
+          TEST_WORLD_SIZE: ${{ matrix.TEST_WORLD_SIZE || '1' }}
+        strategy:
+          matrix:
+            include:
+              - branch: "v2.13.0"
+                img: "pytorch_2.13.0_aarch64_test:cann-9.2.0-20261203"
+              - branch: "v2.14.0"
+                img: "pytorch_2.14.0_aarch64_test:cann-9.2.0-20261203"
+              - branch: "v2.15.0"
+                img: "pytorch_2.15.0_aarch64_test:cann-9.2.0-20261202"
 
       UT_212_CPP:
         if : ${{ jobs.Detect_file_changes.outputs.need_build_ut == 'yes' && ( env.TARGET_BRANCH == 'master' || env.TARGET_BRANCH == '26.2.0' ) }}

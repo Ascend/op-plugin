@@ -19,7 +19,7 @@ python_path=$(dirname $(dirname $(readlink -f $(which python$py_version))))
 
 function torch_install_other() {
     if [ "${ARCH}" == "x86_64" ]; then
-        if [ "${1}" == "2.7.1" ] || [ "${1}" == "2.8.0" ] || [ "${1}" == "2.9.0" ] || [ "${1}" == "2.9.1" ] || [ "${1}" == "2.10.0" ] || [ "${1}" == "2.11.0" ] || [ "${1}" == "2.12.0" ]; then
+        if [ "${1}" == "2.7.1" ] || [ "${1}" == "2.8.0" ] || [ "${1}" == "2.9.0" ] || [ "${1}" == "2.9.1" ] || [ "${1}" == "2.10.0" ] || [ "${1}" == "2.11.0" ] || [ "${1}" == "2.12.0" ] || [ "${1}" == "2.13.0" ] || [ "${1}" == "2.14.0" ] || [ "${1}" == "2.15.0" ]; then
             wget --no-check-certificate --no-verbose -P "${WORKSPACE}" https://pytorch-package.obs.cn-north-4.myhuaweicloud.com/pta/torch/v${1}/torch-${1}%2Bcpu-cp${2}-cp${2}-manylinux_2_28_x86_64.whl
         else
             wget --no-check-certificate --no-verbose -P "${WORKSPACE}" https://pytorch-package.obs.cn-north-4.myhuaweicloud.com/pta/torch/v${1}/torch-${1}%2Bcpu-cp${2}-cp${2}-linux_x86_64.whl
@@ -27,7 +27,7 @@ function torch_install_other() {
     elif [ "${ARCH}" == "aarch64" ]; then
         if [ "${1}" == "2.6.0" ] || [ "${1}" == "2.7.1" ] || [ "${1}" == "2.8.0" ] || [ "${1}" == "2.9.0" ] || [ "${1}" == "2.10.0" ]; then
             wget --no-check-certificate --no-verbose -P "${WORKSPACE}" https://pytorch-package.obs.cn-north-4.myhuaweicloud.com/pta/torch/v${1}/torch-${1}-cp${2}-cp${2}-manylinux_2_28_aarch64.whl
-        elif [ "${1}" == "2.9.1" ] || [ "${1}" == "2.11.0" ] || [ "${1}" == "2.12.0" ]; then
+        elif [ "${1}" == "2.9.1" ] || [ "${1}" == "2.11.0" ] || [ "${1}" == "2.12.0" ] || [ "${1}" == "2.13.0" ] || [ "${1}" == "2.14.0" ] || [ "${1}" == "2.15.0" ]; then
             wget --no-check-certificate --no-verbose -P "${WORKSPACE}" https://pytorch-package.obs.cn-north-4.myhuaweicloud.com/pta/torch/v${1}/torch-${1}%2Bcpu-cp${2}-cp${2}-manylinux_2_28_aarch64.whl
         else
             wget --no-check-certificate --no-verbose -P "${WORKSPACE}" https://pytorch-package.obs.cn-north-4.myhuaweicloud.com/pta/torch/v${1}/torch-${1}-cp${2}-cp${2}-manylinux_2_17_aarch64.manylinux2014_aarch64.whl
