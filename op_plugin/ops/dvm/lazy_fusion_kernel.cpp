@@ -206,10 +206,18 @@ LazyFusionKernel* Manager::NewKernel() {
   return new LazyFusionKernel();
 }
 
+size_t MaxGraphOutputs() {
+  return g_lazy_fusion_manager.flags_.max_graph_outputs;
+}
+
+size_t MaxGraphOps() {
+  return g_lazy_fusion_manager.flags_.max_graph_ops;
+}
+
 LazyFusionKernel::LazyFusionKernel() {
   dvm::Kernel::Reset(dvm::KernelType::kEager, dvm::KernelFlag::kUnifyWS);
   inputs_.reserve(32);
-  outputs_.reserve(16);
+  outputs_.reserve(MaxGraphOutputs());
 }
 
 LazyFusionKernel::~LazyFusionKernel() {
@@ -310,26 +318,23 @@ bool LazyFusionKernel::MatchDvmOp(const DvmOp* dvm_op, const at::Tensor& tensor,
   return MatchTensorMeta(dvm_op->tensor_meta, tensor) && MatchDvmShape(dvm_op, shape);
 }
 
-void LazyFusionKernel::CacheDvmOp(
-    torch_npu::NPUStorageImpl* storage,
-    const at::Tensor& tensor,
-    const TensorMeta* tensor_meta,
-    dvm::NDObject* obj,
-    dvm::ShapeRef* shape,
-    bool reloadable_from_gm) {
+LazyFusionKernel::DvmOp* LazyFusionKernel::NewDvmOp() {
   if (dvm_ops_used_ == dvm_ops_.size()) {
     dvm_ops_.push_back(new DvmOp());
   }
-  auto p = dvm_ops_[dvm_ops_used_++];
-  p->op = obj;
-  if (tensor_meta != nullptr) {
-    p->tensor_meta = *tensor_meta;
-  } else {
-    CacheTensorMeta(&(p->tensor_meta), tensor);
-  }
-  CacheDvmShape(p, shape);
-  p->reloadable_from_gm = reloadable_from_gm;
-  storage->lazy_fusion_data_ = p;
+  return dvm_ops_[dvm_ops_used_++];
+}
+
+void LazyFusionKernel::CacheDvmOp(
+    torch_npu::NPUStorageImpl* storage,
+    DvmOp* entry,
+    dvm::NDObject* obj,
+    dvm::ShapeRef* shape,
+    bool reloadable_from_gm) {
+  entry->op = obj;
+  CacheDvmShape(entry, shape);
+  entry->reloadable_from_gm = reloadable_from_gm;
+  storage->lazy_fusion_data_ = entry;
 }
 
 // Input-side flush is decided before graph mutation; by the time Input() runs,
@@ -346,14 +351,15 @@ bool LazyFusionKernel::NeedFlushForInput(const at::Tensor& x, dvm::ShapeRef* sha
   return !MatchDvmOp(dvm_op, x, shape);
 }
 
-// Writable tensors are even stricter: anything other than the exact same tensor
-// is conservatively flushed to avoid aliasing/overlap write hazards.
+// A write to the same storage can race with pending GM loads of its old value.
+// Reuse across a write requires an exact match with a value produced in the graph.
 bool LazyFusionKernel::NeedFlushForWritableOutput(const at::Tensor& tensor) const {
   auto storage = torch_npu::NPUBridge::GetNpuStorageImpl(tensor);
   if (storage->lazy_fusion_data_ == nullptr) {
     return false;
   }
-  return !MatchDvmOp(static_cast<DvmOp*>(storage->lazy_fusion_data_), tensor, nullptr);
+  auto dvm_op = static_cast<const DvmOp*>(storage->lazy_fusion_data_);
+  return dvm_op->reloadable_from_gm || !MatchDvmOp(dvm_op, tensor, nullptr);
 }
 
 dvm::NDObject* LazyFusionKernel::Input(const at::Tensor& x, bool enable_cast, dvm::ShapeRef* shape) {
@@ -382,13 +388,18 @@ dvm::NDObject* LazyFusionKernel::Input(const at::Tensor& x, bool enable_cast, dv
     inputs_.push_back(new Load());
   }
   auto load = inputs_[input_used_++];
+  // The pooled entry stays alive through queued codegen and launch. Its
+  // physical sizes/strides are immutable, including after ClearGraphRefs().
+  auto* entry = NewDvmOp();
+  auto& meta = entry->tensor_meta;
+  CacheTensorMeta(&meta, x);
   if (shape != nullptr) {
     load->shape = *shape;
   } else {
-    auto ptr = GetShapeRef(x.sizes());
-    load->shape = *ptr;
+    load->shape.data = meta.sizes.data();
+    load->shape.size = meta.sizes.size();
   }
-  load->data_ptr = x.data_ptr();
+  load->data_ptr = meta.data_ptr;
   load->tensor = x;
   // Three cases:
   //   1) shape != nullptr  : caller provided a physical-shape override, e.g. matmul's
@@ -400,8 +411,8 @@ dvm::NDObject* LazyFusionKernel::Input(const at::Tensor& x, bool enable_cast, dv
   //                          → strided Load using the tensor's own strides.
   dvm::NDObject* load_op = nullptr;
   if (shape == nullptr && !x.is_contiguous()) {
-    auto stride_ptr = GetShapeRef(x.strides());
-    load->stride = *stride_ptr;
+    load->stride.data = meta.strides.data();
+    load->stride.size = meta.strides.size();
     load->has_stride = true;
     load_op = dvm::Kernel::Load(load->data_ptr, &(load->shape), &(load->stride), input_type);
     ASCEND_LOGD(
@@ -425,7 +436,8 @@ dvm::NDObject* LazyFusionKernel::Input(const at::Tensor& x, bool enable_cast, dv
   if (ShouldDump()) {
     dump_buf_ << "p" << (input_used_ - 1) << ": " << ToString(x) << "\n";
   }
-  CacheDvmOp(storage, x, nullptr, load_op, &(load->shape), true);
+  // Only a shape supplied by the caller is an override.
+  CacheDvmOp(storage, entry, load_op, shape, true);
   return cast_to_fp32 ? Cast(load_op, dvm::DType::kFloat32) : load_op;
 }
 
@@ -472,7 +484,8 @@ dvm::NDObject* LazyFusionKernel::ViewInput(
   // can re-Load with new shape/stride without flushing.
   auto req_shape = c10::IntArrayRef(shape->data, shape->size);
   auto req_stride = c10::IntArrayRef(stride->data, stride->size);
-  TensorMeta view_meta;
+  auto* entry = NewDvmOp();
+  auto& view_meta = entry->tensor_meta;
   view_meta.tensor_impl = base.unsafeGetTensorImpl();
   view_meta.data_ptr = data_ptr;
   view_meta.storage_offset = static_cast<int64_t>(
@@ -482,7 +495,7 @@ dvm::NDObject* LazyFusionKernel::ViewInput(
   view_meta.sizes.assign(req_shape.begin(), req_shape.end());
   view_meta.strides.assign(req_stride.begin(), req_stride.end());
   auto storage = torch_npu::NPUBridge::GetNpuStorageImpl(base);
-  CacheDvmOp(storage, base, &view_meta, load_op, shape, true);
+  CacheDvmOp(storage, entry, load_op, shape, true);
 
   return cast_to_fp32 ? Cast(load_op, dvm::DType::kFloat32) : load_op;
 }
@@ -519,14 +532,19 @@ void LazyFusionKernel::Output(const at::Tensor& tensor, dvm::NDObject* obj, bool
     for (int64_t i = static_cast<int64_t>(outputs_.size()) - 1; i >= 0; --i) {
       auto idx = static_cast<size_t>(i);
       if (MatchTensorMeta(outputs_[idx].tensor_meta, tensor)) {
-        outputs_[idx].skip = true;
+        if (!outputs_[idx].skip) {
+          outputs_[idx].skip = true;
+          --pending_output_count_;
+        }
         ASCEND_LOGD("dvm Output: inplace skip %%%zu, addr=%p", idx, tensor.data_ptr());
         break;
       }
     }
   }
-  auto& store = outputs_.emplace_back(obj, inplace, tensor);
-  CacheTensorMeta(&(store.tensor_meta), tensor);
+  auto* entry = NewDvmOp();
+  CacheTensorMeta(&entry->tensor_meta, tensor);
+  auto& store = outputs_.emplace_back(obj, inplace, tensor, entry->tensor_meta);
+  ++pending_output_count_;
   // Non-contiguous output (e.g. in-place on a strided view) needs a strided Store,
   // emitted in Flush via dvm::Kernel::Store(addr, op, stride) (DVM viewstore). The
   // output carries the SAME innermost-contiguous constraint as a view Load; for
@@ -550,7 +568,16 @@ void LazyFusionKernel::Output(const at::Tensor& tensor, dvm::NDObject* obj, bool
   if (ShouldDump()) {
     dump_buf_ << "%" << (outputs_.size() - 1) << ": " << ToString(tensor) << "\n";
   }
-  CacheDvmOp(storage, tensor, &(store.tensor_meta), obj, nullptr, false);
+  CacheDvmOp(storage, entry, obj, nullptr, false);
+}
+
+void LazyFusionKernel::DiscardExpiredOutputs() {
+  for (auto& output : outputs_) {
+    if (!output.skip && output.storage.expired()) {
+      output.skip = true;
+      --pending_output_count_;
+    }
+  }
 }
 
 void* LazyFusionKernel::Alloc(size_t size) {
@@ -575,7 +602,8 @@ void LazyFusionKernel::Flush() {
     return;
   }
   ASCEND_LOGI(
-      "dvm Flush: id=%zu, inputs=%zu, outputs=%zu, ops=%zu", id_, input_used_, outputs_.size(), dump_ops_.size());
+      "dvm Flush: id=%zu, inputs=%zu, outputs=%zu, pending_outputs=%zu, ops=%zu",
+      id_, input_used_, outputs_.size(), pending_output_count_, op_count_);
   RECORD_FUNCTION("DvmFlush", {});
   flushed_ = true;
   // Emit Store

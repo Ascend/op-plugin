@@ -51,9 +51,12 @@ class LazyFusionFlags {
   std::vector<std::string> enable_ops;
   std::vector<std::string> enable_ops_only;
 
-  // foreach launch-bound gate
+  // Maximum tensor count in a foreach call admitted to lazy fusion.
   uint64_t foreach_max_tensors{8};
-  uint64_t foreach_min_numel{65536};
+
+  // Graph size limits; values past what DVM can schedule fault the device.
+  uint64_t max_graph_outputs{16};
+  uint64_t max_graph_ops{64};
 };
 } // namespace lazy_fusion
 #endif // DVM_LAZY_FUSION_FLAGS_H

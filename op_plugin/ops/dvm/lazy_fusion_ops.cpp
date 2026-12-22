@@ -12,12 +12,13 @@
 // limitations under the License.
 
 #include <ATen/record_function.h>
+#include <algorithm>
+#include <cmath>
 #include <unordered_set>
 #include "op_plugin/DvmOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/ops/dvm/lazy_fusion_kernel.h"
 #include "torch_npu/csrc/core/npu/NpuVariables.h"
-#include "torch_npu/csrc/framework/utils/OpPreparation.h"
 
 namespace lazy_fusion {
 namespace {
@@ -62,6 +63,14 @@ bool IsSupportType(const at::ScalarType& type) {
   return IsFloatIntType(type) || type == at::ScalarType::Bool;
 }
 
+// A DLPack/from_blob import can wrap the same memory in a second StorageImpl.
+// The graph tracks aliases by StorageImpl, so leave non-simple data pointers
+// (a separate deleter context, including imported memory) to the native path.
+bool HasSimpleStorage(const at::Tensor& tensor) {
+  const auto& ptr = tensor.storage().data_ptr();
+  return ptr.get() == ptr.get_context();
+}
+
 bool InputCheck(
     const at::Tensor& x,
     const std::function<bool(const at::ScalarType& type)>& type_check = IsFloatType,
@@ -74,7 +83,7 @@ bool InputCheck(
       return false;
     }
   }
-  return torch_npu::utils::is_npu(x) && type_check(x.scalar_type());
+  return torch_npu::utils::is_npu(x) && type_check(x.scalar_type()) && HasSimpleStorage(x);
 }
 
 bool IsCPUScalar(const at::Tensor& x) {
@@ -88,7 +97,7 @@ bool IsCPUScalar(const at::Tensor& x) {
 // open-code partial device checks at call sites, otherwise a non-NPU tensor can
 // slip into k->Input/k->Output and cause an invalid execution path.
 bool NpuCheck(const at::Tensor& x) {
-  return x.defined() && torch_npu::utils::is_npu(x);
+  return x.defined() && torch_npu::utils::is_npu(x) && HasSimpleStorage(x);
 }
 
 bool NpuCheck(const c10::optional<at::Tensor>& x) {
@@ -199,14 +208,8 @@ void PrepareFusionInputs(const Args&... inputs) {
   (PrepareFusionInput(inputs), ...);
 }
 
-// Call this for every tensor that the current op may overwrite in place through
-// k->Output(tensor, ..., true) or an out= style writable output. Writable tensors
-// are stricter than read-only inputs: anything other than the exact same tensor
-// metadata is conservatively flushed before the current op is added to the graph.
-//
-// Typical cases that should call PrepareWritableOutput:
-//   - inplace ops such as add_, mul_, exp_, _foreach_sqrt_
-//   - out= variants that write into a user-provided tensor
+// An inplace op can reuse an exact match for a pending producer. Output(..., true)
+// skips the superseded Store. Flush pending GM reads and mismatched aliases.
 //
 // Typical cases that do not need it:
 //   - ops that return a freshly allocated tensor through k->Output(obj, shape, options)
@@ -235,6 +238,15 @@ void PrepareWritableOutput(at::TensorList tensors) {
   }
 }
 
+// An out= op can overwrite a value without consuming it.
+// Submit prior accesses before a split can reorder the write ahead of a reader.
+void PrepareOut(const at::Tensor& out) {
+  if (!g_lazy_fusion_manager.Empty() &&
+      torch_npu::NPUBridge::GetNpuStorageImpl(out)->lazy_fusion_data_ != nullptr) {
+    LazyFusionFlush();
+  }
+}
+
 bool AddScalar(const at::Tensor& self, const at::Scalar& other, const at::Scalar& alpha, at::Tensor* out);
 
 // DVM Store cannot resize self. Check broadcastability into self without
@@ -252,6 +264,15 @@ bool CanBroadcastInplace(const at::Tensor& self, const at::Tensor& other) {
     }
   }
   return true;
+}
+
+void PreparePointwiseSelf(const at::Tensor& self, bool inplace) {
+  // Writable validation already covers a non-reloadable alias miss on self.
+  if (inplace) {
+    PrepareWritableOutput(self);
+  } else {
+    PrepareFusionInput(self);
+  }
 }
 
 bool Add(const at::Tensor& self, const at::Tensor& other, const at::Scalar& alpha, at::Tensor* out = nullptr) {
@@ -274,18 +295,18 @@ bool Add(const at::Tensor& self, const at::Tensor& other, const at::Scalar& alph
   if (out == nullptr && !CanBroadcastInplace(self, other)) {
     return false;
   }
-  if (out == nullptr) {
-    PrepareWritableOutput(self);
-    at_npu::native::OpPreparation::check_memory({self, other}, {self});
-  }
-  PrepareFusionInputs(self, other);
+  PreparePointwiseSelf(self, out == nullptr);
+  PrepareFusionInput(other);
   auto k = g_lazy_fusion_manager.Get();
-  auto result_type = at::native::result_type(self, other);
-  auto compute_type = result_type == at::ScalarType::BFloat16 ? dvm::DType::kFloat32 : k->TransType(result_type);
+  const bool fp32 = self.scalar_type() == at::kFloat && other.scalar_type() == at::kFloat;
+  auto result_type = fp32 ? at::kFloat : at::native::result_type(self, other);
   auto self_obj = k->Input(self);
   auto other_obj = k->Input(other);
-  self_obj = k->Cast(self_obj, compute_type);
-  other_obj = k->Cast(other_obj, compute_type);
+  if (!fp32) {
+    auto compute_type = result_type == at::kBFloat16 ? dvm::DType::kFloat32 : k->TransType(result_type);
+    self_obj = k->Cast(self_obj, compute_type);
+    other_obj = k->Cast(other_obj, compute_type);
+  }
   if (scalar != 1.0f) {
     other_obj = k->Binary<dvm::BinaryType::kMul>(other_obj, scalar);
   }
@@ -317,11 +338,8 @@ bool Sub(const at::Tensor& self, const at::Tensor& other, const at::Scalar& alph
   if (out == nullptr && !CanBroadcastInplace(self, other)) {
     return false;
   }
-  if (out == nullptr) {
-    PrepareWritableOutput(self);
-    at_npu::native::OpPreparation::check_memory({self, other}, {self});
-  }
-  PrepareFusionInputs(self, other);
+  PreparePointwiseSelf(self, out == nullptr);
+  PrepareFusionInput(other);
   auto k = g_lazy_fusion_manager.Get();
   auto result_type = at::native::result_type(self, other);
   auto compute_type =
@@ -361,15 +379,16 @@ bool BinaryScalar(
   } else {
     return false;
   }
-  if (out == nullptr) {
-    PrepareWritableOutput(self);
-  }
-  PrepareFusionInput(self);
+  PreparePointwiseSelf(self, out == nullptr);
   auto k = g_lazy_fusion_manager.Get();
-  auto result_type = at::native::result_type(self, other);
-  auto compute_type = result_type == at::ScalarType::BFloat16 ? dvm::DType::kFloat32 : k->TransType(result_type);
+  // Neither a Long nor a Double scalar promotes a float tensor.
+  const bool fp32 = self.scalar_type() == at::kFloat;
+  auto result_type = fp32 ? at::kFloat : at::native::result_type(self, other);
   auto self_obj = k->Input(self);
-  self_obj = k->Cast(self_obj, compute_type);
+  if (!fp32) {
+    auto compute_type = result_type == at::kBFloat16 ? dvm::DType::kFloat32 : k->TransType(result_type);
+    self_obj = k->Cast(self_obj, compute_type);
+  }
   if (op_type == dvm::BinaryOpType::kAdd || op_type == dvm::BinaryOpType::kSub) {
     // aclnn add_scalar/sub_scalar round the scalar to the input dtype before
     // the op. Mul/Div keep fp32. Match aclnn here so DVM ON == DVM OFF.
@@ -427,10 +446,8 @@ bool BinaryTensor(
   if (out == nullptr && !CanBroadcastInplace(self, other)) {
     return false;
   }
-  if (out == nullptr) {
-    PrepareWritableOutput(self);
-  }
-  PrepareFusionInputs(self, other);
+  PreparePointwiseSelf(self, out == nullptr);
+  PrepareFusionInput(other);
   auto k = g_lazy_fusion_manager.Get();
   auto self_obj = k->Input(self);
   auto other_obj = k->Input(other);
@@ -453,19 +470,10 @@ bool BinaryTensor(
   return true;
 }
 
-// Keep the DVM path only when the list is short or every tensor is large enough to be
-// compute/bandwidth-bound; otherwise bail so the caller falls back to native.
+// ACLNN can process multiple tensors in one kernel. Limit DVM to short lists.
 bool ForeachWorthFusing(at::TensorList self) {
   const auto& flags = g_lazy_fusion_manager.flags_;
-  if (self.size() <= flags.foreach_max_tensors) {
-    return true;
-  }
-  for (const auto& t : self) {
-    if (static_cast<size_t>(t.numel()) < flags.foreach_min_numel) {
-      return false;
-    }
-  }
-  return true;
+  return !self.empty() && self.size() <= flags.foreach_max_tensors && self.size() <= MaxGraphOutputs();
 }
 
 bool ForeachBinaryScalar(at::TensorList self, const at::Scalar& scalar, dvm::BinaryOpType op_type) {
@@ -491,7 +499,7 @@ bool ForeachBinaryScalar(at::TensorList self, const at::Scalar& scalar, dvm::Bin
     return false;
   }
   PrepareWritableOutput(self);
-  auto k = g_lazy_fusion_manager.Get();
+  auto k = g_lazy_fusion_manager.Get(self.size());
   for (size_t i = 0; i < self.size(); ++i) {
     auto out_obj = k->Binary(op_type, k->Input(self[i]), scalar_value);
     k->Output(self[i], out_obj, true);
@@ -518,7 +526,7 @@ bool ForeachBinaryScalar(at::TensorList self, at::ArrayRef<at::Scalar> scalars, 
     return false;
   }
   PrepareWritableOutput(self);
-  auto k = g_lazy_fusion_manager.Get();
+  auto k = g_lazy_fusion_manager.Get(self.size());
   for (size_t i = 0; i < self.size(); ++i) {
     auto out_obj = k->Binary(op_type, k->Input(self[i]), scalar_values[i]);
     k->Output(self[i], out_obj, true);
@@ -556,7 +564,7 @@ bool ForeachAddc(
   }
   PrepareWritableOutput(input);
   PrepareFusionInputs(tensors1, tensors2);
-  auto k = g_lazy_fusion_manager.Get();
+  auto k = g_lazy_fusion_manager.Get(input.size());
   for (size_t i = 0; i < input.size(); ++i) {
     auto t1 = k->Input(input[i]);
     auto t2 = k->Input(tensors1[i]);
@@ -571,14 +579,50 @@ bool ForeachAddc(
   return true;
 }
 
+// AdamW often passes the same step size for every parameter. The ScalarList
+// fallback launches one addcdiv_ per tensor, while Scalar batches them in ACLNN.
+bool CanBatchAddcdiv(
+    at::TensorList input,
+    at::TensorList tensors1,
+    at::TensorList tensors2,
+    at::ArrayRef<at::Scalar> scalars) {
+  const auto n = input.size();
+  if (n == 0 || tensors1.size() != n || tensors2.size() != n || scalars.size() != n ||
+      !scalars[0].isFloatingPoint() || scalars[0].isSymbolic()) {
+    return false;
+  }
+  const double value = scalars[0].toDouble();
+  if (!std::isnormal(static_cast<float>(value))) {
+    return false;
+  }
+  // Keep the storage keys together to avoid a hash-node allocation per tensor.
+  std::vector<const c10::StorageImpl*> storages;
+  storages.reserve(3 * n);
+  for (size_t i = 0; i < n; ++i) {
+    if (!scalars[i].isFloatingPoint() || scalars[i].isSymbolic() || scalars[i].toDouble() != value) {
+      return false;
+    }
+    for (const auto& list : {input, tensors1, tensors2}) {
+      const auto& t = list[i];
+      if (!t.defined() || t.scalar_type() != at::kFloat || !t.is_contiguous() || !NpuCheck(t) ||
+          t.device() != input[0].device() || !t.sizes().equals(input[i].sizes())) {
+        return false;
+      }
+      storages.push_back(t.storage().unsafeGetStorageImpl());
+    }
+  }
+  std::sort(storages.begin(), storages.end(), std::less<const c10::StorageImpl*>());
+  return std::adjacent_find(storages.begin(), storages.end()) == storages.end();
+}
+
 bool ForeachAddc(
     const at::TensorList input,
     const at::TensorList tensors1,
     const at::TensorList tensors2,
     at::ArrayRef<at::Scalar> scalars,
     dvm::BinaryOpType op_type) {
-  // op-plugin does NOT group natively (always per-tensor addcdiv_)
-  if (tensors1.size() != input.size() || tensors2.size() != input.size() || scalars.size() != input.size()) {
+  if (!ForeachWorthFusing(input) || tensors1.size() != input.size() ||
+      tensors2.size() != input.size() || scalars.size() != input.size()) {
     return false;
   }
   std::vector<float> scalar_values(scalars.size());
@@ -599,7 +643,7 @@ bool ForeachAddc(
   }
   PrepareWritableOutput(input);
   PrepareFusionInputs(tensors1, tensors2);
-  auto k = g_lazy_fusion_manager.Get();
+  auto k = g_lazy_fusion_manager.Get(input.size());
   for (size_t i = 0; i < input.size(); ++i) {
     auto t1 = k->Input(input[i]);
     auto t2 = k->Input(tensors1[i]);
@@ -706,14 +750,18 @@ at::Tensor MatMul(const at::Tensor& x_tensor, const at::Tensor& y_tensor, bool t
   return k->Output(out_obj, k->GetShape(out_obj), x_tensor.options().dtype(x_tensor.scalar_type()));
 }
 
+// This hook runs after an op has added its outputs. Enforce graph limits even without dumping.
 template <typename... Args>
-void DumpOp(const std::string& op_name, const Args&... inputs) {
-  RECORD_FUNCTION(std::string("Dvm::") + op_name, {});
-  if (g_lazy_fusion_manager.flags_.dump_as_text) {
-    auto k = g_lazy_fusion_manager.Get();
-    if (k->ShouldDump()) {
+void DumpOp(const char* op_name, const Args&... inputs) {
+  auto k = g_lazy_fusion_manager.Current();
+  {
+    RECORD_FUNCTION(std::string("Dvm::") + op_name, {});
+    if (k != nullptr && k->ShouldDump()) {
       k->DumpOp(op_name, inputs...);
     }
+  }
+  if (k != nullptr && k->RecordOpAndCheckLimit()) {
+    LazyFusionFlush();
   }
 }
 } // namespace
@@ -797,7 +845,6 @@ at::Tensor& exp_(at::Tensor& self) {
   auto out_obj = k->Unary<dvm::UnaryType::kExp>(k->Input(self));
   k->Output(self, out_obj, true);
   DumpOp("exp_", self);
-  LazyFusionFlush();
   return self;
 }
 
@@ -841,7 +888,6 @@ at::Tensor& add_(at::Tensor& self, const at::Tensor& other, const at::Scalar& al
     return op_api::add_(self, other, alpha);
   }
   DumpOp("add_", self, other, alpha);
-  LazyFusionFlush();
   return self;
 }
 
@@ -861,7 +907,6 @@ at::Tensor& sub_(at::Tensor& self, const at::Tensor& other, const at::Scalar& al
     return op_api::sub_(self, other, alpha);
   }
   DumpOp("sub_", self, other, alpha);
-  LazyFusionFlush();
   return self;
 }
 
@@ -891,7 +936,6 @@ at::Tensor& mul_(at::Tensor& self, const at::Scalar& other) {
     return op_api::mul_(self, other);
   }
   DumpOp("mul_", self, other);
-  LazyFusionFlush();
   return self;
 }
 
@@ -901,7 +945,6 @@ at::Tensor& mul_(at::Tensor& self, const at::Tensor& other) {
     return op_api::mul_(self, other);
   }
   DumpOp("mul_", self, other);
-  LazyFusionFlush();
   return self;
 }
 
@@ -931,7 +974,6 @@ at::Tensor& div_(at::Tensor& self, const at::Scalar& other) {
     return op_api::div_(self, other);
   }
   DumpOp("div_", self, other);
-  LazyFusionFlush();
   return self;
 }
 
@@ -941,7 +983,6 @@ at::Tensor& div_(at::Tensor& self, const at::Tensor& other) {
     return op_api::div_(self, other);
   }
   DumpOp("div_", self, other);
-  LazyFusionFlush();
   return self;
 }
 
@@ -972,7 +1013,6 @@ at::Tensor& pow_(at::Tensor& self, const at::Scalar& exponent) {
     return op_api::pow_(self, exponent);
   }
   DumpOp("pow_", self, exponent);
-  LazyFusionFlush();
   return self;
 }
 
@@ -982,7 +1022,6 @@ at::Tensor& pow_(at::Tensor& self, const at::Tensor& exponent) {
     return op_api::pow_(self, exponent);
   }
   DumpOp("pow_", self, exponent);
-  LazyFusionFlush();
   return self;
 }
 
@@ -1000,10 +1039,7 @@ bool FloorDivideScalar(const at::Tensor& self, const at::Scalar& other, at::Tens
   } else {
     return false;
   }
-  if (out == nullptr) {
-    PrepareWritableOutput(self);
-  }
-  PrepareFusionInput(self);
+  PreparePointwiseSelf(self, out == nullptr);
   auto k = g_lazy_fusion_manager.Get();
   auto compute_type =
       self.scalar_type() == at::ScalarType::BFloat16 ? dvm::DType::kFloat32 : k->TransType(self.scalar_type());
@@ -1030,10 +1066,8 @@ bool FloorDivideTensor(const at::Tensor& self, const at::Tensor& other, at::Tens
   if (out == nullptr && !CanBroadcastInplace(self, other)) {
     return false;
   }
-  if (out == nullptr) {
-    PrepareWritableOutput(self);
-  }
-  PrepareFusionInputs(self, other);
+  PreparePointwiseSelf(self, out == nullptr);
+  PrepareFusionInput(other);
   auto k = g_lazy_fusion_manager.Get();
   auto self_obj = k->Input(self);
   auto other_obj = k->Input(other);
@@ -1080,7 +1114,6 @@ at::Tensor& floor_divide_(at::Tensor& self, const at::Tensor& other) {
     return op_api::floor_divide_(self, other);
   }
   DumpOp("floor_divide_", self, other);
-  LazyFusionFlush();
   return self;
 }
 
@@ -1090,7 +1123,6 @@ at::Tensor& floor_divide_(at::Tensor& self, const at::Scalar& other) {
     return op_api::floor_divide_(self, other);
   }
   DumpOp("floor_divide_", self, other);
-  LazyFusionFlush();
   return self;
 }
 
@@ -1100,7 +1132,7 @@ at::Tensor& floor_divide_out(const at::Tensor& self, const at::Tensor& other, at
       !InputCheck(other, IsFloatType, /*allow_non_contig=*/true)) {
     return op_api::floor_divide_out(self, other, out);
   }
-  PrepareWritableOutput(out);
+  PrepareOut(out);
   PrepareFusionInputs(self, other);
   auto k = g_lazy_fusion_manager.Get();
   auto self_obj = k->Input(self);
@@ -1265,8 +1297,7 @@ at::Tensor minimum(const at::Tensor& self, const at::Tensor& other) {
 // ===================== Select =====================
 at::Tensor where(const at::Tensor& condition, const at::Tensor& self, const at::Tensor& other) {
   static auto enable = IsEnabled("where");
-  auto cond_ok = condition.defined() && condition.is_contiguous() && torch_npu::utils::is_npu(condition) &&
-      condition.scalar_type() == at::ScalarType::Bool;
+  auto cond_ok = NpuCheck(condition) && condition.is_contiguous() && condition.scalar_type() == at::ScalarType::Bool;
   if (!enable || !cond_ok || !InputCheck(self, IsFloatType, /*allow_non_contig=*/true) ||
       !InputCheck(other, IsFloatType, /*allow_non_contig=*/true)) {
     return op_api::where(condition, self, other);
@@ -1291,8 +1322,7 @@ at::Tensor where(const at::Tensor& condition, const at::Tensor& self, const at::
 
 at::Tensor& where_out(const at::Tensor& condition, const at::Tensor& self, const at::Tensor& other, at::Tensor& out) {
   static auto enable = IsEnabled("where");
-  auto cond_ok = condition.defined() && condition.is_contiguous() && torch_npu::utils::is_npu(condition) &&
-      condition.scalar_type() == at::ScalarType::Bool;
+  auto cond_ok = NpuCheck(condition) && condition.is_contiguous() && condition.scalar_type() == at::ScalarType::Bool;
   if (!enable || !cond_ok || !InputCheck(self, IsFloatType) || !InputCheck(other, IsFloatType) || !OutputCheck(out)) {
     return op_api::where_out(condition, self, other, out);
   }
@@ -1302,7 +1332,7 @@ at::Tensor& where_out(const at::Tensor& condition, const at::Tensor& self, const
       out.scalar_type() != at::native::result_type(self, other)) {
     return op_api::where_out(condition, self, other, out);
   }
-  PrepareWritableOutput(out);
+  PrepareOut(out);
   PrepareFusionInputs(condition, self, other);
   auto k = g_lazy_fusion_manager.Get();
   auto cond_obj = k->Input(condition);
@@ -1390,7 +1420,6 @@ at::Tensor& tanh_(at::Tensor& self) {
   auto out_obj = BuildClampedTanhFp32(k, x);
   k->Output(self, out_obj, true);
   DumpOp("tanh_", self);
-  LazyFusionFlush();
   return self;
 }
 
@@ -1422,7 +1451,7 @@ at::Tensor& gelu_out(const at::Tensor& self, std::string_view approximate, at::T
       approximate != "tanh" || out.sizes() != self.sizes() || out.scalar_type() != self.scalar_type()) {
     return op_api::gelu_out(self, approximate, out);
   }
-  PrepareWritableOutput(out);
+  PrepareOut(out);
   PrepareFusionInput(self);
   auto k = g_lazy_fusion_manager.Get();
   constexpr float kGeluCoeffA = 0.044715f;
@@ -1442,6 +1471,7 @@ at::Tensor& gelu_out(const at::Tensor& self, std::string_view approximate, at::T
   auto obj = k->Binary<dvm::BinaryType::kMul>(div, exp_min_y_0);
   k->Output(out, obj, false);
   DumpOp("gelu", self, approximate);
+  LazyFusionFlush();
   return out;
 }
 
@@ -1508,7 +1538,6 @@ at::Tensor& relu_(at::Tensor& self) {
   auto out_obj = k->Binary<dvm::BinaryType::kMaximum>(k->Input(self), 0.0f);
   k->Output(self, out_obj, true);
   DumpOp("relu_", self);
-  LazyFusionFlush();
   return self;
 }
 
@@ -1517,10 +1546,7 @@ bool LeakyRelu(const at::Tensor& self, const at::Scalar& negative_slope, at::Ten
   if (!InputCheck(self, IsFloatType, /*allow_non_contig=*/true) || !GetScalarValue(negative_slope, &slope)) {
     return false;
   }
-  if (out == nullptr) {
-    PrepareWritableOutput(self);
-  }
-  PrepareFusionInput(self);
+  PreparePointwiseSelf(self, out == nullptr);
   auto k = g_lazy_fusion_manager.Get();
   auto input_obj = k->Input(self);
   // LeakyReLU:
@@ -1557,7 +1583,6 @@ at::Tensor& leaky_relu_(at::Tensor& self, const at::Scalar& negative_slope) {
     return op_api::leaky_relu_(self, negative_slope);
   }
   DumpOp("leaky_relu_", self, negative_slope);
-  LazyFusionFlush();
   return self;
 }
 
@@ -1790,7 +1815,7 @@ bool BatchNormVectorCheck(const c10::optional<at::Tensor>& tensor, int64_t chann
     return op_api::batch_norm_stats(input, eps);
   }
   auto x = input.contiguous();
-  auto k = g_lazy_fusion_manager.Get();
+  auto k = g_lazy_fusion_manager.Get(2);
   auto axis_ref = k->GetShapeRef(axis);
   auto input_obj = k->Input(x);
   float coef = 1.0f / static_cast<float>(count);
@@ -1987,10 +2012,48 @@ at::Tensor batch_norm_backward_elemt(
 }
 
 // ===================== Reduce =====================
+namespace {
+// Leave invalid and duplicate axes to the native implementation, including
+// its diagnostics. Scalars have no axis for DVM to normalize.
+bool GetSumAxes(int64_t ndim, at::OptionalIntArrayRef dim, ShapeVector& axis) {
+  if (ndim == 0) {
+    return false;
+  }
+  axis.reserve(ndim);
+  if (!dim.has_value() || dim->empty()) {
+    for (int64_t i = 0; i < ndim; ++i) {
+      axis.push_back(i);
+    }
+    return true;
+  }
+  for (auto d : *dim) {
+    if (d < -ndim || d >= ndim) {
+      return false;
+    }
+    d = d < 0 ? d + ndim : d;
+    if (std::find(axis.begin(), axis.end(), d) != axis.end()) {
+      return false;
+    }
+    axis.push_back(d);
+  }
+  return true;
+}
+
+dvm::NDObject* CastSumInput(LazyFusionKernel* k, const at::Tensor& self, at::ScalarType out_type) {
+  auto input_obj = k->Input(self);
+  // An explicit lower-precision dtype converts the input before accumulation.
+  if (out_type != at::ScalarType::Float && out_type != self.scalar_type()) {
+    input_obj = k->Cast(input_obj, k->TransType(out_type));
+  }
+  return k->Cast(input_obj, dvm::DType::kFloat32);
+}
+} // namespace
+
 at::Tensor sum(const at::Tensor& self, c10::optional<at::ScalarType> dtype) {
   static auto enable = IsEnabled("sum", Level::kO2);
   auto out_type = dtype.has_value() ? dtype.value() : self.scalar_type();
-  if (!enable || out_type != at::ScalarType::Float || !InputCheck(self, IsFloatType, /*allow_non_contig=*/true)) {
+  if (!enable || self.dim() == 0 || !IsFloatType(out_type) ||
+      !InputCheck(self, IsFloatType, /*allow_non_contig=*/true)) {
     return op_api::sum(self, dtype);
   }
   PrepareFusionInput(self);
@@ -1999,8 +2062,7 @@ at::Tensor sum(const at::Tensor& self, c10::optional<at::ScalarType> dtype) {
     axis[i] = i;
   }
   auto k = g_lazy_fusion_manager.Get();
-  auto input_obj = k->Input(self);
-  input_obj = k->Cast(input_obj, dvm::DType::kFloat32);
+  auto input_obj = CastSumInput(k, self, out_type);
   auto out_obj = k->Reduce<dvm::ReduceType::kSum>(input_obj, k->GetShapeRef(axis), false);
   auto out = k->Output(out_obj, k->GetShape(out_obj), self.options().dtype(out_type));
   DumpOp("sum", self, dtype);
@@ -2011,25 +2073,16 @@ at::Tensor sum(const at::Tensor& self, c10::optional<at::ScalarType> dtype) {
 at::Tensor sum(const at::Tensor& self, at::OptionalIntArrayRef dim, bool keepdim, c10::optional<at::ScalarType> dtype) {
   static auto enable = IsEnabled("sum", Level::kO2);
   auto out_type = dtype.has_value() ? dtype.value() : self.scalar_type();
-  if (!enable || out_type != at::ScalarType::Float || !InputCheck(self, IsFloatType, /*allow_non_contig=*/true)) {
+  if (!enable || !IsFloatType(out_type) || !InputCheck(self, IsFloatType, /*allow_non_contig=*/true)) {
+    return op_api::sum(self, dim, keepdim, dtype);
+  }
+  ShapeVector axis;
+  if (!GetSumAxes(self.dim(), dim, axis)) {
     return op_api::sum(self, dim, keepdim, dtype);
   }
   PrepareFusionInput(self);
-  auto dim_value = dim.value_or(at::IntArrayRef{});
-  auto ndim = self.dim();
-  ShapeVector axis;
-  axis.reserve(ndim);
-  for (auto i = dim_value.begin(); i != dim_value.end(); ++i) {
-    axis.push_back(*i < 0 ? *i + ndim : *i);
-  }
-  if (axis.empty()) {
-    for (int64_t i = 0; i < self.dim(); ++i) {
-      axis.push_back(i);
-    }
-  }
   auto k = g_lazy_fusion_manager.Get();
-  auto input_obj = k->Input(self);
-  input_obj = k->Cast(input_obj, dvm::DType::kFloat32);
+  auto input_obj = CastSumInput(k, self, out_type);
   auto out_obj = k->Reduce<dvm::ReduceType::kSum>(input_obj, k->GetShapeRef(axis), keepdim);
   auto out = k->Output(out_obj, k->GetShape(out_obj), self.options().dtype(out_type));
   DumpOp("sum", self, dim, keepdim, dtype);
@@ -2049,20 +2102,12 @@ at::Tensor& sum_out(
       !OutputCheck(out)) {
     return op_api::sum_out(self, dim, keepdim, dtype, out);
   }
-  PrepareWritableOutput(out);
-  PrepareFusionInput(self);
-  auto dim_value = dim.value_or(at::IntArrayRef{});
-  auto ndim = self.dim();
   ShapeVector axis;
-  axis.reserve(ndim);
-  for (auto i = dim_value.begin(); i != dim_value.end(); ++i) {
-    axis.push_back(*i < 0 ? *i + ndim : *i);
+  if (!GetSumAxes(self.dim(), dim, axis)) {
+    return op_api::sum_out(self, dim, keepdim, dtype, out);
   }
-  if (axis.empty()) {
-    for (int64_t i = 0; i < self.dim(); ++i) {
-      axis.push_back(i);
-    }
-  }
+  PrepareOut(out);
+  PrepareFusionInput(self);
   auto k = g_lazy_fusion_manager.Get();
   auto input_obj = k->Input(self);
   input_obj = k->Cast(input_obj, dvm::DType::kFloat32);
@@ -2173,7 +2218,7 @@ std::vector<at::Tensor> _foreach_sqrt(at::TensorList tensors) {
     }
   }
   PrepareFusionInput(tensors);
-  auto k = g_lazy_fusion_manager.Get();
+  auto k = g_lazy_fusion_manager.Get(tensors.size());
   std::vector<at::Tensor> result(tensors.size());
   for (size_t i = 0; i < tensors.size(); ++i) {
     auto out_obj = k->Unary<dvm::UnaryType::kSqrt>(k->Input(tensors[i]));
@@ -2202,13 +2247,12 @@ void _foreach_sqrt_(at::TensorList tensors) {
     return;
   }
   PrepareWritableOutput(tensors);
-  auto k = g_lazy_fusion_manager.Get();
+  auto k = g_lazy_fusion_manager.Get(tensors.size());
   for (size_t i = 0; i < tensors.size(); ++i) {
     auto out_obj = k->Unary<dvm::UnaryType::kSqrt>(k->Input(tensors[i]));
     k->Output(tensors[i], out_obj, true);
   }
   DumpOp("_foreach_sqrt_", tensors);
-  LazyFusionFlush();
 }
 
 void _foreach_mul_(const at::TensorList self, const at::Scalar& scalar) {
@@ -2218,7 +2262,6 @@ void _foreach_mul_(const at::TensorList self, const at::Scalar& scalar) {
     return;
   }
   DumpOp("_foreach_mul_", self, scalar);
-  LazyFusionFlush();
 }
 
 void _foreach_add_(const at::TensorList self, const at::Scalar& scalar) {
@@ -2228,7 +2271,6 @@ void _foreach_add_(const at::TensorList self, const at::Scalar& scalar) {
     return;
   }
   DumpOp("_foreach_add_", self, scalar);
-  LazyFusionFlush();
 }
 
 void _foreach_div_(at::TensorList self, const at::Scalar& scalar) {
@@ -2238,7 +2280,6 @@ void _foreach_div_(at::TensorList self, const at::Scalar& scalar) {
     return;
   }
   DumpOp("_foreach_div_", self, scalar);
-  LazyFusionFlush();
 }
 
 void _foreach_div_(at::TensorList tensors, at::ArrayRef<at::Scalar> scalars) {
@@ -2248,7 +2289,6 @@ void _foreach_div_(at::TensorList tensors, at::ArrayRef<at::Scalar> scalars) {
     return;
   }
   DumpOp("_foreach_div_", tensors, scalars);
-  LazyFusionFlush();
 }
 
 void _foreach_addcmul_(
@@ -2262,7 +2302,6 @@ void _foreach_addcmul_(
     return;
   }
   DumpOp("_foreach_addcmul_", input, tensors1, tensors2, scalar);
-  LazyFusionFlush();
 }
 
 void _foreach_addcdiv_(
@@ -2276,7 +2315,6 @@ void _foreach_addcdiv_(
     return;
   }
   DumpOp("_foreach_addcdiv_", input, tensors1, tensors2, scalar);
-  LazyFusionFlush();
 }
 
 void _foreach_addcdiv_(
@@ -2285,12 +2323,16 @@ void _foreach_addcdiv_(
     const at::TensorList tensors2,
     at::ArrayRef<at::Scalar> scalars) {
   static auto enable = IsEnabled("_foreach_addcdiv_");
-  if (!enable || !ForeachAddc(input, tensors1, tensors2, scalars, dvm::BinaryOpType::kDiv)) {
-    op_api::_foreach_addcdiv_(input, tensors1, tensors2, scalars);
+  if (enable && ForeachAddc(input, tensors1, tensors2, scalars, dvm::BinaryOpType::kDiv)) {
+    DumpOp("_foreach_addcdiv_", input, tensors1, tensors2, scalars);
     return;
   }
-  DumpOp("_foreach_addcdiv_", input, tensors1, tensors2, scalars);
-  LazyFusionFlush();
+  if (enable && !ForeachWorthFusing(input) && CanBatchAddcdiv(input, tensors1, tensors2, scalars)) {
+    LazyFusionFlush();
+    op_api::_foreach_addcdiv_(input, tensors1, tensors2, scalars[0]);
+    return;
+  }
+  op_api::_foreach_addcdiv_(input, tensors1, tensors2, scalars);
 }
 
 // ===================== SwiGLU =====================

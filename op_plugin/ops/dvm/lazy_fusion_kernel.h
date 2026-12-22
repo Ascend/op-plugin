@@ -34,6 +34,9 @@
 namespace lazy_fusion {
 bool IsViewLoadable(const at::Tensor& x);
 
+size_t MaxGraphOutputs();
+size_t MaxGraphOps();
+
 class LazyFusionKernel final : public dvm::Kernel, public dvm::WsAllocator {
  public:
   LazyFusionKernel();
@@ -44,6 +47,9 @@ class LazyFusionKernel final : public dvm::Kernel, public dvm::WsAllocator {
     stream_ = stream;
     id_ = id;
     dump_enabled_ = dump_enabled;
+    // Flags are fixed for the process; cache the clamped limits per graph.
+    max_outputs_ = MaxGraphOutputs();
+    max_ops_ = MaxGraphOps();
   }
   size_t id() const {
     return id_;
@@ -62,6 +68,16 @@ class LazyFusionKernel final : public dvm::Kernel, public dvm::WsAllocator {
   bool IsAllocatingOutput() const { return output_allocation_depth_ != 0; }
   void CheckOutputAllocationState(size_t expected_id) const;
   bool ShouldDump() const { return dump_enabled_; }
+  // An output whose storage is gone needs no Store and must not occupy a slot.
+  bool CanFitOutputs(size_t output_count) {
+    if (pending_output_count_ + output_count > max_outputs_) {
+      DiscardExpiredOutputs();
+    }
+    return pending_output_count_ + output_count <= max_outputs_;
+  }
+  bool RecordOpAndCheckLimit() {
+    return ++op_count_ >= max_ops_ || !CanFitOutputs(1);
+  }
   at::Tensor Output(dvm::NDObject* obj, c10::IntArrayRef shape, const c10::TensorOptions& options) {
     // Allocator GC / allocation retries may synchronize and re-enter Manager::Flush.
     // obj (and sometimes shape) already belongs to this graph, but its output has
@@ -131,6 +147,8 @@ class LazyFusionKernel final : public dvm::Kernel, public dvm::WsAllocator {
   }
 
  private:
+  void DiscardExpiredOutputs();
+
   void ClearGraphRefs() {
     for (size_t i = 0; i < input_used_; i++) {
       // We still hold a strong ref via inputs_[i]->tensor, so the StorageImpl is
@@ -153,6 +171,8 @@ class LazyFusionKernel final : public dvm::Kernel, public dvm::WsAllocator {
     dvm_ops_used_ = 0;
     cache_shape_used_ = 0;
     dump_idx_ = 0;
+    pending_output_count_ = 0;
+    op_count_ = 0;
   }
   void ClearRuntimeState();
   void Clear() {
@@ -249,10 +269,12 @@ class LazyFusionKernel final : public dvm::Kernel, public dvm::WsAllocator {
 
   struct Store {
     Store() = delete;
-    Store(dvm::NDObject* p, bool is_inplace, const at::Tensor& t)
-        : op(p), inplace(is_inplace), storage(t.storage().getWeakStorageImpl()) {}
+    Store(dvm::NDObject* p, bool is_inplace, const at::Tensor& t, const TensorMeta& meta)
+        : op(p), tensor_meta(meta), inplace(is_inplace), storage(t.storage().getWeakStorageImpl()) {}
     dvm::NDObject* op;
-    TensorMeta tensor_meta;
+    // Each output owns a distinct pooled DvmOp. It cannot be recycled until
+    // the graph is cleared, even if a later write supersedes its storage marker.
+    const TensorMeta& tensor_meta;
     bool inplace{false};
     bool skip{false};
     bool has_stride{false}; // true → strided (view) Store for non-contiguous output
@@ -293,10 +315,10 @@ class LazyFusionKernel final : public dvm::Kernel, public dvm::WsAllocator {
   // Exact reuse requires both tensor metadata and logical DVM shape to match.
   static bool MatchDvmOp(const DvmOp* dvm_op, const at::Tensor& tensor, dvm::ShapeRef* shape);
 
-  void CacheDvmOp(
+  DvmOp* NewDvmOp();
+  static void CacheDvmOp(
       torch_npu::NPUStorageImpl* storage,
-      const at::Tensor& tensor,
-      const TensorMeta* tensor_meta,
+      DvmOp* entry,
       dvm::NDObject* obj,
       dvm::ShapeRef* shape,
       bool reloadable_from_gm);
@@ -311,6 +333,10 @@ class LazyFusionKernel final : public dvm::Kernel, public dvm::WsAllocator {
   size_t dvm_ops_used_{0};
   size_t cache_shape_used_{0};
   size_t dump_idx_{0};
+  size_t pending_output_count_{0};
+  size_t op_count_{0};
+  size_t max_outputs_{0};
+  size_t max_ops_{0};
   size_t output_allocation_depth_{0};
   bool dump_enabled_{false};
   size_t id_{0};
@@ -324,7 +350,8 @@ class Manager {
   Manager() = default;
   ~Manager();
 
-  LazyFusionKernel* Get() {
+  // Reserve room for the outputs before creating any NDObjects for this op.
+  LazyFusionKernel* Get(size_t output_count = 1) {
     static bool runtime_init = false;
     if (!runtime_init) {
       auto& conf = dvm::Config::Instance();
@@ -356,8 +383,10 @@ class Manager {
       if (current_stream_ != stream) {
         ASCEND_LOGI("dvm Manager: stream changed, flush current graph (id=%zu)", current_->id());
         Flush();
-      } else {
+      } else if (current_->CanFitOutputs(output_count)) {
         return current_;
+      } else {
+        Flush();
       }
     }
     current_ = NewKernel();
@@ -379,6 +408,7 @@ class Manager {
   }
 
   bool SetDumpEnabled(bool enabled);
+  LazyFusionKernel* Current() const { return current_; }
   bool IsCurrent(const LazyFusionKernel* kernel) const { return current_ == kernel; }
 
   bool Empty() {

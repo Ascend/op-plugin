@@ -154,6 +154,223 @@ def _check_gelu_modes(output):
     print(f"DVM_GELU_PASS cases={len(records)}")
 
 
+def _check_eager_write_order():
+    torch.npu.set_device(0)
+    x = torch.ones((32, 32), device="npu")
+    view = x[::2]
+    increment = torch.full((16, 32), 2, device="npu", dtype=x.dtype)
+    before = view + 1.5
+    view.add_(increment)
+    after = view * 3
+
+    functional = torch.ones((16, 32)) + 2
+    torch.testing.assert_close(before.cpu(), torch.full((16, 32), 2.5))
+    torch.testing.assert_close(after.cpu(), functional * 3)
+    expected_x = torch.ones((32, 32))
+    expected_x[::2] = functional
+    torch.testing.assert_close(x.cpu(), expected_x)
+
+    # A broadcast reader can run in a separate kernel and must see the old GM value.
+    source = (torch.arange(65537, dtype=torch.float32) % 31 - 15) / 16
+    delta = source + 0.5
+    broadcast_rhs = (torch.arange(3 * source.numel(), dtype=torch.float32) % 31).view(3, -1) / 16
+    x, rhs, broadcast_rhs_npu = source.npu(), delta.npu(), broadcast_rhs.npu()
+    broadcast = x + broadcast_rhs_npu
+    snapshot = x * rhs
+    x.add_(rhs, alpha=2)
+    result = broadcast + x
+
+    expected_broadcast = source + broadcast_rhs
+    expected_x = source + 2 * delta
+    torch.testing.assert_close(broadcast.cpu(), expected_broadcast, rtol=0, atol=0)
+    torch.testing.assert_close(snapshot.cpu(), source * delta, rtol=0, atol=0)
+    torch.testing.assert_close(result.cpu(), expected_broadcast + expected_x, rtol=0, atol=0)
+
+    # The broadcast must read x before sum.out initializes the same storage.
+    for inplace in (False, True):
+        x = torch.ones((8, 16), device="npu")
+        b = torch.full((3, 8, 16), 0.25, device="npu")
+        x = x.add_(1.0) if inplace else x + 1.0
+        snapshot = x + b
+        torch.sum(b, dim=0, out=x)
+        torch.testing.assert_close(snapshot.cpu(), torch.full((3, 8, 16), 2.25))
+        torch.testing.assert_close(x.cpu(), torch.full((8, 16), 0.75))
+
+    first = torch.full((1024,), 3.0)
+    second = torch.full_like(first, 0.7)
+    x = torch.empty_like(first, device="npu")
+    a, b = first.npu(), second.npu()
+    torch.ops.aten.gelu.out(a, approximate="tanh", out=x)
+    snapshot = x + 1.5
+    torch.ops.aten.gelu.out(b, approximate="tanh", out=x)
+    result = snapshot + x
+
+    expected_snapshot = torch.nn.functional.gelu(first, approximate="tanh") + 1.5
+    expected_x = torch.nn.functional.gelu(second, approximate="tanh")
+    torch.testing.assert_close(snapshot.cpu(), expected_snapshot, rtol=1e-5, atol=1e-6)
+    torch.testing.assert_close(x.cpu(), expected_x, rtol=1e-5, atol=1e-6)
+    torch.testing.assert_close(result.cpu(), expected_snapshot + expected_x, rtol=1e-5, atol=1e-6)
+    print("DVM_WRITE_ORDER_PASS")
+
+
+def _check_binary_inplace():
+    torch.npu.set_device(0)
+    for dtype in (torch.float32, torch.float16, torch.bfloat16):
+        source = (torch.arange(32 * 16).reshape(32, 16) % 11).to(dtype)
+        base = source.npu()
+        x, y = base[:16], base[16:]
+        before = x + y
+        x.add_(y, alpha=0.5)
+        x.mul_(2)
+        x.sub_(y)
+        x.add_(x)
+        after = x + 0.5
+        torch.testing.assert_close(before.cpu(), source[:16] + source[16:], rtol=0, atol=0)
+        torch.testing.assert_close(after.cpu(), source[:16] * 4 + 0.5, rtol=0, atol=0)
+        torch.testing.assert_close(y.cpu(), source[16:], rtol=0, atol=0)
+
+        # A broadcast RHS can share storage with a disjoint writable view.
+        rhs = y[:1].expand_as(x)
+        x.add_(rhs)
+        added = x + 1
+        x.sub_(rhs)
+        torch.testing.assert_close(added.cpu(), source[:16] * 4 + source[16:17] + 1, rtol=0, atol=0)
+        torch.testing.assert_close(x.cpu(), source[:16] * 4, rtol=0, atol=0)
+
+    # Two StorageImpl objects can refer to the same allocation through DLPack.
+    x = torch.ones(8195, device="npu")
+    rhs = torch.full_like(x, 2)
+    alias = torch.utils.dlpack.from_dlpack(torch.utils.dlpack.to_dlpack(x))
+    x.add_(rhs)
+    alias.add_(rhs)
+    torch.testing.assert_close((x + alias).cpu(), torch.full((8195,), 10.0), rtol=0, atol=0)
+    mask = torch.tensor([True, False], device="npu")
+    condition = torch.utils.dlpack.from_dlpack(torch.utils.dlpack.to_dlpack(mask))
+    a = torch.ones(2, device="npu")
+    b = torch.zeros_like(a)
+    expected = torch.tensor([1.0, 0.0])
+    torch.testing.assert_close(torch.where(condition, a, b).cpu(), expected)
+    out = torch.empty_like(a)
+    torch.where(condition, a, b, out=out)
+    torch.testing.assert_close(out.cpu(), expected)
+    print("DVM_BINARY_INPLACE_PASS")
+
+
+def _check_sum_output_dtype():
+    torch.npu.set_device(0)
+    scalar = torch.tensor(2.5)
+    x = scalar.npu()
+    torch.testing.assert_close(x.sum().cpu(), scalar)
+    for dim in (0, -1):
+        for keepdim in (False, True):
+            torch.testing.assert_close(x.sum(dim, keepdim=keepdim).cpu(), scalar)
+            out = torch.empty_like(x)
+            torch.sum(x, dim=dim, keepdim=keepdim, out=out)
+            torch.testing.assert_close(out.cpu(), scalar)
+
+    for dtype in (torch.float16, torch.bfloat16):
+        source = (torch.arange(60).reshape(4, 3, 5) / 8 - 3).to(dtype)
+        x = source.npu()
+        torch.testing.assert_close(x.sum().cpu(), source.sum())
+        torch.testing.assert_close(
+            x.sum((0, 2), keepdim=True).cpu(),
+            source.sum((0, 2), keepdim=True),
+        )
+
+        for dim in (x.dim(), -x.dim() - 1):
+            with unittest.TestCase().assertRaisesRegex((IndexError, RuntimeError), "Dimension out of range"):
+                x.sum(dim)
+
+    # The explicit dtype rounds the input before accumulation. Rounding only
+    # the final output would produce 1 for both sums.
+    for value, dtype in ((2049, torch.float16), (257, torch.bfloat16)):
+        source = torch.tensor([value, 1 - value], dtype=torch.float32)
+        x = source.npu()
+        torch.testing.assert_close(x.sum(dtype=dtype).cpu(), source.sum(dtype=dtype))
+        torch.testing.assert_close(x.sum(0, dtype=dtype).cpu(), source.sum(0, dtype=dtype))
+    print("DVM_SUM_OUTPUT_DTYPE_PASS")
+
+
+def _check_foreach_addcdiv_scalarlist():
+    torch.npu.set_device(0)
+
+    def run(enabled, case):
+        with torch.npu.lazy_fusion.disabled():
+            # Cross the 16-tensor boundary of the inplace Scalar kernel.
+            dst = [torch.full((32,), 1.0).npu() for _ in range(17)]
+            num = [torch.full_like(t, 2.0) for t in dst]
+            den = [torch.full_like(t, 4.0) for t in dst]
+            values = [-0.5] * len(dst)
+            if case == "different":
+                values[-1] = 0.25
+            elif case == "alias":
+                # The last update must read the first update's result.
+                num[-1] = dst[0]
+        with torch.npu.lazy_fusion.enabled(enabled):
+            before = dst[0] + num[0]
+            num[0].mul_(2.0)
+            torch._foreach_addcdiv_(dst, num, den, values)
+            after = dst[0] + dst[-1]
+            torch.npu.synchronize()
+        return [t.cpu() for t in [before, after, *dst]]
+
+    for case in ("same", "different", "alias"):
+        torch.testing.assert_close(run(True, case), run(False, case), rtol=0, atol=0)
+    print("DVM_FOREACH_ADDCDIV_PASS")
+
+
+def _check_fusion_limits(dump_dir):
+    torch.npu.set_device(0)
+    fusion = torch_npu.npu.lazy_fusion
+    fusion.set_dump_disable()
+    with fusion.disabled():
+        x = torch.ones(4096).npu()
+        y = torch.full((4096,), 2.0).npu()
+        independent = [torch.ones(128).npu() for _ in range(33)]
+        prefix = [torch.ones(128).npu() for _ in range(15)]
+        short = [torch.ones(128).npu() for _ in range(8)]
+        long = [torch.ones(65536).npu() for _ in range(9)]
+        torch.npu.synchronize()
+
+    fusion.set_dump_enable()
+    for _ in range(130):
+        x.add_(y)
+    torch.npu.synchronize()
+    for tensor in independent:
+        tensor.mul_(2.0)
+    torch.npu.synchronize()
+    for tensor in prefix:
+        tensor.mul_(2.0)
+    torch._foreach_mul_(short, 2.0)
+    torch._foreach_mul_(long, 2.0)
+    torch.npu.synchronize()
+    fusion.set_dump_disable()
+
+    graphs = []
+    for path in Path(dump_dir).glob("*_graph.txt"):
+        ops = []
+        for line in path.read_text().splitlines():
+            if line.startswith("  %") and " = " in line:
+                ops.append(line.split(" = ", 1)[1].split("(", 1)[0])
+            elif line.startswith("  return("):
+                graphs.append((ops, line.count("%")))
+                ops = []
+    assert graphs == [
+        (["add_"] * 64, 1),
+        (["add_"] * 64, 1),
+        (["add_"] * 2, 1),
+        (["mul_"] * 16, 16),
+        (["mul_"] * 16, 16),
+        (["mul_"], 1),
+        (["mul_"] * 15, 15),
+        (["_foreach_mul_"], 8),
+    ], graphs
+    torch.testing.assert_close(x.cpu(), torch.full((4096,), 261.0), rtol=0, atol=0)
+    for tensor in independent + prefix + short + long:
+        torch.testing.assert_close(tensor.cpu(), torch.full(tensor.shape, 2.0), rtol=0, atol=0)
+    print("DVM_FUSION_LIMITS_PASS")
+
+
 class TestDVMLazyFusion(unittest.TestCase):
     def setUp(self):
         if not torch.npu.is_available():
@@ -172,6 +389,11 @@ class TestDVMLazyFusion(unittest.TestCase):
             "bn": "BN_FORWARD_BACKWARD_PASS cases=56",
             "bn_inference": "BN_INFERENCE_STATISTICS_PASS cases=6",
             "gelu": "DVM_GELU_PASS cases=12",
+            "write_order": "DVM_WRITE_ORDER_PASS",
+            "binary_inplace": "DVM_BINARY_INPLACE_PASS",
+            "sum_output_dtype": "DVM_SUM_OUTPUT_DTYPE_PASS",
+            "foreach_addcdiv": "DVM_FOREACH_ADDCDIV_PASS",
+            "fusion_limits": "DVM_FUSION_LIMITS_PASS",
         }
         self.assertIn(markers[worker], result.stdout)
 
@@ -185,6 +407,32 @@ class TestDVMLazyFusion(unittest.TestCase):
         env = os.environ.copy()
         env["TORCH_NPU_LAZY_FUSION"] = "True enable_ops_only=native_batch_norm"
         self._run_worker("bn_inference", env)
+
+    def test_inplace_and_gelu_out_write_order(self):
+        env = os.environ.copy()
+        env["TORCH_NPU_LAZY_FUSION"] = "True enable_ops_only=add,add_,mul,gelu,sum"
+        self._run_worker("write_order", env)
+
+    def test_binary_inplace_alias_and_broadcast(self):
+        env = os.environ.copy()
+        env["TORCH_NPU_LAZY_FUSION"] = "True enable_ops_only=add,add_,sub_,mul_,where"
+        self._run_worker("binary_inplace", env)
+
+    def test_sum_output_dtype(self):
+        env = os.environ.copy()
+        env["TORCH_NPU_LAZY_FUSION"] = "True enable_ops_only=sum"
+        self._run_worker("sum_output_dtype", env)
+
+    def test_foreach_addcdiv_scalarlist(self):
+        env = os.environ.copy()
+        env["TORCH_NPU_LAZY_FUSION"] = "True enable_ops_only=add,mul_,_foreach_addcdiv_"
+        self._run_worker("foreach_addcdiv", env)
+
+    def test_fusion_limits(self):
+        with tempfile.TemporaryDirectory(prefix="dvm-fusion-limits-") as directory:
+            env = os.environ.copy()
+            env["TORCH_NPU_LAZY_FUSION"] = f"True dump_as_text dump_dir={directory}"
+            self._run_worker("fusion_limits", env, directory)
 
     def test_gelu_approximate_modes(self):
         # Fusion and compatible-mode switches are cached: use fresh processes.
@@ -219,5 +467,15 @@ if __name__ == "__main__":
         _check_lazy_fusion_inference_statistics()
     elif len(sys.argv) == 4 and sys.argv[1:3] == ["--worker", "gelu"]:
         _check_gelu_modes(sys.argv[3])
+    elif sys.argv[1:] == ["--worker", "write_order"]:
+        _check_eager_write_order()
+    elif sys.argv[1:] == ["--worker", "binary_inplace"]:
+        _check_binary_inplace()
+    elif sys.argv[1:] == ["--worker", "sum_output_dtype"]:
+        _check_sum_output_dtype()
+    elif sys.argv[1:] == ["--worker", "foreach_addcdiv"]:
+        _check_foreach_addcdiv_scalarlist()
+    elif len(sys.argv) == 4 and sys.argv[1:3] == ["--worker", "fusion_limits"]:
+        _check_fusion_limits(sys.argv[3])
     else:
         unittest.main()

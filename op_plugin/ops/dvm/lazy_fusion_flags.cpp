@@ -12,6 +12,7 @@
 // limitations under the License.
 
 #include "op_plugin/ops/dvm/lazy_fusion_flags.h"
+#include <algorithm>
 #include <string>
 #include <utility>
 #include <iostream>
@@ -182,7 +183,11 @@ void RegisterFlags(std::map<std::string, std::string>* flag_map, LazyFusionFlags
   reg.AddFlag("enable_ops", &flags->enable_ops);
   reg.AddFlag("enable_ops_only", &flags->enable_ops_only);
   reg.AddFlag("foreach_max_tensors", &flags->foreach_max_tensors);
-  reg.AddFlag("foreach_min_numel", &flags->foreach_min_numel);
+  reg.AddFlag("max_graph_outputs", &flags->max_graph_outputs);
+  reg.AddFlag("max_graph_ops", &flags->max_graph_ops);
+  // Bound the 64-bit eager area mask and the depth of a single DVM graph.
+  flags->max_graph_outputs = std::clamp<uint64_t>(flags->max_graph_outputs, 1, 63);
+  flags->max_graph_ops = std::clamp<uint64_t>(flags->max_graph_ops, 1, 96);
   for (const auto& item : *flag_map) {
     ASCEND_LOGW("Unknown flag: %s", item.first.c_str());
   }
