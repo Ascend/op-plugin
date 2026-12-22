@@ -135,6 +135,7 @@
 | [torch_npu.npu_top_k_top_p_sample](torch_npu-npu_top_k_top_p_sample.md) | 根据输入词频logits、top_k/top_p/min_ps采样参数、随机采样权重分布q，进行topK-topP-minP-Sample采样计算，输出每个batch的最大词频logits_select_idx，以及topK-topP采样后的词频分布logits_top_kp_select。 |
 | [torch_npu.npu_scatter_pa_cache](torch_npu-npu_scatter_pa_cache.md) | 更新keyCache中指定位置的key。 |
 | [torch_npu.npu_scatter_pa_kv_cache](torch_npu-npu_scatter_pa_kv_cache.md) | 更新KvCache中指定位置的key和value。 |
+| [torch_npu.npu_gather_pa_kv_cache](torch_npu-npu_gather_pa_kv_cache.md) | 从分页KVCache中收集每个token的key和value并写入目标key、value张量。 |
 | [torch_npu.npu_trans_quant_param](torch_npu-npu_trans_quant_param.md) | 完成量化计算参数scale数据类型的转换，将torch.float32数据按照bit位存储进一个torch.int64数据里。 |
 | [torch_npu.npu_weight_quant_batchmatmul](torch_npu-npu_weight_quant_batchmatmul.md) | 对量化权重`weight`反量化后与`x`做矩阵乘。传入`quant_scale`时再量化输出。支持的量化模式因产品而异，MX模式仅支持Ascend 950PR&950DT系列产品。 |
 | [torch_npu.npu_weight_quant_preprocess](torch_npu-npu_weight_quant_preprocess.md) | 该接口针对Matmul类算子的伪量化参数进行预处理。 |
