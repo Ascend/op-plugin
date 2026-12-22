@@ -15,6 +15,7 @@
 
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
+#include "op_plugin/utils/OpApiOutputStride.h"
 #include "op_plugin/utils/op_api_common.h"
 
 namespace op_api {
@@ -146,6 +147,17 @@ static at::Tensor add_dest_output(
   return isSelfWrapped ? other : self;
 }
 
+// Matches the upstream TensorIterator output layout. The tiering itself lives
+// in op_plugin::utils::apply_tensor_with_binary_stride so that add and sub
+// share one implementation instead of drifting apart.
+static at::Tensor allocate_add_output(
+    const at::Tensor& self,
+    const at::Tensor& other,
+    at::ScalarType result_type) {
+  const auto options = add_dest_output(self, other).options().dtype(result_type);
+  return op_plugin::utils::apply_tensor_with_binary_stride(self, other, options);
+}
+
 // ---------------------------------------------------------------------------
 // bool add
 //
@@ -259,15 +271,35 @@ static at::Tensor& add_bool_apply(
   return add_bool_apply(self, other_b, alpha, result);
 }
 
+static inline void check_add_device(
+    const at::Tensor& self,
+    const at::Tensor& other) {
+  const bool self_is_npu = torch_npu::utils::is_npu(self);
+  const bool other_is_npu = torch_npu::utils::is_npu(other);
+  TORCH_CHECK(
+      (self_is_npu || npu_preparation::IsCPUScalar(self)) &&
+          (other_is_npu || npu_preparation::IsCPUScalar(other)),
+      "Expected all tensors to be on the same device. "
+      "Expected NPU tensor, please check whether the input tensor device is correct." +
+          OPS_ERROR(ErrCode::PARAM));
+  // The contiguous fast path bypasses TensorIterator, so cross-card mixes
+  // have to be rejected here with the upstream wording.
+  if (self_is_npu && other_is_npu) {
+    TORCH_CHECK(
+        self.device() == other.device(),
+        "Expected all tensors to be on the same device, but found at least two devices, ",
+        self.device(), " and ", other.device(), "!" + OPS_ERROR(ErrCode::PARAM));
+  }
+}
+
 static at::Tensor add_bool(
     const at::Tensor& self,
     const at::Tensor& other,
     const at::Scalar& alpha) {
+  check_add_device(self, other);
   std::vector<at::Tensor> tensor_list = {self, other};
   auto maybe_names = op_plugin::utils::compute_names_npu(tensor_list);
-  auto output_size = op_infer::broadcast_ops_npu_output_size(self, other);
-  at::Tensor result = npu_preparation::apply_tensor_without_format(
-      output_size, add_dest_output(self, other).options().dtype(at::kBool));
+  at::Tensor result = allocate_add_output(self, other, at::kBool);
   add_bool_apply(self, other, alpha, result);
   at::namedinference::propagate_names_if_nonempty(result, maybe_names);
   return result;
@@ -406,14 +438,11 @@ at::Tensor add(
   DO_COMPATIBILITY(aclnnAdds, acl_op::add(self, other, alpha));
   std::vector<at::Tensor> tensor_list = {self, other};
   auto maybe_names = op_plugin::utils::compute_names_npu(tensor_list);
-  // calculate the output size
-  at::Tensor output_tensor = add_dest_output(self, other);
-  auto output_size = op_infer::broadcast_ops_npu_output_size(self, other);
+  check_add_device(self, other);
   at::ScalarType result_type = at::native::result_type(self, other);
   alpha_check_npu(result_type, alpha);
   // construct the output tensor of the NPU
-  at::Tensor result = npu_preparation::apply_tensor_without_format(
-      output_size, output_tensor.options().dtype(result_type));
+  at::Tensor result = allocate_add_output(self, other, result_type);
   // calculate the output result of the NPU
   add_out_npu_nocheck(self, other, alpha, result);
   at::namedinference::propagate_names_if_nonempty(result, maybe_names);
