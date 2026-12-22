@@ -173,6 +173,39 @@ class TestBinaryCrossEntropyWithLogitsBackward(TestCase):
             self.assertRtolEqual(cpu_output, npu_output)
             self.assertRtolEqual(cpu_grad, npu_grad)
 
+    def test_binary_cross_with_logits_backward_mixed_dtype(self):
+        # self 为 fp32、target 为低精度时，梯度应在所有输入的公共 dtype（fp32）
+        # 下计算，而不是降到 target 的 dtype 计算后再升回 fp32。
+        # 用 reduction="none" 避免归约把逐点误差摊薄，才能看出 dtype 选择的影响。
+        for target_dtype in (torch.bfloat16, torch.float16):
+            shape = (10, 64)
+            input1 = self.generate_one_input(0, 10, shape, np.float32)
+            target = torch.empty(shape, dtype=torch.float32).random_(2)
+            weight = self.generate_one_input(0, 10, shape, np.float32)
+            pos_weight = self.generate_one_input(0, 10, shape, np.float32)
+
+            # CPU 标杆：全部升到 fp32 计算
+            cpu_input = input1.clone().requires_grad_(True)
+            cpu_out = torch.nn.functional.binary_cross_entropy_with_logits(
+                cpu_input, target, weight=weight, pos_weight=pos_weight, reduction="none")
+            cpu_out.backward(torch.ones_like(cpu_out))
+            cpu_grad = cpu_input.grad.numpy()
+
+            # NPU：self/weight/pos_weight 为 fp32，target 为低精度
+            npu_input = input1.to("npu").requires_grad_(True)
+            npu_out = torch.nn.functional.binary_cross_entropy_with_logits(
+                npu_input,
+                target.to(target_dtype).to("npu"),
+                weight=weight.to("npu"),
+                pos_weight=pos_weight.to("npu"),
+                reduction="none")
+            npu_out.backward(torch.ones_like(npu_out))
+            self.assertEqual(npu_input.grad.dtype, torch.float32)
+            npu_grad = npu_input.grad.cpu().numpy()
+
+            # 梯度应保持 fp32 精度，而不是 target 的精度
+            self.assertRtolEqual(cpu_grad, npu_grad, prec=1.e-3)
+
 
 if __name__ == "__main__":
     run_tests()

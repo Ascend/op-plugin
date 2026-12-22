@@ -6058,11 +6058,6 @@ custom:
   - func: npu_binary_cross_entropy_with_logits_backward(Tensor grad_output, Tensor self, Tensor target, Tensor? weight_opt, Tensor? pos_weight_opt, int reduction) -> Tensor
     acl_op: [v2.1, newest]
     op_api: [v2.1, newest]
-    gen_opapi:
-      out:
-        size: target
-        dtype: target
-      exec: aclnnBinaryCrossEntropyWithLogitsBackward
 
   - func: npu_bmmV2(Tensor self, Tensor mat2, int[] output_sizes) -> Tensor
     acl_op: all_version

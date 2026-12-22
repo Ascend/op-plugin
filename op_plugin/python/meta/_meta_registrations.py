@@ -7663,6 +7663,23 @@ def _npu_matmul_abft_verify_meta(a, b, c, checksum_weight, *, e_max=0.001):
     return torch.empty([row_bytes * split_n], dtype=torch.uint8, device='meta')
 
 
+@impl(m, "npu_binary_cross_entropy_with_logits_backward")
+def npu_binary_cross_entropy_with_logits_backward_meta(grad_output, self, target, weight_opt,
+                                                       pos_weight_opt, reduction):
+    # The opapi implementation computes in the promoted dtype of all inputs
+    # (see the hand-written npu_binary_cross_entropy_with_logits_backward), so
+    # the fake/meta output dtype must follow the same promotion instead of
+    # following target.dtype.
+    torch._check(self.size() == target.size(),
+                 lambda: f"target shape {target.size()} must match self shape {self.size()}")
+    compute_dtype = torch.promote_types(self.dtype, target.dtype)
+    if weight_opt is not None:
+        compute_dtype = torch.promote_types(compute_dtype, weight_opt.dtype)
+    if pos_weight_opt is not None:
+        compute_dtype = torch.promote_types(compute_dtype, pos_weight_opt.dtype)
+    return torch.empty(target.size(), dtype=compute_dtype, device='meta')
+
+
 if hasattr(torch.ops.npu, "npu_linalg_matrix_sqrth_backward"):
     @impl(m, "npu_linalg_matrix_sqrth_backward")
     def npu_linalg_matrix_sqrth_backward_meta(grad, self):
