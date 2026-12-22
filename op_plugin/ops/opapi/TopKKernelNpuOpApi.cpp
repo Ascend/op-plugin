@@ -16,12 +16,49 @@
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
+#include <ATen/native/Resize.h>
 
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
 // SORT_POLICY: 0 means default sort, 1 means bitonic sort
 static const int64_t SORT_POLICY = 1;
+
+namespace {
+// opapi kernels bypass TORCH_META_FUNC(topk), so replicate the meta checks
+// (ATen/native/Sorting.cpp) with the exception types and messages of the
+// PyTorch version being built: 2.1-2.8 have no complex/bool check, 2.9-2.14
+// raise RuntimeError with an "on CPU" suffix, 2.15 switches to
+// TypeError/NotImplementedError, and 2.16 drops the suffix.
+void topk_check_inputs(const at::Tensor& self, int64_t k, int64_t dim) {
+  int64_t wrapped_dim = at::maybe_wrap_dim(dim, self.dim(), /*wrap_scalar=*/true);
+  TORCH_CHECK(
+      k >= 0 && k <= (self.dim() > 0 ? self.size(wrapped_dim) : 1),
+      "selected index k out of range");
+#if VERSION_BETWEEN(V2R16, VERSION_NEWEST)
+  TORCH_CHECK_TYPE(
+      !self.is_complex(),
+      "topk does not support complex dtypes");
+  TORCH_CHECK_NOT_IMPLEMENTED(
+      !(self.scalar_type() == at::kBool),
+      "topk does not support bool dtypes");
+#elif VERSION_BETWEEN(V2R15, V2R15)
+  TORCH_CHECK_TYPE(
+      !self.is_complex(),
+      " topk does not support complex dtypes on CPU");
+  TORCH_CHECK_NOT_IMPLEMENTED(
+      !(self.scalar_type() == at::kBool),
+      "topk does not support bool dtypes on CPU");
+#elif VERSION_BETWEEN(V2R9, V2R14)
+  TORCH_CHECK(
+      !self.is_complex(),
+      " topk does not support complex dtypes on CPU");
+  TORCH_CHECK(
+      !(self.scalar_type() == at::kBool),
+      "topk does not support bool dtypes on CPU");
+#endif
+}
+} // namespace
 
 std::tuple<at::Tensor&, at::Tensor&> topk_out(
     const at::Tensor& self,
@@ -31,21 +68,41 @@ std::tuple<at::Tensor&, at::Tensor&> topk_out(
     bool sorted,
     at::Tensor& values,
     at::Tensor& indices) {
-  if (self.dim() == 0 && k == 0) {
+  topk_check_inputs(self, k, dim);
+  if (self.dim() == 0) {
+    // 0-dim scalar: return (value, 0) directly, matching aten CPU semantics.
     TORCH_CHECK(
-        values.dtype() == at::ScalarType::Long,
-        "Expected out tensor to have dtype long int, bug got ",
+        self.options().dtype() == values.dtype(),
+        "Expected out tensor to have dtype ",
+        self.options().dtype(),
+        ", but got ",
         values.dtype(),
-        "instead.",
-        OPS_ERROR(ErrCode::PARAM));
+        " instead");
     TORCH_CHECK(
-        indices.dtype() == at::ScalarType::Long,
-        "Expected out tensor to have dtype long int, bug got ",
+        self.options().device() == values.device(),
+        "Expected out tensor to have device ",
+        self.options().device(),
+        ", but got ",
+        values.device(),
+        " instead");
+    at::native::resize_output(values, self.sizes());
+    TORCH_CHECK(
+        self.options().dtype(at::kLong).dtype() == indices.dtype(),
+        "Expected out tensor to have dtype ",
+        self.options().dtype(at::kLong).dtype(),
+        ", but got ",
         indices.dtype(),
-        "instead.",
-        OPS_ERROR(ErrCode::PARAM));
-    values.resize_as_(self).fill_(self);
-    indices.resize_as_(self).fill_(0);
+        " instead");
+    TORCH_CHECK(
+        self.options().device() == indices.device(),
+        "Expected out tensor to have device ",
+        self.options().device(),
+        ", but got ",
+        indices.device(),
+        " instead");
+    at::native::resize_output(indices, self.sizes());
+    values.copy_(self);
+    indices.zero_();
     return std::tuple<at::Tensor&, at::Tensor&>(values, indices);
   }
   static const bool is_aclnn_top_k_v2_available = check_aclnn_kernel_available("aclnnTopkV2");
@@ -65,7 +122,8 @@ std::tuple<at::Tensor&, at::Tensor&> topk_out(
 }
 
 std::tuple<at::Tensor, at::Tensor> topk(const at::Tensor& self, int64_t k, int64_t dim, bool largest, bool sorted) {
-  if (self.dim() == 0 && k == 0) {
+  topk_check_inputs(self, k, dim);
+  if (self.dim() == 0) {
     at::Tensor values = at::zeros_like(self).fill_(self);
     at::Tensor indices = at::zeros_like(self, at::kLong);
     return std::tuple<at::Tensor, at::Tensor>(values, indices);
