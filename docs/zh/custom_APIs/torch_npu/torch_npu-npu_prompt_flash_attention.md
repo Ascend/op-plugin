@@ -256,7 +256,9 @@ torch_npu.npu_prompt_flash_attention(query, key, value, *, pse_shift=None, paddi
     print(out.dtype)
     ```
 
-    ```output
+    输出示例如下：
+
+    ```text
     torch.Size([1, 8, 164, 128])
     torch.float16
     ```

@@ -43,24 +43,30 @@ torch_npu.npu_alloc_float_status(input) -> Tensor
 ```python
 import torch
 import torch_npu
-input = torch.randn([1,2,3]).npu()
-## 分配状态空间
+
+input = torch.randn([1, 2, 3]).npu()
+
+# 分配状态空间
 output = torch_npu.npu_alloc_float_status(input)
 print(input)
 print(output)
+
+# 清除溢出状态
 torch_npu.npu_clear_float_status(output)
+
+# 执行待检测的计算，这里以逐元素乘法为例
+_ = input * input
+
+# 获取溢出检测结果
 result = torch_npu.npu_get_float_status(output)
+print(result)
 ```
 
-```output
+输出示例如下：
+
+```text
 tensor([[[ 2.2324,  0.2478, -0.1056],
-        [ 1.1273, -0.2573,  1.0558]]], device='npu:0')
+         [ 1.1273, -0.2573,  1.0558]]], device='npu:0')
 tensor([0., 0., 0., 0., 0., 0., 0., 0.], device='npu:0')
-
-## 清除状态
-
-## 执行可能溢出的计算操作
-## ...模型前向/反向传播...
-
-## 获取检测结果
+tensor([0, 0, 0, 0, 0, 0, 0, 0], device='npu:0', dtype=torch.int32)
 ```

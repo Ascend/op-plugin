@@ -165,7 +165,9 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         print(out)
         ```
 
-        ```output
+        输出示例如下：
+
+        ```text
         tensor([[[ 0.9609,  1.3281, -0.6172,  0.5469, -1.1797, -1.1719, -0.7422,
                 0.9727, -0.9062, -0.0815, -0.8047,  1.0703]]], device='npu:0',
             dtype=torch.bfloat16)
@@ -187,7 +189,9 @@ torch_npu.npu_quantize(self, scales, zero_points, dtype, axis=1, div_mode=True) 
         print(out)
         ```
 
-        ```output
+        输出示例如下：
+
+        ```text
         tensor([[[-7.7834e-01, -1.0473e+00, -1.1155e+00,  1.2233e+00, -1.2271e+00,
                 -2.5612e+00, -1.8274e-01,  2.8293e+00,  1.9029e-01, -1.9333e+00,
                 -4.9270e-01, -1.0650e+00],

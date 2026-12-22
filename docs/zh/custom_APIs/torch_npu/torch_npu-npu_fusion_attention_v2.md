@@ -328,11 +328,12 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
     import torch_npu
     
     torch.manual_seed(0)
-    TND = (8, 2, 64)
+    TND = (8, 2, 128)
+    rope_shape = (8, 2, 64)
     query = torch.randn(TND, dtype=torch.bfloat16).npu()
-    query_rope = torch.randn(TND, dtype=torch.bfloat16).npu()
+    query_rope = torch.randn(rope_shape, dtype=torch.bfloat16).npu()
     key = torch.randn(TND, dtype=torch.bfloat16).npu()
-    key_rope = torch.randn(TND, dtype=torch.bfloat16).npu()
+    key_rope = torch.randn(rope_shape, dtype=torch.bfloat16).npu()
     value = torch.randn(TND, dtype=torch.bfloat16).npu()
     atten_mask = torch.zeros(8, 8, dtype=torch.bool).npu()
     atten_out, softmax_max, softmax_sum, softmax_out, seed, offset, numels = torch_npu.npu_fusion_attention_v2(
@@ -345,5 +346,5 @@ torch_npu.npu_fusion_attention_v2(query, key, value, head_num, input_layout, *, 
     输出示例如下：
 
     ```text
-    torch.Size([8, 2, 64]) torch.bfloat16
+    torch.Size([8, 2, 128]) torch.bfloat16
     ```

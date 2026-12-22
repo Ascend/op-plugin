@@ -40,16 +40,19 @@ torch_npu.npu_clear_float_status(self) -> Tensor
 
 ## 调用示例
 
-清除设备浮点溢出状态。示例传入一个NPU张量以指定设备。
+清除设备的浮点溢出状态，然后调用`npu_get_float_status`读取清除后的状态。
 
 ```python
-import torch, torch_npu
-x = torch.rand(2).npu()
-torch_npu.npu_clear_float_status(x)
+import torch
+import torch_npu
+
+status = torch.zeros(8, dtype=torch.float32, device="npu")
+torch_npu.npu_clear_float_status(status)
+print(torch_npu.npu_get_float_status(status))
 ```
 
-一次运行的输出：
+输出示例如下：
 
 ```text
-tensor([0., 0., 0., 0., 0., 0., 0., 0.], device='npu:0')
+tensor([0, 0, 0, 0, 0, 0, 0, 0], device='npu:0', dtype=torch.int32)
 ```

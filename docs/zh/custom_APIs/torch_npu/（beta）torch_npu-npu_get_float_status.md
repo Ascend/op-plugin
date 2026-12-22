@@ -43,12 +43,14 @@ torch_npu.npu_get_float_status(self) -> Tensor
 读取设备浮点溢出状态，打印接口返回的状态张量。
 
 ```python
-import torch, torch_npu
-x = torch.rand(2).npu()
-print(torch_npu.npu_get_float_status(x))
+import torch
+import torch_npu
+
+status = torch.zeros(8, dtype=torch.float32, device="npu")
+print(torch_npu.npu_get_float_status(status))
 ```
 
-一次运行的输出：
+输出示例如下：
 
 ```text
 tensor([0, 0, 0, 0, 0, 0, 0, 0], device='npu:0', dtype=torch.int32)

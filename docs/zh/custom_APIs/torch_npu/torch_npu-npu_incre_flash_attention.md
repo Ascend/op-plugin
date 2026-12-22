@@ -202,7 +202,6 @@ torch_npu.npu_incre_flash_attention(query, key, value, *, padding_mask=None, pse
     输出示例如下：
 
     ```text
-    [W compiler_depend.ts:133] Warning: Warning: Device do not support double dtype now, dtype cast replace with float. (function operator())
     tensor([[[-1.4863,  0.1667,  0.7256,  ...,  0.3052, -0.3630, -0.1936]],
             [[-1.5840, -2.2305, -0.3462,  ..., -2.1055,  0.4392, -1.2842]]],
         device='npu:0', dtype=torch.float16)

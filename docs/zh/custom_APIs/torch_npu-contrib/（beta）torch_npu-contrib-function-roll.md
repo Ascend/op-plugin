@@ -53,6 +53,8 @@ shifted_x_npu = roll(input1, shifts=(-shift_size, -shift_size), dims=(1, 2))
 print(shifted_x_npu.shape)
 ```
 
-```output
+输出示例如下：
+
+```text
 torch.Size([32, 56, 56, 16])
 ```

@@ -64,9 +64,10 @@ torch_npu.npu.matmul.cube_math_type = CubeMathType.KEEP_DTYPE
 print(int(torch_npu.npu.matmul.cube_math_type))
 ```
 
-```output
-None
+输出示例如下：
 
+```text
+None
 3
 0
 ```

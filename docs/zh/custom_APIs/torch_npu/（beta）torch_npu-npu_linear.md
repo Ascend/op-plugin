@@ -75,7 +75,9 @@ output = torch_npu.npu_linear(x, w, b)
 print(output)
 ```
 
-```output
+输出示例如下：
+
+```text
 tensor([[3.6335, 4.3713, 2.4440, 2.0081],
         [5.3273, 6.3089, 3.9601, 3.2410]], device='npu:0')
 ```

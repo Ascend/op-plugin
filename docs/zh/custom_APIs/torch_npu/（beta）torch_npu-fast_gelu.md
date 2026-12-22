@@ -42,7 +42,7 @@ print(x)
 print(torch_npu.fast_gelu(x))
 ```
 
-一次运行的输出：
+输出示例如下：
 
 ```text
 tensor([0.5991, 0.4094], device='npu:0')
@@ -58,12 +58,11 @@ import torch_npu
 from torch._subclasses.fake_tensor import FakeTensorMode
 with FakeTensorMode():
     x = torch.rand(2).npu()
-    torch_npu.fast_gelu(x)
+    print(torch_npu.fast_gelu(x))
 ```
 
-一次运行的输出：
+输出示例如下：
 
 ```text
-# FakeTensor模式
 FakeTensor(..., device='npu:0', size=(2,))
 ```
