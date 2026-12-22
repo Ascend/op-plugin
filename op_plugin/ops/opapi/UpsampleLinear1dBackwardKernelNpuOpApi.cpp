@@ -32,6 +32,10 @@ at::Tensor upsample_linear1d_backward(
   double scales_attr = scales.value_or(0);
 
   at::Tensor grad_input = npu_preparation::apply_tensor(grad_output, input_size);
+  if (grad_input.numel() == 0) {
+    ASCEND_LOGI("upsample_linear1d_backward: skipping empty grad_input.");
+    return grad_input;
+  }
 
   EXEC_NPU_CMD(
       aclnnUpsampleLinear1dBackward, grad_output, output_size, input_size, align_corners, scales_attr, grad_input);
