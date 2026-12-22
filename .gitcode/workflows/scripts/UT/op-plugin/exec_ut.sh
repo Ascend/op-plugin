@@ -152,6 +152,11 @@ function main()
     rm -rf ${PYTORCH_PATH}/test/test_jit.py
     rm -rf ${PYTORCH_PATH}/test/test_jit*.py
     rm -rf ${PYTORCH_PATH}/test/jit
+    # Delete test files listed in ut_blacklist.json (paths relative to torch_npu repo root)
+    BLACKLIST_FILE="${WORKSPACE}/cie/.gitcode/workflows/scripts/UT/op-plugin/ut_blacklist.json"
+    if [ -f "${BLACKLIST_FILE}" ]; then
+        python"${PY_VERSION}" -c 'import json, os, sys; [os.remove(os.path.join(sys.argv[2], n)) for n in json.load(open(sys.argv[1])) if os.path.isfile(os.path.join(sys.argv[2], n))]' "${BLACKLIST_FILE}" "${PYTORCH_PATH}"
+    fi
     sed -i "s/'test_jit_fuser_te',/ /g" ${PYTORCH_PATH}/ci/access_control/constants.py
 
     rm -rf ${PYTORCH_PATH}/test/distributed/test_register_sharding.py
