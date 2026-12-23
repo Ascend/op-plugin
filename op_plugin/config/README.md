@@ -15,7 +15,7 @@
 │   │   └── opapi # aclnn算子适配目录
 │   │       ├── sparse # sparse相关算子适配目录
 │   │       │   └── SparseTensorUtils.h
-│   │       ├── AbsKernelNpuOpApi.cpp
+│   │       ├── EmbeddingKernelNpuOpApi.cpp
 │   │       └── ...
 │   └── ...
 └──...
@@ -56,7 +56,7 @@ symint:
 - `op_api`字段后面填版本名称，表示在该版本支持op_api调用。使用方式参考`acl_op`字段。可选字段。
 - `gen_opapi`对于支持op_api调用的算子，如果适配代码简单，可以直接调用底层算子，不需要额外的适配，则可以考虑用结构化适配的方式自动生成适配代码，详见章节[结构化适配介绍](#结构化适配介绍)
 
-如果存在某个Aten IR有两个版本不一致，则需要两个都加上，如std.correction在1.11和2.1及以上的入参名称不同，则需要分开写成两个，通过`version`区分。
+如果算子的schema在不同版本间发生变化，需要分别定义每个schema，并在`acl_op` 和`op_api`中标明各自支持的版本。以下面`std.correction`的历史变更为例，`correction`的类型由`int?`变为`Scalar?`，且较新的schema为`dim`和`correction`增加了默认值。
 
 ```yaml
   - func: std.correction(Tensor self, int[1]? dim, *, int? correction, bool keepdim=False) -> Tensor
@@ -110,7 +110,7 @@ at::Tensor& abs_out(const at::Tensor& self, at::Tensor& result) {
     if (!npu_utils::check_match(&result)) {
       // 若result非连续，创建连续tensor(contig_tensor)，接收ACLOP算子(abs)的输出。再将contig_tensor拷贝到原始输出result。
       at::Tensor contiguous_result = npu_utils::format_contiguous(result);
-      abs_out_nocheck(contigTensor, self);
+      abs_out_nocheck(contiguous_result, self);
       npu_utils::format_fresh_view(result, contiguous_result);
     } else {
      // 若result连续，直接调用ACLOP算子。
@@ -172,10 +172,10 @@ at::Tensor embedding_symint(
 
 #### ACLNN算子适配
 
-ACLNN算子适配与ACLOP类似，也是如果所有版本的适配代码一致，则不需要额外添加编译宏，适配文件路径为：`op_plugin/ops/opapi/AbsKernelNpuOpApi.cpp`，文件命名规范为算子名称+`KernelNpuOpApi`，算子名称首字母大写。
+ACLNN 算子的适配流程与ACLOP算子相同。如果各版本的实现一致，则无需添加版本保护宏。文件命名为`<OperatorName>KernelNpuOpApi.cpp`，其中算子名首字母大写。手写示例见[EmbeddingKernelNpuOpApi.cpp](../ops/opapi/EmbeddingKernelNpuOpApi.cpp)。下面的`abs`示例展示了这种写法。本分支根据YAML生成实际的`abs`实现。
 
 ```c++
-//算子适配实现路径/op_plugin/ops/base_ops/opapi/AbsKernelNpuOpApi.cpp
+// 使用ACLNN适配`abs`的示例。
 // 1. 引入依赖头文件
 // 对外接口头文件，包含op_plugin所有ACLNN算子对外的函数原型
 #include "op_plugin/OpApiInterface.h"
@@ -241,7 +241,7 @@ at::Tensor embedding(const at::Tensor& weight, const at::Tensor& indices, int64_
   output_size.emplace_back(weight.size(weight.dim() - 1));
   // construct the output tensor of the NPU
   at::Tensor result = npu_preparation::apply_tensor_without_format(output_size, weight.options());
-  // calculate the output resugt of the NPU
+  // calculate the output result of the NPU
   EXEC_NPU_CMD(aclnnEmbedding, weight, indices, result);
   return result;
 }
@@ -261,7 +261,7 @@ at::Tensor embedding_symint(
     output_size.emplace_back(weight.size(weight.dim() - 1));
     // construct the output tensor of the NPU
     at::Tensor result = npu_preparation::apply_tensor_without_format(output_size, weight.options());
-    // calculate the output resugt of the NPU
+    // calculate the output result of the NPU
     EXEC_NPU_CMD(aclnnEmbedding, weight, indices, result);
     return result;
 }
@@ -285,7 +285,7 @@ Pytorch的算子自动反向微分依赖于算子的前反向绑定，即前向�
 - name: l1_loss(Tensor self, Tensor target, int reduction=Mean) -> Tensor
   self: l1_loss_backward(grad, self, target, reduction)
   target: l1_loss_backward(grad, self, target, reduction) * -1
-  version: [v2.0, newest]
+  version: [v2.1, newest]
 ```
 
 所有版本的算子前反向绑定都在同一个derivatives.yaml里面，通过`version`字段来区分版本。
@@ -296,7 +296,7 @@ Pytorch的算子自动反向微分依赖于算子的前反向绑定，即前向�
 
 如何判断是否可结构化：opapi对应的Aclnn算子与Aten IR的语义对齐，适配层除申请output tensor，无其他适配逻辑。
 
-自动生成的适配文件位于`op_plugin/ops/opapi/StructKernelNpuOpApi.cpp`。
+生成的实现分散在`op_plugin/ops/opapi/`下的`StructKernelNpuOpApi_0.cpp`至`StructKernelNpuOpApi_31.cpp`中。如需集中查看全部生成的实现，可打开同一目录下的`StructKernelNpuOpApiEverything.cpp`。
 
 ### Yaml配置说明
 
@@ -385,15 +385,15 @@ Aten IR定义：
 
 ```yaml
   - func: abs.out(Tensor self, *, Tensor(a!) out) -> Tensor(a!)
-    op_api: [v1.11, newest]
+    op_api: all_version
     gen_opapi:
       out:
         size: self
-        dtype: self
+        dtype: abs_out_dtype(self)
         name: self
       exec: aclnnAbs, self, out
   - func: abs(Tensor self) -> Tensor
-    op_api: [v1.11, newest]
+    op_api: all_version
     gen_opapi:
       structured_inherit: abs.out
 ```

@@ -59,7 +59,7 @@ Follow the [TorchNPU installation guide](https://gitcode.com/Ascend/pytorch/blob
 
 To modify or add operators, choose one of the following workflows:
 
-- **Build from the TorchNPU repository:** Follow the [TorchNPU source installation guide (Chinese)](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/installation_guide/building_from_source.md) to obtain the source and submodules, develop in `third_party/op-plugin`, and build with TorchNPU.
+- **Build from the TorchNPU repository:** Follow the [TorchNPU source installation guide](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/installation_guide/building_from_source.md) to obtain the source and submodules, develop in `third_party/op-plugin`, and build with TorchNPU.
 - **Build from this repository:** Follow the [OpPlugin source build guide](docs/en/install.md) to prepare the environment, then use `ci/build.sh` to build with a specified TorchNPU version.
 
 The build script in this repository obtains the TorchNPU source, integrates the local operator adaptation code, and produces a `torch_npu` wheel in `dist/`. Select the Python version and TorchNPU branch according to the target version's requirements.
@@ -68,14 +68,14 @@ The build script in this repository obtains the TorchNPU source, integrates the 
 
 | Task | Documentation |
 | --- | --- |
-| Configure operator interfaces, version adaptation, forward/backward bindings, and structured adaptation | [API adaptation workflow (Chinese)](op_plugin/config/README.md) |
+| Configure operator interfaces, version adaptation, forward/backward bindings, and structured adaptation | [API adaptation development workflow](op_plugin/config/README_en.md) |
 | Adapt Ascend C custom operators through OpPlugin | [TorchNPU operator adaptation guide](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/developer_notes/custom_operator_adaptation/opplugin_operator_adaptation/_menu_opplugin_operator_adaptation.md) |
-| Build custom operator extensions using C++ extensions | [Custom operator extension examples (Chinese)](examples/README.md) |
+| Build custom operator extensions using C++ extensions | [Custom operator extension examples](examples/README_en.md) |
 | Review and add operator test cases | [Tests](test) |
 
 ## API Reference
 
-The [TorchNPU custom API reference (Chinese)](docs/zh/custom_APIs/menu_Pytorch_API.md) describes API functionality, signatures, parameters, constraints, and usage examples. Refer to each API document for its supported versions and hardware.
+The [TorchNPU custom API reference](docs/en/custom_APIs/menu_Pytorch_API.md) describes API functionality, signatures, parameters, constraints, and usage examples. Refer to each API document for its supported versions and hardware.
 
 ## Directory Structure
 
