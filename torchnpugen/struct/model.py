@@ -105,6 +105,36 @@ class ResInfo:
         return res_infos
 
 
+OUTPUT_STRIDE_KINDS = {'unary': 1, 'binary': 2}
+
+
+@dataclass(frozen=True)
+class UnsupportedDtypes:
+    """Declarative dtype rejection, mirroring the TORCH_META_FUNC guards that
+    the structured upstream kernels run before allocating any output. op_plugin
+    registers unstructured implementations, so the meta guard never runs for a
+    PrivateUse1 backend and has to be re-stated here."""
+
+    tensor: str
+    dtypes: List[str]
+    message: str
+
+    @staticmethod
+    def parse(info: Dict[str, object], schema_str: str) -> 'UnsupportedDtypes':
+        if not isinstance(info, dict):
+            raise RuntimeError(f"The unsupported_dtypes of {schema_str} must be a dict")
+        tensor = info.get('tensor', None)
+        dtypes = info.get('dtypes', None)
+        message = info.get('message', None)
+        if not tensor or not dtypes or not message:
+            raise RuntimeError(
+                f"The unsupported_dtypes of {schema_str} requires 'tensor', 'dtypes' and 'message'"
+            )
+        if not isinstance(dtypes, list):
+            raise RuntimeError(f"The unsupported_dtypes dtypes of {schema_str} must be a list")
+        return UnsupportedDtypes(tensor=tensor, dtypes=[str(d) for d in dtypes], message=str(message))
+
+
 @dataclass(frozen=True)
 class CpuScalarOp:
     param: str
@@ -135,6 +165,8 @@ class StructInfo:
     cpu_scalar_h2d: List[str] = None
     cpu_scalar_op: List[CpuScalarOp] = None
     use_structured_meta: bool = False
+    output_stride: str = None
+    unsupported_dtypes: 'UnsupportedDtypes' = None
 
     @staticmethod
     def from_yaml(
@@ -211,6 +243,8 @@ class StructInfo:
                 raise RuntimeError(f"The Aten function {schema_str} has invalid gen_opapi configuration")
 
             structured_inherit = gen_opapi_info.pop('structured_inherit', None)
+            output_stride = gen_opapi_info.pop('output_stride', None)
+            unsupported_dtypes_info = gen_opapi_info.pop('unsupported_dtypes', None)
 
             if structured_inherit is not None:
                 if func_kind == SchemaKind.inplace:
@@ -226,6 +260,33 @@ class StructInfo:
                 if gen_opapi_info is None:
                     raise RuntimeError(f'The structured_inherit func {structured_inherit} is None')
                 gen_opapi_info = gen_opapi_info.get('gen_opapi')
+                # Inherit the declarative options from the out variant unless the
+                # inheriting entry states its own, so that neg / neg_ / neg.out
+                # keep one source of truth.
+                inherited_stride = gen_opapi_info.pop('output_stride', None)
+                inherited_unsupported = gen_opapi_info.pop('unsupported_dtypes', None)
+                output_stride = inherited_stride if output_stride is None else output_stride
+                unsupported_dtypes_info = (
+                    inherited_unsupported if unsupported_dtypes_info is None else unsupported_dtypes_info
+                )
+
+            unsupported_dtypes = (
+                UnsupportedDtypes.parse(unsupported_dtypes_info, schema_str) if unsupported_dtypes_info else None
+            )
+
+            if output_stride is not None:
+                if output_stride not in OUTPUT_STRIDE_KINDS:
+                    raise RuntimeError(
+                        f"The output_stride of {schema_str} must be one of "
+                        f"{sorted(OUTPUT_STRIDE_KINDS)}, but got {output_stride}"
+                    )
+                expected_inputs = OUTPUT_STRIDE_KINDS[output_stride]
+                input_tensors = filt_input_tensor(schema_function.func.arguments.flat_non_out)
+                if len(input_tensors) != expected_inputs:
+                    raise RuntimeError(
+                        f"The '{output_stride}' output_stride of {schema_str} expects {expected_inputs} input "
+                        f"tensor(s), but the schema has {len(input_tensors)}"
+                    )
 
             integral_identity_tensor = gen_opapi_info.pop('integral_identity_tensor', None)
             aclnn_arguments = gen_opapi_info.pop('exec', None)
@@ -276,7 +337,9 @@ class StructInfo:
                 integral_identity_tensor=integral_identity_tensor,
                 cpu_scalar_h2d=cpu_scalar_h2d,
                 cpu_scalar_op=cpu_scalar_op,
-                use_structured_meta=use_structured_meta
+                use_structured_meta=use_structured_meta,
+                output_stride=output_stride,
+                unsupported_dtypes=unsupported_dtypes
             )
             struct_infos.append(struct_info)
 

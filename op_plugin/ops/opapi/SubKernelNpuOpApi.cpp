@@ -15,6 +15,7 @@
 
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
+#include "op_plugin/utils/OpApiOutputStride.h"
 #include "op_plugin/utils/op_api_common.h"
 
 namespace op_api {
@@ -91,15 +92,42 @@ at::Tensor& sub_out(const at::Tensor& self, const at::Tensor& other, const at::S
   return result;
 }
 
+static inline void check_sub_device(const at::Tensor& self, const at::Tensor& other) {
+  const bool self_is_npu = torch_npu::utils::is_npu(self);
+  const bool other_is_npu = torch_npu::utils::is_npu(other);
+  TORCH_CHECK(
+      (self_is_npu || npu_preparation::IsCPUScalar(self)) &&
+          (other_is_npu || npu_preparation::IsCPUScalar(other)),
+      "Expected all tensors to be on the same device. "
+      "Expected NPU tensor, please check whether the input tensor device is correct." +
+          OPS_ERROR(ErrCode::PARAM));
+  if (self_is_npu && other_is_npu) {
+    TORCH_CHECK(
+        self.device() == other.device(),
+        "Expected all tensors to be on the same device, but found at least two devices, ",
+        self.device(), " and ", other.device(), "!" + OPS_ERROR(ErrCode::PARAM));
+  }
+}
+
+// Matches the upstream TensorIterator output layout. The tiering itself lives
+// in op_plugin::utils::apply_tensor_with_binary_stride so that add and sub
+// share one implementation instead of drifting apart.
+static at::Tensor allocate_sub_output(
+    const at::Tensor& self,
+    const at::Tensor& other,
+    at::ScalarType result_type) {
+  check_sub_device(self, other);
+  const auto options = sub_dest_output(self, other).options().dtype(result_type);
+  return op_plugin::utils::apply_tensor_with_binary_stride(self, other, options);
+}
+
 at::Tensor sub(const at::Tensor& self, const at::Tensor& other, const at::Scalar& alpha) {
   DO_COMPATIBILITY(aclnnSub, acl_op::sub(self, other, alpha));
   DO_COMPATIBILITY(aclnnSubs, acl_op::sub(self, other, alpha));
   alpha_check_npu_tensor(self.scalar_type(), other.scalar_type(), alpha);
-  at::Tensor output_tensor = sub_dest_output(self, other);
-  auto output_size = op_infer::broadcast_ops_npu_output_size(self, other);
   at::ScalarType result_type = at::native::result_type(self, other);
-  at::Tensor self_converted = self_tensor_to_device(self, result_type, output_tensor.device());
-  auto result = npu_preparation::apply_tensor_without_format(output_size, output_tensor.options().dtype(result_type));
+  auto result = allocate_sub_output(self, other, result_type);
+  at::Tensor self_converted = self_tensor_to_device(self, result_type, result.device());
   sub_out_npu_nocheck(self_converted, other, alpha, result);
   return result;
 }

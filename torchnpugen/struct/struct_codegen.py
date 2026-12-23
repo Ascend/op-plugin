@@ -43,6 +43,7 @@ if len(PYTORCH_VERSION) < 2:
 ACLNN_FUNCTIONS_DEFINITION = CodeTemplate("""\
 ${return_type} ${func_name}(${args_str})
 {
+    ${unsupported_dtype_guard}
     ${integral_identity_guard}
     ${do_compatibility}
     ${new_params_def}
@@ -97,6 +98,24 @@ if (at::isIntegralType(${tensor}.scalar_type(), /*includeBool=*/false)) {
 APPLY_TENSOR = CodeTemplate("""\
 at::Tensor ${result_name} = npu_preparation::apply_tensor_without_format(${size},
                                                             ${dtype});
+""")
+
+
+# Declarative stride inheritance: the output layout follows the upstream
+# TensorIterator fast-setup tiers instead of being forced contiguous. Keeps
+# element-wise ops generated from yaml rather than hand-written per op.
+APPLY_TENSOR_WITH_STRIDE = CodeTemplate("""\
+at::Tensor ${result_name} = op_plugin::utils::apply_tensor_with_${stride_kind}_stride(${inputs},
+                                                            ${dtype});
+""")
+
+
+# Declarative dtype rejection, placed before DO_COMPATIBILITY so that the
+# unsupported dtype is reported the same way on the aclnn and the aclop path.
+UNSUPPORTED_DTYPE_GUARD = CodeTemplate("""\
+TORCH_CHECK_NOT_IMPLEMENTED(${conditions},
+    "${message}");
+
 """)
 
 
@@ -343,6 +362,17 @@ def compute_op_api_definition(struct: StructInfo, env_aclnn_extension_switch: bo
             else ""
         )
 
+        unsupported_dtype_guard = ""
+        if struct.unsupported_dtypes is not None:
+            guard = struct.unsupported_dtypes
+            conditions = " && ".join(
+                f"{guard.tensor}.scalar_type() != at::ScalarType::{dtype}" for dtype in guard.dtypes
+            )
+            unsupported_dtype_guard = UNSUPPORTED_DTYPE_GUARD.substitute(
+                conditions=conditions,
+                message=guard.message,
+            )
+
         integral_identity_guard = ""
         if struct.integral_identity_tensor is not None:
             # ATen eager integer identity (includeBool=false): clone / copy_ only,
@@ -407,7 +437,12 @@ def compute_op_api_definition(struct: StructInfo, env_aclnn_extension_switch: bo
             res_infos = new_res_infos
             size_map, dtype_map = gen_size_dtype_map(res_infos)
 
-        define_size = "".join([f"auto {name} = {size};\n" for size, name in size_map.items()])
+        # The stride helpers derive the output size from the inputs, so the
+        # yaml-declared size expression would only produce an unused variable.
+        if struct.output_stride is not None and kind == SchemaKind.functional:
+            define_size = ""
+        else:
+            define_size = "".join([f"auto {name} = {size};\n" for size, name in size_map.items()])
         define_dtype = "".join([f"auto {name} = {dtype};\n" for dtype, name in dtype_map.items()])
 
         define_size_or_dtype = "" if kind == SchemaKind.inplace else "".join([define_size, define_dtype])
@@ -428,6 +463,19 @@ def compute_op_api_definition(struct: StructInfo, env_aclnn_extension_switch: bo
             )
         elif kind == SchemaKind.inplace:
             apply_tensor_list = []
+        elif struct.output_stride is not None:
+            if len(res_infos) != 1:
+                raise RuntimeError(
+                    f"The output_stride of {name} supports a single output, but got {len(res_infos)}"
+                )
+            apply_tensor_list = [
+                APPLY_TENSOR_WITH_STRIDE.substitute(
+                    result_name=res_infos[0].name,
+                    stride_kind=struct.output_stride,
+                    inputs=tensor_arguments,
+                    dtype=f'{res_infos[0].option}.options().dtype({dtype_map[res_infos[0].dtype]})',
+                )
+            ]
         else:
             apply_tensor_list = list(
                 concatMap(
@@ -474,6 +522,7 @@ def compute_op_api_definition(struct: StructInfo, env_aclnn_extension_switch: bo
             ACLNN_FUNCTIONS_DEFINITION.substitute(
                 return_type=return_type,
                 func_name=name,
+                unsupported_dtype_guard=unsupported_dtype_guard,
                 integral_identity_guard=integral_identity_guard,
                 new_params_def=new_params_def,
                 define_size_or_dtype=define_size_or_dtype,
@@ -499,11 +548,13 @@ def gen_op_api(fm: FileManager, struct_functions: Sequence[StructInfo], env_acln
 #include <torch/csrc/autograd/custom_function.h>
 #include <torch/extension.h>
 #include <ATen/native/TypeProperties.h>
-#include "op_plugin/include/npu_cpp_extension.h" """
+#include "op_plugin/include/npu_cpp_extension.h"
+#include "op_plugin/utils/OpApiOutputStride.h" """
     else:
         includes = """#include <ATen/native/TypeProperties.h>
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
+#include "op_plugin/utils/OpApiOutputStride.h"
 #include "op_plugin/utils/op_api_common.h" """
 
     fm.write_sharded(

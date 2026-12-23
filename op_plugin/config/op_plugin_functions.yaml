@@ -3896,6 +3896,11 @@ official:
         size: self
         dtype: self
         name: self
+      output_stride: unary
+      unsupported_dtypes:
+        tensor: self
+        dtypes: [Bool]
+        message: "Negation, the `-` operator, on a bool tensor is not supported. If you are trying to invert a mask, use the `~` or `logical_not()` operator instead."
       exec: aclnnNeg
 
   - func: neg_(Tensor(a!) self) -> Tensor(a!)
