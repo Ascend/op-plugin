@@ -14,6 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <ATen/MemoryOverlap.h>
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
@@ -121,6 +122,7 @@ at::Tensor& mul_(at::Tensor& self, const at::Tensor& other) {
 }
 
 at::Tensor& mul_(at::Tensor& self, const at::Scalar& other) {
+  at::assert_no_internal_overlap(self);
   DO_COMPATIBILITY(aclnnInplaceMuls, acl_op::mul_(self, other));
   TORCH_CHECK(torch_npu::utils::is_npu(self), "Inplace tensor self must be NPU-Tensor.", OPS_ERROR(ErrCode::PARAM));
   EXEC_NPU_CMD(aclnnInplaceMuls, self, other);
