@@ -190,8 +190,8 @@ stages:
     name: Build
     select: selected_by_default
     jobs:
-      Build:
-        name: Build
+      Build_whl:
+        name: Build_whl
         if : ${{ jobs.Detect_file_changes.outputs.need_build_ut == 'yes' }}
         uses: .gitcode/workflows/build_job.yml
         with:

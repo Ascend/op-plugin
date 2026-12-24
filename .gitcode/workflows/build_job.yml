@@ -126,7 +126,7 @@ jobs:
           ref: refs/merge-requests/${{ inputs.pr_id }}/merge
           fetch-depth: 0
 
-      - name: compile
+      - name: Build_step
         if: ${{ steps.check_support.outputs.need_build == 'yes' }}
         run: |
           git clone -b ${{ atomgit.event.repository.default_branch }} ${{ env.ATOMGIT_REPOSITORY_URL }} cie
