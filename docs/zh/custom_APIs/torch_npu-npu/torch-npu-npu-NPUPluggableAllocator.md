@@ -46,65 +46,72 @@ torch_npu.npu.memory.NPUPluggableAllocator(path_to_so_file, alloc_fn_name, free_
 
 ## 调用示例
 
-完整调用示例可参考[pluggable_allocator_extensions.py测试用例](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py)。
+本例在Linux环境中编译并加载自定义内存分配器。请先安装g++并加载CANN环境变量，确保`ASCEND_HOME_PATH`指向CANN安装目录。以下步骤在同一个工作目录中执行。完整测试用例可参考[test_pluggable_allocator_extensions.py](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py)。
 
-**Python代码示例**：
+**编写分配和释放函数**
 
-```python
-import torch
-import torch_npu
-# Load the allocator
-new_alloc = torch_npu.npu.memory.NPUPluggableAllocator('pluggable_allocator_extensions.so', 'my_malloc', 'my_free')
-# Swap the current allocator
-torch_npu.npu.memory.change_current_allocator(new_alloc)
-# This will allocate memory in the device using the new allocator
-npu_tensor = torch.zeros(10, device='npu')
-```
-
-风险提示：自定义的so建议严格参照安全代码示例，内存申请、释放函数必须正确实现。错误的so文件可能出现内存申请失败、内存泄漏等问题。
-
-建议处理方式：用户可在内存申请、释放等内存相关操作函数中，增加日志记录内存行为，方便后续定位问题。
-
-**C++安全代码示例**：
+将以下代码保存为`pluggable_allocator_extensions.cpp`。使用`extern "C"`导出函数，使Python可以按函数名加载它们。
 
 ```cpp
+#include <acl/acl_rt.h>
 #include <sys/types.h>
 #include <iostream>
-#include <torch/extension.h>
- 
-#include "third_party/acl/inc/acl/acl_base.h"
-#include "third_party/acl/inc/acl/acl_rt.h"
-#include "torch_npu/csrc/core/npu/NPUCachingAllocator.h"
- 
+
 extern "C" {
- 
-// 分配回调接收申请字节数以及调用方传入的设备和流。
 void* my_malloc(ssize_t size, int device, aclrtStream stream)
 {
-    void* ptr = nullptr;
-    if (aclrtMallocAlign32(&ptr, size, aclrtMemMallocPolicy::ACL_MEM_MALLOC_HUGE_FIRST) != ACL_SUCCESS) {
+    if (size < 0) {
         return nullptr;
     }
-    std::cout<<"alloc ptr = "<<ptr<<", size = "<<size<<std::endl;
+    void* ptr = nullptr;
+    const aclError status = aclrtMallocAlign32(&ptr, static_cast<size_t>(size), ACL_MEM_MALLOC_HUGE_FIRST);
+    if (status != ACL_SUCCESS) {
+        std::cerr << "aclrtMallocAlign32 failed: " << status << std::endl;
+        return nullptr;
+    }
     return ptr;
 }
- 
-// 释放回调通过aclrtFree归还申请到的设备内存。
+
 void my_free(void* ptr, ssize_t size, int device, aclrtStream stream)
 {
-    std::cout<<"free ptr = "<<ptr<<std::endl;
-    aclrtFree(ptr);
+    const aclError status = aclrtFree(ptr);
+    if (status != ACL_SUCCESS) {
+        std::cerr << "aclrtFree failed: " << status << std::endl;
+    }
 }
 }
- 
 ```
 
-**日志记录示例**：可使用TorchNPU自带的debug级别日志打印。日志需注意存放至安全路径。
+**编译动态库**
 
-```cpp
-#include "torch_npu/csrc/core/npu/npu_log.h"
- 
-ASCEND_LOGD("Pluggable Allocator malloc: malloc = %zu", size);
- 
-ASCEND_LOGD("Pluggable Allocator free: free= %zu", size);
+```bash
+g++ -std=c++17 -O2 -fPIC -shared pluggable_allocator_extensions.cpp \
+    -I"${ASCEND_HOME_PATH}/include" -L"${ASCEND_HOME_PATH}/lib64" \
+    -lascendcl -o pluggable_allocator_extensions.so
 ```
+
+**加载并切换内存分配器**
+
+在新的Python进程中运行以下代码。在首次分配NPU内存之前切换分配器。传入动态库的绝对路径，两个函数名须与C++代码导出的名称一致。
+
+```python
+from pathlib import Path
+
+import torch
+import torch_npu
+
+so_path = Path("pluggable_allocator_extensions.so").resolve(strict=True)
+new_alloc = torch_npu.npu.memory.NPUPluggableAllocator(str(so_path), "my_malloc", "my_free")
+torch_npu.npu.memory.change_current_allocator(new_alloc)
+npu_tensor = torch.zeros(10, device="npu")
+print(npu_tensor.cpu())
+```
+
+新分配器创建的张量包含10个零元素。
+
+```text
+tensor([0., 0., 0., 0., 0., 0., 0., 0., 0., 0.])
+```
+
+> [!CAUTION]
+> 仅加载来源可信的动态库。分配和释放函数必须配套使用，否则可能导致内存分配失败或内存泄漏。如需记录分配和释放日志，请将日志保存在安全路径。

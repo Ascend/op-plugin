@@ -85,7 +85,7 @@ def register_npu_graph_handler(op_names: str | list[str]): ...
 
 ### register_npu_graph_handler装饰器
 
-**op_names**（`str` 或 `list[str]`）：算子名称，对应 `func.__name__`。建议同时注册算子名和该算子名对应的.default变体（如 `["my_custom_op", "my_custom_op.default"]`）。
+**op_names**（`str`或`list[str]`）：算子名称，对应`func.__name__`。如果`prepare_capture`将默认重载替换为`.out`重载，还需为`.out`注册处理器，以便回放前更新参数。
 
 ## 返回值说明
 
@@ -109,67 +109,78 @@ def register_npu_graph_handler(op_names: str | list[str]): ...
 
 ### register_npu_graph_handler装饰器
 
-返回被装饰的原始类。 
+返回被装饰的原始类。
 
 ## 调用示例
 
-本示例展示如何自定义一个Handler，同时实现输出预分配（`prepare_capture`）、返回值格式调整（`postprocess_result`）、动态参数更新（`update_args`）以及kwargs自定义存储（`record_wrap_kwarg`）。
+本例用`torch.library`注册一个自定义算子，将两个输入张量分别乘以整数`scale`。在捕获阶段，`prepare_capture`预分配两个输出并切换到`.out`重载，`postprocess_result`返回这两个输出。关键字参数由基类的`record_wrap_kwarg`处理。
 
-使用此示例时，请将`my_namespace.my_custom_op`及其`.out`变体替换为已注册的自定义算子。`x`、`weight`和`seq_len`由调用方按算子签名提供，`new_seq_len`是重放时使用的序列长度。
+回放前，`g.update`根据捕获时记录的算子名查找处理器。本例为`.default`和`.out`注册同一个处理器。两种重载的第3个位置参数都是`scale`，可以共用`update_args`。
 
 ```python
 import torch
 import torch_npu
-from torch_npu.npu import (
-    NpuGraphOpHandler,
-    register_npu_graph_handler
-)
+from torch_npu.npu import NpuGraphOpHandler, register_npu_graph_handler
 
-@register_npu_graph_handler(["my_custom_op", "my_custom_op.default"])
-class ComprehensiveOpHandler(NpuGraphOpHandler):
-    # 定义参数映射：第 3 个参数 (index 2) 对应 update_input 中的 "seq_len"
-    _OP_ARG_SPECS = {
-        "my_custom_op.default": (2, "seq_len"),
-    }
+# 注册默认重载和写入预分配输出的.out重载。
+lib = torch.library.Library("npugraph_example", "DEF")
+lib.define("scale_pair(Tensor x, Tensor y, int scale) -> Tensor[]")
+lib.define("scale_pair.out(Tensor x, Tensor y, int scale, *, Tensor(a!)[] out) -> ()")
 
+
+def scale_pair(x, y, scale):
+    return [x * scale, y * scale]
+
+
+def scale_pair_out(x, y, scale, *, out):
+    torch.mul(x, scale, out=out[0])
+    torch.mul(y, scale, out=out[1])
+
+
+lib.impl("scale_pair", scale_pair, "PrivateUse1")
+lib.impl("scale_pair.out", scale_pair_out, "PrivateUse1")
+op = torch.ops.npugraph_example.scale_pair
+
+
+@register_npu_graph_handler(["scale_pair.default", "scale_pair.out"])
+class ScalePairHandler(NpuGraphOpHandler):
     @classmethod
     def prepare_capture(cls, func, args, kwargs):
-        # 1. 切换到 .out 算子并预分配 output
-        func_out = torch.ops.my_namespace.my_custom_op.out
         if "out" not in kwargs:
-            # 示例为算子的两个输出分别预分配张量。
-            kwargs["out"] = [torch.empty_like(args[0]) for _ in range(2)]
-        return func_out, args, kwargs
+            kwargs["out"] = [torch.empty_like(args[0]), torch.empty_like(args[1])]
+        return op.out, args, kwargs
 
     @classmethod
     def postprocess_result(cls, result, kwargs):
-        # 2. 调整返回值格式，将底层 TensorList 转为Python list
         return kwargs["out"]
 
     @classmethod
     def update_args(cls, dispatch_record, update_input):
-        # 3. 动态更新参数逻辑
-        spec = cls._OP_ARG_SPECS.get(dispatch_record.op_cache_entry.__name__)
-        if spec:
-            arg_index, key = spec
-            # 检查 key 是否存在并更新 args
-            if key in update_input and len(dispatch_record.args) >= (arg_index + 1):
-                dispatch_record.args[arg_index] = update_input[key]
+        if "scale" in update_input:
+            dispatch_record.args[2] = update_input["scale"]
 
-    @classmethod
-    def record_wrap_kwarg(cls, key, value, tensor_param_names):
-        # 4. 自定义 kwargs 存储方式，例如对 Tensor 进行弱引用处理
-        if key in tensor_param_names and isinstance(value, torch.Tensor):
-            return torch._C._weak_ref(value)
-        return value
 
-# 使用流程
+x = torch.tensor([1.0, 2.0], device="npu")
+y = torch.tensor([3.0, 4.0], device="npu")
+# 捕获前先预热.out重载。
+op.out(x, y, 2, out=[torch.empty_like(x), torch.empty_like(y)])
+torch.npu.synchronize()
+
 g = torch.npu.NPUGraph()
 with torch.npu.graph(g, auto_dispatch_capture=True):
-    # Capture 阶段：调用算子，触发 prepare_capture 和 record_wrap_kwarg
-    out_list = torch.ops.my_namespace.my_custom_op(x, weight, seq_len)
+    outputs = op(x, y, 2)
 
-# Replay 阶段：传入新参数，触发 update_args，最后触发 postprocess_result
-g.update(cpu_update_input=[{"seq_len": new_seq_len}])
-g.replay()
+# 复用同一张图，分别以2和3为缩放因子更新并回放。
+for scale in (2, 3):
+    g.update(cpu_update_input=[{"scale": scale}])
+    g.replay()
+    torch.npu.synchronize()
+    print(outputs[0].cpu(), outputs[1].cpu())
+```
+
+第一次回放将两个输入分别乘以2，第二次回放将它们分别乘以3。
+
+```text
+tensor([2., 4.]) tensor([6., 8.])
+tensor([3., 6.]) tensor([ 9., 12.])
 ```

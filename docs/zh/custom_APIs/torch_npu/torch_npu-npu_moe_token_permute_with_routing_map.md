@@ -187,31 +187,37 @@ torch_npu.npu_moe_token_permute_with_routing_map(tokens, routing_map, *, probs=N
 
 - 图模式调用
 
+    本例传入与`routing_map`形状相同的`probs`，在图模式下同时获取重排后的token、概率和索引。
+
     ```python
     import torch
     import torch_npu
     import torchair
 
     class Model(torch.nn.Module):
-        def __init__(self):
-            super().__init__()
-        def forward(self, tokens, routing_map, probs=None, num_out_tokens=None, drop_and_pad=False):
-            return torch_npu.npu_moe_token_permute_with_routing_map(tokens, routing_map, probs=probs,
-                                                                    num_out_tokens=num_out_tokens,
-                                                                    drop_and_pad=drop_and_pad)
-    # 实例化模型model
-    model = Model().npu()
-    # 从TorchAir获取NPU提供的默认backend
+        def forward(self, tokens, routing_map, probs, num_out_tokens):
+            return torch_npu.npu_moe_token_permute_with_routing_map(
+                tokens, routing_map, probs=probs, num_out_tokens=num_out_tokens
+            )
+
     config = torchair.CompilerConfig()
     npu_backend = torchair.get_npu_backend(compiler_config=config)
-    # 使用TorchAir的backend去调用compile接口编译模型
-    model = torch.compile(model, backend=npu_backend)
+    model = torch.compile(Model().npu(), backend=npu_backend)
 
-    # 生成随机数据, 并发送到npu
-    tokens = torch.tensor([[0.1, 0.1, 0.1, 0.1], [0.2, 0.2, 0.2, 0.2], [0.3, 0.3, 0.3, 0.3]],
-                          dtype=torch.float16).npu()
-    routing_map = torch.ones((3, 2), dtype=torch.int8).npu()
+    tokens = torch.tensor([[0.1, 0.1, 0.1, 0.1],
+                           [0.2, 0.2, 0.2, 0.2],
+                           [0.3, 0.3, 0.3, 0.3]], dtype=torch.float16, device="npu")
+    routing_map = torch.ones((3, 2), dtype=torch.int8, device="npu")
+    probs = torch.tensor([[0.1, 0.9], [0.4, 0.6], [0.8, 0.2]], dtype=torch.float16, device="npu")
 
-    # 调用MoeTokenPermuteWithRoutingMap算子
-    permuted_tokens, _, sorted_indices = model(tokens, routing_map, num_out_tokens=6)
+    permuted_tokens, permuted_probs, sorted_indices = model(tokens, routing_map, probs, num_out_tokens=6)
+    print(permuted_probs.cpu())
+    print(sorted_indices.cpu())
+    ```
+
+    第一行按专家顺序列出重排后的概率，第二行给出每个token副本在`permuted_tokens`中的位置。
+
+    ```text
+    tensor([0.1000, 0.3999, 0.7998, 0.8999, 0.6001, 0.2000], dtype=torch.float16)
+    tensor([0, 3, 1, 4, 2, 5], dtype=torch.int32)
     ```

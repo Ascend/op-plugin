@@ -239,6 +239,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     import torch_npu
     from scipy.special import softmax
 
+    # A8W8场景需要将权重转为FRACTAL_NZ格式，先开启内部格式支持。
+    torch.npu.config.allow_internal_format = True
     m, k, n = 576, 2048, 7168
     batch = 72
     topK = 8
@@ -462,6 +464,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     from scipy.special import softmax
     from torchair.configs.compiler_config import CompilerConfig
 
+    # A8W8场景需要将权重转为FRACTAL_NZ格式，先开启内部格式支持。
+    torch.npu.config.allow_internal_format = True
     config = CompilerConfig()
     npu_backend = tng.get_npu_backend(compiler_config=config)
 
