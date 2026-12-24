@@ -1036,10 +1036,6 @@ official:
     acl_op: [v2.1, newest]
     op_api: [v2.1, newest]
 
-  - func: affine_grid_generator_backward(Tensor grad, SymInt[] size, bool align_corners) -> Tensor
-    acl_op: [v2.1, newest]
-    op_api: [v2.1, newest]
-
   - func: all(Tensor self) -> Tensor
     acl_op: all_version
     op_api: all_version

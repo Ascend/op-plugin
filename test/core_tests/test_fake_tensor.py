@@ -29,9 +29,9 @@ from torch._subclasses.fake_tensor import (
     DynamicOutputShapeException,
     UnsupportedOperatorException,
 )
+from torch.fx.experimental.proxy_tensor import make_fx
 from torch.fx.experimental.symbolic_shapes import ShapeEnv
 from torch.fx.passes.fake_tensor_prop import FakeTensorProp
-from torch.fx.experimental.symbolic_shapes import ShapeEnv
 from torch.testing import FileCheck
 from torch.testing._internal.common_device_type import instantiate_device_type_tests, OpDTypes
 from torch.testing._internal.common_device_type import ops
@@ -70,6 +70,78 @@ class FakeTensorTest(TestCase):
             x = torch.randn(8, 4, device='npu')
             y = torch.mm(x, p).square().sum()
             y.backward()
+
+    @unittest.skipIf(not RUN_NPU, "requires npu")
+    def test_affine_grid_generator_backward_fake(self):
+        with FakeTensorMode():
+            grad = torch.randn((1, 3, 4, 2), device="npu")
+            out = torch.ops.aten.affine_grid_generator_backward(
+                grad, [1, 2, 3, 4], True)
+            self.assertEqual(out.shape, torch.Size((1, 2, 3)))
+            self.assertTrue(isinstance(out, FakeTensor))
+
+    @unittest.skipIf(not RUN_NPU, "requires npu")
+    def test_affine_grid_generator_backward_compile(self):
+        def fn(theta):
+            grid = torch.nn.functional.affine_grid(
+                theta, [1, 1, 3, 4], align_corners=True)
+            return (grid * grid).sum()
+
+        theta = torch.randn((1, 2, 3), device="npu", requires_grad=True)
+        compiled = torch.compile(fn, backend="aot_eager")
+        compiled(theta).backward()
+        self.assertEqual(theta.grad.shape, torch.Size((1, 2, 3)))
+
+    @unittest.skipIf(not RUN_NPU, "requires npu")
+    def test_affine_grid_generator_backward_make_fx(self):
+        def fn(grad):
+            return torch.ops.aten.affine_grid_generator_backward(
+                grad, [1, 2, 3, 4], True)
+
+        grad = torch.randn((1, 3, 4, 2), device="npu")
+        gm = make_fx(fn)(grad)
+        # Replay the captured graph with a different input.
+        grad2 = torch.randn((1, 3, 4, 2), device="npu")
+        ref = torch.ops.aten.affine_grid_generator_backward(
+            grad2.cpu(), [1, 2, 3, 4], True)
+        torch.testing.assert_close(
+            gm(grad2).cpu(), ref, rtol=1e-4, atol=1e-5)
+
+    @unittest.skipIf(not RUN_NPU, "requires npu")
+    def test_affine_grid_generator_backward_compile_numeric(self):
+        def fn(theta, align_corners):
+            grid = torch.nn.functional.affine_grid(
+                theta, [1, 1, 3, 4], align_corners=align_corners)
+            weight = torch.arange(
+                grid.numel(), dtype=grid.dtype,
+                device=grid.device).view_as(grid) / 100.0
+            return (grid * weight).sum()
+
+        for align_corners in (True, False):
+            theta_cpu = torch.randn((1, 2, 3), requires_grad=True)
+            fn(theta_cpu, align_corners).backward()
+            theta = theta_cpu.detach().clone().npu().requires_grad_(True)
+            compiled = torch.compile(fn, backend="aot_eager")
+            compiled(theta, align_corners).backward()
+            torch.testing.assert_close(
+                theta.grad.cpu(), theta_cpu.grad, rtol=1e-4, atol=1e-5)
+
+    @unittest.skipIf(not RUN_NPU, "requires npu")
+    def test_affine_grid_generator_backward_5d(self):
+        size = [1, 2, 2, 3, 4]
+        grad_cpu = torch.randn((1, 2, 3, 4, 3))
+        ref = torch.ops.aten.affine_grid_generator_backward(
+            grad_cpu, size, True)
+        out = torch.ops.aten.affine_grid_generator_backward(
+            grad_cpu.npu(), size, True)
+        torch.testing.assert_close(out.cpu(), ref)
+
+        with FakeTensorMode():
+            fake_grad = torch.randn((1, 2, 3, 4, 3), device="npu")
+            fake_out = torch.ops.aten.affine_grid_generator_backward(
+                fake_grad, size, True)
+            self.assertEqual(fake_out.shape, torch.Size((1, 3, 4)))
+            self.assertTrue(isinstance(fake_out, FakeTensor))
 
     def test_basic(self):
         x = torch.empty(2, 2, device="cpu")
