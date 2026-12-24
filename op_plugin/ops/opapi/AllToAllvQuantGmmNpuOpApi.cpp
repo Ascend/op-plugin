@@ -658,13 +658,11 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> npu_alltoallv_quant_gmm(
         "The input mm_weight_scale_dtype should be None when mm_weight is not provided.",
         OPS_ERROR(ErrCode::PARAM));
   }
-  // permute_out
   at::Tensor permute_out{nullptr};
   if (permute_out_flag) {
     int64_t h1 = gmm_x.size(1);
-    //  permute_out  shape
     aclDataType permute_out_acltype;
-    if (gmm_x_dtype.has_value()) {
+    if (!is_gmm_mxfp4 && gmm_x_dtype.has_value()) {
       permute_out_acltype = c10_npu::GetAclDataType(gmm_x_dtype.value());
     } else {
       permute_out_acltype =

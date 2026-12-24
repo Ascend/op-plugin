@@ -94,6 +94,40 @@ class TestAlltoAllvQuantGmm(TestCase):
 
 
     @classmethod
+    def _test_npu_alltoallv_quant_gmm_mxfp4_dtype(cls, rank, dtype, c2p, init_pg, input_list1, input_list2, expertTokenNum):
+        gmmX, gmmWeight, gmm_x_scale, gmm_weight_scale, mmX, mmWeight, mm_x_scale, mm_weight_scale, gmm_y_dtype, mm_y_dtype = input_list1
+        epWorldSize, e_epWorldSize, mc2_send_counts, mc2_recv_counts, balance = input_list2
+        pg = init_pg(rank, epWorldSize)
+        group = pg.distributed_c10d._get_default_group()
+        if torch.__version__ >= '2.0':
+            hcom_name = group._get_backend(torch.device('npu')).get_hccl_comm_name(rank)
+        else:
+            hcom_name = group.get_hccl_comm_name(rank)
+        send_counts = torch.tensor(mc2_send_counts[rank]).npu().to(torch.int64).to(torch.device('cpu')).numpy()
+        recv_counts = torch.tensor(mc2_recv_counts[rank]).npu().to(torch.int64).to(torch.device('cpu')).numpy()
+        gmmYOut, mmYOut, permuteOut = torch_npu.npu_alltoallv_quant_gmm(gmm_x=gmmX.npu(),
+                                                                         gmm_weight=gmmWeight.npu(),
+                                                                         gmm_x_scale=gmm_x_scale.npu(),
+                                                                         gmm_weight_scale=gmm_weight_scale.npu(),
+                                                                         hcom=hcom_name,
+                                                                         ep_world_size=epWorldSize,
+                                                                         send_counts=send_counts,
+                                                                         recv_counts=recv_counts,
+                                                                         gmm_y_dtype=gmm_y_dtype,
+                                                                         gmm_x_quant_mode=6,
+                                                                         gmm_weight_quant_mode=6,
+                                                                         gmm_x_dtype=torch_npu.float4_e2m1fn_x2,
+                                                                         gmm_weight_dtype=torch_npu.float4_e2m1fn_x2,
+                                                                         gmm_x_scale_dtype=torch_npu.float8_e8m0fnu,
+                                                                         gmm_weight_scale_dtype=torch_npu.float8_e8m0fnu,
+                                                                         permute_out_flag=True)
+        assert permuteOut.dtype == torch.uint8, ("permute_out dtype should be uint8, but got {}").format(permuteOut.dtype)
+        assert permuteOut.size(-1) == gmmX.size(1), ("permute_out last dim should be {}, but got {}").format(gmmX.size(1), permuteOut.size(-1))
+        c2p.put((rank, permuteOut.dtype))
+        pg.barrier()
+
+
+    @classmethod
     def _construct_golden_output(cls, rank, dtype, input_list1, input_list2, expertTokenNum):
         gmmX, gmmWeight, gmm_x_scale, gmm_weight_scale, mmX, mmWeight, mm_x_scale, mm_weight_scale, gmm_y_dtype, mm_y_dtype = input_list1
         epWorldSize, e_epWorldSize, mc2_send_counts, mc2_recv_counts, balance = input_list2
@@ -227,6 +261,37 @@ class TestAlltoAllvQuantGmm(TestCase):
             [gmmX, gmmWeight, gmm_x_scale, gmm_weight_scale, mmX, mmWeight, mm_x_scale, mm_weight_scale, gmm_y_dtype, mm_y_dtype],
             [epWorldSize, e_epWorldSize, mc2_send_counts, mc2_recv_counts, is_balance],
             dtype, expertTokenNum)
+
+    @skipIfUnsupportMultiNPU(8)
+    @SupportedDevices(['Ascend950'])
+    def test_npu_alltoallv_quant_gmm_mxfp4_permute_out_dtype(self):
+        # 看护 mxfp4 场景 permute_out 输出 dtype: 必须是 uint8 打包载体(2 fp4/byte),
+        # 与 meta(gmm_x.dtype) 及 alltoallmatmul 的 alltoall_out 对齐, 不能是 float4
+        e = 2
+        BS = 128
+        K = 2
+        H1 = 256
+        N1 = 256
+        gmm_y_dtype = torch.float16
+        bsk = BS * K
+        epWorldSize = 2
+        e_epWorldSize = e * epWorldSize
+        is_balance = True
+        expertTokenNum = torch.tensor(self.generate_matrix(e, epWorldSize, bsk, balance=is_balance))
+        mc2_send_counts = self.generate_matrix(e, epWorldSize, bsk, balance=is_balance)
+        mc2_recv_counts = np.hstack(np.split(mc2_send_counts.reshape(-1, e), epWorldSize, axis=0))
+        # mxfp4: gmm_x K 轴打包(减半), gmm_weight(非转置) N 轴打包(减半)
+        gmm_x = torch.randint(0, 256, (bsk, H1 // 2), dtype=torch.uint8)
+        gmm_weight = torch.randint(0, 256, (e, H1, N1 // 2), dtype=torch.uint8)
+        # MX scale: x 3D (bsk, ceil(H1/64), 2); weight 4D (e, ceil(H1/64), N1, 2)
+        gmm_x_scale = torch.full((bsk, H1 // 64, 2), 127, dtype=torch.uint8).view(torch.float8_e8m0fnu)
+        gmm_weight_scale = torch.full((e, H1 // 64, N1, 2), 127, dtype=torch.uint8).view(torch.float8_e8m0fnu)
+        self._test_multiprocess(
+            TestAlltoAllvQuantGmm._test_npu_alltoallv_quant_gmm_mxfp4_dtype,
+            TestAlltoAllvQuantGmm._init_dist_hccl,
+            [gmm_x, gmm_weight, gmm_x_scale, gmm_weight_scale, None, None, None, None, gmm_y_dtype, torch.float16],
+            [epWorldSize, e_epWorldSize, mc2_send_counts, mc2_recv_counts, is_balance],
+            None, expertTokenNum)
 
 if __name__ == "__main__":
     run_tests()
