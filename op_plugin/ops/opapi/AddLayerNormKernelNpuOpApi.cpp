@@ -35,7 +35,9 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor> npu_add_layer_norm(
   for (int64_t index = 0; index < x1.dim() - gamma.dim(); index++) {
     shape.emplace_back(x1.size(index));
   }
-  shape.emplace_back(1);
+  for (int64_t index = 0; index < gamma.dim(); index++) {
+    shape.emplace_back(1);
+  }
 
   at::Tensor y;
   at::Tensor x;

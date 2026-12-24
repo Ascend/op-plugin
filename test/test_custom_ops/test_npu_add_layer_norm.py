@@ -41,6 +41,16 @@ class TestNPUAddLayerNorm(TestCase):
         y, mean, rstd, x = torch_npu.npu_add_layer_norm(x1, x2, gamma, beta, 1e-5, True)
         return AddLayerNormOutputParams(y.cpu().numpy(), mean.cpu().numpy(), rstd.cpu().numpy(), x.cpu().numpy())
 
+    def supported_op_exec_multi_dim(self, x1, x2, gamma, beta):
+        epsilon = 1e-5
+        x = x1 + x2
+        reduce_axes = tuple(range(-gamma.ndim, 0))
+        mean = np.mean(x, axis=reduce_axes, keepdims=True)
+        variance = np.var(x, axis=reduce_axes, keepdims=True)
+        rstd = 1 / np.sqrt(variance + epsilon)
+        y = ((x - mean) * rstd) * gamma + beta
+        return AddLayerNormOutputParams(y, mean, rstd, x)
+
     @SupportedDevices(['Ascend910B'])
     def test_add_layer_norm(self, device="npu"):
         if device is None:
@@ -126,6 +136,65 @@ class TestNPUAddLayerNorm(TestCase):
             self.assertRtolEqual(ref_grad.cpu().float(), got_grad.cpu().float())
         self.assertEqual(got[4].numel(), 0)
         self.assertEqual(got[4].untyped_storage().nbytes(), 0)
+
+    @SupportedDevices(['Ascend910B', 'Ascend950'])
+    def test_add_layer_norm_multi_dim_gamma(self, device="npu"):
+        if device is None:
+            device = get_npu_device()
+        for x1_shape, gamma_shape in [((2, 3, 4), (3, 4)), ((2, 2, 3, 4), (2, 3, 4))]:
+            cpu_input_x1 = np.random.uniform(0, 10, x1_shape).astype(np.float32)
+            cpu_input_x2 = np.random.uniform(0, 10, x1_shape).astype(np.float32)
+            cpu_input_gamma = np.random.uniform(0, 1, gamma_shape).astype(np.float32)
+            cpu_input_beta = np.random.uniform(0, 1, gamma_shape).astype(np.float32)
+
+            npu_input_x1 = torch.from_numpy(cpu_input_x1).to(device)
+            npu_input_x2 = torch.from_numpy(cpu_input_x2).to(device)
+            npu_input_gamma = torch.from_numpy(cpu_input_gamma).to(device)
+            npu_input_beta = torch.from_numpy(cpu_input_beta).to(device)
+
+            supported_output = self.supported_op_exec_multi_dim(
+                cpu_input_x1, cpu_input_x2, cpu_input_gamma, cpu_input_beta)
+            custom_output = self.custom_op_exec(
+                npu_input_x1, npu_input_x2, npu_input_gamma, npu_input_beta)
+
+            expected_stats_shape = x1_shape[:len(x1_shape) - len(gamma_shape)] + (1,) * len(gamma_shape)
+            self.assertEqual(tuple(custom_output.mean.shape), expected_stats_shape)
+            self.assertEqual(tuple(custom_output.rstd.shape), expected_stats_shape)
+            self.assertEqual(tuple(custom_output.y.shape), x1_shape)
+            self.assertEqual(tuple(custom_output.x.shape), x1_shape)
+            self.assertRtolEqual(supported_output.y, custom_output.y)
+            self.assertRtolEqual(supported_output.mean, custom_output.mean)
+            self.assertRtolEqual(supported_output.rstd, custom_output.rstd)
+            self.assertRtolEqual(supported_output.x, custom_output.x)
+
+    @SupportedDevices(['Ascend910B', 'Ascend950'])
+    def test_add_layer_norm_multi_dim_gamma_without_additional_output(self, device="npu"):
+        if device is None:
+            device = get_npu_device()
+        x1_shape = (2, 3, 4)
+        gamma_shape = (3, 4)
+        cpu_input_x1 = np.random.uniform(0, 10, x1_shape).astype(np.float32)
+        cpu_input_x2 = np.random.uniform(0, 10, x1_shape).astype(np.float32)
+        cpu_input_gamma = np.random.uniform(0, 1, gamma_shape).astype(np.float32)
+        cpu_input_beta = np.random.uniform(0, 1, gamma_shape).astype(np.float32)
+
+        npu_input_x1 = torch.from_numpy(cpu_input_x1).to(device)
+        npu_input_x2 = torch.from_numpy(cpu_input_x2).to(device)
+        npu_input_gamma = torch.from_numpy(cpu_input_gamma).to(device)
+        npu_input_beta = torch.from_numpy(cpu_input_beta).to(device)
+
+        supported_output = self.supported_op_exec_multi_dim(
+            cpu_input_x1, cpu_input_x2, cpu_input_gamma, cpu_input_beta)
+        y, mean, rstd, x = torch_npu.npu_add_layer_norm(
+            npu_input_x1, npu_input_x2, npu_input_gamma, npu_input_beta, 1e-5, False)
+
+        self.assertEqual(tuple(y.shape), x1_shape)
+        self.assertEqual(tuple(mean.shape), (2, 1, 1))
+        self.assertEqual(tuple(rstd.shape), (2, 1, 1))
+        self.assertEqual(x.numel(), 0)
+        self.assertRtolEqual(supported_output.y, y.cpu().numpy())
+        self.assertRtolEqual(supported_output.mean, mean.cpu().numpy())
+        self.assertRtolEqual(supported_output.rstd, rstd.cpu().numpy())
 
 if __name__ == "__main__":
     run_tests()
