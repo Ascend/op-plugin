@@ -16,15 +16,25 @@
 #ifndef __TORCH_NPU_OP_PLUGIN_UTILS_ASD_SIP_NPU_OP_API__
 #define __TORCH_NPU_OP_PLUGIN_UTILS_ASD_SIP_NPU_OP_API__
 
+#include <algorithm>
+#include <atomic>
+#include <condition_variable>
+#include <exception>
 #include <fstream>
 #include <dlfcn.h>
+#include <memory>
+#include <mutex>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 #include <list>
 #include <ATen/Tensor.h>
 #include "op_plugin/utils/op_api_common.h"
+#include "torch_npu/csrc/core/npu/NPUGuard.h"
 #include "torch_npu/csrc/core/npu/NPUStream.h"
 #include "torch_npu/csrc/framework/OpCommand.h"
 #include "torch_npu/csrc/framework/utils/OpPreparation.h"
+#include "third_party/acl/inc/acl/acl_rt.h"
 
 constexpr int TENSOR_FORMAT_ND = 2;
 constexpr int FFT_FAILED = 1;
@@ -91,7 +101,6 @@ typedef void* asdFftHandle;
 typedef int (*_asdFftCreate)(asdFftHandle& handle);
 typedef int (*_asdFftDestroy)(asdFftHandle handle);
 typedef int (*_asdFftSetStream)(asdFftHandle handle, void* stream);
-typedef int (*_asdFftSynchronize)(asdFftHandle handle);
 typedef int (*_asdFftGetWorkspaceSize)(asdFftHandle handle, size_t& workSize);
 typedef int (*_asdFftSetWorkspace)(asdFftHandle handle, void* workspace);
 typedef int (*_asdFftMakePlan1D)(
@@ -139,6 +148,12 @@ inline void* GetAsdSipApiFuncAddr(const char* apiName) {
   }
 
   return funcAddr;
+}
+
+// Serializes all libasdsip calls process-wide; never acquire the FFT cache lock inside it.
+inline std::mutex& GetAsdSipFftExecMutex() {
+  static std::mutex asdSipFftExecMutex;
+  return asdSipFftExecMutex;
 }
 
 // MKI::TensorDType is same with aclDataType;
@@ -204,14 +219,6 @@ inline int asdSipFftSetStream(asdFftHandle handle, void* stream) {
   return asdFftSetStream(handle, stream);
 }
 
-inline int asdSipFftSynchronize(asdFftHandle handle) {
-  static const auto asdFftSynchronize = GET_SIP_API_FUNC(asdFftSynchronize);
-  if (asdFftSynchronize == nullptr) {
-    return FFT_FAILED;
-  }
-  return asdFftSynchronize(handle);
-}
-
 inline int asdSipFftGetWorkspaceSize(asdFftHandle handle, size_t& workSize) {
   static const auto asdFftGetWorkspaceSize =
       GET_SIP_API_FUNC(asdFftGetWorkspaceSize);
@@ -259,6 +266,148 @@ inline int asdSipFftMakePlan2D(
       handle, fftSizeX, fftSizeY, fftType, direction, batchSize);
 }
 
+struct AsdSipFftCompletionRecord {
+  aclrtEvent event = nullptr;
+  c10::DeviceIndex deviceIndex = -1;
+  // True until device completion of the recorded event has been observed.
+  bool pending = true;
+
+  ~AsdSipFftCompletionRecord() {
+    try {
+      if (event != nullptr) {
+        c10_npu::NPUGuard guard(deviceIndex);
+        const int ret = aclrtDestroyEvent(event);
+        if (ret != 0) {
+          ASCEND_LOGE("aclrtDestroyEvent failed, ret=%d.", ret);
+        }
+      }
+    } catch (...) {
+      ASCEND_LOGE("Release FFT completion event failed.");
+    }
+  }
+};
+
+using AsdSipFftCompletionRecordPtr = std::shared_ptr<AsdSipFftCompletionRecord>;
+
+struct AsdSipFftHandleState {
+  asdFftHandle handle = nullptr;
+  size_t workspaceSize = 0;
+  c10::DeviceIndex deviceIndex = -1;
+  // Distinct streams this handle has executed on; completion events are recorded on them
+  // once the handle retires, and the destructor synchronizes them on the fallback path.
+  std::vector<void*> streams;
+  mutable std::mutex lifecycleMutex;
+  std::condition_variable hostIdle;
+  size_t pendingHost = 0;
+  bool retired = false;
+  bool failed = false;
+  // True when completion events cannot cover every execution (graph capture, missing query
+  // API, or event recording failure); the destructor then synchronizes streams.
+  bool untrackedWork = false;
+  // One completion event per recorded stream; populated when the handle retires.
+  std::vector<AsdSipFftCompletionRecordPtr> completionEvents;
+
+  void retire() {
+    std::lock_guard<std::mutex> lock(lifecycleMutex);
+    retired = true;
+  }
+
+  // Must be called with the ASDSIP exec mutex held.
+  void recordStream(void* stream) {
+    if (std::find(streams.begin(), streams.end(), stream) == streams.end()) {
+      streams.push_back(stream);
+    }
+  }
+
+  // Returns false when a stream cannot be synchronized; device work may still be in flight,
+  // so the handle and its plan memory are kept.
+  bool waitForStreams() {
+    for (void* stream : streams) {
+      int syncRet = aclrtSynchronizeStream(stream);
+      if (syncRet != 0) {
+        ASCEND_LOGE("aclrtSynchronizeStream failed, ret=%d; keep the FFT handle and its plan memory.", syncRet);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  ~AsdSipFftHandleState() {
+    if (handle == nullptr) {
+      return;
+    }
+    {
+      std::lock_guard<std::mutex> lock(lifecycleMutex);
+      if (pendingHost != 0 || failed) {
+        ASCEND_LOGE("Keep FFT handle whose host or device completion is unconfirmed.");
+        return;
+      }
+    }
+    try {
+      std::unique_ptr<c10_npu::NPUGuard> deviceGuard;
+      if (deviceIndex >= 0) {
+        deviceGuard = std::make_unique<c10_npu::NPUGuard>(deviceIndex);
+      }
+      // asdSipFftDestroy frees the plan's device memory without waiting for the device,
+      // so the handle is destroyed only after every stream it executed on has completed.
+      if (!waitForStreams()) {
+        return;
+      }
+      std::lock_guard<std::mutex> execLock(GetAsdSipFftExecMutex());
+      int destroyRet = asdSipFftDestroy(handle);
+      if (destroyRet != 0) {
+        ASCEND_LOGE("asdSipFftDestroy failed when releasing FFT handle, ret=%d.", destroyRet);
+      }
+    } catch (const std::exception& e) {
+      ASCEND_LOGE("Release FFT handle failed: %s.", e.what());
+    } catch (...) {
+      ASCEND_LOGE("Release FFT handle failed with unknown error.");
+    }
+  }
+};
+
+using AsdSipFftHandlePtr = std::shared_ptr<AsdSipFftHandleState>;
+
+struct AsdSipFftHandleLease;
+using AsdSipFftHandleLeasePtr = std::shared_ptr<AsdSipFftHandleLease>;
+AsdSipFftHandleLeasePtr AcquireFftHandleLease(const AsdSipFftHandlePtr& state);
+
+struct AsdSipFftHandleLease {
+  AsdSipFftHandlePtr state;
+  std::atomic<bool> active{false};
+
+  void finish() {
+    if (active.exchange(false)) {
+      {
+        std::lock_guard<std::mutex> lock(state->lifecycleMutex);
+        --state->pendingHost;
+      }
+      state->hostIdle.notify_all();
+    }
+  }
+
+  ~AsdSipFftHandleLease() {
+    finish();
+  }
+
+ private:
+  explicit AsdSipFftHandleLease(AsdSipFftHandlePtr handleState) : state(std::move(handleState)) {}
+  friend AsdSipFftHandleLeasePtr AcquireFftHandleLease(const AsdSipFftHandlePtr& state);
+};
+
+inline AsdSipFftHandleLeasePtr AcquireFftHandleLease(const AsdSipFftHandlePtr& state) {
+  auto lease = AsdSipFftHandleLeasePtr(new AsdSipFftHandleLease(state));
+  {
+    std::lock_guard<std::mutex> lock(state->lifecycleMutex);
+    if (state->retired || state->handle == nullptr) {
+      return nullptr;
+    }
+    ++state->pendingHost;
+    lease->active.store(true, std::memory_order_release);
+  }
+  return lease;
+}
+
 struct FFTParam {
   int64_t fftXSize = 0;
   int64_t fftYSize = 0;
@@ -266,55 +415,69 @@ struct FFTParam {
   asdFftDirection direction = asdFftDirection::ASCEND_FFT_FORWARD;
   int64_t batchSize = 0;
   asdFft1dDimType dimType = asdFft1dDimType::ASCEND_FFT_HORIZONTAL;
+  c10::DeviceIndex deviceIndex = -1;
 };
 
 inline bool operator==(const FFTParam& one, const FFTParam& other) {
   return one.fftXSize == other.fftXSize && one.fftYSize == other.fftYSize &&
       one.fftType == other.fftType && one.direction == other.direction &&
-      one.batchSize == other.batchSize && one.dimType == other.dimType;
+      one.batchSize == other.batchSize && one.dimType == other.dimType &&
+      one.deviceIndex == other.deviceIndex;
 }
 
-inline asdFftHandle createHandle(const FFTParam& param) {
-  asdFftHandle handle;
-  TORCH_CHECK(
-      asdSipFftCreate(handle) == 0,
-      "asdSipFftCreate failed",
-      OPS_ERROR(ErrCode::INTERNAL));
-  if (param.fftYSize == 0) {
-    TORCH_CHECK(
-        asdSipFftMakePlan1D(
-            handle,
-            param.fftXSize,
-            param.fftType,
-            param.direction,
-            param.batchSize,
-            param.dimType) == 0,
-        "asdSipFftMakePlan1D failed",
-        OPS_ERROR(ErrCode::INTERNAL));
-  } else {
-    TORCH_CHECK(
-        asdSipFftMakePlan2D(
-            handle,
-            param.fftXSize,
-            param.fftYSize,
-            param.fftType,
-            param.direction,
-            param.batchSize) == 0,
-        "asdSipFftMakePlan2D failed",
-        OPS_ERROR(ErrCode::INTERNAL));
+inline AsdSipFftHandlePtr createHandle(const FFTParam& param) {
+  c10::DeviceIndex deviceIndex = param.deviceIndex >= 0 ? param.deviceIndex : c10_npu::current_device();
+  std::unique_ptr<c10_npu::NPUGuard> deviceGuard;
+  if (param.deviceIndex >= 0) {
+    deviceGuard = std::make_unique<c10_npu::NPUGuard>(param.deviceIndex);
   }
-  return handle;
-}
-
-inline void destoryHandle(asdFftHandle handle) {
-  TORCH_CHECK(
-      asdSipFftSynchronize(handle) == 0,
-      "asdSipFftSynchronize failed",
-      OPS_ERROR(ErrCode::INTERNAL));
-  TORCH_CHECK(
-      asdSipFftDestroy(handle) == 0,
-      "asdSipFftDestroy failed",
-      OPS_ERROR(ErrCode::INTERNAL));
+  std::lock_guard<std::mutex> execLock(GetAsdSipFftExecMutex());
+  auto state = std::make_shared<AsdSipFftHandleState>();
+  state->deviceIndex = deviceIndex;
+  asdFftHandle rawHandle = nullptr;
+  int ret = asdSipFftCreate(rawHandle);
+  TORCH_CHECK(ret == 0, "asdSipFftCreate failed, ret=", ret, OPS_ERROR(ErrCode::INTERNAL));
+  if (param.fftYSize == 0) {
+    ret = asdSipFftMakePlan1D(
+        rawHandle,
+        param.fftXSize,
+        param.fftType,
+        param.direction,
+        param.batchSize,
+        param.dimType);
+    if (ret != 0) {
+      int destroyRet = asdSipFftDestroy(rawHandle);
+      if (destroyRet != 0) {
+        ASCEND_LOGE("asdSipFftDestroy failed after asdSipFftMakePlan1D failure, ret=%d.", destroyRet);
+      }
+      TORCH_CHECK(false, "asdSipFftMakePlan1D failed, ret=", ret, OPS_ERROR(ErrCode::INTERNAL));
+    }
+  } else {
+    ret = asdSipFftMakePlan2D(
+        rawHandle,
+        param.fftXSize,
+        param.fftYSize,
+        param.fftType,
+        param.direction,
+        static_cast<int32_t>(param.batchSize));
+    if (ret != 0) {
+      int destroyRet = asdSipFftDestroy(rawHandle);
+      if (destroyRet != 0) {
+        ASCEND_LOGE("asdSipFftDestroy failed after asdSipFftMakePlan2D failure, ret=%d.", destroyRet);
+      }
+      TORCH_CHECK(false, "asdSipFftMakePlan2D failed, ret=", ret, OPS_ERROR(ErrCode::INTERNAL));
+    }
+  }
+  ret = asdSipFftGetWorkspaceSize(rawHandle, state->workspaceSize);
+  if (ret != 0) {
+    int destroyRet = asdSipFftDestroy(rawHandle);
+    if (destroyRet != 0) {
+      ASCEND_LOGE("asdSipFftDestroy failed after asdSipFftGetWorkspaceSize failure, ret=%d.", destroyRet);
+    }
+    TORCH_CHECK(false, "asdSipFftGetWorkspaceSize failed, ret=", ret, OPS_ERROR(ErrCode::INTERNAL));
+  }
+  state->handle = rawHandle;
+  return state;
 }
 
 #endif //  __TORCH_NPU_OP_PLUGIN_UTILS_ASD_SIP_NPU_OP_API__
