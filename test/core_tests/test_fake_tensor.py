@@ -7431,5 +7431,129 @@ class TestNpuMatmulAbftVerify(TestCase):
                 self.assertEqual(result.dtype, torch.uint8)
 
 
+class TestMoeMetaValidation(TestCase):
+    """Meta checks must reject what the eager MoE kernels reject."""
+
+    def test_moe_init_routing_rejects_non_2d_x(self):
+        with FakeTensorMode():
+            x = torch.randn(2, 2, 4, dtype=torch.float16).npu()
+            row_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            expert_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            with self.assertRaisesRegex(RuntimeError, "The x should be 2D"):
+                torch.ops.npu.npu_moe_init_routing(x, row_idx, expert_idx, 8)
+
+    def test_moe_init_routing_rejects_unsupported_dtype(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float64).npu()
+            row_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            expert_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            with self.assertRaisesRegex(RuntimeError, "float16, float32 or bfloat16"):
+                torch.ops.npu.npu_moe_init_routing(x, row_idx, expert_idx, 8)
+
+    def test_moe_init_routing_rejects_negative_active_num(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            row_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            expert_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            with self.assertRaisesRegex(RuntimeError, "active_num must be a non-negative"):
+                torch.ops.npu.npu_moe_init_routing(x, row_idx, expert_idx, -1)
+
+    def test_moe_init_routing_rejects_mismatched_rows(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            row_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            expert_idx = torch.zeros(8, 2, dtype=torch.int32).npu()
+            with self.assertRaisesRegex(RuntimeError, "Input rows shoud be same"):
+                torch.ops.npu.npu_moe_init_routing(x, row_idx, expert_idx, 8)
+
+    def test_moe_init_routing_rejects_mismatched_row_expert_shape(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            row_idx = torch.zeros(4, 3, dtype=torch.int32).npu()
+            expert_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            with self.assertRaisesRegex(RuntimeError, "The shape of expert_idx and row_idx should be same"):
+                torch.ops.npu.npu_moe_init_routing(x, row_idx, expert_idx, 8)
+
+    def test_moe_init_routing_valid_shape(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            row_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            expert_idx = torch.zeros(4, 2, dtype=torch.int32).npu()
+            out = torch.ops.npu.npu_moe_init_routing(x, row_idx, expert_idx, 8)
+            self.assertEqual([list(o.shape) for o in out], [[8, 8], [8], [8]])
+            self.assertEqual([o.dtype for o in out], [torch.float16, torch.int32, torch.int32])
+
+    def test_moe_gating_top_k_rejects_out_of_range(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            with self.assertRaisesRegex(RuntimeError, r"The k should be in \[0, 8\]"):
+                torch.ops.npu.npu_moe_gating_top_k_softmax(x, None, 100)
+
+    def test_moe_gating_top_k_rejects_unsupported_dtype(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float64).npu()
+            with self.assertRaisesRegex(RuntimeError, "float16, float32 or bfloat16"):
+                torch.ops.npu.npu_moe_gating_top_k_softmax(x, None, 2)
+
+    def test_moe_gating_top_k_rejects_non_bool_finished(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            finished = torch.zeros(4, 8, dtype=torch.int32).npu()
+            with self.assertRaisesRegex(RuntimeError, "bool tensor expected"):
+                torch.ops.npu.npu_moe_gating_top_k_softmax(x, finished, 2)
+
+    def test_moe_gating_top_k_valid_shape(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            out = torch.ops.npu.npu_moe_gating_top_k_softmax(x, None, 2)
+            self.assertEqual([list(o.shape) for o in out], [[4, 2], [4, 2], [4, 2]])
+            self.assertEqual([o.dtype for o in out], [torch.float16, torch.int32, torch.int32])
+
+    def test_moe_gating_top_k_v2_3d_output_softmax_shape(self):
+        with FakeTensorMode():
+            x = torch.randn(2, 4, 8, dtype=torch.float16).npu()
+            out = torch.ops.npu.npu_moe_gating_top_k_softmax_v2(
+                x, k=2, renorm=0, output_softmax=True)
+            self.assertEqual([list(o.shape) for o in out], [[2, 4, 2], [2, 4, 2], [2, 4, 8]])
+
+    def test_moe_gating_top_k_v2_rejects_out_of_range(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            with self.assertRaisesRegex(RuntimeError, r"The k's shape should be in \[0, 8\]"):
+                torch.ops.npu.npu_moe_gating_top_k_softmax_v2(x, k=100)
+
+    def test_moe_gating_top_k_v2_rejects_unsupported_dtype(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float64).npu()
+            with self.assertRaisesRegex(RuntimeError, "float16, float32 or bfloat16"):
+                torch.ops.npu.npu_moe_gating_top_k_softmax_v2(x, k=2)
+
+    def test_moe_gating_top_k_v2_rejects_invalid_renorm(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            with self.assertRaisesRegex(RuntimeError, "renorm must be 0 or 1"):
+                torch.ops.npu.npu_moe_gating_top_k_softmax_v2(x, k=2, renorm=2)
+
+    def test_moe_gating_top_k_v2_rejects_non_bool_finished(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            finished = torch.zeros(4, dtype=torch.int32).npu()
+            with self.assertRaisesRegex(RuntimeError, "bool tensor expected"):
+                torch.ops.npu.npu_moe_gating_top_k_softmax_v2(x, k=2, finished=finished)
+
+    def test_moe_gating_top_k_v2_renorm_none(self):
+        with FakeTensorMode():
+            x = torch.randn(4, 8, dtype=torch.float16).npu()
+            out = torch.ops.npu.npu_moe_gating_top_k_softmax_v2(x, k=2, renorm=None)
+            self.assertEqual([list(o.shape) for o in out], [[4, 2], [4, 2], [0]])
+
+    def test_moe_gating_top_k_v2_renorm_none_output_softmax_shape(self):
+        with FakeTensorMode():
+            x = torch.randn(2, 4, 8, dtype=torch.float16).npu()
+            out = torch.ops.npu.npu_moe_gating_top_k_softmax_v2(
+                x, k=2, renorm=None, output_softmax=True)
+            self.assertEqual([list(o.shape) for o in out], [[2, 4, 2], [2, 4, 2], [2, 4, 8]])
+
+
 if __name__ == "__main__":
     run_tests()

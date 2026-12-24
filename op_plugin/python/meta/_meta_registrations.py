@@ -1537,6 +1537,46 @@ def npu_mhc_post_backward_meta(grad_y, x, h_res, h_out, h_post):
 
 @impl(m, "npu_moe_init_routing")
 def npu_moe_init_routing_meta(x, row_idx, expert_idx, active_num=99):
+    # Mirror MoeInitRoutingKernelNpuOpApi.cpp so fake rejects what eager rejects.
+    torch._check(
+        x.dim() == 2,
+        lambda: "The x should be 2D" + ops_error(ErrCode.VALUE),
+    )
+    torch._check(
+        x.dtype in (torch.float16, torch.float32, torch.bfloat16),
+        lambda: "float16, float32 or bfloat16 tensor expected but got a tensor with dtype: "
+                + str(x.dtype) + ops_error(ErrCode.TYPE),
+    )
+    torch._check(
+        expert_idx.dim() == 2,
+        lambda: "The expert_idx should be 2D" + ops_error(ErrCode.VALUE),
+    )
+    torch._check(
+        expert_idx.dtype == torch.int32,
+        lambda: "int32 tensor expected but got a tensor with dtype: "
+                + str(expert_idx.dtype) + ops_error(ErrCode.TYPE),
+    )
+    torch._check(
+        row_idx.dim() == 2,
+        lambda: "The row_idx should be 2D" + ops_error(ErrCode.VALUE),
+    )
+    torch._check(
+        row_idx.dtype == torch.int32,
+        lambda: "int32 tensor expected but got a tensor with dtype: "
+                + str(row_idx.dtype) + ops_error(ErrCode.TYPE),
+    )
+    torch._check(
+        active_num >= 0,
+        lambda: "The active_num must be a non-negative number" + ops_error(ErrCode.VALUE),
+    )
+    torch._check(
+        x.size(0) == expert_idx.size(0),
+        lambda: "Input rows shoud be same." + ops_error(ErrCode.VALUE),
+    )
+    torch._check(
+        expert_idx.size() == row_idx.size(),
+        lambda: "The shape of expert_idx and row_idx should be same." + ops_error(ErrCode.VALUE),
+    )
     n = x.size(0)
     h = x.size(1)
     k = row_idx.size(1)
@@ -1927,11 +1967,40 @@ def npu_ffn_worker_batching(schedule_context, expert_num, max_out_shape, *, toke
 
 @impl(m, "npu_moe_gating_top_k_softmax")
 def npu_moe_gating_top_k_softmax_meta(x, finished=None, k=1):
+    # Mirror MoeGatingTopKSoftmaxKernelNpuOpApi.cpp so fake rejects what eager rejects.
     x_dim = x.dim()
     torch._check(
         x_dim == 2 or x_dim == 3,
         lambda: "the x shape support only 2d and 3d)" + ops_error(ErrCode.VALUE),
     )
+    torch._check(
+        x.dtype in (torch.float16, torch.float32, torch.bfloat16),
+        lambda: "float16, float32 or bfloat16 tensor expected but got a tensor with dtype: "
+                + str(x.dtype) + ops_error(ErrCode.TYPE),
+    )
+    torch._check(
+        0 <= k <= x.size(x_dim - 1),
+        lambda: "The k should be in [0, " + str(x.size(x_dim - 1)) + "]" + ops_error(ErrCode.VALUE),
+    )
+    if finished is not None:
+        torch._check(
+            finished.dtype == torch.bool,
+            lambda: "bool tensor expected but got a tensor with dtype: "
+                    + str(finished.dtype) + ops_error(ErrCode.TYPE),
+        )
+        torch._check(
+            x_dim - 1 == finished.dim(),
+            lambda: "x dims shoud be largs finished dims than 1." + ops_error(ErrCode.VALUE),
+        )
+        torch._check(
+            x.size(0) == finished.size(0),
+            lambda: "Input rows shoud be same." + ops_error(ErrCode.VALUE),
+        )
+        if x_dim == 3:
+            torch._check(
+                x.size(1) == finished.size(1),
+                lambda: "Input rows shoud be same." + ops_error(ErrCode.VALUE),
+            )
     if x_dim == 3:
         y_dim_list = [x.size(0), x.size(1), k]
         expert_idx_dim_list = [x.size(0), x.size(1), k]
@@ -1947,11 +2016,47 @@ def npu_moe_gating_top_k_softmax_meta(x, finished=None, k=1):
 
 @impl(m, "npu_moe_gating_top_k_softmax_v2")
 def npu_moe_gating_top_k_softmax_v2_meta(x, *, k=1, finished=None, renorm=0, output_softmax=False):
+    # Mirror MoeGatingTopKSoftmaxV2KernelNpuOpApi.cpp so fake rejects what eager rejects.
+    # The kernel maps None to 0 / False (c10::value_or_else); do the same before checking.
+    renorm = 0 if renorm is None else renorm
+    output_softmax = False if output_softmax is None else output_softmax
     x_dim = x.dim()
     torch._check(
         x_dim == 2 or x_dim == 3,
         lambda: "the x shape support only 2d and 3d)" + ops_error(ErrCode.VALUE),
     )
+    torch._check(
+        x.dtype in (torch.float16, torch.float32, torch.bfloat16),
+        lambda: "float16, float32 or bfloat16 tensor expected but got a tensor with dtype: "
+                + str(x.dtype) + ops_error(ErrCode.TYPE),
+    )
+    torch._check(
+        0 <= k <= x.size(x_dim - 1),
+        lambda: "The k's shape should be in [0, " + str(x.size(x_dim - 1)) + "]" + ops_error(ErrCode.VALUE),
+    )
+    torch._check(
+        renorm == 0 or renorm == 1,
+        lambda: "renorm must be 0 or 1, but got: " + str(renorm) + ops_error(ErrCode.VALUE),
+    )
+    if finished is not None:
+        torch._check(
+            finished.dtype == torch.bool,
+            lambda: "bool tensor expected but got a tensor with dtype: "
+                    + str(finished.dtype) + ops_error(ErrCode.TYPE),
+        )
+        torch._check(
+            x_dim - 1 == finished.dim(),
+            lambda: "x.dim() should be 1 more than finished.dim()." + ops_error(ErrCode.VALUE),
+        )
+        torch._check(
+            x.size(0) == finished.size(0),
+            lambda: "Input rows should be same as finished rows." + ops_error(ErrCode.VALUE),
+        )
+        if x_dim == 3:
+            torch._check(
+                x.size(1) == finished.size(1),
+                lambda: "Input rows should be same as finished rows." + ops_error(ErrCode.VALUE),
+            )
     if x_dim == 3:
         y_dim_list = [x.size(0), x.size(1), k]
         expert_idx_dim_list = [x.size(0), x.size(1), k]
@@ -1960,7 +2065,7 @@ def npu_moe_gating_top_k_softmax_v2_meta(x, *, k=1, finished=None, renorm=0, out
         expert_idx_dim_list = [x.size(0), k]
 
     if renorm == 0 and output_softmax:
-        if x.dim == 3:
+        if x_dim == 3:
             softmax_result_dim_list = [x.size(0), x.size(1), x.size(2)]
         else:
             softmax_result_dim_list = [x.size(0), x.size(1)]
