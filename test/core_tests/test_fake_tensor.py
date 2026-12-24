@@ -4758,7 +4758,6 @@ class TestGroupedMatmulSwigluQuantV2(TestCase):
         self.assertTrue(output.shape == output_shape)
         self.assertTrue(output_scale.shape == output_scale_shape)
 
-    @unittest.skip("npu_format_cast has no fake impl; V2 meta shape regressions are covered by the cases below.")
     def test_npu_grouped_matmul_swiglu_quant_v2(self):
         with FakeTensorMode():
             E = 16
@@ -7354,6 +7353,47 @@ class FakeTensorFormatCastTest(TestCase):
             x = torch.randn(4, 15, 17, device='npu', dtype=torch.float16)
             out = torch.ops.npu._npu_format_cast(x, self.ACL_FORMAT_FRACTAL_NZ)
             self.assertEqual(list(out.shape), [4, 15, 17])
+
+    # ---- npu_format_cast (public) ---- #
+
+    def test_format_cast_public_default_shape(self):
+        with FakeTensorMode():
+            x = torch.randn(16, 32, device='npu')
+            out = torch_npu.npu_format_cast(x, self.ACL_FORMAT_FRACTAL_NZ)
+            self.assertTrue(isinstance(out, FakeTensor))
+            self.assertEqual(list(out.shape), [16, 32])
+            self.assertEqual(out.dtype, torch.float32)
+
+    def test_format_cast_public_non_contiguous_input(self):
+        with FakeTensorMode():
+            x = torch.randn(32, 16, device='npu').t()
+            out = torch_npu.npu_format_cast(x, self.ACL_FORMAT_FRACTAL_NZ)
+            self.assertEqual(list(out.shape), [16, 32])
+            self.assertTrue(out.is_contiguous())
+            self.assertEqual(out.stride(), (32, 1))
+
+    def test_format_cast_public_tensor_overload(self):
+        with FakeTensorMode():
+            x = torch.randn(16, 32, device='npu')
+            dst = torch.randn(16, 32, device='npu')
+            out = torch.ops.npu.npu_format_cast(x, dst)
+            self.assertEqual(list(out.shape), [16, 32])
+            self.assertEqual(out.dtype, torch.float32)
+
+    def test_format_cast_inplace_acl_format(self):
+        with FakeTensorMode():
+            y = torch.randn(4, 8, device='npu')
+            out = torch.ops.npu.npu_format_cast_.acl_format(y, self.ACL_FORMAT_FRACTAL_NZ)
+            self.assertIs(out, y)
+            self.assertEqual(list(out.shape), [4, 8])
+
+    def test_format_cast_inplace_tensor(self):
+        with FakeTensorMode():
+            y = torch.randn(4, 8, device='npu')
+            src = torch.randn(4, 8, device='npu')
+            out = torch.ops.npu.npu_format_cast_(y, src)
+            self.assertIs(out, y)
+            self.assertEqual(list(out.shape), [4, 8])
 
 
 class TestNpuMhcPreBackwardMeta(TestCase):

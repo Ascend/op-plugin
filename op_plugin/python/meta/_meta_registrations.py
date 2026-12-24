@@ -3021,6 +3021,26 @@ def _npu_format_cast_input_dtype_meta(self, acl_format, customize_dtype, input_d
     return self.new_empty(self.shape)
 
 
+@impl(m, "npu_format_cast")
+def npu_format_cast_meta(self, acl_format, *, customize_dtype=None, input_dtype=None):
+    return self.new_empty(self.shape)
+
+
+@impl(m, "npu_format_cast.Tensor")
+def npu_format_cast_tensor_meta(self, dst, *, customize_dtype=None, input_dtype=None):
+    return self.new_empty(self.shape)
+
+
+@impl(m, "npu_format_cast_")
+def npu_format_cast_inplace_meta(self, src, *, customize_dtype=None, input_dtype=None):
+    return self
+
+
+@impl(m, "npu_format_cast_.acl_format")
+def npu_format_cast_inplace_acl_format_meta(self, acl_format, *, customize_dtype=None, input_dtype=None):
+    return self
+
+
 @impl(m, "npu_dtype_cast_backward")
 def npu_dtype_cast_backward_meta(self, dtype, grad_dtype=None, input_dtype=None):
     dim_num = self.dim()
