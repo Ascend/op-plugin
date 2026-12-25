@@ -520,23 +520,25 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 
     ```python
     # Atlas A2/A3示例使用int8权重执行分组矩阵乘和SwiGLU，输出量化张量及量化尺度。
-    import numpy as np
     import torch
     import torch_npu
-    from scipy.special import softmax
 
     def gen_input_data(E, M, K, N):
         x = torch.randint(-128, 127, (M, K), dtype=torch.int8)
         weight = torch.randint(-128, 127, (E, K, N), dtype=torch.int8)
         weight_scale = torch.randn(E, N)
         xScale = torch.randn(M)
-        groupList = torch.tensor([128, 128], dtype=torch.int64)
+        # group_list_type 默认为 0，按累积行数将 M 行均分给两个专家。
+        groupList = torch.tensor([M // 2, M], dtype=torch.int64)
         return x, weight, weight_scale, xScale, groupList
+
     E = 2
     M = 512
     K = 7168
     N = 4096
     x, weight, weight_scale, xScale, groupList = gen_input_data(E, M, K, N)
+    # 本示例使用FRACTAL_NZ格式的权重，转换前先开启内部格式支持。
+    torch.npu.config.allow_internal_format = True
     FRACTAL_NZ = 29
     weight_npu = torch_npu.npu_format_cast(weight.npu(), FRACTAL_NZ)
     output0_npu, output1_npu = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x.npu(), [weight_npu], [weight_scale.npu()], xScale.npu(), groupList.npu())
@@ -862,11 +864,9 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Atlas A2系列产品/Atlas A3系列产品
 
     ```python
-    import numpy as np
     import torch
     import torch_npu
     import torchair as tng
-    from scipy.special import softmax
     from torchair.configs.compiler_config import CompilerConfig
 
     config = CompilerConfig()
@@ -884,13 +884,17 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
         weight = torch.randint(-128, 127, (E, K, N), dtype=torch.int8)
         weight_scale = torch.randn(E, N)
         xScale = torch.randn(M)
-        groupList = torch.tensor([128, 128], dtype=torch.int64)
+        # group_list_type 默认为 0，按累积行数将 M 行均分给两个专家。
+        groupList = torch.tensor([M // 2, M], dtype=torch.int64)
         return x, weight, weight_scale, xScale, groupList
+
     E = 2
     M = 512
     K = 7168
     N = 4096
     x, weight, weight_scale, xScale, groupList = gen_input_data(E, M, K, N)
+    # 本示例使用FRACTAL_NZ格式的权重，转换前先开启内部格式支持。
+    torch.npu.config.allow_internal_format = True
     FRACTAL_NZ = 29
     weight_npu = torch_npu.npu_format_cast(weight.npu(), FRACTAL_NZ)
 
