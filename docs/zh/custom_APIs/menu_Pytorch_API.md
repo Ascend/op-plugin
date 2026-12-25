@@ -289,6 +289,7 @@
       - [torch_npu.npu.are_compatible_impl_enabled](./torch_npu-npu/torch_npu-npu-are_compatible_impl_enabled.md)
       - [（beta）torch_npu.npu.set_task_queue_enable](./torch_npu-npu/（beta）torch_npu-npu-set_task_queue_enable.md)
       - [（beta）torch_npu.npu.get_task_queue_enable](./torch_npu-npu/（beta）torch_npu-npu-get_task_queue_enable.md)
+      - [（beta）torch_npu.npu.mark_device_stopped](./torch_npu-npu/（beta）torch_npu-npu-mark_device_stopped.md)
     - [amp](./torch_npu-npu/amp.md)
       - [（beta）torch_npu.npu.get_amp_supported_dtype](./torch_npu-npu/（beta）torch_npu-npu-get_amp_supported_dtype.md)
       - [（beta）torch_npu.npu.is_autocast_enabled](./torch_npu-npu/（beta）torch_npu-npu-is_autocast_enabled.md)
@@ -426,6 +427,8 @@
   - [c10_npu::stream_synchronize](./cpp/c10_npu-stream_synchronize.md)
   - [c10d_npu::ProcessGroupHCCL](./cpp/c10d_npu-ProcessGroupHCCL.md)
   - [c10d_npu::ProcessGroupHCCL::batch_isend_irecv](./cpp/c10d_npu-ProcessGroupHCCL-batch_isend_irecv.md)
+  - [（beta）torch_npu_set_device](./cpp/（beta）torch_npu_set_device.md)
+  - [（beta）torch_npu_stop_device](./cpp/（beta）torch_npu_stop_device.md)
 
 - [确定性计算API支持清单](./determin_API_list.md)
 - [废弃API列表](./scrap_API.md)

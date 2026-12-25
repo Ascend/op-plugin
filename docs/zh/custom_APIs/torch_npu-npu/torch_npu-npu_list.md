@@ -49,6 +49,7 @@
 | [torch_npu.npu.are_compatible_impl_enabled](torch_npu-npu-are_compatible_impl_enabled.md) | 该接口用于查询torch_npu.npu.use_compatible_impl的配置情况，查看算子API的实现是否与社区完全对齐。 |
 | [（beta）torch_npu.npu.set_task_queue_enable](（beta）torch_npu-npu-set_task_queue_enable.md) | 该接口用于在运行时动态设置TaskQueue优化等级，无需重启进程。 |
 | [（beta）torch_npu.npu.get_task_queue_enable](（beta）torch_npu-npu-get_task_queue_enable.md) | 该接口返回当前生效的TaskQueue优化等级。 |
+| [（beta）torch_npu.npu.mark_device_stopped](（beta）torch_npu-npu-mark_device_stopped.md) | 该接口需要由调用方在通过C接口torch_npu_stop_device停止设备后调用，可同步异常处理的强制停止标志和所有NPU进程组的HCCL watchdog状态。 |
 
 **表2** AMP API
 

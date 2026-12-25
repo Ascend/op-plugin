@@ -51,6 +51,8 @@
 | [c10_npu::stream_synchronize](c10_npu-stream_synchronize.md) | NPU设备流同步，与c10::cuda::stream_synchronize相同。 |
 | [c10d_npu::ProcessGroupHCCL](c10d_npu-ProcessGroupHCCL.md) | ProcessGroupHCCL继承自c10d::Backend，实现HCCL后端的相关接口，用于通信算子调用。 |
 | [c10d_npu::ProcessGroupHCCL::batch_isend_irecv](c10d_npu-ProcessGroupHCCL-batch_isend_irecv.md) | 发送或接收一批Tensor，异步处理P2P操作序列中的每一个操作，并返回对应的请求。 |
+| [（beta）torch_npu_set_device](（beta）torch_npu_set_device.md) | 设置当前线程使用的NPU设备。 |
+| [（beta）torch_npu_stop_device](（beta）torch_npu_stop_device.md) | 停止指定NPU设备上的计算，清除该设备上未执行的计算。 |
 
 ## LibTorch Stable ABI接口
 
