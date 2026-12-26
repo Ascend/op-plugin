@@ -413,7 +413,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     - 通过`torch_npu.npu_format_cast`和`torch_npu.npu_convert_weight_to_int4pack`对伪量化输入进行预处理的方案（包括以`torch.float32`承载`torch.float4_e2m1fn_x2`的输入数据类型）将在后续版本废弃。为确保预处理结果符合算子输入要求，自TorchNPU 26.3.0版本起，请在本接口调用前统一使用[torch\_npu.npu\_weight\_quant\_preprocess](torch_npu-npu_weight_quant_preprocess.md)预处理输入。该接口会为输入确定芯片亲和的数据类型和排布格式，用户无需自行选择；其输出`out_weight`、`out_weight_scale`、`out_weight_offset`、`out_bias`可以直接作为本接口的`x2`、`scale`、`offset`、`bias`输入。
     - 如需传入`torch.int64`类型的`y_scale`，仍需额外调用[torch\_npu.npu\_trans\_quant\_param](torch_npu-npu_trans_quant_param.md)处理。
   - **x1、x2相关约束**：
-    - `x2`数据格式（全量化）：当为T-C量化、T-T量化、K-C量化或K-T量化场景（且`x2`的数据类型为`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`），或为MX量化场景（且`x2`的数据类型为`torch.float8_e4m3fn`或`torch_npu.float4_e2m1fn_x2`），或为G-B、B-B量化场景（且`x2`的数据类型为`torch.float8_e4m3fn`或`torch_npu.hifloat8`）时，支持将`x2`转为FRACTAL\_NZ格式。如需将`x2`转为FRACTAL\_NZ，`x2`和`scale`的shape的所有维度不支持为1（某些特殊场景下存在1可以正常运行，但不保证使能了FRACTAL\_NZ特性）。
+    - `x2`数据格式（全量化）：当为T-C量化、T-T量化、K-C量化或K-T量化场景（且`x2`的数据类型为`torch.int8`、`torch_npu.hifloat8`、`torch.float8_e4m3fn`），或为MX量化场景（且`x2`的数据类型为`torch.float8_e4m3fn`或`torch_npu.float4_e2m1fn_x2`），或为G-B、B-B量化场景（且`x2`的数据类型为`torch.float8_e4m3fn`或`torch_npu.hifloat8`）时，支持将`x2`转为FRACTAL\_NZ格式。使用WeightNZ时，原始ND格式下`x2`的最后两维（k和n）均不能为1。`scale`的shape由量化模式决定，T-T量化和K-T量化均为\(1,\)。
     - `x2`数据格式（伪量化）：`x2`支持ND格式的场景包括MX伪量化的eager模式，以及T-CG伪量化的eager模式、静态图和动态图模式。ND格式下，`x2`的数据类型为`torch_npu.float4_e2m1fn_x2`（由1个`torch.uint8`或`torch.int8`承载两个`torch_npu.float4_e2m1fn_x2`）。`x2`支持FRACTAL\_NZ格式的场景包括MX伪量化和T-CG伪量化的eager模式、静态图和动态图模式。FRACTAL\_NZ格式下，`x2`支持`torch.float32`或`torch_npu.float4_e2m1fn_x2`：所有FRACTAL\_NZ场景均支持`torch.float32`，表示1个`torch.float32`承载8个`torch_npu.float4_e2m1fn_x2`；`torch_npu.float4_e2m1fn_x2`仅支持MX伪量化场景。
   - **scale、pertoken_scale相关约束**：
     - 在MX、G-B、B-B量化中，当`scale`为ND格式时，其转置应和`x2`保持一致；`pertoken_scale`的转置应和`x1`保持一致。在MX量化中，`scale`的batch维度应和`x2`的batch维度保持一致，`pertoken_scale`的batch维度应和`x1`的batch维度保持一致；使用图模式时，转置节点应写在图中。
@@ -511,7 +511,7 @@ torch_npu.npu_quant_matmul(x1, x2, scale, *, offset=None, pertoken_scale=None, b
     > **K-C量化和K-T量化场景说明**：
     > - K-C量化场景下，`pertoken_scale`的shape为\(m,\)，`scale`的shape为\(n,\)，其中m与`x1`的m一致，n与`x2`的n一致。
     > - K-T量化场景下，`pertoken_scale`的shape为\(m,\)，`scale`的shape为\(1,\)，其中m与`x1`的m一致。
-    > - 当`x2`的数据格式为FRACTAL\_NZ时，仅支持`x1`不转置。
+    > - 当`x2`的数据格式为FRACTAL\_NZ时，若`x1`和`x2`均为`torch.int8`，则两者均可独立选择转置或不转置。若两者均为`torch.float8_e4m3fn`或均为`torch_npu.hifloat8`，则`x1`仅支持非转置。
 
     **表5** G-B量化和B-B量化数据类型组合<a id="table5"></a>
 
