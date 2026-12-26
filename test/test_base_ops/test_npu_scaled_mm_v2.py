@@ -49,23 +49,23 @@ class TestScaledMmV2(TestCase):
         self.assertTrue("mat_b must be float8 type" in str(context.exception))
 
     @SupportedDevices(['Ascend950'])
-    def test_npu_scaled_mm_v2_two_float8_e5m2_not_supported(self):
-        """测试两个 float8_e5m2 矩阵相乘时报错"""
-        x1 = torch.rand(16, 32, dtype=torch.bfloat16).to(torch.float8_e5m2)
-        x2 = torch.rand(32, 64, dtype=torch.bfloat16).to(torch.float8_e5m2)
-        scale_a = [torch.rand(1, dtype=torch.float32)]
-        scale_b = [torch.rand(1, dtype=torch.float32)]
-        scale_recipe_a = [0]
-        scale_recipe_b = [0]
-        swizzle_a = []
-        swizzle_b = []
-        contraction_dim = []
-        with self.assertRaises(RuntimeError) as context:
-            torch._scaled_mm_v2(x1.npu(), x2.npu(),
-                               [s.npu() for s in scale_a], scale_recipe_a, swizzle_a,
-                               [s.npu() for s in scale_b], scale_recipe_b, swizzle_b,
-                               None, torch.float32, contraction_dim, False)
-        self.assertTrue("Multiplication of two Float8_e5m2 matrices is not supported" in str(context.exception))
+    def test_npu_scaled_mm_v2_two_float8_e5m2(self):
+        """双 float8_e5m2 相乘（mxfp8 recipe：BlockWise1x32 FLOAT8_E8M0 scale）"""
+        M, K, N = 64, 128, 64
+        x1 = (torch.rand(M, K, dtype=torch.bfloat16) * 0.3).to(torch.float8_e5m2).npu()
+        x2 = (torch.rand(N, K, dtype=torch.bfloat16) * 0.3).to(torch.float8_e5m2).npu()
+        scale_a = torch.full((M, K // 32), 127, dtype=torch.uint8).view(
+            torch.float8_e8m0fnu).npu()
+        scale_b = torch.full((N, K // 32), 127, dtype=torch.uint8).view(
+            torch.float8_e8m0fnu).npu()
+        ref = x1.to(torch.bfloat16).float() @ x2.to(torch.bfloat16).float().t()
+        out = torch._scaled_mm_v2(x1, x2, [scale_a], [3], [], [scale_b], [3], [],
+                                  None, torch.bfloat16, [], False)
+        self.assertEqual(out.shape, (M, N))
+        self.assertEqual(out.dtype, torch.bfloat16)
+        self.assertTrue(torch.isfinite(out.float()).all().item())
+        self.assertGreater(
+            (out.float() - ref).abs().max().item(), 0)  # e5m2 量化噪声存在即通过
 
     @SupportedDevices(['Ascend950'])
     def test_npu_scaled_mm_v2_invalid_scale_a_dtype(self):

@@ -438,12 +438,6 @@ at::Tensor _scaled_mm_v2(
       mat_b.scalar_type(),
       OPS_ERROR(ErrCode::TYPE));
 
-  // Check multiplication of two Float8_e5m2 is not supported (reference: _scaled_mm_out_cuda)
-  TORCH_CHECK(
-      mat_a.scalar_type() != c10::ScalarType::Float8_e5m2 || mat_b.scalar_type() != c10::ScalarType::Float8_e5m2,
-      "Multiplication of two Float8_e5m2 matrices is not supported",
-      OPS_ERROR(ErrCode::TYPE));
-
   // Check sizes
   TORCH_CHECK(mat_a.dim() == 2, "mat_a must be a matrix, please check mat_a dim num.", OPS_ERROR(ErrCode::PARAM));
   TORCH_CHECK(mat_b.dim() == 2, "mat_b must be a matrix, please check mat_b dim num.", OPS_ERROR(ErrCode::PARAM));
