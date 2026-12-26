@@ -1055,36 +1055,18 @@ official:
   - func: amax(Tensor self, int[1] dim=[], bool keepdim=False) -> Tensor
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      out:
-        size: reduce_ops_npu_output_size(self, dim, keepdim)
-        dtype: self
-      exec: aclnnAmax
 
   - func: amax.out(Tensor self, int[1] dim=[], bool keepdim=False, *, Tensor(a!) out) -> Tensor(a!)
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      out:
-        size: reduce_ops_npu_output_size(self, dim, keepdim)
-      exec: aclnnAmax
 
   - func: amin(Tensor self, int[1] dim=[], bool keepdim=False) -> Tensor
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      out:
-        size: reduce_ops_npu_output_size(self, dim, keepdim)
-        dtype: self
-      exec: aclnnAmin
 
   - func: amin.out(Tensor self, int[1] dim=[], bool keepdim=False, *, Tensor(a!) out) -> Tensor(a!)
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      out:
-        size: reduce_ops_npu_output_size(self, dim, keepdim)
-      exec: aclnnAmin
 
   - func: aminmax(Tensor self, *, int? dim=None, bool keepdim=False) -> (Tensor min, Tensor max)
     op_api: all_version
