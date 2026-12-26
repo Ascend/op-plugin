@@ -5502,13 +5502,13 @@ def npu_dynamic_quant(input_dummy, *, smooth_scales=None, group_index=None,
         scale_shape.append(input_dummy.size(dim_num - 1) // 8)
         output = input_dummy.new_empty(scale_shape, dtype=torch.int32)
     elif dst_type == 290:           # torch_npu.hifloat8
-        output = torch.empty_like(input_dummy, dtype=torch.uint8)
+        output = torch.empty_like(input_dummy, dtype=torch.uint8, memory_format=torch.contiguous_format)
     elif torch_dtype == torch.float8_e5m2:
-        output = torch.empty_like(input_dummy, dtype=torch.float8_e5m2)
+        output = torch.empty_like(input_dummy, dtype=torch.float8_e5m2, memory_format=torch.contiguous_format)
     elif torch_dtype == torch.float8_e4m3fn:
-        output = torch.empty_like(input_dummy, dtype=torch.float8_e4m3fn)
+        output = torch.empty_like(input_dummy, dtype=torch.float8_e4m3fn, memory_format=torch.contiguous_format)
     else:
-        output = torch.empty_like(input_dummy, dtype=torch.int8)
+        output = torch.empty_like(input_dummy, dtype=torch.int8, memory_format=torch.contiguous_format)
     return (output, scale)
 
 
