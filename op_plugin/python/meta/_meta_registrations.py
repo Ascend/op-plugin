@@ -5435,28 +5435,26 @@ def npu_trans_quant_param_meta(scale, offset=None, round_mode=0):
 def npu_quantize_meta(self, scales, zero_points, dtype, axis=1, div_mode=True):
     torch_dtype = TORCH_DTYPE_ENUM_VALUE_TO_SCALAR_TYPE_MAP.get(dtype, torch.int8)
     if torch_dtype == torch.quint8 or torch_dtype == torch.uint8:
-        return torch.empty_like(self, dtype=torch.uint8)
-    elif torch_dtype == torch.qint32 or torch_dtype == torch.int32:
-        return torch.empty_like(self, dtype=torch.int32)
-    elif torch_dtype == torch.int8:
-        return torch.empty_like(self, dtype=torch.int8)
+        return torch.empty_like(self, dtype=torch.uint8, memory_format=torch.contiguous_format)
+    elif torch_dtype == torch.qint32 or (torch_dtype == torch.int32 and div_mode):
+        return torch.empty_like(self, dtype=torch.int32, memory_format=torch.contiguous_format)
+    elif torch_dtype == torch.int8 or torch_dtype == torch.qint8:
+        return torch.empty_like(self, dtype=torch.int8, memory_format=torch.contiguous_format)
     elif torch_dtype == torch.float8_e4m3fn:
-        return torch.empty_like(self, dtype=torch.float8_e4m3fn)
+        return torch.empty_like(self, dtype=torch.float8_e4m3fn, memory_format=torch.contiguous_format)
     elif torch_dtype == torch.float8_e5m2:
-        return torch.empty_like(self, dtype=torch.float8_e5m2)
-    elif dtype == 290:          # torch_npu.hifloat8
-        return torch.empty_like(self, dtype=torch.bits8)
-    elif torch_dtype == torch.quint4x2:
+        return torch.empty_like(self, dtype=torch.float8_e5m2, memory_format=torch.contiguous_format)
+    elif torch_dtype in (torch.quint4x2, torch.int32):
         dim_num = self.dim()
         if self.size(dim_num - 1) % 8:
-            raise RuntimeError("If dtype is quint4x2, the last dim of input must be divided by 8" +
+            raise RuntimeError("For packed int4 output, the last dim of input must be divisible by 8" +
                                ops_error(ErrCode.NOT_SUPPORT))
         output_shape = []
         for dim in range(dim_num - 1):
             output_shape.append(self.size(dim))
         output_shape.append(self.size(dim_num - 1) // 8)
         return self.new_empty(output_shape, dtype=torch.int32)
-    return torch.empty_like(self, dtype=torch.int8)
+    return torch.empty_like(self, dtype=torch.int8, memory_format=torch.contiguous_format)
 
 
 @impl(m, "npu_group_quant")
