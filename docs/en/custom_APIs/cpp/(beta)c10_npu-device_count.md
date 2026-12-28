@@ -21,7 +21,7 @@ Obtains the number of NPU devices visible to the current process.
 
 ## Definition File
 
-torch_npu\csrc\core\npu\NPUFunctions.h
+torch_npu/csrc/core/npu/NPUFunctions.h
 
 ## Prototype
 

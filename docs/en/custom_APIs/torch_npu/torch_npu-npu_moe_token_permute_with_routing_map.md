@@ -187,32 +187,37 @@ torch_npu.npu_moe_token_permute_with_routing_map(tokens, routing_map, *, probs=N
 
 - Graph mode call
 
+    This example passes `probs` with the same shape as `routing_map` and obtains the permuted tokens, probabilities, and indices in graph mode.
+
     ```python
     import torch
     import torch_npu
     import torchair
-    import numpy
 
     class Model(torch.nn.Module):
-        def __init__(self):
-            super().__init__()
-        def forward(self, tokens, routing_map, probs=None, num_out_tokens=None, drop_and_pad=False):
-            return torch_npu.npu_moe_token_permute_with_routing_map(tokens, routing_map, probs=probs,
-                                                                    num_out_tokens=num_out_tokens,
-                                                                    drop_and_pad=drop_and_pad)
-    # Instantiate the model.
-    model = Model().npu()
-    # Obtain the default NPU backend from TorchAir.
+        def forward(self, tokens, routing_map, probs, num_out_tokens):
+            return torch_npu.npu_moe_token_permute_with_routing_map(
+                tokens, routing_map, probs=probs, num_out_tokens=num_out_tokens
+            )
+
     config = torchair.CompilerConfig()
     npu_backend = torchair.get_npu_backend(compiler_config=config)
-    # Use the TorchAir backend to compile the model.
-    model = torch.compile(model, backend=npu_backend)
+    model = torch.compile(Model().npu(), backend=npu_backend)
 
-    # Generate random data and send it to the NPU.
-    tokens = torch.tensor([[0.1, 0.1, 0.1, 0.1], [0.2, 0.2, 0.2, 0.2], [0.3, 0.3, 0.3, 0.3]],
-                          dtype=torch.float16).npu()
-    routing_map = torch.ones((3, 2), dtype=torch.int8).npu()
+    tokens = torch.tensor([[0.1, 0.1, 0.1, 0.1],
+                           [0.2, 0.2, 0.2, 0.2],
+                           [0.3, 0.3, 0.3, 0.3]], dtype=torch.float16, device="npu")
+    routing_map = torch.ones((3, 2), dtype=torch.int8, device="npu")
+    probs = torch.tensor([[0.1, 0.9], [0.4, 0.6], [0.8, 0.2]], dtype=torch.float16, device="npu")
 
-    # Call the MoeTokenPermuteWithRoutingMap operator.
-    permuted_tokens, _, sorted_indices = model(tokens, routing_map, num_out_tokens=6)
+    permuted_tokens, permuted_probs, sorted_indices = model(tokens, routing_map, probs, num_out_tokens=6)
+    print(permuted_probs.cpu())
+    print(sorted_indices.cpu())
+    ```
+
+    The first row lists the permuted probabilities in expert order, and the second row gives the position of each token copy in `permuted_tokens`.
+
+    ```text
+    tensor([0.1000, 0.3999, 0.7998, 0.8999, 0.6001, 0.2000], dtype=torch.float16)
+    tensor([0, 3, 1, 4, 2, 5], dtype=torch.int32)
     ```

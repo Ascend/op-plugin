@@ -1,5 +1,8 @@
 # torch_npu.profiler._ExperimentalConfig
 
+> [!NOTICE]  
+> This API has changed in this version. For details, see [API Change Description](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/release_notes.md#api-change-description) in the Release Notes.
+
 ## Supported Products
 
 <!-- npu="950" id1 -->

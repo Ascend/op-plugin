@@ -233,12 +233,14 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   - Atlas A2 products, Atlas A3 products:
 
     ```python
-    import numpy as np
+    # Quantization scenario
     import numpy as np
     import torch
     import torch_npu
     from scipy.special import softmax
 
+    # For the A8W8 scenario, convert weights to FRACTAL_NZ data layout. Enable internal format support first.
+    torch.npu.config.allow_internal_format = True
     m, k, n = 576, 2048, 7168
     batch = 72
     topK = 8
@@ -258,7 +260,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
 
     x_clone = torch.from_numpy(x).npu()
     weight_clone = torch.from_numpy(weight).npu()
-    weightNz = torch_npu.npu_format_cast(weight_clone, 29)
+    FRACTAL_NZ = 29
+    weightNz = torch_npu.npu_format_cast(weight_clone, FRACTAL_NZ)
     scale_clone = torch.from_numpy(scale).npu()
     pertoken_scale_clone = torch.from_numpy(pertoken_scale).npu()
     group_list_clone = torch.from_numpy(group_list).npu()
@@ -448,7 +451,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   - Atlas A2 products, Atlas A3 products:
 
     ```python
-    import numpy as np
+    # Quantization scenario
     import numpy as np
     import torch
     import torch_npu
@@ -456,6 +459,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     from scipy.special import softmax
     from torchair.configs.compiler_config import CompilerConfig
 
+    # For the A8W8 scenario, convert weights to FRACTAL_NZ data layout. Enable internal format support first.
+    torch.npu.config.allow_internal_format = True
     config = CompilerConfig()
     npu_backend = tng.get_npu_backend(compiler_config=config)
 
@@ -487,7 +492,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
 
     x_clone = torch.from_numpy(x).npu()
     weight_clone = torch.from_numpy(weight).npu()
-    weightNz = torch_npu.npu_format_cast(weight_clone, 29)
+    FRACTAL_NZ = 29
+    weightNz = torch_npu.npu_format_cast(weight_clone, FRACTAL_NZ)
     scale_clone = torch.from_numpy(scale).npu()
     pertoken_scale_clone = torch.from_numpy(pertoken_scale).npu()
     group_list_clone = torch.from_numpy(group_list).npu()
@@ -501,6 +507,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     model = torch.compile(model, backend=npu_backend, dynamic=False)
     y = model(x_clone, weightNz, group_list_clone, scale_clone, pertoken_scale_clone, shared_input_clone, logit_clone, row_index_clone, shared_input_offset, output_bs)
     ```
+
   <!-- end id38 -->
   <!-- npu="950" id39 -->
   - Ascend 950PR&950DT products: mx quantization scenario example - mxfp4 graph mode call

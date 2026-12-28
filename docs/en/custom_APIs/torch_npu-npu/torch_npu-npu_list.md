@@ -49,6 +49,7 @@ This document lists the APIs of each submodule of torch_npu.npu (including rando
 | [torch_npu.npu.are_compatible_impl_enabled](torch_npu-npu-are_compatible_impl_enabled.md) | Checks the configuration of `torch_npu.npu.use_compatible_impl` and whether the operator API implementation is fully aligned with the community. |
 | [(beta) torch_npu.npu.set_task_queue_enable]((beta)torch_npu-npu-set_task_queue_enable.md) | Dynamically sets the TaskQueue optimization level at runtime without restarting the process. |
 | [(beta) torch_npu.npu.get_task_queue_enable]((beta)torch_npu-npu-get_task_queue_enable.md) | This API returns the currently effective TaskQueue optimization level. |
+| [(beta) torch_npu.npu.mark_device_stopped]((beta)torch_npu-npu-mark_device_stopped.md) | Synchronizes the forced-stop flag used for exception handling and the HCCL watchdog states of all NPU process groups after the caller stops a device through the C interface torch_npu_stop_device. |
 
 **Table 2** AMP API
 

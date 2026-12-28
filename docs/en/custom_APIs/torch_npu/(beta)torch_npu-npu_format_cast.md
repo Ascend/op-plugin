@@ -36,12 +36,12 @@ torch_npu.npu_format_cast(input, acl_format, *, customize_dtype=None, input_dtyp
   - Ascend 950PR&950DT products: Data dimensions support 2-6 dimensions, and the data type can be `torch.int8`, `torch.uint8`, `torch.float8_e4m3fn`, `torch.float8_e8m0fnu`, `torch_npu.float4_e2m1fn_x2`, `torch_npu.float4_e1m2fn_x2`, `torch.int32`, `torch.float16`, `torch.bfloat16`, or `torch.float32`.
   <!-- end id6 -->
 
-- **`acl_format`** (`int`/`Format`): Required. Target format. You can input an integer or a torch_npu.Format type. The torch_npu.Format type will be automatically converted to the corresponding integer value of the format. For example, when modifying the data layout of `input` to ND data layout, you can input either `2` or `torch_npu.Format.ND`. torch_npu.Format represents the data layout of torch_npu.
+- **`acl_format`** (`int`/`Format`): Required. Target format. You can enter an integer or a `torch_npu.Format` value. `torch_npu.Format` values are automatically converted to the corresponding integer format value. For example, when changing the data layout of `input` to ND, you can enter either `2` or `torch_npu.Format.ND`. `torch_npu.Format` represents TorchNPU data layouts.
 
   <!-- npu="950" id7 -->
   - Ascend 950PR&950DT products: Currently only supports 29 (ACL_FORMAT_FRACTAL_NZ) and 2 (ACL_FORMAT_ND).
   <!-- end id7 -->
-  - torch_npu supports the following data formats
+  - TorchNPU supports the following data layouts.
 
     | torch_npu.Format Type | Integer Value | Description |
     | ------| ------|:------: |

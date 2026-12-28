@@ -17,9 +17,6 @@
 - **API function**: Must be used together with [torch_npu.npu_moe_distribute_combine_v2](torch_npu-npu_moe_distribute_combine_v2.md) or [torch_npu.npu_moe_distribute_combine_add_rms_norm](torch_npu-npu_moe_distribute_combine_add_rms_norm.md) to implement token dispatch_v2 and combine_v2 in parallel MoE deployment.
     - Dynamic quantization scenarios are supported. Token data is first quantized (optional), then alltoallv communication is performed in the Expert Parallelism (EP) domain, and finally allgatherv communication is performed in the Tensor Parallelism (TP) domain (optional).
     - Special expert scenarios are supported (zero experts, copy experts, and constant experts).
-    <!-- npu="950" id78 -->
-    - The Ascend 950DT products support a maximum topK of 32 when `comm_alg` is configured as "fullmesh_v2".
-    <!-- end id78 -->
 
 - Description:
     - The return value `expand_idx` of shape `(BS * K,)` in npu_moe_distribute_dispatch is replaced by `assist_info_for_combine` of shape `(A * 128,)` to carry more detailed token information and help torch_npu.npu_moe_distribute_combine_v2 efficiently perform synchronization across all ranks.
@@ -409,24 +406,28 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - **`comm_alg`** (`str`): **Optional**. Communication-optimized memory-layout algorithm. The default value is `""`.
 
     <!-- npu="910b" id33 -->
-    - Atlas A2 products: The current version supports `""`, `"fullmesh"`, and `"hierarchy"`. You are advised to use `"hierarchy"` together with driver version 25.0.RC1.1 or later.
+    - Atlas A2 products: The current version supports `""`, `"fullmesh"`, and `"hierarchy"`. You are advised to use `"hierarchy"` with driver version 25.0.RC1.1 or later.
         - `""`: If `HCCL_INTRA_PCIE_ENABLE=1` and `HCCL_INTRA_ROCE_ENABLE=0`, the `"hierarchy"` algorithm is used. Otherwise, the `"fullmesh"` algorithm is used. This mode is not recommended.
         - "fullmesh": Token data is sent directly via RDMA to the top K target expert cards.
         - "hierarchy": Token data is sent twice, first across servers and then within a server. RDMA communication is used only between the same-numbered ranks on different servers, and HCCS communication is used within a server.
     <!-- end id33 -->
     <!-- npu="950,A3" id34 -->
-    - Atlas A3 products, Ascend 950DT products: In the current version, only three input modes are supported: "", "fullmesh_v1", and "fullmesh_v2".
-        - "": The default value, which does not enable the fullmesh_v2 template.
+    - Atlas A3 products and Ascend 950DT products: Both support `""`, `"fullmesh_v1"`, and `"fullmesh_v2"`.
         - "fullmesh_v1": The fullmesh_v2 template is not enabled.
-        - "fullmesh_v2": The fullmesh_v2 template is enabled. `comm_alg` takes effect only when `tp_world_size` is 1, and it cannot be enabled when the BS values of ranks are inconsistent, `x_active_mask` is used, or special expert scenarios are involved.
-        - "fullmesh_v2 template": The upper limits of K and BS in the template depend on the product.
-            <!-- npu="A3" id76 -->
-            - Atlas A3 products: `0 < K <= 12` and `0 < BS <= 256` are supported.
-            <!-- end id76 -->
-            <!-- npu="950" id77 -->
-            - Ascend 950DT products: Supports 0<K≤32, 0<BS≤512.
-            <!-- end id77 -->
+        - "fullmesh\_v2": Enables the fullmesh\_v2 template. The BS values of all ranks must be the same.
+        <!-- npu="A3" id76 -->
+        - Atlas A3 products:
+            - "": Default value. Always uses the fullmesh\_v1 template.
+        <!-- end id76 -->
+        <!-- npu="950" id77 -->
+        - Ascend 950DT products:
+            - "": Default value. Uses the fullmesh\_v2 template.
+        <!-- end id77 -->
     <!-- end id34 -->
+
+    <!-- npu="950" id81 -->
+    - Ascend 950DT products: Starting from CANN 9.3.0, when `comm_alg` is `"hierarchy"`, tokens are first sent to the target server through RoCE and then distributed through the intra-server UB Memory path to the rank where the target expert resides. This parameter must be consistent with that of the paired Combine.
+    <!-- end id81 -->
 
 - **`zero_expert_num`** (`int`): **Optional**. Number of zero experts.
 
@@ -494,6 +495,11 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     <!-- end id47 -->
 
 - **`assist_info_for_combine`** (`Tensor`): Number of tokens dispatched to the same expert. This parameter must be 1D with shape `(A * 128,)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `assist_info_for_combine` input of [torch_npu.npu_moe_distribute_combine_v2](torch_npu-npu_moe_distribute_combine_v2.md).
+
+    <!-- npu="950" id82 -->
+    - Ascend 950DT products: When `comm_alg` is `"hierarchy"`, this tensor also contains cross-server token counts and routing assistance information for Combine. This is an extension of the internal layout and does not mean that the caller must allocate additional space after the tensor is returned. Pass the complete output to Combine unchanged.
+    <!-- end id82 -->
+
 - **`expert_token_nums`** (`Tensor`): Number of tokens received by each expert on the current rank. It must be 1D with shape `(local_expert_num,)`. The data type can be `torch.int64`. The data layout can be ND. Non-contiguous tensors are supported.
 - **`ep_recv_counts`** (`Tensor`): Number of tokens (represented as a prefix sum) received by each rank in the EP communication domain. This parameter must be 1D. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `ep_send_counts` input of [torch_npu.npu_moe_distribute_combine_v2](torch_npu-npu_moe_distribute_combine_v2.md).
 
@@ -522,7 +528,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     - Atlas A3 products: This output is not supported. `None` is returned.
     <!-- end id53 -->
     <!-- npu="950" id54 -->
-    - Ascend 950DT products: output occurs only when `expert_scales` input valid data, requires a 1D tensor, shape is \(A, \), the data type can be `torch.float32`, data layout is $ND$, supports non-contiguous tensor.
+    - Ascend 950DT products: When a valid `expert_scales` tensor is passed, the API allocates space for this output, including in the default UB Memory mode. This output must be a 1D tensor with shape \(A, \), data type `torch.float32`, and data layout $ND$. Non-contiguous tensors are supported. RoCE hierarchical communication with `comm_alg` set to `"hierarchy"` requires `expert_scales`, so a valid `expand_scales` output is generated in this scenario. Pass this output to Combine according to the `expand_scales` input constraints of Combine; do not omit the Dispatch output on that basis.
     <!-- end id54 -->
 
 ## Constraints
@@ -530,12 +536,20 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - This API can be used in inference scenarios.
 <!-- npu="950" id55 -->
 - Communication mode constraints:
-    - Ascend 950DT products: Only UB Memory communication is supported.
+    - Ascend 950DT products: UB Memory communication is used by default. Starting from CANN 9.3.0, when `comm_alg` is `"hierarchy"`, intra-server UB Memory and inter-server RoCE communication are used.
 <!-- end id55 -->
 
 - This API supports single-operator mode and static graph mode, and must be used together with `npu_moe_distribute_combine_v2` or `npu_moe_distribute_combine_add_rms_norm`.
 - Element values inside the `assist_info_for_combine`, `ep_recv_counts`, `tp_recv_counts`, and `expand_scales` tensors output by `npu_moe_distribute_dispatch_v2` can vary across different product models, communication algorithms, or software versions. When using this API, pass these tensors directly to the corresponding parameters of `npu_moe_distribute_combine_v2`. Other service logic of the model must not depend on them.
-- The values of the `group_ep`, `ep_world_size`, `moe_expert_num`, `group_tp`, `tp_world_size`, `expert_shard_type`, `shared_expert_num`, `shared_expert_rank_num`, and `global_bs` parameters must remain identical across all ranks during the API call process. In addition, the values of `group_ep`, `ep_world_size`, `group_tp`, `tp_world_size`, `expert_shard_type`, and `global_bs` must also remain identical across different layers in the network and must match the corresponding parameters in [torch_npu.npu_moe_distribute_combine_v2](torch_npu-npu_moe_distribute_combine_v2.md).
+<!-- npu="950" id83 -->
+- Ascend 950DT products: The following constraints also apply to RoCE hierarchical communication scenarios:
+    - The EP communication domain contains multiple UB communication domains of the same size. Ranks within each domain are numbered consecutively, and the same local rank in each domain has a RoCE link. The number of ranks in each domain is obtained from the communication topology and does not need to be passed to this API. Complete the network and topology configuration before running the API.
+    - Use `npu_moe_distribute_combine_v2` for integrated processing. `enable_pre_reduce` belongs only to Combine and is not a Dispatch parameter. Explicitly disabling pre-reduction requires CANN to provide `aclnnMoeDistributeCombineV6` and support for the corresponding scenario.
+    - `quant_mode` supports only `0`, `4`, and `5`. For modes `4` and `5`, pass `None` to `scales`. `expert_scales` must be a valid tensor with shape `(BS, K)`. Pass `None` to `elastic_info` and `performance_info`. Shared expert ranks are not supported.
+    - The ranges of BS and K are the same as those of `fullmesh_v1`: `0 < BS <= 512` and `0 < K <= 16`. K is also subject to the total number of available experts. When the BS values of ranks are inconsistent, configure the same non-zero capacity `global_bs=ep_world_size*maxBS`, where `maxBS` does not exceed `512`. Dispatch and Combine must use the same topology, capacity, and `comm_alg`.
+    - Pass auxiliary outputs such as `assist_info_for_combine` to the paired Combine unchanged. Do not crop, reorder, or reallocate them according to the internal layout. Set `HCCL_BUFFSIZE` before creating the communication domain. The window capacity must satisfy the requirements of both Dispatch and Combine.
+<!-- end id83 -->
+- The values of the `group_ep`, `ep_world_size`, `moe_expert_num`, `group_tp`, `tp_world_size`, `expert_shard_type`, `shared_expert_num`, `shared_expert_rank_num`, `global_bs`, and `comm_alg` parameters must remain identical across all ranks during the API call. In addition, the values of `group_ep`, `ep_world_size`, `group_tp`, `tp_world_size`, `expert_shard_type`, `global_bs`, and `comm_alg` must also remain identical across different layers in the network and must match the corresponding parameters in [torch_npu.npu_moe_distribute_combine_v2](torch_npu-npu_moe_distribute_combine_v2.md). When this API configures `comm_alg` as `"fullmesh_v1"` or `"fullmesh_v2"` (supported only by Dispatch), the paired Combine API uses the default empty `comm_alg`; this difference is part of the paired use convention.
 
 <!-- npu="A3" id56 -->
 - Atlas A3 products: In this scenario, a single rank contains dual dies. Therefore, "this rank" in the parameter description indicates a single die.
@@ -543,7 +557,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - moe\_expert\_num + zero\_expert\_num + copy\_expert\_num + const\_expert\_num < MAX\_INT32.
 - Variables used in parameter tensor shapes:
     - `A`: Maximum number of tokens that can be received by the current rank. The value range is as follows:
-        - For shared experts: `A = BS * ep_world_size * shared_expert_num/shared_expert_rank_num`.
+        - For shared experts, let ranks_per_shared_expert = shared_expert_rank_num / shared_expert_num and max_bs = (BS when `global_bs` is 0; otherwise global_bs / ep_world_size). The following must be satisfied: A >= max_bs * ((ep_world_size + ranks_per_shared_expert - 1) / ranks_per_shared_expert).
         - For MoE experts, when `global_bs` is `0`: `A >= BS * ep_world_size * min(local_expert_num, K)`. When `global_bs` is not `0`: `A >= global_bs * min(local_expert_num, K)`.
 
     - `H`: Hidden layer size.
@@ -573,13 +587,13 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - Ascend 950DT products: The value range is 0 < BS <= 512.
         <!-- end id62 -->
 
-    - K: number of top-K experts selected. When `comm_alg` is set to "" or "fullmesh_v1", the value range is 0 < K <= 16. In addition, 0 < K <= moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num must be satisfied.
+    - K: number of selected experts. When the `fullmesh_v2` template is used, see the product-specific descriptions below for the value range. In other scenarios, 0 < K <= 16. K must also satisfy `K <= moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num`.
 
         <!-- npu="A3" id74 -->
         - Atlas A3 products: When `comm_alg` is set to "fullmesh_v2", the value of K ranges from 0 < K ≤ 12.
         <!-- end id74 -->
         <!-- npu="950" id75 -->
-        - Ascend 950DT products: When the `comm_alg` value is "fullmesh_v2", the range of K is 0 < K ≤ 32.
+        - Ascend 950DT products: In non-hierarchical scenarios, 0 < K <= 32 is supported when the `fullmesh_v2` template is used; other scenarios support 0 < K <= 16. When K > 16, you are advised to explicitly set `comm_alg="fullmesh_v2"`; the paired Combine uses the default value `""`, and fused AddRmsNorm is not supported.
         <!-- end id75 -->
 
     - `server_num`: Number of server nodes. Valid values are `2`, `4`, or `8`.
@@ -647,10 +661,12 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - The alignment functions are defined as follows: 480Align512(x) = ((x+480-1)/480) \* 512, Align512(x) = ((x+512-1)/512) \* 512, and Align32(x) = ((x+32-1)/32) \* 32.
     <!-- end id68 -->
     <!-- npu="950" id69 -->
-    - Ascend 950DT products: The value range is as follows:
-        - Within the EP communication domain, when `comm_alg` is set to "fullmesh_v1" or "": The configured size must be greater than or equal to `2 * (local_expert_num * max_bs * ep_world_size * Align512(Align32(2 * H) + 44) + (K + shared_expert_num) * max_bs * 480Align512(2 * H)) + 1024 * 1024 * 10`.
-        - Within the EP communication domain, when `comm_alg` is set to "fullmesh_v2": The configured size must be greater than or equal to `2 * (local_expert_num * max_bs * ep_world_size * 480Align512(Align32(2 * H) + 44) + (K + shared_expert_num) * max_bs * 480Align512(2 * H)) + 1024 * 1024 * 10`.
+    - Ascend 950DT products: The value must be >= 2. Each communication domain occupies one group of memory of 2 \* HCCL\_BUFFSIZE, where the first 1 MB is the status area, and the data window must also reserve an ep\_world\_size \* 1 KB rank offset area. The following constraints must be satisfied:
+        - In the ep communication domain, when `comm_alg` is set to "fullmesh\_v1": 2 \* HCCL\_BUFFSIZE \* 1 MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1 KB + 1 MB.
+        - In the ep communication domain, when `comm_alg` is set to "fullmesh\_v2" or "": 2 \* HCCL\_BUFFSIZE \* 1 MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*480Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1 KB + 1 MB.
+        - When `comm_alg` is "", the default value "fullmesh\_v2" is used.
         - The alignment functions are defined as follows: 480Align512(x) = ((x+480-1)/480) \* 512, Align512(x) = ((x+512-1)/512) \* 512, and Align32(x) = ((x+32-1)/32) \* 32.
+        - When `quant_mode` is 0 (non-quantized) and valid data is passed in `scales`, the length of each token in the formulas is max(Align32(2\*H)+44, Align32(Align32(2\*H)+4\*H)+16), aligned to 512 B for fullmesh_v1 or 480 B for fullmesh_v2.
     <!-- end id69 -->
 
 <!-- npu="910b" id70 -->

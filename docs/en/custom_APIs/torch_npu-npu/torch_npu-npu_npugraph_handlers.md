@@ -85,7 +85,7 @@ def register_npu_graph_handler(op_names: str | list[str]): ...
 
 ### register_npu_graph_handler Decorator
 
-**`op_names`** (`str` or `list[str]`): Operator name corresponding to `func.__name__`. You are advised to register both `op_name` and `op_name.default`.
+**`op_names`** (`str` or `list[str]`): Operator name corresponding to `func.__name__`. If `prepare_capture` replaces the default overload with the `.out` overload, also register a handler for `.out` so that arguments can be updated before replay.
 
 ## Return Values
 
@@ -113,61 +113,74 @@ Return the original class that has been decorated.
 
 ## Example
 
-This example shows how to customize a handler that implements output preallocation (`prepare_capture`), return value formatting (`postprocess_result`), dynamic argument updates (`update_args`), and custom `kwargs` storage (`record_wrap_kwarg`).
+This example uses `torch.library` to register a custom operator that multiplies two input tensors by the integer `scale`. During capture, `prepare_capture` preallocates two outputs and switches to the `.out` overload, and `postprocess_result` returns those outputs. The base class's `record_wrap_kwarg` handles keyword arguments.
+
+Before replay, `g.update` looks up the handler by the operator name recorded during capture. This example registers the same handler for `.default` and `.out`. The third positional argument of both overloads is `scale`, so they can share `update_args`.
 
 ```python
 import torch
 import torch_npu
-from torch_npu.npu import (
-    NpuGraphOpHandler,
-    register_npu_graph_handler
-)
+from torch_npu.npu import NpuGraphOpHandler, register_npu_graph_handler
 
-@register_npu_graph_handler(["my_custom_op.default"])
-class ComprehensiveOpHandler(NpuGraphOpHandler):
-    # Map parameters where the third parameter index 2 corresponds to "seq_len"
-    _OP_ARG_SPECS = {
-        "my_custom_op.default": (2, "seq_len"),
-    }
+# Register the default overload and the .out overload that writes to preallocated outputs.
+lib = torch.library.Library("npugraph_example", "DEF")
+lib.define("scale_pair(Tensor x, Tensor y, int scale) -> Tensor[]")
+lib.define("scale_pair.out(Tensor x, Tensor y, int scale, *, Tensor(a!)[] out) -> ()")
 
+
+def scale_pair(x, y, scale):
+    return [x * scale, y * scale]
+
+
+def scale_pair_out(x, y, scale, *, out):
+    torch.mul(x, scale, out=out[0])
+    torch.mul(y, scale, out=out[1])
+
+
+lib.impl("scale_pair", scale_pair, "PrivateUse1")
+lib.impl("scale_pair.out", scale_pair_out, "PrivateUse1")
+op = torch.ops.npugraph_example.scale_pair
+
+
+@register_npu_graph_handler(["scale_pair.default", "scale_pair.out"])
+class ScalePairHandler(NpuGraphOpHandler):
     @classmethod
     def prepare_capture(cls, func, args, kwargs):
-        # 1. Switch to the out operator and preallocate the output
-        func_out = torch.ops.my_namespace.my_custom_op.out
         if "out" not in kwargs:
-            # Example preallocates tensors for the two outputs of the operator respectively.
-            kwargs["out"] = [torch.empty_like(args[0]) for _ in range(2)]
-        return func_out, args, kwargs
+            kwargs["out"] = [torch.empty_like(args[0]), torch.empty_like(args[1])]
+        return op.out, args, kwargs
 
     @classmethod
     def postprocess_result(cls, result, kwargs):
-        # 2. Adjust the return value format, converting the underlying TensorList to a Python list
         return kwargs["out"]
 
     @classmethod
     def update_args(cls, dispatch_record, update_input):
-        # 3. Update arguments dynamically
-        spec = cls._OP_ARG_SPECS.get(dispatch_record.op_cache_entry.__name__)
-        if spec:
-            arg_index, key = spec
-            # Check whether the key exists and update args
-            if key in update_input and len(dispatch_record.args) >= (arg_index + 1):
-                dispatch_record.args[arg_index] = update_input[key]
+        if "scale" in update_input:
+            dispatch_record.args[2] = update_input["scale"]
 
-    @classmethod
-    def record_wrap_kwarg(cls, key, value, tensor_param_names):
-        # 4. Customize kwargs storage. For example, store tensors as weak references.
-        if key in tensor_param_names and isinstance(value, torch.Tensor):
-            return torch._C._weak_ref(value)
-        return value
 
-# Usage process
+x = torch.tensor([1.0, 2.0], device="npu")
+y = torch.tensor([3.0, 4.0], device="npu")
+# Warm up the .out overload before capture.
+op.out(x, y, 2, out=[torch.empty_like(x), torch.empty_like(y)])
+torch.npu.synchronize()
+
 g = torch.npu.NPUGraph()
 with torch.npu.graph(g, auto_dispatch_capture=True):
-    # Capture phase: Call the operator to trigger prepare_capture and record_wrap_kwarg
-    out_list = torch.ops.my_namespace.my_custom_op(x, weight, seq_len)
+    outputs = op(x, y, 2)
 
-# Replay phase: Pass new arguments to trigger update_args and then postprocess_result
-g.update(cpu_update_input=[{"seq_len": new_seq_len}])
-g.replay()
+# Reuse the same graph, updating and replaying it with scaling factors of 2 and 3, respectively.
+for scale in (2, 3):
+    g.update(cpu_update_input=[{"scale": scale}])
+    g.replay()
+    torch.npu.synchronize()
+    print(outputs[0].cpu(), outputs[1].cpu())
+```
+
+The first replay multiplies both inputs by 2, and the second replay multiplies them by 3.
+
+```text
+tensor([2., 4.]) tensor([6., 8.])
+tensor([3., 6.]) tensor([ 9., 12.])
 ```

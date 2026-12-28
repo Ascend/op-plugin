@@ -1,5 +1,8 @@
 # (beta) torch_npu.distributed.functional_all_reduce
 
+> [!NOTICE]  
+> This API is new in this version. For specific dependency requirements, see [API Change Description](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/release_notes.md#api-change-description) in the Release Notes.
+
 ## Supported Products
 
 <!-- npu="950" id1 -->

@@ -108,38 +108,34 @@ torch_npu.npu_lightning_indexer(query, key, weights, *, actual_seq_lengths_query
     ```python
     import torch
     import torch_npu
-    import math
-    import numpy as np
-    # Generate random data and send it to the NPU.
-    b = 1
-    s1 = 1
-    s2 = 8192
-    n1 = 64
-    n2 = 1
-    d = 128
+
+    b, s1, s2 = 1, 1, 8192
+    n1, n2, d = 64, 1, 128
     block_size = 256
-
-    query = torch.tensor(np.random.uniform(-10, 10, (b, s1, n1, d))).to(torch.bfloat16).npu()
-    key = torch.tensor(np.random.uniform(-10, 10, (b*(s2//block_size), block_size, n2, d))).to(torch.bfloat16).npu()
-    weights = torch.tensor(np.random.uniform(-1, 1, (b, s1, n1))).to(torch.bfloat16).npu()
-    actual_seq_lengths_query = torch.tensor(np.random.uniform(s1, s1, (b))).to(torch.int32).npu()
-    actual_seq_lengths_key = torch.tensor(np.random.uniform(s2, s2, (b))).to(torch.int32).npu()
-    block_table = torch.tensor([range(b*s2//block_size)], dtype=torch.int32).reshape(b, -1).npu()
-    layout_query = 'BSND'
-    layout_key = 'PA_BSND'
     sparse_count = 2048
-    sparse_mode = 3
 
-    # Call the lightning_indexer operator
-    sparse_indices, sparse_values = torch_npu.npu_lightning_indexer(
-            query, key, weights, actual_seq_lengths_query=actual_seq_lengths_query, 
-            actual_seq_lengths_key=actual_seq_lengths_key, block_table=block_table, layout_query=layout_query, 
-            layout_key=layout_key, sparse_count=sparse_count, sparse_mode=sparse_mode)
+    # Use the BSND layout for query, and the PA_BSND layout for key stored in blocks.
+    query = torch.empty((b, s1, n1, d), dtype=torch.bfloat16).uniform_(-10, 10).npu()
+    key = torch.empty((b * (s2 // block_size), block_size, n2, d), dtype=torch.bfloat16).uniform_(-10, 10).npu()
+    weights = torch.empty((b, s1, n1), dtype=torch.bfloat16).uniform_(-1, 1).npu()
+    actual_seq_lengths_query = torch.full((b,), s1, dtype=torch.int32, device="npu")
+    actual_seq_lengths_key = torch.full((b,), s2, dtype=torch.int32, device="npu")
+    block_table = torch.arange(b * (s2 // block_size), dtype=torch.int32, device="npu").reshape(b, -1)
 
-    print(sparse_indices)
-    # The output sparse_indices of the preceding code is similar to the following
-    tensor([[[[4488, 3926, 1154, ..., 3535, 8031, 8180]]]],
-            device='npu:0', dtype=torch.int32)
+    sparse_indices, _ = torch_npu.npu_lightning_indexer(
+        query, key, weights,
+        actual_seq_lengths_query=actual_seq_lengths_query,
+        actual_seq_lengths_key=actual_seq_lengths_key,
+        block_table=block_table, layout_query="BSND", layout_key="PA_BSND",
+        sparse_count=sparse_count, sparse_mode=3,
+    )
+    print(sparse_indices.shape, sparse_indices.dtype)
+    ```
+
+    The index values vary with the random input. `sparse_indices` has shape `[B, S1, N2, sparse_count]` and data type `torch.int32`.
+
+    ```text
+    torch.Size([1, 1, 1, 2048]) torch.int32
     ```
 
 - Graph mode call

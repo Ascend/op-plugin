@@ -4,7 +4,7 @@ This document describes the C++ extension APIs provided by TorchNPU, covering fo
 
 ## Standard C++ APIs
 
-The standard C++ APIs cover foundational capabilities such as NPU device initialization and release, device and stream management, event and random number management, tensor format handling, and distributed communication. For details, see Table 1. These API symbols are uniformly exported by `libtorch_npu.so`. When developing a C++ extension with Python dependencies, if the extension directly references symbols exported by PyTorch's `libtorch_python.so` or TorchNPU's `libtorch_npu_python.so`, explicitly link the corresponding libraries in the link configuration.
+The standard C++ APIs cover foundational capabilities such as NPU device initialization and release, device and stream management, event and random number management, tensor format handling, and distributed communication. For details, see Table 1. These API symbols are uniformly exported by `libtorch_npu.so`. If a custom C++ extension directly references Python symbols from PyTorch, explicitly link `libtorch_python.so` in the extension link configuration.
 
 **Table 1** C++ APIs
 
@@ -51,6 +51,8 @@ The standard C++ APIs cover foundational capabilities such as NPU device initial
 | [c10_npu::stream_synchronize](c10_npu-stream_synchronize.md) | Synchronizes an NPU stream. This API is identical to `c10::cuda::stream_synchronize`. |
 | [c10d_npu::ProcessGroupHCCL](c10d_npu-ProcessGroupHCCL.md) | Implements the `ProcessGroupHCCL` class, which inherits from `c10d::Backend` and provides the related HCCL backend APIs for invoking communication operators. |
 | [c10d_npu::ProcessGroupHCCL::batch_isend_irecv](c10d_npu-ProcessGroupHCCL-batch_isend_irecv.md) | Sends or receives a batch of tensors, asynchronously processes each operation in the P2P operation sequence, and returns the corresponding request. |
+| [(beta) torch_npu_set_device]((beta)torch_npu_set_device.md) | Sets the NPU device used by the current thread. |
+| [(beta) torch_npu_stop_device]((beta)torch_npu_stop_device.md) | Stops computation on the specified NPU device and clears unexecuted computations on that device. |
 
 ## LibTorch Stable ABI APIs
 

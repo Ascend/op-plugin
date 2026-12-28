@@ -45,7 +45,7 @@ torch_npu.npu_format_cast_(input, src, *, customize_dtype=None, input_dtype=None
     - Ascend 950PR&950DT products: Currently only supports fetching 29 (ACL_FORMAT_FRACTAL_NZ).
     <!-- end id7 -->
 
-  - If torch_npu.Format is entered, the data layout of `input` will be changed to that format. For example, to convert the data layout of `input` to ND data layout, you can enter `torch_npu.Format.ND` here. torch_npu.Format represents the data layout of torch_npu, and torch_npu supports the following data layouts.
+  - If `torch_npu.Format` is entered, the data layout of `input` is changed to that format. For example, to convert the data layout of `input` to ND, you can enter `torch_npu.Format.ND` here. `torch_npu.Format` represents TorchNPU data layouts, and TorchNPU supports the following data layouts.
 
     | torch_npu.Format Type | Integer Value | Description |
     | ------| ------|:------: |
