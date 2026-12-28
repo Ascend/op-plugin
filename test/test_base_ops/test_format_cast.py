@@ -7,6 +7,18 @@ from torch_npu.testing.testcase import TestCase, run_tests
 
 
 class TestFormatCast(TestCase):
+    def setUp(self):
+        super().setUp()
+        # Internal-format targets get downgraded to base formats when
+        # allow_internal_format is disabled (torch_npu !45500); enable it.
+        option = torch_npu._C._npu_getOption("ALLOW_INTERNAL_FORMAT")
+        self.saved_allow_internal_format = option.decode() == "enable"
+        torch.npu.config.allow_internal_format = True
+
+    def tearDown(self):
+        torch.npu.config.allow_internal_format = self.saved_allow_internal_format
+        super().tearDown()
+
     def create_single_npu_tensor(self, item, minvalue, maxvalue):
         dtype = item[0]
         format1 = item[1]
