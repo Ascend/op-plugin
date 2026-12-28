@@ -11,6 +11,9 @@
 <!-- npu="910b" id2 -->
 - <term>Atlas A2训练系列产品</term>：支持
 <!-- end id2 -->
+<!-- npu="950" id3 -->
+- <term>Ascend 950DT系列产品</term>：支持
+<!-- end id3 -->
 
 ## 功能说明
 

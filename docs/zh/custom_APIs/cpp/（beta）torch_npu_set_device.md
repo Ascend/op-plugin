@@ -17,6 +17,9 @@
 <!-- npu="310p" id4 -->
 - <term>Atlas推理系列产品</term>：支持
 <!-- end id4 -->
+<!-- npu="950" id5 -->
+- <term>Ascend 950DT系列产品</term>：支持
+<!-- end id5 -->
 
 ## 功能说明
 
