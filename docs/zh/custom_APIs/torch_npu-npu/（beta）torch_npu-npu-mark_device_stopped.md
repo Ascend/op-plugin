@@ -17,7 +17,7 @@
 
 ## 功能说明
 
-用于在通过C接口`torch_npu_stop_device`停止设备后，同步`torch_npu`内部与恢复相关的状态，包括异常处理的强制停止标志和所有NPU进程组的HCCL watchdog状态，不重复调用C++侧的设备停止接口。
+用于在通过C接口`torch_npu_stop_device`停止设备后，同步`torch_npu`内部与恢复相关的状态，包括异常处理的强制停止标志和所有NPU进程组的HCCL Watchdog状态，不重复调用C++侧的设备停止接口。
 
 ## 函数原型
 

@@ -40,4 +40,4 @@ int torch_npu_stop_device(int device_id);
 
 - 本接口仅支持在遇错即停模式下使用。
 - 调用前需确保`device_id`满足`0 <= device_id < device_count`，本接口不校验该参数，传入非法值可能导致进程异常。
-- 调用该接口后，如需同步`torch_npu`内部异常处理与HCCL watchdog状态，需调用`torch_npu.npu.mark_device_stopped`。
+- 调用该接口后，如需同步`torch_npu`内部异常处理与HCCL Watchdog状态，需调用`torch_npu.npu.mark_device_stopped`。
