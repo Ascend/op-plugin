@@ -24,9 +24,9 @@ env:
   TARGET_BRANCH: ${{ atomgit.event.pull_request.base.ref }}
   org_name: "Ascend"
   img_master_arm: "pytorch_2.15.0_aarch64_test:cann-9.2.0-20261112"
-  img_2_10_0_arm: "pytorch_2.10.0_a2_aarch64_builder:20260804"
-  img_2_11_0_arm: "pytorch_2.11.0_a2_aarch64_builder:20260804"
-  img_2_12_0_arm: "pytorch_2.12.0_a2_aarch64_builder:20260804"
+  img_2_10_0_arm: "pytorch_2.10.0_aarch64_test:cann-9.2.0-20261202"
+  img_2_11_0_arm: "pytorch_2.11.0_aarch64_test:cann-9.2.0-20261202"
+  img_2_12_0_arm: "pytorch_2.12.0_aarch64_test:cann-9.2.0-20261203"
   img_master_x86: "pytorch_master_a1_x86_64_builder:20260922"
   img_2_10_0_x86: "pytorch_2.10.0_a1_x86_64_builder:20260704"
   img_2_11_0_x86: "pytorch_2.11.0_a1_x86_64_builder:20260704"
@@ -283,11 +283,11 @@ stages:
                 TEST_RANK: "2"
                 TEST_WORLD_SIZE: "2"
               - branch: "v2.10.0"
-                img: "pytorch_2.10.0_a2_aarch64_builder:20260804"
+                img: "pytorch_2.10.0_aarch64_test:cann-9.2.0-20261202"
               - branch: "v2.11.0"
-                img: "pytorch_2.11.0_a2_aarch64_builder:20260804"
+                img: "pytorch_2.11.0_aarch64_test:cann-9.2.0-20261202"
               - branch: "v2.12.0"
-                img: "pytorch_2.12.0_a2_aarch64_builder:20260804"
+                img: "pytorch_2.12.0_aarch64_test:cann-9.2.0-20261203"
 
       UT_2630:
         name: UT_2630
@@ -313,7 +313,7 @@ stages:
         uses: .gitcode/workflows/ut_cpp_job.yml
         with:
           pytorch_branch: "v2.12.0"
-          CP_DOCKER_IMG: "pytorch_2.12.0_a2_aarch64_builder:20260804"
+          CP_DOCKER_IMG: "pytorch_2.12.0_aarch64_test:cann-9.2.0-20261203"
 
 post:
   jobs:
