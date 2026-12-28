@@ -522,7 +522,7 @@ The MLA scenario is entered when `query_rope` and `key_rope` are input.
 <!-- end id29 -->
 <!-- npu="950" id30 -->
 - Ascend 950PR&950DT products:
-  - Left padding, tensorlist, pseType=0, and prefix are not supported.
+  - Does not support left padding, tensorlist, prefix, or position encodings passed through `pse_shift` when `pseType=0` in the underlying operator. This API sets `pseType` to `0` when calling the underlying operator.
 <!-- end id30 -->
 
 ### <a id="qs_gt_1"></a>Q_S > 1 (Prefill) Exclusive Constraints

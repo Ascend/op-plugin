@@ -211,7 +211,7 @@ from torch_npu.testing.common_utils import SupportedDevices
 
 class TestNPUFlashAttention(TestCase):
     def supported_op_exec(self, query, key, value, atten_mask):
-        scale = 0.08838
+        scale = 1.0 / math.sqrt(query.size(-1))
         qk = torch.matmul(query, key.transpose(2, 3)).mul(scale)
         qk = qk + atten_mask * (-10000.0)
         softmax_res = torch.nn.functional.softmax(qk, dim=-1)
@@ -219,7 +219,7 @@ class TestNPUFlashAttention(TestCase):
         return attention_out
 
     def custom_op_exec(self, query, key, value, sparse_params):
-        scale = 0.08838
+        scale = 1.0 / math.sqrt(query.size(-1))
         atten_mask = None
         if sparse_params[0] == 0:
             shape = [1, 8, 256, 256]
@@ -390,6 +390,7 @@ if __name__ == "__main__":
 Example of using the `prefix` parameter:
 
 ```python
+# Construct a prefix mask as a reference, then compare it with the attention result computed by directly passing the prefix parameter.
 import math
 import torch
 import torch_npu

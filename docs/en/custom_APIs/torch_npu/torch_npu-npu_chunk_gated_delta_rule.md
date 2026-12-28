@@ -49,7 +49,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 
 - **`value`** (`Tensor`): Required. Corresponds to $v$ in the formula. The data type can be `torch.bfloat16`, the data layout can be ND, the shape is ($T$, $N_v$, $D_v$), and empty tensors are not supported.
 
-- **`beta`** (`Tensor`): Optional. $β$ in the formula. The data type can be `torch.bfloat16`, the data layout can be ND, the shape is ($T$, $N_v$), and empty tensors are not supported.
+- **`beta`** (`Tensor`): Optional. Corresponds to $\beta_t$ in the formula. The data type can be `torch.bfloat16`, the data layout can be ND, the shape is ($T$, $N_v$), and empty tensors are not supported.
 
 - **`initial_state`** (`Tensor`): Optional. Initial state matrix, $S_0$ in the formula. The data type can be `torch.bfloat16` or `torch.float32`, the data layout can be ND, with shape ($B$, $N_v$, $D_v$, $D_k$), and empty tensors are not supported.
 
@@ -57,7 +57,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 
 - **`scale`** (`float`): Optional. Scaling factor of the query, $scale$ in the formula. The data type can be `float32`. The default value `None` indicates 1.0. In practice, it is typically set to $1/\sqrt{D_k}$.
 
-- **`g`** (`Tensor`): Optional. Decay coefficient, $α=e^g$ in the formula. The default value is `None`, indicating all zeros. The data type can be `torch.float32`, the data layout can be ND, shape is ($T$, $N_v$), empty tensor is not supported.
+- **`g`** (`Tensor`): Optional. Decay coefficient, corresponding to $\alpha_t=e^{g_t}$ in the formula. Defaults to `None`, which indicates all zeros. The data type can be `torch.float32`, the data layout can be ND, the shape is ($T$, $N_v$), and empty tensors are not supported.
 
 ## Return Values
 
@@ -120,7 +120,6 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
     import logging
     import os
     import warnings
-    import torch.nn.functional as F
 
     from torchair.core.utils import logger
 
@@ -181,8 +180,6 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
         initial_state = torch.rand((bs, nv, dv, dk), dtype=torch.bfloat16, device='npu')
         beta = torch.rand((T, nv), dtype=torch.bfloat16, device='npu')
         gamma = torch.rand((T, nv), dtype=torch.float32).npu() * (-1.0)
-        cu_seqlens = F.pad(actual_seq_lengths, (1, 0)).cumsum(dim=0).npu().to(torch.int32)
-        cu_seqlens = cu_seqlens[1:]
 
         # query = torch.nn.functional.normalize(query, p=2, dim=-1)
         # key = torch.nn.functional.normalize(key, p=2, dim=-1)
@@ -190,7 +187,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
 
         print(f"\nInput Shape:\nQ:{query.shape}, K:{key.shape}, V:{value.shape},"
             f"\ninitial_state:{initial_state.shape}, beta:{beta.shape}, gamma:{gamma.shape},"
-            f"\ncu_seqlens:{cu_seqlens.shape}, scale:{scale}")
+            f"\nactual_seq_lengths:{actual_seq_lengths.shape}, scale:{scale}")
 
         print("\nTest Torch Adapter Graph...")
 
@@ -208,7 +205,7 @@ torch_npu.npu_chunk_gated_delta_rule(query, key, value, *, beta=None, initial_st
             value=value,
             initial_state=initial_state,
             beta=beta,
-            actual_seq_lengths=cu_seqlens,
+            actual_seq_lengths=actual_seq_lengths,
             scale=scale,
             gamma=gamma
         )

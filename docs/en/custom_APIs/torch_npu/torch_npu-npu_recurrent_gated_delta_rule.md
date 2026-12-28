@@ -47,13 +47,13 @@ torch_npu.npu_recurrent_gated_delta_rule(query, key, value, state, *, beta=None,
 
 - **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 
-- **`beta`** (`Tensor`): Optional input. Corresponds to $β$ in the formula. The data type can be `torch.bfloat16`, the data layout can be `ND`, with shape ($T$, $N_v$). Empty tensors are not supported.
+- **`beta`** (`Tensor`): Must be passed in TND scenarios. Corresponds to $β$ in the formula. The data type can be `torch.bfloat16`, the data layout can be ND, and the shape is ($T$, $N_v$). Empty tensors are not supported.
 
-- **`scale`** (`float`): Optional. Scaling factor of `query`, $1/\sqrt{D_k}$ in the formula. The data type can be `float32`.
+- **`scale`** (`float`): Must be passed in TND scenarios. Scaling factor of `query`, corresponding to $1/\sqrt{D_k}$ in the formula. The data type can be `float32`.
 
-- **`actual_seq_lengths`** (`Tensor`): Optional input. Indicates the input sequence length for each batch. The data type can be `torch.int32`, the data layout can be ND, shape is ($B$). Empty tensor is not supported. Requires $1 \le L_i \le 8$, $L_i$ indicates the value of the ith actual_seq_lengths.
+- **`actual_seq_lengths`** (`Tensor`): Must be passed in TND scenarios. Indicates the input sequence length of each batch. The data type can be `torch.int32`, the data layout can be ND, and the shape is ($B$). Empty tensors are not supported. Requires $1 \le L_i \le 8$, where $L_i$ is the value of the i-th `actual_seq_lengths` element.
 
-- **`ssm_state_indices`** (`Tensor`): Optional input. Mapping index from the input sequence to the state matrix. `state[ssm_state_indices[i]]` represents the state matrix of the i-th token. `ssm_state_indices[i]` is required to be greater than or equal to 0 and less than $BlockNum$. The data type can be `torch.int32`, the data layout can be ND, shape is ($T$). Empty tensors are not supported.
+- **`ssm_state_indices`** (`Tensor`): Must be passed in TND scenarios. Mapping index from the input sequence to the state matrix. `state[ssm_state_indices[i]]` represents the state matrix of the i-th token. `ssm_state_indices[i]` must be greater than or equal to 0 and less than $BlockNum$. The data type can be `torch.int32`, the data layout can be ND, and the shape is ($T$). Empty tensors are not supported.
 
 - **`num_accepted_tokens`** (`Tensor`): Optional input. `num_accepted_tokens[i]` represents the number of tokens accepted by speculative decoding for the i-th batch. The value must be greater than or equal to 1 and less than or equal to $L_i$. The default value is `None`, which means the number of tokens accepted for each batch is 1. The data type can be `torch.int32`, the data layout can be ND, and the shape is ($B$,). Empty tensors are not supported.
 

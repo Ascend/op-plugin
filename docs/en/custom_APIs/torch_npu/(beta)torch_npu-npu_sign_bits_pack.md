@@ -53,7 +53,7 @@ torch_npu.npu_sign_bits_pack(self, size) -> Tensor
 
 `Tensor`
 
-Packed tensor.
+Packed `torch.uint8` tensor of shape `[size, L // size]`, where `L = (self.numel() + 7) // 8` is the number of bytes after packing.
 
 ## Constraints
 

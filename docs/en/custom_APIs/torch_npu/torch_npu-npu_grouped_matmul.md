@@ -15,23 +15,6 @@
 - <term>Atlas inference products</term>: Supported
 <!-- end id4 -->
 
-<!-- npu="950" id115 -->
-### HiFloat8 output
-
-Ascend 950PR&950DT supports HiFloat8 output with grouping along M in PyTorch eager execution. Graph mode does not support HiFloat8 output. This requires a CANN version whose `aclnnGroupedMatmulV5` supports HiFloat8 output. Pass ND `torch.uint8` tensors containing HiFloat8 encodings for X and W, with logical shapes `[M, K]` and `[E, K, N]`. X is non-transposed and W may be a transposed view. Pass `group_list` as a `torch.int64` NPU tensor. The Python `List[int]` overload does not support HiFloat8 output. The example passes the row count for each expert.
-
-Pass an FP32 NPU tensor of shape `[E]` or `[E, 1]` as `scale=[wscale]`, where `wscale[e] = sx[e] * sw[e] * qy[e]`. The factors `sx` and `sw` are dequantization multipliers, and `qy` is the output quantization multiplier. Leave bias, per-token scale, and activation arguments unset. The returned list contains only `y` of shape `[M, N]`, stored as HiFloat8 encodings in `torch.uint8`.
-
-```python
-y, = torch_npu.npu_grouped_matmul(
-    [x], [weight], scale=[wscale], group_list=group_list,
-    split_item=3, group_type=0, group_list_type=1,
-    x_dtype=torch_npu.hifloat8, weight_dtype=torch_npu.hifloat8,
-    output_dtype=torch_npu.hifloat8,
-)
-```
-<!-- end id115 -->
-
 ## Function
 
 - **API function**: npu_grouped_matmul is an efficient method for performing grouped computations of multiple matrix multiplication (matmul) operations. This API implements batch processing of multiple matrix multiplication operations by combining matmul operations with the same or similar shapes, reducing memory access overhead and computation resource waste, thereby improving computational efficiency. It is typically used in Mixture of Experts (MoE) models to perform matrix multiplication grouped by experts: `weight` is usually multiple tensors (one for each expert), and `group_list` specifies the token range handled by each expert.
@@ -185,6 +168,23 @@ y, = torch_npu.npu_grouped_matmul(
   | --- | --- | --- | --- | --- |
   | Non-Quantization | Formula 1 | None | [Non-Quantization Scenario Constraints](#non-quantization-scenario-constraints) | [Non-Quantization Scenario Examples](#non-quantization-scenario-example)<br>[Graph Mode Non-Quantization Examples](#examples-of-non-quantization-scenarios-constraints-see-non-quantization-scenario-constraints) |
 <!-- end id10 -->
+
+<!-- npu="950" id115 -->
+### HiFloat8 output
+
+Ascend 950PR&950DT supports HiFloat8 output with grouping along M in PyTorch eager execution. Graph mode does not support HiFloat8 output. This requires a CANN version whose `aclnnGroupedMatmulV5` supports HiFloat8 output. Pass ND `torch.uint8` tensors containing HiFloat8 encodings for X and W, with logical shapes `[M, K]` and `[E, K, N]`. X is non-transposed and W may be a transposed view. Pass `group_list` as a `torch.int64` NPU tensor. The Python `List[int]` overload does not support HiFloat8 output. The example passes the row count for each expert.
+
+Pass an FP32 NPU tensor of shape `[E]` or `[E, 1]` as `scale=[wscale]`, where `wscale[e] = sx[e] * sw[e] * qy[e]`. The factors `sx` and `sw` are dequantization multipliers, and `qy` is the output quantization multiplier. Leave bias, per-token scale, and activation arguments unset. The returned list contains only `y` of shape `[M, N]`, stored as HiFloat8 encodings in `torch.uint8`.
+
+```python
+y, = torch_npu.npu_grouped_matmul(
+    [x], [weight], scale=[wscale], group_list=group_list,
+    split_item=3, group_type=0, group_list_type=1,
+    x_dtype=torch_npu.hifloat8, weight_dtype=torch_npu.hifloat8,
+    output_dtype=torch_npu.hifloat8,
+)
+```
+<!-- end id115 -->
 
 ## Prototype
 
@@ -597,7 +597,7 @@ torch_npu.npu_grouped_matmul(x, weight, *, bias=None, scale=None, offset=None, a
   >   - perchannel fake-quantization scenarios where the input `x` is `torch.float16`/`torch.bfloat16` and `weight` is `torch.int8`/`torch.int32` (`torch_npu.int4`).
   >   - pergroup fake-quantization scenarios where the input `x` is `torch.float16`/`torch.bfloat16` and `weight` is `torch.int32` (`torch_npu.int4`).
   > - Activation function computation is not supported in fake-quantization scenarios. In full quantization scenarios, when x and weight are `torch.int8`, the quantization mode is static T-C quantization or dynamic K-C quantization, and the scale type is `torch.float32`/`torch.bfloat16`, the `act_type` parameter supports passing 0, 1, 2, 4, 5. In other full quantization scenarios, the `act_type` parameter only supports passing 0.
-  > - In non-quantized scenarios, when the data types of x, weight, and out are `torch.float16`/`torch.bfloat16`, the data layout is ND, and `group_type` is 0/-1, the `act_type` parameter supports passing in 0/2; in other scenarios, the `act_type` parameter only supports passing in 0.
+  > - In non-quantized scenarios, when the data types of `x`, `weight`, and `y` are `torch.float16`/`torch.bfloat16`, the data layout is ND, and `group_type` is 0/-1, the `act_type` parameter supports passing in 0/1/2; in other scenarios, the `act_type` parameter only supports passing in 0.
   > x, weight, y inputs are TensorList. "Single" = single-element TensorList, "Multiple" = multi-element TensorList.
 
   | group_type | x | weight | y | split_item | group_list | transpose | Other Scenario Restrictions |
@@ -664,7 +664,7 @@ The supported combinations of the number of tensors are shown in [Supported Scen
 
   <!-- npu="310p" id71 -->
   - Atlas inference products:
-    - `per_token_scale` only supports the `torch.float32` data type, while `x`, `weight`, `bias`, `output_dtype`, and `y` only support the `torch.float16` data type.
+    - `x`, `weight`, `bias`, `output_dtype`, and `y` only support the `torch.float16` data type.
     - The size of the n-axis of `y` needs to be a multiple of 16.
     - `group_type` only supports 0, `act_type` only supports passing in 0, and `split_item` only supports 2 or 3.
     - `weight` transposition is supported; `x` transposition is not supported.
@@ -807,7 +807,7 @@ The supported combinations of the number of tensors are shown in [Supported Scen
     | per-channel fake quantization | `torch.float16`/`torch.bfloat16` | `torch.float8_e4m3fn`/`torch.float8_e5m2`/`torch_npu.hifloat8` | `torch.float16`/`torch.bfloat16`/`torch.float32`/None | `torch.float16`/`torch.bfloat16` | None | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16` |
     | per-channel fake quantization | `torch.float16`/`torch.bfloat16` | `torch.int8`/`torch.int32` (`torch_npu.int4`) | `torch.float16`/`torch.bfloat16`/`torch.float32`/None | `torch.float16`/`torch.bfloat16` | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16` |
     | pergroup fake quantization | `torch.float16`/`torch.bfloat16` | `torch.int32`(`torch_npu.int4`) | `torch.float16`/`torch.float32`/None | `torch.float16`/`torch.bfloat16` | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16`/None | `torch.float16`/`torch.bfloat16` |
-    | S8S4 K-C Fake Quantization | `torch.int8` | `torch_npu.int4` | `torch.float32` | `torch.uint64` | None | `torch.float16`/`torch.bfloat16` | `torch.float16`/`torch.bfloat16` |
+    | S8S4 K-C Fake Quantization | `torch.int8` | `torch_npu.int4` | `torch.float32` | None | None | `torch.float16`/`torch.bfloat16` | `torch.float16`/`torch.bfloat16` |
 
   - The shape restrictions for `antiquant_scale`, `scale`, and `per_token_scale` in each mode are as follows (where g is the shape size of `group_list`, M and K correspond to the m and k of x, and N corresponds to the n of weight).
 
@@ -820,7 +820,7 @@ The supported combinations of the number of tensors are shown in [Supported Scen
     | 0 | S8S4 K-C | Both scale and offset are a single tensor with the shape (g, 1, N); per_token_scale is a single tensor with the shape (M). |
 
   - `group_type` supports values -1 and 0, but activation function calculation is not supported (`act_type` only supports passing in 0).
-  - `offset` only supports `torch.float32` on S8S4 K-C.
+  - For S8S4 K-C fake quantization, `scale` uses `torch.uint64`. When `offset` is configured, its data type is `torch.float32`.
   - When `weight` is of type `torch.float32`/`torch.int32`, you can use [torch_npu.npu_convert_weight_to_int4pack](torch_npu-npu_convert_weight_to_int4pack.md) to achieve 1 `torch.float32` carrying 8 `torch_npu.float4_e2m1fn_x2` or 1 `torch.int32` carrying 8 `torch_npu.int4` inputs, and `weight_dtype` is not passed at this time. When `weight` is `torch_npu.int4`, packing operation is also required.
   - In the MXA8W4 scenario, `weight` can use `torch.uint8` to carry FP4 (`torch_npu.float4_e2m1fn_x2`/`torch_npu.float4_e1m2fn_x2`), with each byte storing two FP4 values. `E=1` and `K=64` are not supported in either static graph or dynamic graph mode, where E is the number of groups.
   - In per-group scenarios, the last dimension of `weight` must be even, and K must be an integer multiple of `group_size`; in multi-multi-multi scenarios, `weight` not being transposed is not supported.
@@ -1147,7 +1147,7 @@ The supported combinations of the number of tensors are shown in [Supported Scen
     scale = torch.randint(-1, 1, (g, math.ceil(K/64),N,2), dtype=torch.int8).npu()
     per_token_scale = torch.randint(-1, 1, (M, math.ceil(K/64),2), dtype=torch.int8).npu()
 
-    group_list = torch.Tensor([1]).to(torch.int64).npu()
+    group_list = torch.tensor([M], dtype=torch.int64).npu()
     split_item = 2
     npu_out = torch_npu.npu_grouped_matmul([x], [weight], scale=[scale], per_token_scale = [per_token_scale], group_list=group_list,
     split_item=split_item, group_type=0, output_dtype=torch.bfloat16, x_dtype=torch_npu.float4_e2m1fn_x2, weight_dtype=torch_npu.float4_e2m1fn_x2,
@@ -1431,6 +1431,8 @@ The supported combinations of the number of tensors are shown in [Supported Scen
   - Ascend 950PR&950DT products: Full quantization `torch.int8`, dynamic K-C quantization supports activation example <a id="full-quant-int8-dynamic-k-c-example"></a>
 
     ```python
+    # Perform INT8 grouped matrix multiplication by group_list; scale and pertoken provide the weight-side and input-side quantization scales, respectively.
+    # act_type selects the activation method after matrix multiplication. The example prints the result shape.
     import torch
     import torch_npu
     x = torch.randint(-1, 1, (4, 4), dtype=torch.int8).npu()
@@ -1767,7 +1769,7 @@ The supported combinations of the number of tensors are shown in [Supported Scen
           weight = torch.randint(1, 3, (g, K, int(N/2)), dtype=torch.uint8).npu()
           scale = torch.randint(-1, 1, (g, math.ceil(K/64),N,2), dtype=torch.int8).npu()
           per_token_scale = torch.randint(-1, 1, (M,math.ceil(K/64),2), dtype=torch.int8).npu()
-          group_list = torch.Tensor([1]).to(torch.int64).npu()
+          group_list = torch.tensor([M], dtype=torch.int64).npu()
           split_item = 2
           model = GMMModel().npu()
           model = torch.compile(model, backend=npu_backend, dynamic=False)

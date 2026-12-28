@@ -32,13 +32,14 @@ torch_npu.npu_bmmV2(self, mat2, output_sizes) -> Tensor
 
 - **`self`** (`Tensor`): Required. Dimension at least 1. One-dimensional input is calculated using row vectors `(1, K)`. The inner product dimensions of matrix multiplication must be equal, and batch dimensions are aligned according to broadcast rules. The data type can be `torch.float16`, `torch.float32`, or `torch.int32`. Format supports $[ND, NHWC, FRACTAL\_NZ]$.
 - **`mat2`** (`Tensor`): Required. Has at least 1 dimension. One-dimensional input is treated as a column vector `(K, 1)` for computation. Supported data types are `torch.float16`, `torch.float32`, `torch.int32`. Supported formats include $[ND, NHWC, FRACTAL\_NZ]$.
-- **`output_sizes`** (`List[int]`): Required. You can explicitly pass an empty list [] to use the default inferred output shape. If not empty, it specifies an output shape compatible with the result of the matrix multiplication.
+- **`output_sizes`** (`List[int]`): Required. When an empty list `[]` is passed, the output is inferred from the input shapes. A non-empty shape can also be passed. For example, pass `[10, 3, 5]` for inputs of `(10, 3, 4)` and `(10, 4, 5)`. A non-empty shape must be compatible with the matrix multiplication result inferred by the API from the inputs.
 
 ## Example
 
 Example 1:
 
 ```python
+>>> # Compute batched matrix multiplication of two 3D tensors. The output matrix shape for each batch is (3, 5).
 >>> mat1 = torch.randn(10, 3, 4).npu()
 >>> mat2 = torch.randn(10, 4, 5).npu()
 >>> res = torch_npu.npu_bmmV2(mat1, mat2, [])

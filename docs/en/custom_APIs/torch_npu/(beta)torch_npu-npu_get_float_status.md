@@ -43,12 +43,14 @@ Returns the test results.
 Read the device floating-point overflow status and print the status tensor returned by the API.
 
 ```python
-import torch, torch_npu
-x = torch.rand(2).npu()
-torch_npu.npu_get_float_status(x)
+import torch
+import torch_npu
+
+status = torch.zeros(8, dtype=torch.float32, device="npu")
+print(torch_npu.npu_get_float_status(status))
 ```
 
-Output of one run:
+The following is an example output:
 
 ```text
 tensor([0, 0, 0, 0, 0, 0, 0, 0], device='npu:0', dtype=torch.int32)

@@ -217,8 +217,6 @@ Result after `self` is updated.
     import numpy as np
     from torchair.configs.compiler_config import CompilerConfig
     import torch._dynamo
-    TORCHDYNAMO_VERBOSE=1
-    TORCH_LOGS="+dynamo"
 
     # Configure logging and debug settings for graph capture
     import logging

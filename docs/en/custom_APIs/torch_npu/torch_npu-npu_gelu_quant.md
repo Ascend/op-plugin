@@ -66,7 +66,7 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
   - When `quant_mode` is `"static"`, the shape can have 1 to 8 dimensions.
 - **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`input_scale`** (`Tensor`): Optional. Input quantization scale (static scenario) or smooth scaling scale (dynamic scenario). The data type must be the same as that of `self` or use a higher precision (for example, `self` is `torch.bfloat16` and `input_scale` is `torch.float32`). Only a 1D shape is supported, and the size can only be the last-axis dimension of `self` or 1. Non-contiguous tensors are supported. The data layout can be ND. When `quant_mode` is `"static"`, this parameter is required and cannot be `None`. When `quant_mode` is `"dynamic"`, it is optional.
-- **`input_offset`** (`Tensor`): Optional. Bias of the quantized input in the static quantization scenario. The data type and shape must be the same as those of `input_scale`, and only a 1D shape is supported. When `quant_mode` is `"dynamic"` and `input_scale` is `None`, `input_offset` must also be `None`.
+- **`input_offset`** (`Tensor`): Optional. Bias of the quantized input in the static quantization scenario. The default value is `None`. The data type and shape must be consistent with those of `input_scale`, and only a 1D shape is supported. When `quant_mode` is `"dynamic"` and `input_scale` is `None`, `input_offset` must also be `None`.
 - **`approximate`** (`str`): Optional. GELU approximation mode. Valid values are "none" and "tanh", corresponding to ERF and tanh modes, respectively. Default value: "none".
 - **`quant_mode`** (`str`): Optional. Quantization mode. The value can be `"static"` (static quantization) or `"dynamic"` (dynamic quantization). The default value is `"dynamic"`.
 - **`dst_type`** (`int`): Optional. Specifies the data type of the quantized output `y`. The data type can be `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The default value is `None`, which indicates `torch.int8`.
@@ -111,7 +111,7 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
           super().__init__()
       def forward(self, x, input_scale=None, input_offset=None, approximate='none', quant_mode='dynamic', dst_type=None, round_mode="rint"):
           return torch_npu.npu_gelu_quant(x, input_scale=input_scale, input_offset=input_offset, approximate=approximate, quant_mode=quant_mode, dst_type=dst_type, round_mode=round_mode)
-  # generate inputs
+  # Execute GELU and dynamic quantization in a TorchAir graph, and retrieve the quantized result and its scale.
   x = torch.randn((32,128), dtype=torch.float16).npu()
   model = NetModel()
   config = torchair.CompilerConfig()

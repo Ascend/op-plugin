@@ -8,7 +8,7 @@
 
 ## Function
 
-- Description: obtains, through a series of computations, the $H^{res}$ and $H^{post}$ projection matrices of the hidden layer and the input matrix h<sup>in</sup> of the Atten or MLP layer in the mHC (Manifold-Constrained Hyper-Connections) architecture.
+- Function: Obtains, through a series of computations, the hidden-layer transformation matrices H<sup>res</sup> and H<sup>post</sup> in the mHC (Manifold-Constrained Hyper-Connections) architecture (corresponding to return values `h_res` and `h_post`, respectively), and the input matrix h<sup>in</sup> of the Atten or MLP layer.
 - Formulas:
 
 $$
@@ -79,7 +79,6 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
     # Construct the input, projection matrix, and bias of mHC, output the intermediate transformations and the mixed tensor, and check the shapes item by item.
     import torch
     import torch_npu
-    import numpy as np
     T=1024
     n=4
     D=2560
@@ -109,6 +108,7 @@ torch_npu.npu_mhc_pre(x, phi, alpha, bias, *, gamma=None, norm_eps=1e-6, hc_eps=
     import warnings
     from torchair.core.utils import logger
     warnings.filterwarnings("ignore", category=DeprecationWarning)
+    # Set the operator execution configuration for the graph-mode example and enable TorchAir debug logs.
     logger.setLevel(logging.DEBUG)
     os.environ["ENABLE_ACLNN"] = "false"
     # Configure the graph mode config

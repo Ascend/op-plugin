@@ -23,7 +23,7 @@ torch_npu.print_npugraph_tensor(input, tensor_name=None) -> None
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. The tensor to be printed.
+- **`input`** (`Tensor`): Required. CPU or NPU tensor to be printed. For an NPU tensor, the API copies the data to a contiguous tensor on the CPU before printing it.
 - **`tensor_name`** (`str`): Optional. Name of the tensor to be printed, used to distinguish different tensors. The default value is `None`.
   - When `tensor_name` is `None`: the tensor data is output directly.
   - When `tensor_name` is not `None`: the format `{tensor_name}:` is used as the prefix, followed by the tensor data.

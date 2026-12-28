@@ -121,7 +121,7 @@ output = op_extension.ops.custom_add(x_npu, y_npu)
 
 ### 1. Compile the whl package
 
-This project uses the bisheng compiler provided by CANN by default and is compiled with the **C++20 standard** (`-std=c++20`). It is recommended to use gcc **11.4.0**:
+This project uses the bisheng compiler provided by CANN by default and is compiled with the **C++20 standard** (`-std=c++20`). You are advised to use gcc **11.4.0**:
 
       ```bash
       python setup.py bdist_wheel

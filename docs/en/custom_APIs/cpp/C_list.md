@@ -4,7 +4,7 @@ This document describes the C++ extension APIs provided by TorchNPU, covering fo
 
 ## Standard C++ APIs
 
-The standard C++ APIs cover foundational capabilities such as NPU device initialization and release, device and stream management, event and random number management, tensor format handling, and distributed communication. For details, see Table 1. These API symbols are uniformly exported by `libtorch_npu.so`. When developing a C++ extension with Python dependencies, if the extension directly references symbols exported by PyTorch's `libtorch_python.so` or TorchNPU's `libtorch_npu_python.so`, explicitly link the corresponding libraries in the link configuration.
+The standard C++ APIs cover foundational capabilities such as NPU device initialization and release, device and stream management, event and random number management, tensor format handling, and distributed communication. For details, see Table 1. These API symbols are uniformly exported by `libtorch_npu.so`. If a custom C++ extension directly references Python symbols from PyTorch, explicitly link `libtorch_python.so` in the extension link configuration.
 
 **Table 1** C++ APIs
 

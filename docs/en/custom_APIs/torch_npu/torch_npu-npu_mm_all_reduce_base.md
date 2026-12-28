@@ -115,19 +115,19 @@ torch_npu.npu_mm_all_reduce_base(x1, x2, hcom, *, reduce_op='sum', bias=None, an
     - Atlas A2 products: **This parameter is not supported currently.**
     <!-- end id16 -->
 
-- **`x1_dtype`** (`torch.dtype` or `int`): **Optional**. Default value is `None`, represents the data type of the input. When the data type of `x1` is `torch_npu.hifloat8`, set `x1_dtype` to `torch_npu.hifloat8`. When the data type is `torch_npu.float4_e2m1fn_x2`, set `x1_dtype` to `torch_npu.float4_e2m1fn_x2`.
+- **`x1_dtype`** (`torch.dtype` or `int`): **Optional**. Specifies the logical data type of `x1`. Defaults to `None`, which means using `x1.dtype`. When using HIFLOAT8 or packed FP4 input, pass the corresponding data type enum, for example, `torch_npu.hifloat8` or `torch_npu.float4_e2m1fn_x2`.
 
     <!-- npu="910b" id17 -->
     - Atlas A2 products: **This parameter is not supported currently.**
     <!-- end id17 -->
 
-- **`x2_dtype`** (`torch.dtype` or `int`): **Optional**. The default value is `None`, represents the data type of the input. When the data type of `x2` is `torch_npu.hifloat8`, set `x2_dtype` to `torch_npu.hifloat8`. When the data type is `torch_npu.float4_e2m1fn_x2`, set `x2_dtype` to `torch_npu.float4_e2m1fn_x2`.
+- **`x2_dtype`** (`torch.dtype` or `int`): **Optional**. Specifies the logical data type of `x2`. Defaults to `None`, which means using `x2.dtype`. When using HIFLOAT8 or packed FP4 input, pass the corresponding data type enum, for example, `torch_npu.hifloat8` or `torch_npu.float4_e2m1fn_x2`.
 
     <!-- npu="910b" id18 -->
     - Atlas A2 products: **This parameter is not supported currently.**
     <!-- end id18 -->
 
-- **`dequant_scale_dtype`** (`torch.dtype` or `int`): **Optional**. Default value is `None`, represents the input data type. When the `dequant_scale` data type is `torch.float8_e8m0fnu`, it is necessary to input the `torch.float8_e8m0fnu` type.
+- **`dequant_scale_dtype`** (`torch.dtype` or `int`): **Optional**. Specifies the logical data type of `dequant_scale`. Defaults to `None`, which means using `dequant_scale.dtype`. When the data must be interpreted as E8M0, pass `torch.float8_e8m0fnu`.
 
     <!-- npu="910b" id19 -->
     - Atlas A2 products: **This parameter is not supported currently.**
@@ -303,7 +303,7 @@ Output tensor. In non-quantized and fake-quantized scenarios, the data type is c
 
   When the `graph_type` of the helper function `define_model` is set to `1`, it uses static shapes and online compilation. When set to `2`, it uses ACLNN graph input that supports dynamic shapes. In this example, `op_type` is used to choose among three matrix multiplication scenarios: `a16w16`, `a16w8`, and `a8w8`.
 
-    Call examples for the NZ data layout in non-quantization, fake-quantization, and full quantization scenarios:
+    The following examples use weights in ND layout to demonstrate non-quantized, fake-quantized, and fully quantized scenarios:
 
     ```python
     import torch
@@ -375,7 +375,6 @@ Output tensor. In non-quantized and fake-quantized scenarios, the data type is c
         np_weight = np.random.uniform(float(-3), float(3), size=x2_shape).astype(np.int8)
         input = torch.tensor(np_input).npu()
         weight = torch.tensor(np_weight).npu()
-        # weight_nz = torch_npu.npu_format_cast(weight.contiguous(), 29)
         dequant_scale = torch.randn(x2_shape[0], dtype=torch.float32).uniform_(float(-10), float(10)).npu()
         dequant_scale = torch_npu.npu_trans_quant_param(dequant_scale)
         output_a8w8 = get_graph(input, weight, hcom_info, dequant_scale, None, None, None, None)
@@ -386,7 +385,6 @@ Output tensor. In non-quantized and fake-quantized scenarios, the data type is c
         np_weight = np.random.uniform(float(-3), float(3), size=x2_shape).astype(np.int8)
         input = torch.tensor(np_input).npu()
         weight = torch.tensor(np_weight).npu()
-        # weight_nz = torch_npu.npu_format_cast(weight.contiguous(), 29)
         antiquant_scale = torch.randn(x2_shape[0], dtype=torch.float16).uniform_(float(-1), float(1)).npu()
         antiquant_offset = torch.ones(x2_shape[0], dtype=torch.float16).npu()
         output_a16w8 = get_graph(input, weight, hcom_info, None, None, antiquant_scale, antiquant_offset, None)

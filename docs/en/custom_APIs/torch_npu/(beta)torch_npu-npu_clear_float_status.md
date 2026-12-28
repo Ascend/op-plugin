@@ -30,26 +30,29 @@ torch_npu.npu_clear_float_status(self) -> Tensor
 
 ## Parameters
 
-**`self`**(`Tensor`): A tensor with data type `torch.float32`.
+**`self`** (`Tensor`): Required. Provides attributes such as the device and data type of the returned tensor. The data type is `torch.float32`.
 
 ## Return Values
 
 `Tensor`
 
-A tensor containing 8 zeros of type `torch.float32`.
+A tensor of shape `(8,)` and data type `torch.float32`. The API takes effect through the status clearing operation on the device.
 
 ## Example
 
-Clears the device floating-point overflow status. The example calls this API using a status buffer.
+Clears the device's floating-point overflow status, then calls `npu_get_float_status` to read the status after clearing.
 
 ```python
-import torch, torch_npu
-x = torch.rand(2).npu()
-torch_npu.npu_clear_float_status(x)
+import torch
+import torch_npu
+
+status = torch.zeros(8, dtype=torch.float32, device="npu")
+torch_npu.npu_clear_float_status(status)
+print(torch_npu.npu_get_float_status(status))
 ```
 
-Output of one run:
+The following is an example output:
 
 ```text
-tensor([0., 0., 0., 0., 0., 0., 0., 0.], device='npu:0')
+tensor([0, 0, 0, 0, 0, 0, 0, 0], device='npu:0', dtype=torch.int32)
 ```

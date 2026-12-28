@@ -182,7 +182,7 @@ The `customize_dtype` parameter is supported only in the Atlas A2 training produ
     >>> # On the Atlas A2/A3 series, allow_internal_format defaults to False. You must enable the private format switch first; otherwise, the FRACTAL_NZ target is downgraded to ND.
     >>> torch_npu.npu.config.allow_internal_format = True
     >>> t = torch.randint(0, 100, (32, 32), dtype=torch.int32).npu()
-        >>> out = torch_npu.npu_format_cast(t, 29, customize_dtype=3)
+    >>> out = torch_npu.npu_format_cast(t, 29, customize_dtype=3)
     >>> torch_npu.get_npu_format(out)
     29
     ```

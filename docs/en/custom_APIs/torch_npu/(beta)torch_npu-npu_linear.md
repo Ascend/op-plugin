@@ -65,13 +65,19 @@ Example constructing a two-dimensional input and the weights before transpositio
 The single-operator mode is called as follows:
 
 ```python
->>> import torch
->>> import torch_npu
->>> x = torch.rand(2, 16).npu()
->>> w = torch.rand(4, 16).npu()
->>> b = torch.rand(4).npu()
->>> output = torch_npu.npu_linear(x, w, b)
->>> print(output)
+# The input contains 2 samples and 16 features, and the weight defines 4 output features. Return a tensor of shape (2, 4).
+import torch
+import torch_npu
+x = torch.rand(2, 16).npu()
+w = torch.rand(4, 16).npu()
+b = torch.rand(4).npu()
+output = torch_npu.npu_linear(x, w, b)
+print(output)
+```
+
+The following is an example output:
+
+```text
 tensor([[3.6335, 4.3713, 2.4440, 2.0081],
         [5.3273, 6.3089, 3.9601, 3.2410]], device='npu:0')
 ```

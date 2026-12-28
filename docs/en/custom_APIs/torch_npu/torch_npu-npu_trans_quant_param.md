@@ -120,6 +120,7 @@ Represents the computation result of `trans_quant_param`, $out$ in the formulas.
     In graph mode, the result tensor calculated by `npu_trans_quant_param` is of `torch.uint64` data type. Since this data type is not supported by PyTorch, it needs to be used with other APIs, such as `npu_quant_matmul` in the example code.
 
     ```python
+    # Generate quantization parameters in a TorchAir graph, then pass them to npu_quant_matmul.
     import torch
     import torch_npu
     import torchair as tng

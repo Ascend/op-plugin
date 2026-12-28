@@ -45,23 +45,23 @@ In the following, E is `attn_head_num * attn_dim_per_head`, and batch is the bat
 - **value_bias** (`Tensor`): Value projection bias. Can be None. When a tensor is provided, its shape should be (E,). Only `torch.float16` is supported.
 - **out_proj_bias** (`Tensor`): Output projection bias. Can be None. If a tensor is provided, its shape should be (E,). Only `torch.float16` is supported.
 - **dropout_mask** (`Tensor`): Only supports `torch.float16`.
-- **attn_head_num** (`int`): Number of attention heads.
-- **attn_dim_per_head** (`int`): The feature dimension of each attention head.
-- **src_len** (`int`): Length of the source sequence.
-- **tgt_len** (`int`): Target sequence length.
+- **`attn_head_num`** (`int`): Required. Number of attention heads.
+- **`attn_dim_per_head`** (`int`): Required. Feature dimension of each attention head.
+- **`src_len`** (`int`): Required. Source sequence length.
+- **`tgt_len`** (`int`): Required. Target sequence length.
 - **`dropout_prob`** (`float`): Required. The dropout probability of attention weights. Use `0` for regular inference.
-- **softmax_use_float** (`bool`): Specifies whether to calculate softmax in float32 precision.
+- **`softmax_use_float`** (`bool`): Required. Specifies whether to compute softmax in float32 precision.
 
 ## Return Values
 
-- **y** (`Tensor`): Only supports `torch.float16`.
-- **dropout_mask** (`Tensor`): Only supports `torch.float16`.
-- **query_res** (`Tensor`): Only supports `torch.float16`.
-- **key_res** (`Tensor`): Only supports `torch.float16`.
-- **value_res** (`Tensor`): Only supports `torch.float16`.
-- **attn_scores** (`Tensor`): Only supports `torch.float16`.
-- **attn_res** (`Tensor`): Only supports `torch.float16`.
-- **context** (`Tensor`): Only supports `torch.float16`.
+- **`y`** (`Tensor`): Attention output after output projection, with shape `(batch * tgt_len, E)` and data type `torch.float16`.
+- **`dropout_mask`** (`Tensor`): Bit-packed dropout mask with shape `(batch * attn_head_num * tgt_len * src_len // 8,)` and data type `torch.uint8`.
+- **`query_res`** (`Tensor`): Query tensor after projection and head splitting, with shape `(batch, attn_head_num, tgt_len, attn_dim_per_head)` and data type `torch.float16`.
+- **`key_res`** (`Tensor`): Key tensor after projection and head splitting, with shape `(batch, attn_head_num, src_len, attn_dim_per_head)` and data type `torch.float16`.
+- **`value_res`** (`Tensor`): Value tensor after projection and head splitting, with the same shape and data type as `key_res`.
+- **`attn_scores`** (`Tensor`): Intermediate result of attention scores, with shape `(batch, attn_head_num, tgt_len, src_len)`. When `softmax_use_float=True`, the data type is `torch.float32`; otherwise, it is `torch.float16`.
+- **`attn_res`** (`Tensor`): Intermediate result of attention weights, with the same shape as `attn_scores` and data type `torch.float16`.
+- **`context`** (`Tensor`): Attention context before output projection, with shape `(batch * tgt_len, E)` and data type `torch.float16`.
 
 ## Constraints
 
@@ -90,7 +90,7 @@ softmax_use_float = True
 weight_col = attn_head_num * attn_dim_per_head
 query = torch.from_numpy(np.random.uniform(-1, 1, (batch * tgt_len, weight_col)).astype("float16")).npu()
 key = torch.from_numpy(np.random.uniform(-1, 1, (batch * src_len, weight_col)).astype("float16")).npu()
-value = torch.from_numpy(np.random.uniform(-1, 1, (batch * tgt_len, weight_col)).astype("float16")).npu()
+value = torch.from_numpy(np.random.uniform(-1, 1, (batch * src_len, weight_col)).astype("float16")).npu()
 query_weight = torch.from_numpy(np.random.uniform(-1, 1, (weight_col, weight_col)).astype("float16")).npu()
 key_weight = torch.from_numpy(np.random.uniform(-1, 1, (weight_col, weight_col)).astype("float16")).npu()
 value_weight = torch.from_numpy(np.random.uniform(-1, 1, (weight_col, weight_col)).astype("float16")).npu()

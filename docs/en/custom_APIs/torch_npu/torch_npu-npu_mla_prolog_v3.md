@@ -299,7 +299,7 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
           weight_quant_mode=1, kv_cache_quant_mode=3, query_quant_mode=0<br>
           Inputs: <code>weight_uq_qr</code> must be provided as <code>pertoken</code> quantized data, <code>kv_cache</code> must be provided as <code>pertoken-pergroup</code> quantized data, and all other inputs must be non-quantized data.<br>
           The <code>dequant_scale_w_uq_qr</code> and <code>quant_scale_ckv</code> fields are required, and the <code>smooth_scales_cq</code> field is optional.<br>
-          Outputs: <code>kv_cache_out</code> is <code>pertoken-pergroup</code> quantized data, and all other outputs are non-quantized data.
+          Outputs: The `kv_cache` output returns `pertoken-pergroup` quantized data, while the other outputs return non-quantized data.
       </td>
     </tr>
     <tr>
@@ -327,7 +327,7 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
           <code>weight_quant_mode=2/4/5</code>, <code>kv_cache_quant_mode=3</code>, <code>query_quant_mode=0</code><br>
           Inputs: <code>token_x</code> must be provided as pertoken quantized data, <code>weight_dq</code>, <code>weight_uq_qr</code>, and <code>weight_dkv_kr</code> must be provided as <code>perchannel</code> quantized data, and all other inputs must be non-quantized data.<br>
           The <code>dequant_scale_x</code>, <code>dequant_scale_w_dq</code>, <code>dequant_scale_w_uq_qr</code>, and <code>dequant_scale_w_dkv_kr</code> fields are required, and the <code>smooth_scales_cq</code> field is optional.<br>
-          Outputs: <code>query_out</code> returns per-token-head quantized data, <code>kv_cache</code> returns pertoken-pergroup quantized data, and all other outputs return non-quantized data
+          Outputs: The `kv_cache` output returns `pertoken-pergroup` quantized data, while the other outputs return non-quantized data.
       </td>
     </tr>
     <tr>
@@ -911,10 +911,10 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     FRACTAL_NZ = 29
     w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
-    w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
+    w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), FRACTAL_NZ)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
     w_dkv_kr = torch.rand(He, Hckv + Dr, dtype=torch.bfloat16).npu()
-    w_dkv_kr_cast = torch_npu.npu_format_cast(w_dkv_kr.contiguous(), 29)
+    w_dkv_kr_cast = torch_npu.npu_format_cast(w_dkv_kr.contiguous(), FRACTAL_NZ)
     rmsnorm_gamma_cq = torch.rand(Hcq, dtype=torch.bfloat16).npu()
     rmsnorm_gamma_ckv = torch.rand(Hckv, dtype=torch.bfloat16).npu()
     rope_sin = torch.rand(B, S, Dr, dtype=torch.bfloat16).npu()
@@ -928,20 +928,13 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
     # Call the MlaProlog operator.
     query_mla, query_rope_mla, dequant_scale_q_nope_mla, query_norm_mla, dequant_scale_q_norm_mla = torch_npu.npu_mla_prolog_v3(token_x, w_dq_cast, w_uq_qr_cast, w_uk, w_dkv_kr_cast, rmsnorm_gamma_cq, rmsnorm_gamma_ckv, rope_sin, rope_cos, kv_cache, kr_cache, cache_index=cache_index, rmsnorm_epsilon_cq=rmsnorm_epsilon_cq, rmsnorm_epsilon_ckv=rmsnorm_epsilon_ckv, cache_mode=cache_mode)
-    print(query_mla)
+    print(query_mla.shape, query_mla.dtype)
     ```
 
     The output example is as follows:
 
     ```text
-    tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
-            [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
-            [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
-            ..
-            [ 0.0177,  0.0194, -0.0060,  ...,  0.0226,  0.0029, -0.0039],
-            [ 0.0180,  0.0186, -0.0067,  ...,  0.0204, -0.0045, -0.0164],
-            [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],
-            device='npu:0', dtype=torch.bfloat16)
+    torch.Size([8, 2, 32, 512]) torch.bfloat16
     ```
 
 - Graph mode call
@@ -986,10 +979,10 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     FRACTAL_NZ = 29
     w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
-    w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
+    w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), FRACTAL_NZ)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
     w_dkv_kr = torch.rand(He, Hckv + Dr, dtype=torch.bfloat16).npu()
-    w_dkv_kr_cast = torch_npu.npu_format_cast(w_dkv_kr.contiguous(), 29)
+    w_dkv_kr_cast = torch_npu.npu_format_cast(w_dkv_kr.contiguous(), FRACTAL_NZ)
     rmsnorm_gamma_cq = torch.rand(Hcq, dtype=torch.bfloat16).npu()
     rmsnorm_gamma_ckv = torch.rand(Hckv, dtype=torch.bfloat16).npu()
     rope_sin = torch.rand(B, S, Dr, dtype=torch.bfloat16).npu()
@@ -1011,32 +1004,16 @@ torch_npu.npu_mla_prolog_v3(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
             model = torch.compile(model, backend=npu_backend, dynamic=False, fullgraph=True)
             graph_output = model()
         query_mla, query_rope_mla, dequant_scale_q_nope_mla, query_norm_mla, dequant_scale_q_norm_mla = torch_npu.npu_mla_prolog_v3(token_x, w_dq_cast, w_uq_qr_cast, w_uk, w_dkv_kr_cast, rmsnorm_gamma_cq,rmsnorm_gamma_ckv, rope_sin, rope_cos, kv_cache, kr_cache, cache_index=cache_index, rmsnorm_epsilon_cq=rmsnorm_epsilon_cq, rmsnorm_epsilon_ckv=rmsnorm_epsilon_ckv, cache_mode=cache_mode)
-        print("single op output:", query_mla)
-        print("graph output:", graph_output)
+        print("single op output:", query_mla.shape, query_mla.dtype)
+        print("graph output:", graph_output[0].shape, graph_output[0].dtype)
 
     if __name__ == "__main__":
         MetaInfershape()
-
     ```
 
     The output example is as follows:
 
     ```text
-    single op output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
-            [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
-            [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
-            ...,
-            [ 0.0177,  0.0194, -0.0060,  ...,  0.0226,  0.0029, -0.0039],
-            [ 0.0180,  0.0186, -0.0067,  ...,  0.0204, -0.0045, -0.0164],
-            [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],
-            device='npu:0', dtype=torch.bfloat16)
-
-    graph output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
-            [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
-            [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
-            ...,
-            [ 0.0177,  0.0194, -0.0060,  ...,  0.0226,  0.0029, -0.0039],
-            [ 0.0180,  0.0186, -0.0067,  ...,  0.0204, -0.0045, -0.0164],
-            [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],
-            device='npu:0', dtype=torch.bfloat16)
+    single op output: torch.Size([8, 2, 32, 512]) torch.bfloat16
+    graph output: torch.Size([8, 2, 32, 512]) torch.bfloat16
     ```

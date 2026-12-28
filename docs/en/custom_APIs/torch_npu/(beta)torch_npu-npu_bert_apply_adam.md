@@ -32,11 +32,11 @@ torch_npu.npu_bert_apply_adam(lr, beta1, beta2, epsilon, grad, max_grad_norm, gl
 - **`beta2`** (`Scalar`): Required. The exponential decay rate for the second moment of gradients. The data type is the same as `var`.
 - **`epsilon`** (`Scalar`): Required. A value added to the denominator for numerical stability. The data type is the same as `var`.
 - **`grad`** (`Tensor`): Required. The data type and shape must be identical to those of `var`.
-- **`max_grad_norm`** (`Scalar`): Required. The data type must be identical to that of `var`.
-- **`global_grad_norm`** (`Scalar`): Required. The data type must be identical to that of `var`.
-- **`weight_decay`** (`Scalar`): Required. The data type must be identical to that of `var`.
+- **`max_grad_norm`** (`Scalar`): Required. Gradient clipping switch. Gradient clipping is enabled only when `adam_mode=0` and this value is greater than 0; set it to `-1` to disable clipping. The data type is the same as that of `var`.
+- **`global_grad_norm`** (`Scalar`): Required. Global gradient norm. When gradient clipping is enabled, if this value is finite and greater than 1, the gradients are divided by this value. The data type is the same as that of `var`.
+- **`weight_decay`** (`Scalar`): Required. Weight decay coefficient. When set to 0, weight decay is skipped. The data type is the same as that of `var`.
 - **`step_size`** (`Scalar`): Optional. The data type must be identical to that of `var`. Default value: `None`.
-- **`adam_mode`** (`int`): Optional. Selects the Adam mode. Valid values are `0` (`adam`) or `1` (`mbert_adam`). Default value: `0`.
+- **`adam_mode`** (`int`): Optional. The default value is `0`. `0` indicates `adam` mode, and `1` indicates `mbart_adam` mode.
 - **`out`** (`tuple[Tensor, Tensor, Tensor]`): Required keyword argument, a tuple containing the three output tensors `var`, `m`, and `v`. `var` is a tensor of type `torch.float16` or `torch.float32`. The data types and shapes of `m` and `v` must be identical to those of `var`.
 
 ## Return Values

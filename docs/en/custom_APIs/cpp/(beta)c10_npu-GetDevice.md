@@ -31,4 +31,4 @@ aclError c10_npu::GetDevice(int32_t* device)
 
 ## Parameters
 
-**`device`**: a pointer of type int32_t, output parameter, memory space for storing the device ID must be pre-allocated before calling, returns the obtained device ID.
+**`device`** (`int32_t*`): Required output parameter. Points to a writable `int32_t` variable provided by the caller. After the call succeeds, the variable contains the current device ID.

@@ -43,6 +43,7 @@ torch_npu.contrib.module.LinearWeightQuant(in_features, out_features, bias=True,
     - Atlas inference products: This parameter is not supported currently.
     <!-- end id4 -->
 - **`inner_precise`** (`int`): Computation mode. The default value is `0`. Valid values are `0` (high-precision mode) or `1` (high-performance mode, which may affect precision). In `pergroup` scenarios where `weight` is of `torch.int32` type and in `FRACTAL_NZ` layout, and `M` is not greater than 16, this parameter can be set to `1` to improve performance. High-performance mode is not recommended in other scenarios.
+- **`weight_dtype`** (`torch.dtype` or `int`): Optional. The default value is `None`. Used to specify an extended weight data type to [torch_npu.npu_weight_quant_batchmatmul](../torch_npu/torch_npu-npu_weight_quant_batchmatmul.md). Products listed in this document use the default value `None`. For the actual storage type of the weights and its compatibility requirements with `antiquant_scale`, see the variable description below.
 
 **Computation Input**
 
@@ -54,8 +55,6 @@ torch_npu.contrib.module.LinearWeightQuant(in_features, out_features, bias=True,
 <!-- npu="310p" id6 -->
 - Atlas inference products: Only the `torch.float16` data type is supported.
 <!-- end id6 -->
-
-- **`weight_dtype`** (`torch.dtype`): Optional. The default value is `None`. Specifies the data type to be used when interpreting weights for `npu_weight_quant_batchmatmul`.
 
 ## Variable Description
 
@@ -156,6 +155,7 @@ Represents the computation result. When `quant_scale` is present in the inputs, 
 - Graph mode call
 
     ```python
+    # Wrap a LinearWeightQuant layer that uses pre-quantized weights into a model, compile it, and check the matrix multiplication output.
     import torch
     import torch_npu
     import torchair as tng

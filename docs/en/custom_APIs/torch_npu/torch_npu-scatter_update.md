@@ -58,7 +58,7 @@ torch_npu.scatter_update(data, indices, updates, axis) -> Tensor
     - Ascend 950PR&950DT products: The data type can be `torch.int8`, `torch.uint8`, `torch.float16`, `torch.float32`, `torch.bfloat16`, or `torch.int32`.
     <!-- end id12 -->
 
-- **`axis`** (`int`): Required. Axis that specifies the dimension on which the scatter update is performed. The data type is `int64`. The value range is (-`data_rank`, `data_rank`) (where `data_rank` is the number of dimensions of `data`), and `axis` cannot be 0.
+- **`axis`** (`int`): Required. Represents the axis used to specify the scatter dimension. The data type is `int64`. The value must satisfy `-data_rank < axis < data_rank`, and `axis` cannot be 0. `data_rank` is the number of dimensions of `data`.
 
 ## Return Values
 
@@ -112,6 +112,7 @@ Computation output. The output must have 2 to 8 dimensions and match the dimensi
     ```python
     import os
     import torch_npu
+    # Compile the scatter_update call with TorchAir and return the tensor after writing to the specified positions.
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig
     import torch.nn as nn
@@ -134,14 +135,14 @@ Computation output. The output must have 2 to 8 dimensions and match the dimensi
     npu_mode = torch.compile(npu_mode, fullgraph = True, backend = npu_backend, dynamic=False)
 
     dtype = np.float32
-    x = [37,58]
-    indices = [31]
-    update = [31,22]
+    data_shape = [37, 58]
+    indices_shape = [31]
+    updates_shape = [31, 22]
     axis = 1
 
-    data_x = np.random.uniform(0, 1, x).astype(dtype)
-    data_indices = np.random.randint(0, 10, size=indices, dtype=np.int32)
-    data_update = np.random.uniform(0, 1, update).astype(dtype)
+    data_x = np.random.uniform(0, 1, data_shape).astype(dtype)
+    data_indices = np.random.randint(0, 10, size=indices_shape, dtype=np.int32)
+    data_update = np.random.uniform(0, 1, updates_shape).astype(dtype)
 
     tensor_x = torch.from_numpy(data_x).to(torch.float32)
     tensor_indices = torch.from_numpy(data_indices).to(torch.int32)

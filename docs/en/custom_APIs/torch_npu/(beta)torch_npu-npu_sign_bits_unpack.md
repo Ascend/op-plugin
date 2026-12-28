@@ -46,7 +46,7 @@ torch_npu.npu_sign_bits_unpack(x, size, dtype) -> Tensor
 ## Parameters
 
 - **`x`** (`Tensor`): Required. 1D `torch.uint8` tensor.
-- **`size`** (`int`): Required. Reshapes the first dimension of the output tensor.
+- **`size`** (`int`): Required. Specifies the length of the first dimension of the output. `size` is a positive integer and must divide the number of unpacked elements `8 * input.numel()`. For example, for an input with 2 elements, `size=4` may be passed, and the output shape is `(4, 4)`.
 - **`dtype`** (`torch.dtype`): Required. When the value is `torch.float16`, the output type is set to `torch.float16`. When the value is `torch.float32`, the output type is set to `torch.float32`.
 
 ## Return Values

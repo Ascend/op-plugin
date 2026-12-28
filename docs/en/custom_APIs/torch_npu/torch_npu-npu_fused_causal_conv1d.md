@@ -14,7 +14,7 @@
 
 - **Formulas:**
 
-  `K` is the convolution kernel width (fixed at 3), `L` is the original sequence length, and `dim` is the feature dimension.
+  `K` is the convolution kernel width (fixed at `3`), `L` is the current sequence length, and `dim` is the feature dimension. `batchId` is the index of the current sequence in the batch, `C` is the cache state length in the second dimension of `conv_states`, and `B` is the APC block size, corresponding to `block_size`. `idxFirst` and `idxLast` are the values for the current sequence in `block_idx_first_scheduled_token` and `block_idx_last_scheduled_token`, respectively.
   - Cache reading
 
       Cache line index:
@@ -76,6 +76,8 @@
       $$
       M = \min(C, \; Len)
       $$
+
+      M indicates the number of states retained and written back to the cache in this operation.
 
       $$
       writeCacheLine = \begin{cases}
@@ -271,13 +273,13 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
-    - `max_query_len`: Default value `1`
+    - `max_query_len`: `1` in the single-token decoding example
     - `residual_connection`: `0` for no residual connection; `1` for residual connection
     - `block_size`: Typical value `128` or `256`
     - `conv_mode`: Qwen3-Next mode: `"default"`; Pangu V2 mode: `"pangu"`
     - `y`: `[cu_seq_len, dim]`
 
-    Here, `state_len` is the state length of `conv_states` and must be greater than the maximum number of tokens among all batches plus `1`.
+    Here, `m` indicates the number of tokens reserved for speculative decoding, and `state_len = K - 1 + m`. `num_accepted_tokens` records the number of tokens actually accepted by each sequence.
 
     Input shape constraints:
     - `x` must be a 2D tensor with shape `[cu_seq_len, dim]`.
@@ -303,7 +305,7 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
     - `activation`: (no effect)
     - `pad_slot_id`: Default value `-1`
     - `run_mode`: (no effect)
-    - `max_query_len`: Default value `1`
+    - `max_query_len`: `1` in the single-token decoding example
     - `residual_connection`: `0` for no residual connection; `1` for residual connection
     - `block_size`: Typical value `128` or `256`
     - `conv_mode`: Qwen3-Next mode: `"default"`; Pangu V2 mode: `"pangu"`

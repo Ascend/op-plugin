@@ -27,7 +27,7 @@ torch_npu.npu.restart_device(device_id, rebuild_all_resources=False, disable_ten
 
 ## Parameters
 
-- **`device_id`** (`int`): Required. Specifies the NPU device number to be restored. For example, `0` means device 0.
+- **`device_id`** (`int`): Required. Specifies the logical NPU device number to restore. The value range is `[0, torch.npu.device_count() - 1]`. For example, `0` indicates logical device 0.
 - **`rebuild_all_resources`** (`bool`): Optional. Specifies whether to rebuild the resources on this device. Default value: `False`. When set to `True`, it will restore all NPU streams on this device and, in conjunction with `disable_tensor_unsafe_check`, determine whether to mark the data as dirty.
 - **`disable_tensor_unsafe_check`** (`bool`): Optional. Specifies whether to disable data dirty marking. Default value: `False`. Only effective when `rebuild_all_resources=True`. When False, all NPU tensors on this device are marked as dirty. When True, dirty marking is skipped.
 

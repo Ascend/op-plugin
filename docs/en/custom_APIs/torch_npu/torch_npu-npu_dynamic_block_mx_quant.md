@@ -78,7 +78,7 @@ The `.out` overload writes directly to preallocated tensors in single-operator (
 
 - **`input`** (`Tensor`): Required. Data to be quantized. The data type can be `torch.float16` or `torch.bfloat16`. The shape can have 2 or 3 dimensions. Non-contiguous tensors are supported. The data layout can be ND. When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the last dimension of `input` must be even. Empty tensors are not supported.
 - **`*`**: Pass the parameters after `*` by keyword.
-- **`round_mode`** (`str`): Optional. Mode for casting the quantization result to the data type of the output y. The default value is `"rint"`.
+- **`round_mode`** (`str`): Optional. Specifies the rounding mode used when casting the quantization result to the data type of output `y`. The default value is `"rint"`.
   - When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the supported values are `"rint"`, `"floor"`, and `"round"`.
   - When `dst_type` is `torch.float8_e5m2` or `torch.float8_e4m3fn`, only `"rint"` is supported.
 - **`dst_type`** (`torch.dtype` or `int`): Optional. Specifies the data type of the output `y`. Supported types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, and `torch_npu.float4_e1m2fn_x2`. The default type is `torch_npu.float4_e2m1fn_x2`.
@@ -109,7 +109,7 @@ The `.out` overload writes to the tensors in `out`, preserves their shapes and s
   - scale1_out.shape[-1] = 2
   - scale2_out.shape[-1] = 2
   - Other dimensions are identical to those of `input`.
-  - For an input of shape `[B, M, N]` and an FP8 target dtype, `y` has shape `[B, M, N]`, `scale1_out` has shape `[B, M, ceil(N / 64), 2]`, and `scale2_out` has shape `[B, ceil(M / 64), N, 2]`.
+  - For an input of shape `[B, M, N]`, when the target type is FP8, `y` has shape `[B, M, N]`; when the target type is FP4, each byte packs two values and `y` has shape `[B, M, N / 2]`. In both cases, `scale1_out` has shape `[B, M, ceil(N / 64), 2]` and `scale2_out` has shape `[B, ceil(M / 64), N, 2]`.
 
 ## Example
 

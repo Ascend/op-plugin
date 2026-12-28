@@ -27,7 +27,7 @@
     $$
 
     $$
-    x = Sum(expert\_scales * ata\_out + expert\_scales * shared\_expert\_x)
+    x = Sum(expert\_scales * ata\_out) + shared\_expert\_x
     $$
 
 ## Prototype

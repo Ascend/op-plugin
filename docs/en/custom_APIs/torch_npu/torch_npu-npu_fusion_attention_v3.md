@@ -211,8 +211,8 @@ class TestNPUFlashAttention(TestCase):
         if sparse_params[0] == 0:
             shape = [1, 8, 256, 256]
             mask = torch.ones(shape, dtype=torch.bool, device='npu')
-            atten_mask_u = torch.triu(mask, diagonal=sparse_params[1] + 1)
-            atten_mask_l = torch.tril(mask, diagonal=-sparse_params[2] - 1)
+            atten_mask_u = torch.triu(mask, diagonal=sparse_params[2] + 1)
+            atten_mask_l = torch.tril(mask, diagonal=-sparse_params[1] - 1)
             atten_mask = atten_mask_u | atten_mask_l
         if sparse_params[0] == 1:
             atten_mask = torch.zeros(query.size(-2), key.size(-2), dtype=torch.bool, device=query.device)

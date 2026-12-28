@@ -27,7 +27,7 @@ class torch_npu.optim.NpuFusedOptimizerBase(params, default)
 
 ## Parameters
 
-- **`params`** (`iterable`): Required. Model parameters or parameter groups.
+- **`params`** (`iterable`): Required. Iterable of model parameters (such as `model.parameters()`), or a parameter group composed of dictionaries. The `params` field of a parameter group dictionary specifies the parameters in that group, and other fields can override the group configuration according to the optimizer conventions.
 - **`default`** (`dict`): Required. The key is the parameter group option name, and the value is the default value of the option, for example, {"lr": 0.01, "momentum": 0.0}. Each parameter group can override the default value.
 
 ## Return Values

@@ -31,16 +31,16 @@ torch_npu.npu_rotated_iou(self, query_boxes, trans=False, mode=0, is_cross=True,
 ## Parameters
 
 - **`self`** (`Tensor`): Required. The first set of rotated bounding box data, with shape `(B, N, 5)` and data type `torch.float32`, a 3D tensor.
-- **`query_boxes`** (`Tensor`): Required. Bounding boxes, a 3D tensor with shape (B, K, 5) and data type `torch.float32`, where the value of K does not exceed 1600.
+- **`query_boxes`** (`Tensor`): Required. The second set of rotated boxes, a 3D tensor with shape (B, K, 5) and data type `torch.float32`, where K does not exceed 1600.
 - **`trans`** (`bool`): Optional. Specifies the order of box parameters in the last dimension. When `True`, the order is (x1, y1, x2, y2, θ), with the first four representing the coordinates of two opposite corners of the unrotated box. When `False`, the order is (x, y, w, h, θ), with the first four representing the center coordinates, width, and height. θ is the rotation angle in degrees. The default value is `False`.
 - **`mode`** (`int`): Optional. Calculation mode. Valid values are `0` (IoU) and `1` (IoF). Default value: `0`.
 - **`is_cross`** (`bool`): Optional. Specifies whether to perform a cross calculation or a one-to-one calculation. Default value: `True`.
-- **`v_threshold`** (`float`): Optional. The height threshold of the rotated box. The default value is `0.0`.
-- **`e_threshold`** (`float`): Optional. The angle threshold of the rotated box. The default value is `0.0`.
+- **`v_threshold`** (`float`): Optional. Threshold used to determine whether a vertex of one box lies inside another box, applied to the projection of the vertex along the rectangle side direction. The default value is `0.0`.
+- **`e_threshold`** (`float`): Optional. Threshold used to determine whether two rectangle edges intersect, applied to the product of the cross products of the edge vector and endpoint vector. The default value is `0.0`.
 
 ## Return Values
 
-When `is_cross` is `True`, the output shape is `(B, N, K)`, with each element corresponding to the IoU or IoF of a pair of boxes. B is the batch size, and N and K are the numbers of boxes in the two sets, respectively.
+Tensor of shape `(B, N, K)`. `B` is the batch size, and `N` and `K` are the numbers of boxes in the two sets, respectively. When `is_cross=True`, computes pairwise IoU or IoF between the two sets of boxes; when `is_cross=False`, performs a one-to-one computation.
 
 ## Example
 

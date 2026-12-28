@@ -41,24 +41,32 @@ A tensor containing 8 zeros of type `torch.float32`.
 ## Example
 
 ```python
->>> import torch
->>> import torch_npu
->>> input = torch.randn([1,2,3]).npu()
-## Allocation State Space
->>> output = torch_npu.npu_alloc_float_status(input)
->>> print(input)
+import torch
+import torch_npu
+
+input = torch.randn([1, 2, 3]).npu()
+
+# Allocate status space
+output = torch_npu.npu_alloc_float_status(input)
+print(input)
+print(output)
+
+# Clear the overflow status
+torch_npu.npu_clear_float_status(output)
+
+# Run the computation to be detected; element-wise multiplication is used as an example here
+_ = input * input
+
+# Obtain the overflow detection result
+result = torch_npu.npu_get_float_status(output)
+print(result)
+```
+
+The following is an example output:
+
+```text
 tensor([[[ 2.2324,  0.2478, -0.1056],
-        [ 1.1273, -0.2573,  1.0558]]], device='npu:0')
->>> print(output)
+         [ 1.1273, -0.2573,  1.0558]]], device='npu:0')
 tensor([0., 0., 0., 0., 0., 0., 0., 0.], device='npu:0')
-
-## Clear Status
->>> torch_npu.npu_clear_float_status(output)
-
-## Perform computations that may overflow
-## ...Model Forward/Backward Propagation...
-
-## Get Test Results
->>> result = torch_npu.npu_get_float_status(output)
-
+tensor([0, 0, 0, 0, 0, 0, 0, 0], device='npu:0', dtype=torch.int32)
 ```

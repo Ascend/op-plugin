@@ -30,8 +30,8 @@ torch_npu.npu_conv3d(input, weight, bias, stride, padding, dilation, groups) -> 
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. Input tensor, with shape `(minibatch, in_channels, iT, iH, iW)`.
-- **`weight`** (`Tensor`): Required. Convolution kernel tensor, with shape `(out_channels, in_channels/groups, kT, kH, kW)`.
+- **`input`** (`Tensor`): Required. Input tensor with shape `(minibatch, in_channels, iT, iH, iW)`. `iT`, `iH`, and `iW` are the depth, height, and width of the input, respectively.
+- **`weight`** (`Tensor`): Required. Convolution kernel tensor with shape `(out_channels, in_channels/groups, kT, kH, kW)`. `kT`, `kH`, and `kW` are the depth, height, and width of the convolution kernel, respectively.
 - **`bias`** (`Tensor`): Required. Can be set to `None`. When passing a tensor, the shape should be (out_channels,).
 - **`stride`** (`List[int]`): Required. Specifies the convolution stride in depth, height, and width, with each element being a positive integer.
 - **`padding`** (`List[int]`): Required. Specifies the amount of padding on both sides of the input for depth, height, and width, with each element being a non-negative integer.

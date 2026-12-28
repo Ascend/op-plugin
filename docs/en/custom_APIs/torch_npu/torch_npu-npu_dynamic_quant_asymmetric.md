@@ -93,6 +93,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - Only one input `input` is provided for `torch.int8` quantization
 
         ```python
+        # Perform dynamic asymmetric INT8 quantization on the input and return the quantized result, scale, and offset.
         import torch
         import torch_npu
         x = torch.rand((3, 8), dtype=torch.half).npu()
@@ -103,6 +104,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - Only one input `input` is provided for `torch_npu.int4` quantization
 
         ```python
+        # Select INT4 as the target type and return the quantized result, along with its corresponding scale and offset.
         import torch
         import torch_npu
         x = torch.rand((3, 8), dtype=torch.half).npu()
@@ -113,6 +115,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - The `smooth_scales` input is used in the non-MoE scenario (without `group_index`) for `torch.int8` quantization
 
         ```python
+        # Apply smooth_scales to the input before vectorization in non-MoE scenarios.
         import torch
         import torch_npu
         x = torch.rand((3, 8), dtype=torch.half).npu()
@@ -124,6 +127,7 @@ torch_npu.npu_dynamic_quant_asymmetric(input, *, smooth_scales=None, group_index
     - The `smooth_scales` input is used in the MoE scenario (with `group_index`) for `torch.int8` quantization
 
         ```python
+        # In MoE scenarios, partition tokens by group_index and process inputs using the smooth_scales for each group.
         import torch
         import torch_npu
         x = torch.rand((3, 8), dtype=torch.half).npu()

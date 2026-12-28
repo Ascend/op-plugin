@@ -123,6 +123,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
   - Output type `torch_npu.int4`
 
     ```python
+    # Perform left and right matrix multiplication on the input, then quantize the result to INT4 using the clipping ratio specified by clip_ratio.
     import torch
     import torch_npu
 
@@ -141,6 +142,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
   - Output type `torch_npu.float4_e2m1fn_x2`
 
     ```python
+    # Transform the input using the same left and right multiplication matrices, and select FP4 as the quantization result type.
     import torch
     import torch_npu
     K = 16
@@ -162,6 +164,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
   - Output type `torch_npu.int4`
 
     ```python
+    # Use TorchAir to compile INT4 Kronecker quantization, and retrieve the quantized tensor and its scale.
     import torch
     import torch_npu
     import torchair
@@ -193,6 +196,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
   - Output type `torch_npu.float4_e2m1fn_x2`
 
     ```python
+    # Use TorchAir to compile FP4 Kronecker quantization, and retrieve the quantized tensor and its scale.
     import torch
     import torch_npu
     import torchair

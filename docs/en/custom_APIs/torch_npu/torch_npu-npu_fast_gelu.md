@@ -95,6 +95,7 @@ Represents the computation result of `npu_fast_gelu`.
 - Graph mode call
 
     ```python
+    # Wrap FastGELU into a model, compile it with a fixed input shape, and display the graph-mode output.
     import os
     import torch
     import torch_npu

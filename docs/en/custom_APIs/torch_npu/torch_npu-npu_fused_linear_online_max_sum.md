@@ -38,10 +38,10 @@
      $$
      sumExpLogitsLocalOut = sum(exp(subRes), dim=-1)
      $$
-  5. Calculate the mask for $target$ being less than $vocabStartIndex$ or $target$ being greater than $vocabEndIndex$:
+  5. Calculates the mask for $target$ less than $vocabStartIndex$ or greater than or equal to $vocabEndIndex$:
 
      $$
-     targetMask = (target < vocabStartIndex) | (target > vocabEndIndex)
+     targetMask = (target < vocabStartIndex) | (target >= vocabEndIndex)
      $$
   6. Calculate $maskedTargetOut$:
 

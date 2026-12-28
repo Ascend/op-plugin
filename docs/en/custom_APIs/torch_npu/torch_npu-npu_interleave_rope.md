@@ -42,7 +42,7 @@ torch_npu.npu_interleave_rope(x, cos, sin) -> Tensor
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Tensor to be processed. This parameter must be 4D with shape `(B, N, S, D)`. The data type can be `torch.bfloat16` or `torch.float16`. The data layout can be ND. Non-contiguous tensors are not supported.
+- **`x`** (`Tensor`): Required. Tensor to be processed. This parameter must be 4D with shape \(B, N, S, D\), where \(B\) is the batch size, \(N\) is the number of attention heads, \(S\) is the sequence length, and \(D\) is the head dimension. The data layout can be $ND$.
 
     <!-- npu="A3,910b" id4 -->
     - Atlas A2 products and Atlas A3 products: the data type can be `torch.bfloat16` or `torch.float16`, and non-contiguous tensors are not supported.

@@ -213,6 +213,7 @@ torch_npu.npu_quant_mm_reduce_scatter(self, x2, hcom, world_size, *, reduce_op='
   - Non-quantization input scenario:
 
     ```python
+    # Each rank uses its local non-quantized matrix to perform matrix multiplication and ReduceScatter, and displays the shape of the result shard it receives.
     import torch
     import torch_npu
     import torch.distributed as dist

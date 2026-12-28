@@ -30,9 +30,9 @@ torch_npu.npu_diou(self, gtboxes, trans=False, is_cross=False, mode=0) -> Tensor
 
 ## Parameters
 
-- **`self`** (`Tensor`): Prediction bounding boxes in the format `xywh`, with shape `(4, n)`.
-- **`gtboxes`** (`Tensor`): Corresponding ground truth detection boxes, shape is `(4, n)`.
-- **`trans`** (`bool`): Whether there is an offset, the default value is `False`.
+- **`self`** (`Tensor`): Required. Predicted boxes with shape `(4, n)`. The coordinate format is specified by `trans`.
+- **`gtboxes`** (`Tensor`): Required. Ground-truth boxes with shape `(4, n)`, using the same coordinate format as `self`.
+- **`trans`** (`bool`): Optional. The default value is `False`. When `False`, both inputs are interpreted as top-left and bottom-right coordinates `(x1, y1, x2, y2)`. When `True`, they are interpreted as center and width/height `(cx, cy, w, h)` and converted to corners before computation.
 - **`is_cross`** (`bool`): Whether `self` and `gtboxes` are computed pairwise. The default value is `False`, in which case computation is done pairwise according to corresponding positions.
 - **`mode`** (`int`): Select the calculation method for DIoU. 0 stands for IoU, 1 stands for IoF. The default value is `0`.
 

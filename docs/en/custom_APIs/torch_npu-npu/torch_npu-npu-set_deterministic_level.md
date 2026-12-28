@@ -26,7 +26,7 @@
 
 ## Function
 
-Controls the strong consistency feature on the CANN side by reconfiguring CANN parameters. For detailed parameter descriptions, see [aclSysParamOpt](https://gitcode.com/cann/runtime/blob/9.2.0/python/docs/en/api_ref/runtime/datatypes/aclSysParamOpt.md).
+Controls the deterministic computing level on the CANN side by reconfiguring CANN parameters. For detailed parameter descriptions, see [aclSysParamOpt](https://gitcode.com/cann/runtime/blob/9.2.0/python/docs/en/api_ref/runtime/datatypes/aclSysParamOpt.md).
 
 The following table describes the mapping between configuration levels and their actual behaviors.
 
@@ -57,11 +57,11 @@ None
 
 - When the value of `level` is 2, this feature currently affects only `torch.mm` computation results.
 
-- This API does not support dynamic modification. Changing the configuration during operator delivery or execution causes unexpected behavior.
+- This API supports dynamic modification. Newly dispatched operators take effect at the new determinism level.
 
-- Calling this API overrides any prior `torch.use_deterministic_algorithms` configuration based on the specified `level`.
+- When this API is called, the explicitly specified `level` determines the determinism level. The API synchronizes the on/off state of `torch.use_deterministic_algorithms`: `off` for level 0, and `on` for levels 1, 2, or 3.
 
-- After this API is called, `torch.use_deterministic_algorithms` must not be used to modify deterministic configurations.
+- This API does not support multi-threaded configuration.
 
 - CANN 8.5.0 and later versions support `level` values of 0, 1, and 2. Only CANN 9.2.0 and later versions support a `level` value of 3.
 
@@ -70,5 +70,6 @@ None
 ```python
 import torch
 import torch_npu
+# Level 2 enables determinism and strong consistency.
 torch_npu.npu.set_deterministic_level(2)
 ```

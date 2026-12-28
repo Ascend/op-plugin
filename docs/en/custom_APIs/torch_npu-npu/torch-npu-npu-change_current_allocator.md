@@ -42,65 +42,72 @@ This function fails if the memory allocator has already been initialized.
 
 ## Example
 
-For details about the complete call example, see [test_pluggable_allocator_extensions.py](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py).
+This example compiles and loads a custom memory allocator in a Linux environment. Install g++ and load the CANN environment variables first, ensuring that `ASCEND_HOME_PATH` points to the CANN installation directory. The following steps are performed in the same working directory. For the complete test case, see [test_pluggable_allocator_extensions.py](https://gitcode.com/Ascend/pytorch/blob/master/test/allocator/test_pluggable_allocator_extensions.py).
 
-**Python Code Sample**
+**Write allocation and deallocation functions**
 
-```python
->>> import torch
->>> import torch_npu
-# Load the allocator
->>> new_alloc = torch_npu.npu.memory.NPUPluggableAllocator('pluggable_allocator_extensions.so', 'my_malloc', 'my_free')
-# Swap the current allocator
->>> torch_npu.npu.change_current_allocator(new_alloc)
-#This will allocate memory in the device using the new allocator
->>> npu_tensor = torch.zeros(10, device='npu')
-```
-
-Custom .so implementations must strictly adhere to secure coding requirements. Memory allocation and deallocation functions must be correctly implemented. Invalid library files may cause issues such as memory allocation failures and memory leaks.
-
-You are advised to add logging in custom memory allocation and deallocation functions to track memory behavior and facilitate subsequent fault locating.
-
-**C++ Security Code Sample**
+Save the following code as `pluggable_allocator_extensions.cpp`. Export the functions with `extern "C"` so that Python can load them by function name.
 
 ```cpp
+#include <acl/acl_rt.h>
 #include <sys/types.h>
 #include <iostream>
-#include <torch/extension.h>
-#include "third_party/acl/inc/acl/acl_base.h"
-#include "third_party/acl/inc/acl/acl_rt.h"
-#include "torch_npu/csrc/core/npu/NPUCachingAllocator.h"
-extern "C" {
 
-// The allocation callback receives the number of requested bytes and the device and stream passed in by the caller.
+extern "C" {
 void* my_malloc(ssize_t size, int device, aclrtStream stream)
 {
+    if (size < 0) {
+        return nullptr;
+    }
     void* ptr = nullptr;
-    const aclError status = aclrtMallocAlign32(&ptr, size, aclrtMemMallocPolicy::ACL_MEM_MALLOC_HUGE_FIRST);
+    const aclError status = aclrtMallocAlign32(&ptr, static_cast<size_t>(size), ACL_MEM_MALLOC_HUGE_FIRST);
     if (status != ACL_SUCCESS) {
         std::cerr << "aclrtMallocAlign32 failed: " << status << std::endl;
         return nullptr;
     }
-    std::cout<<"alloc ptr = "<<ptr<<", size = "<<size<<std::endl;
     return ptr;
 }
 
-// The callback releases the allocated device memory through aclrtFree.
 void my_free(void* ptr, ssize_t size, int device, aclrtStream stream)
 {
-    std::cout<<"free ptr = "<<ptr<<std::endl;
-    aclrtFree(ptr);
+    const aclError status = aclrtFree(ptr);
+    if (status != ACL_SUCCESS) {
+        std::cerr << "aclrtFree failed: " << status << std::endl;
+    }
 }
 }
-
 ```
 
-**Log Recording Example**: You can use the debug-level log printing provided by torch_npu. Logs should be stored in a secure path.
+**Compile the dynamic library**
 
-```cpp
-#include "torch_npu/csrc/core/npu/npu_log.h"
-
-ASCEND_LOGD("Pluggable Allocator malloc: malloc = %zu", size);
-
-ASCEND_LOGD("Pluggable Allocator free: free= %zu", size);
+```bash
+g++ -std=c++17 -O2 -fPIC -shared pluggable_allocator_extensions.cpp \
+    -I"${ASCEND_HOME_PATH}/include" -L"${ASCEND_HOME_PATH}/lib64" \
+    -lascendcl -o pluggable_allocator_extensions.so
 ```
+
+**Load and switch the memory allocator**
+
+Run the following code in a new Python process. Switch the allocator before the first NPU memory allocation. Pass the absolute path of the dynamic library; the two function names must match those exported by the C++ code.
+
+```python
+from pathlib import Path
+
+import torch
+import torch_npu
+
+so_path = Path("pluggable_allocator_extensions.so").resolve(strict=True)
+new_alloc = torch_npu.npu.memory.NPUPluggableAllocator(str(so_path), "my_malloc", "my_free")
+torch_npu.npu.change_current_allocator(new_alloc)
+npu_tensor = torch.zeros(10, device="npu")
+print(npu_tensor.cpu())
+```
+
+The tensor created by the new allocator contains 10 zero elements.
+
+```text
+tensor([0., 0., 0., 0., 0., 0., 0., 0., 0., 0.])
+```
+
+> [!CAUTION]
+> Load only dynamic libraries from trusted sources. Allocation and deallocation functions must be used together; otherwise, memory allocation failures or memory leaks may occur. To log allocations and deallocations, save the logs to a secure path.

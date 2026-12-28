@@ -42,9 +42,9 @@ torch_npu.contrib.module.ModulatedDeformConv(in_channels, out_channels, kernel_s
 
 **Computation Input**
 
-- **x** (`Tensor | tuple[Tensor, Tensor, Tensor]`): When `pack=True`, it is an input tensor of shape `(N, C, H, W)`. When `pack=False`, it is `(input, offset, mask)`.
-- **offset** (`Tensor`): The 2D offset of each convolution sampling point, with shape `(N, 2 * K, H_out, W_out)`.
-- **mask** (`Tensor`): The modulation mask for each sampling point, with shape `(N, K, H_out, W_out)`. The internally generated mask is mapped to `[0, 1]` via a sigmoid function.
+- **`x`** (`Tensor | tuple[Tensor, Tensor, Tensor]`): Required input. When `pack=True`, it is an input tensor of shape `(N, C, H, W)`. When `pack=False`, it is `(input, offset, mask)`.
+- **`offset`** (`Tensor`): Provided by the caller in the input tuple when `pack=False`. Represents the 2D offset of each convolution sampling point, with shape `(N, 2 * K, H_out, W_out)`.
+- **`mask`** (`Tensor`): Provided by the caller in the input tuple when `pack=False`. Represents the modulation mask of each sampling point, with shape `(N, K, H_out, W_out)`. Internally generated masks are mapped to `[0, 1]` through sigmoid.
 
 Here, `K = deformable_groups * kernel_height * kernel_width`, and `H_out` and `W_out` are the output spatial dimensions.
 

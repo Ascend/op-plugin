@@ -29,5 +29,5 @@ import torch_npu
 a = torch.full((1,), torch.finfo(torch.float16).max, dtype=torch.float16, device="npu")
 a = a + a
 ret = torch_npu.npu.get_npu_overflow_flag()
-print(ret)
+print(ret)  # Reads the floating-point overflow flag after addition.
 ```

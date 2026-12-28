@@ -34,6 +34,8 @@
     lse_n = \log\left(\sum_{c=1}^{C}\exp(x_{n,c})\right)
     $$
 
+    Here, $lse_n$ is the logarithm of the exponential sum of the input scores for the $n$-th sample along the class dimension.
+
     $$
     logProb_{n,c} = x_{n,c} - lse_n
     $$

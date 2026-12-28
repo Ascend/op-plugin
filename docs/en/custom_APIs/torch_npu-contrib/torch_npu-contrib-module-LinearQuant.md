@@ -28,7 +28,7 @@ torch_npu.contrib.module.LinearQuant(in_features, out_features, *, bias=True, of
 
 - **`in_features`** (`int`): Value of the K dimension in the matrix multiplication computation.
 - **`out_features`** (`int`): Value of the N dimension in the matrix multiplication computation.
-- **`bias`** (`bool`): Specifies whether to include bias in the computation. If set to `False`, `bias` is excluded from the quantized matrix multiplication computation.
+- **`bias`** (`bool`): Optional. Specifies whether to add a bias term during quantized matrix multiplication. Default value `True`. If set to `False`, no bias is added to the quantized matrix multiplication.
 - **`offset`** (`bool`): Specifies whether to include offset in the computation. If set to `False`, `offset` is excluded from the quantized matrix multiplication computation.
 - **`pertoken_scale`** (`bool`): Optional. Specifies whether to include `pertoken_scale` parameters in the computation. If set to `False`, `pertoken_scale` is excluded from the quantized matrix multiplication computation. Atlas inference products: Currently, this parameter is not supported.
     <!-- npu="310p" id4 -->

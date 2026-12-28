@@ -30,8 +30,8 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
 - **`dst_dtype`** (`torch.dtype` or `int`): Optional input that specifies the data type for the quantized output. If set to None, it will be treated as `torch.int8`. Supported quantized output types include `torch.int8`, `torch.quint4x2`, `torch_npu.float4_e2m1fn_x2`, `torch.float8_e5m2`, and `torch.float8_e4m3fn`. On Ascend 950PR&950DT products, please explicitly choose a type supported by the product according to the constraints described below.
 - **`axis`** (`int`): Optional. Specifies the axis of the quantization output. The default value is `-1`.
 - **`round_mode`** (`str`): Optional. Specifies the rounding mode. The value can be "rint", "round", or "floor". The default value is `"rint"`.
-- **`scale_alg`** (`int`): Optional input, specifying the scale algorithm. The default value is `0`. The corresponding scale algorithms and associated parameters for each value are detailed in the constraint description below.
-- **`dst_type_max`** (`float`): Optional input, specifies the maximum value of the quantized output, the default value is `0.0`. When using `scale_alg=2` on Ascend 950PR&950DT products, provide an explicit quantization upper limit for this parameter according to the constraints described below.
+- **`scale_alg`** (`int`): Optional input. Specifies the calculation method of the quantization scale. The default value is `0`. For the meaning of each value and the applicable output types, see the constraint description below.
+- **`dst_type_max`** (`float`): Optional input. Specifies the quantization upper bound used when calculating the scale. The default value is `0.0`. When `scale_alg=2` is used, this value must be explicitly specified.
 - **`transpose_y`** (`bool`): Optional. Specifies whether to transpose the output. The default value is `False`. Only False is supported in the current version.
 
 ## Return Values
@@ -85,10 +85,13 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
     - On the Ascend 950PR&950DT products, when `dst_dtype` is `torch.float8_e5m2` or `torch.float8_e4m3fn`, `round_mode` only supports "rint".
     <!-- end id15 -->
     <!-- npu="A3,910b" id16 -->
-    - On Atlas A2 products and Atlas A3 products, `scale_alg` supports only 0.
+    - On Atlas A2 products and Atlas A3 products, `scale_alg` supports only 0. The scale is calculated per row by dividing the maximum absolute value of each row by the maximum value of the target quantization range.
     <!-- end id16 -->
     <!-- npu="950" id17 -->
-    - `scale_alg` supports values 0, 1, and 2 on Ascend 950PR&950DT products. Among them, when `dst_dtype` is `torch.float8_e5m2` or `torch.float8_e4m3fn`, only 0 and 1 are supported, and when `dst_dtype` is `torch_npu.float4_e2m1fn_x2`, only 0 and 2 are supported.
+    - On Ascend 950PR&950DT products, MX quantization divides the quantization axis into groups of 32 elements. The meanings of the `scale_alg` values are as follows:
+        - 0: Calculates the shared exponent based on the exponent of the maximum absolute value in the group and the maximum normal exponent of the target type. Supports both FP8 and FP4 outputs.
+        - 1: Divides the maximum absolute value in the group by the maximum value representable by the target type, then rounds the result up to an integer power of 2 as the scale. Applies only to `torch.float8_e5m2` and `torch.float8_e4m3fn`.
+        - 2: Determines the shared exponent based on the maximum absolute value in the group and `dst_type_max`. Applies only to `torch_npu.float4_e2m1fn_x2`.
     <!-- end id17 -->
     <!-- npu="A3,910b" id18 -->
     - On Atlas A2 products and Atlas A3 products, `dst_type_max` supports only 0.0.
@@ -105,6 +108,7 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
   - Atlas A2 products, Atlas A3 products
 
     ```python
+    # Perform rotation and INT8 quantization on the input, and return the quantized tensor and quantization scale, respectively.
     import torch
     import torch_npu
 
@@ -116,6 +120,7 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
   - Ascend 950PR&950DT products
 
     ```python
+    # Explicitly set quantization options, then read the rotated, quantized tensor and its scale.
     import torch
     import torch_npu
 

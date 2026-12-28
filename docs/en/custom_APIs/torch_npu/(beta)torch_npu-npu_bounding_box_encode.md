@@ -36,6 +36,8 @@ torch_npu.npu_bounding_box_encode(anchor_box, ground_truth_box, means0, means1, 
 - **`means1`** (`float`): Required. The mean subtracted when normalizing vertical center offset.
 - **`means2`** (`float`): Required. The mean subtracted when normalizing the width log scale.
 - **`means3`** (`float`): Required. The mean to subtract when normalizing the logarithm of the height scale.
+`means0` to `means3` and `stds0` to `stds3` correspond to the four output columns: horizontal offset, vertical offset, log width scale, and log height scale, respectively. Each column first subtracts its corresponding mean and then divides by its corresponding standard deviation.
+
 - **`stds0`** (`float`): Required. The standard deviation by which to divide when normalizing the horizontal center offset.
 - **`stds1`** (`float`): Required. The standard deviation used to divide when normalizing vertical center offsets.
 - **`stds2`** (`float`): Required. The standard deviation by which to divide when log-scaling the normalized width.

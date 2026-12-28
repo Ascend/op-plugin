@@ -31,6 +31,8 @@ torch.npu.set_stream_limit(stream, cube_num=-1, vector_num=-1) -> None
 - **`cube_num`** (`int`): Optional. Number of Cube cores. The default value is `-1`, which means that the current Cube core limit of the stream is not changed. If this API was previously called, the previous setting is retained. Otherwise, the device resource limit of the current process (set by `torch.npu.set_device_limit`) or the hardware default resource limit is used.
 - **`vector_num`** (`int`): Optional. Number of Vector cores. The default value is `-1`, with the same meaning as `cube_num`.
 
+Except for `-1`, core counts are passed to CANN as unsigned integers. The actual settable core count is determined by device resources. You can query the current stream's limit using `torch.npu.get_stream_limit(stream)`.
+
 ## Return Values
 
 `None`
@@ -63,6 +65,7 @@ In the example, `with_stack=False` disables call stack collection, `warmup=0` sk
    > **Note**: Ascend PyTorch Profiler is a performance analysis tool developed by CANN for the PyTorch framework. By adding the Ascend PyTorch Profiler API (the torch_npu.profiler.profile API is recommended) to a PyTorch script, the specified metric data is collected, and performance data is collected synchronously during model execution. For details about the usage and the result files, see <a href="https://gitcode.com/Ascend/pytorch/blob/v2.14.0-26.2.0/docs/en/developer_notes/ascend_pytorch_profiler_user_guide.md">Ascend PyTorch Profiler</a>.
 
      ```python
+     # Set different core-count limits for the two streams and record the corresponding SwiGLU calls with the profiler.
      import torch
      import torch_npu
      torch_npu.npu.config.allow_internal_format = False

@@ -81,9 +81,9 @@
 
      # mode = 1: Rotate alternately according to the parity positions of the last dimension.
      def rotate_interleaved(x):
-        x1 = x[..., ::2]
-        x2 = x[..., 1::2]
-        return rearrange(torch.stack((-x2, x1), dim=-1), "... d two -> ...(d two)", two=2)
+         x1 = x[..., ::2]
+         x2 = x[..., 1::2]
+         return rearrange(torch.stack((-x2, x1), dim=-1), "... d two -> ...(d two)", two=2)
 
      def fused_rotary_position_embedding(x, cos, sin, interleaved=False):
          if not interleaved:
@@ -175,7 +175,7 @@ Output computation result. The shape and dtype must be the same as those of `inp
 <!-- end id13 -->
 <!-- npu="A3,910b" id14 -->
 - Recommended scenarios for rotate (applicable to Atlas A2 training products and Atlas A3 training products):
-  - interleave mode
+  - Recommended in interleave mode when adjacent elements along the last dimension need to be paired and rotated.
   - The half mode is recommended only in the following scenario: when the input matrix x must be split into multiple parts along the last dimension, a rotation encoding matrix can be constructed to obtain a performance benefit with a single call. Taking the layout of x as BSND and splitting into 3 parts as an example:
      x is split into 3 parts, $x = [x1|x2|x3]_{(dim=4)} \in R^{B\times S\times N\times D}, x1 \in R^{B\times S\times N\times D1},x2 \in R^{B\times S\times N\times D2},x3 \in R^{B\times S\times N\times D3}$, where D = D1 + D2 + D3,
      Then a rotate matrix can be constructed to complete the rotary position embedding computation of x in a single call. The rotate matrix is constructed as follows:
@@ -188,6 +188,7 @@ Output computation result. The shape and dtype must be the same as those of `inp
 - 4D input example:
 
     ```python
+    >>> # The input uses the BSND layout, and r1 and r2 are broadcast across the batch and attention head dimensions.
     >>> import torch
     >>> import torch_npu
     >>>
@@ -277,22 +278,16 @@ Output computation result. The shape and dtype must be the same as those of `inp
             matrix[i + 1, i + 0] = -1
         return matrix
 
-    def get_half_matrix(n):
-        matrix = torch.zeros(n, n, dtype=torch.bfloat16)
-        half = n // 2
-        matrix[:half, half:] = torch.eye(half)
-        matrix[half:, :half] = -torch.eye(half)
-        return matrix
-
     def main():
-        # interleave
-        inter_mat_128 = get_interleave_matrix(128)
-        # interleave 2D
+        # Construct a rotation matrix for interleave mode, which pairs adjacent elements.
+        rotate = get_interleave_matrix(128).npu()
+        x = torch.rand(2, 2, 5, 128, dtype=torch.bfloat16, device="npu")
+        r1 = torch.rand(1, 2, 1, 128, dtype=x.dtype, device=x.device)
+        r2 = torch.rand(1, 2, 1, 128, dtype=x.dtype, device=x.device)
+        return torch_npu.npu_rotary_mul(x, r1, r2, "interleave", rotate)
 
-        x = torch.rand(2, 2, 5, 128).npu()
-        r1 = torch.rand(1, 2, 1, 128).npu()
-        r2 = torch.rand(1, 2, 1, 128).npu()
-        out = torch_npu.npu_rotary_mul(x, r1, r2, "interleave", inter_mat_128.npu())
+    if __name__ == "__main__":
+        out = main()
     ```
 <!-- end id16 -->
 <!-- npu="950" id17 -->

@@ -26,7 +26,7 @@ torch_npu.npu_batch_nms(self, scores, score_threshold, iou_threshold, max_size_p
 
 - **`self`** (`Tensor`): Required. The input tensor, including batch size, data type `torch.float16`, example input: [batch_size, num_anchors, q, 4], where q=1 or q=`num_classes`.
 - **`scores`** (`Tensor`): Required. Input score tensor, with data type `torch.float16`. Example input: [batch_size, num_anchors, num_classes].
-- **`score_threshold`** (`float`): Required. Specifies the threshold for the score filter, used to filter boxes and remove boxes with low scores. The data type is `float32`.
+- **`score_threshold`** (`float`): Required. Score threshold. Only candidate boxes with scores strictly greater than this threshold are retained. The data type is `float32`.
 - **`iou_threshold`** (`float`): Required. Intersection over Union (IoU) threshold. Candidate boxes are suppressed if their IoU with retained boxes exceeds this threshold. The data type is `float32`.
 - **`max_size_per_class`** (`int`): Required. Specifies the maximum number of selectable boxes for each class.
 - **`max_total_size`** (`int`): Required. Specifies the maximum number of boxes that can be selected for each batch.

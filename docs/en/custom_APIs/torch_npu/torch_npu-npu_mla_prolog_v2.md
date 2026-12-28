@@ -57,7 +57,7 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 - **`token_x`** (`Tensor`): Required. $x$ in the formulas. This parameter must be 2D or 3D, with shape `(T, He)` or `(B, S, He)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be ND.
 - **`weight_dq`** (`Tensor`): Required. Downsampling weight matrix for query computation, W<sup>DQ</sup> in the formulas. This parameter must be 2D with shape `(He, Hcq)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be `FRACTAL_NZ`. The layout can be converted from `ND` by using `torch_npu.npu_format_cast`.
 - **`weight_uq_qr`** (`Tensor`): Required. Combined upsampling weight matrix and position embedding weight matrix for query computation, W<sup>UQ</sup> and W<sup>QR</sup> in the formulas. This parameter must be 2D with shape `(Hcq, N * (D + Dr))`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be FRACTAL\_NZ.
-- **`weight_uk`** (`Tensor`): Required. Upsampling weight matrix for key computation, $W^{UK}$ in the formulas. This parameter must be 3D with shape `(N, D, Hckv)`. The data type can be `torch.bfloat16`. The data layout can be ND.
+- **`weight_uk`** (`Tensor`): Required. Represents the upward projection weight of Key, which is W<sup>UK</sup> in the formula. It is multiplied by the intermediate result of query to produce output `query`. The shape is 3D, with format \(N, D, Hckv\); dtype can be `torch.bfloat16`; and the data layout can be ND.
 - **`weight_dkv_kr`** (`Tensor`): Required. Combined downsampling weight matrix and position embedding weight matrix for key computation, W<sup>DKV</sup> and W<sup>KR</sup> in the formulas. This parameter must be 2D with shape `(He, Hckv + Dr)`. The data type can be `torch.bfloat16` or `torch.int8`. The data layout can be FRACTAL\_NZ.
 - **rmsnorm\_gamma\_cq**(`Tensor`): Required. Representing the _γ_ parameter in the RMSNorm formula for calculating c<sup>Q</sup>. shape supports 1 dimension, format \(Hcq\), dtype supports `torch.bfloat16`, the data layout can be ND.
 - **`rmsnorm_gamma_ckv`** (`Tensor`): Required. The $\gamma$ parameter in the `RmsNorm` formula for computing c<sup>KV</sup>. This parameter must be 1D with shape `(Hckv,)`. The data type can be `torch.bfloat16`. The data layout can be ND.
@@ -780,10 +780,10 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     FRACTAL_NZ = 29
     w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
-    w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
+    w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), FRACTAL_NZ)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
     w_dkv_kr = torch.rand(He, Hckv + Dr, dtype=torch.bfloat16).npu()
-    w_dkv_kr_cast = torch_npu.npu_format_cast(w_dkv_kr.contiguous(), 29)
+    w_dkv_kr_cast = torch_npu.npu_format_cast(w_dkv_kr.contiguous(), FRACTAL_NZ)
     rmsnorm_gamma_cq = torch.rand(Hcq, dtype=torch.bfloat16).npu()
     rmsnorm_gamma_ckv = torch.rand(Hckv, dtype=torch.bfloat16).npu()
     rope_sin = torch.rand(B, S, Dr, dtype=torch.bfloat16).npu()
@@ -798,20 +798,13 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
 
     # Call the MlaProlog operator.
     query_mla, query_rope_mla, kv_cache_out_mla, kr_cache_out_mla, dequant_scale_q_nope_mla = torch_npu.npu_mla_prolog_v2(token_x, w_dq_cast, w_uq_qr_cast, w_uk, w_dkv_kr_cast, rmsnorm_gamma_cq, rmsnorm_gamma_ckv, rope_sin, rope_cos, cache_index, kv_cache, kr_cache, rmsnorm_epsilon_cq=rmsnorm_epsilon_cq, rmsnorm_epsilon_ckv=rmsnorm_epsilon_ckv, cache_mode=cache_mode)
-    print(query_mla)
+    print(query_mla.shape, query_mla.dtype)
     ```
 
     The output example is as follows:
 
     ```text
-    tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
-            [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
-            [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
-            ...
-            [ 0.0177,  0.0194, -0.0060,  ...,  0.0226,  0.0029, -0.0039],
-            [ 0.0180,  0.0186, -0.0067,  ...,  0.0204, -0.0045, -0.0164],
-            [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],
-            device='npu:0', dtype=torch.bfloat16)
+    torch.Size([8, 2, 32, 512]) torch.bfloat16
     ```
 
 - Graph mode call
@@ -854,10 +847,10 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
     FRACTAL_NZ = 29
     w_dq_cast = torch_npu.npu_format_cast(w_dq.contiguous(), FRACTAL_NZ)
     w_uq_qr = torch.rand(Hcq, N * (D + Dr), dtype=torch.bfloat16).npu()
-    w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), 29)
+    w_uq_qr_cast = torch_npu.npu_format_cast(w_uq_qr.contiguous(), FRACTAL_NZ)
     w_uk = torch.rand(N, D, Hckv, dtype=torch.bfloat16).npu()
     w_dkv_kr = torch.rand(He, Hckv + Dr, dtype=torch.bfloat16).npu()
-    w_dkv_kr_cast = torch_npu.npu_format_cast(w_dkv_kr.contiguous(), 29)
+    w_dkv_kr_cast = torch_npu.npu_format_cast(w_dkv_kr.contiguous(), FRACTAL_NZ)
     rmsnorm_gamma_cq = torch.rand(Hcq, dtype=torch.bfloat16).npu()
     rmsnorm_gamma_ckv = torch.rand(Hckv, dtype=torch.bfloat16).npu()
     rope_sin = torch.rand(B, S, Dr, dtype=torch.bfloat16).npu()
@@ -880,32 +873,16 @@ torch_npu.npu_mla_prolog_v2(token_x, weight_dq, weight_uq_qr, weight_uk, weight_
             model = torch.compile(model, backend=npu_backend, dynamic=False, fullgraph=True)
             graph_output = model()
         query_mla, query_rope_mla, kv_cache_out_mla, kr_cache_out_mla, dequant_scale_q_nope_mla = torch_npu.npu_mla_prolog_v2(token_x, w_dq_cast, w_uq_qr_cast, w_uk, w_dkv_kr_cast, rmsnorm_gamma_cq,rmsnorm_gamma_ckv, rope_sin, rope_cos, cache_index, kv_cache, kr_cache, rmsnorm_epsilon_cq=rmsnorm_epsilon_cq, rmsnorm_epsilon_ckv=rmsnorm_epsilon_ckv, cache_mode=cache_mode)
-        print("single op output:", query_mla)
-        print("graph output:", graph_output)
+        print("single op output:", query_mla.shape, query_mla.dtype)
+        print("graph output:", graph_output[0].shape, graph_output[0].dtype)
 
     if __name__ == "__main__":
         MetaInfershape()
-
     ```
 
     The output example is as follows:
 
     ```text
-    single op output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
-            [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
-            [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
-            ...,
-            [ 0.0177,  0.0194, -0.0060,  ...,  0.0226,  0.0029, -0.0039],
-            [ 0.0180,  0.0186, -0.0067,  ...,  0.0204, -0.0045, -0.0164],
-            [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],
-            device='npu:0', dtype=torch.bfloat16)
-
-    graph output: tensor([[[[ 0.0219,  0.0201,  0.0049,  ...,  0.0118, -0.0011, -0.0140],
-            [ 0.0294,  0.0256, -0.0081,  ...,  0.0267,  0.0067, -0.0117],
-            [ 0.0285,  0.0296,  0.0011,  ...,  0.0150,  0.0056, -0.0062],
-            ...,
-            [ 0.0177,  0.0194, -0.0060,  ...,  0.0226,  0.0029, -0.0039],
-            [ 0.0180,  0.0186, -0.0067,  ...,  0.0204, -0.0045, -0.0164],
-            [ 0.0176,  0.0288, -0.0091,  ...,  0.0304,  0.0033, -0.0173]]]],
-            device='npu:0', dtype=torch.bfloat16) 
+    single op output: torch.Size([8, 2, 32, 512]) torch.bfloat16
+    graph output: torch.Size([8, 2, 32, 512]) torch.bfloat16
     ```

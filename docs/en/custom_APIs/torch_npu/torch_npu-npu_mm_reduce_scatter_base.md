@@ -125,7 +125,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
     <!-- end id19 -->
 
 - **`comm_turn`** (`int`): **Optional**. Communication splitting granularity between ranks. The default value is `0`, indicating the default splitting mode. Currently, only the value `0` is supported.
-- **`output_dtype`** (`ScalarType`): **Optional**. Output data type. This parameter can be specified as `torch.bfloat16` or `torch.float16` only in quantization scenarios where both `x1_scale` and `x2_scale` are `torch.float32`. The default value is `torch.bfloat16`.
+- **`output_dtype`** (`ScalarType`): **Optional**. Output data type. In quantization scenarios where `x2_scale` is `torch.float32`, this parameter can specify the output type; `x1_scale` can be omitted or set to `torch.float32`. Supported values are `torch.bfloat16` and `torch.float16`. The default value is `torch.bfloat16`.
 
     <!-- npu="950" id20 -->
     - Ascend 950PR&950DT products: **this parameter is not supported currently.**
@@ -147,7 +147,7 @@ torch_npu.npu_mm_reduce_scatter_base(input, x2, hcom, world_size, *, reduce_op='
 The shape of the output tensor is `(m // world_size, n)`.
 
 <!-- npu="A3,910b" id23 -->
-- Atlas A2 products, Atlas A3 products: In the basic scenario, the data type is the same as that of `input`. In quantization scenarios, when `x2_scale` is `torch.int64`, the output data type is `torch.float16`. When both `x1_scale` and `x2_scale` are `torch.float32`, the output data type is specified by `output_dtype`, and the default value is `torch.bfloat16`.
+- Atlas A2 products, Atlas A3 products: In basic scenarios, the data type is the same as that of `input`. In quantization scenarios, when `x2_scale` is `torch.int64`, the output data type is `torch.float16`; when `x2_scale` is `torch.float32` and `x1_scale` is omitted or set to `torch.float32`, the output data type is specified by `output_dtype` and defaults to `torch.bfloat16`.
 <!-- end id23 -->
 <!-- npu="950" id24 -->
 - Ascend 950PR&950DT products: Only the basic scenario is supported. The data type is the same as that of `input`.
@@ -255,6 +255,7 @@ The shape of the output tensor is `(m // world_size, n)`.
 - Graph mode call
 
     ```python
+    # Compile matrix multiplication and ReduceScatter on each rank in the HCCL communication group, and output the shard corresponding to that rank.
     import torch
     import torch_npu
     import torch.distributed as dist

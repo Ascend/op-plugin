@@ -33,7 +33,7 @@ torch_npu.npu.set_op_timeout_ms(timeout)
 
 ## Parameters
 
-**`timeout`** (`int`): Required. No default value, indicates the operator's execution timeout, in milliseconds.
+**`timeout`** (`int`): Required. No default value. Indicates the operator execution timeout in milliseconds. The input is parsed as an unsigned 32-bit integer. The API converts it to microseconds before passing it to the CANN runtime.
 
 ## Return Values
 

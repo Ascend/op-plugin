@@ -27,9 +27,9 @@ torch_npu.contrib.function.npu_single_level_responsible_flags(featmap_size, gt_b
 
 ## Parameters
 
-- **`featmap_size`** (`tuple[int, int] | list[int]`): The size of the feature map.
-- **`gt_bboxes`** (`Tensor`): Ground truth bounding boxes.
-- **`stride`** (`tuple[int, int] | list[int]`): The stride at the current level.
+- **`featmap_size`** (`tuple[int, int] | list[int]`): Size of the feature map, arranged as `[height, width]`.
+- **`gt_bboxes`** (`Tensor`): Ground-truth boxes with shape `(num_boxes, 4)`, with coordinates in order `(x1, y1, x2, y2)`.
+- **`stride`** (`tuple[int, int] | list[int]`): Sampling stride at the current level, arranged as `[stride in width direction, stride in height direction]`.
 - **`num_base_anchors`** (`int`): Number of base anchors.
 
 ## Return Values
@@ -52,11 +52,10 @@ import torch_npu
 from torch_npu.contrib.function import npu_single_level_responsible_flags
 featmap_sizes = [[10, 10], [20, 20], [40, 40]]
 stride = [[32, 32], [16, 16], [8, 8]]
-gt_bboxes = torch.randint(0, 512, size=(128, 4))
+gt_bboxes = torch.randint(0, 512, size=(128, 4)).npu()
 num_base_anchors = 3
 featmap_level = len(featmap_sizes)
 for i in range(featmap_level):
-    gt_bboxes = gt_bboxes.npu()
     out = npu_single_level_responsible_flags(featmap_sizes[i],gt_bboxes,stride[i],num_base_anchors)
     print(out.shape, out.max(), out.min())
 ```

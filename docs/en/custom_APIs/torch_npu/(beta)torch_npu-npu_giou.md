@@ -39,6 +39,7 @@ torch_npu.npu_giou(self, gtboxes, trans=False, is_cross=False, mode=0) -> Tensor
 ## Example
 
 ```python
+>>> # When is_cross=False, compute GIoU pairwise for corresponding boxes.
 >>> import torch
 >>> import torch_npu
 >>> import numpy as np

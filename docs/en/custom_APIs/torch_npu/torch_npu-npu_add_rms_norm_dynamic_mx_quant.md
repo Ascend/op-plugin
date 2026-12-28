@@ -119,7 +119,7 @@ torch_npu.npu_add_rms_norm_dynamic_mx_quant(x1, x2, gamma, *, beta=None, epsilon
 
 - This API supports training and inference scenarios.
 - This API supports single-operator mode and graph mode.
-- When the output `y` type is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, that is, when dst_type is 296 or 297, the last dimension of `x1` must be even.
+- When `dst_type` is 296 or 297, the logical data types of output `y` are `torch_npu.float4_e2m1fn_x2` and `torch_npu.float4_e1m2fn_x2`, respectively, and the actual storage type is `torch.uint8`. In this case, the last dimension of `x1` must be even.
 - The quantization axis and the norm axis are both the last dimension of the input `x1`.
 - Shape constraints between the output `mxscale_out` and the input `x1`:
   - rank(mxscale_out) = rank(x1) + 1

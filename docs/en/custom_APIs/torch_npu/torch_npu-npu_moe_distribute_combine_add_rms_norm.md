@@ -67,7 +67,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
 ## Parameters
 
 - **`expand_x`** (`Tensor`): **Required**. Token features expanded according to `expert_ids`. This parameter must be 2D with shape `(A, H)`. The data type can be `torch.bfloat16`. The data layout can be ND. Non-contiguous tensors are supported.
-- **`expert_ids`** (`Tensor`): **Required**. Top-K expert indices for each token. This parameter must be 2D with shape `(BS, K)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `expert_ids` input of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). Each element must be in the range `[0, moe_expert_num)`, and the $K$ values in the same row must be unique.
+- **`expert_ids`** (`Tensor`): **Required**. Top-K expert indices for each token. This parameter must be 2D with shape \(BS, K\). The data type can be `torch.int32`, the data layout is $ND$, and non-contiguous tensors are supported. This parameter corresponds to the `expert_ids` input of [torch\_npu.npu\_moe\_distribute\_dispatch\_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). For regular experts, the ID range is \[0, moe\_expert\_num\). For the ID ranges of zero experts, copy experts, and constant experts, see `zero_expert_num`, `copy_expert_num`, and `const_expert_num`, respectively. The K IDs in the same row must be unique.
 - **`expand_idx`** (`Tensor`): **Required**. Number of tokens dispatched to each expert. This parameter must be 1D with shape `(A * 128,)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `assist_info_for_combine` output of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md).
 - **`ep_send_counts`** (`Tensor`): **Required**. Amount of data sent from each expert on the current rank to each rank in the Expert Parallelism (EP) communication domain. This parameter must be 1D with shape `(ep_world_size * local_expert_num,)`. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. This parameter corresponds to the `ep_recv_counts` output of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). EP is a parallelism method specific to MoE models, in which different experts are distributed across different devices, with each device holding only a subset of the complete set of experts. Each token is routed to the experts that need to process it and sent to the devices hosting those experts through All-to-All communication for computation.
 - **`expert_scales`** (`Tensor`): **Required**. Weights of the top-K experts for each token. This parameter must be 2D with shape `(BS, K)`. Shared-expert configurations do not require a weight coefficient and are summed directly. The data type can be `torch.float`. The data layout is ND. Non-contiguous tensors are supported.
@@ -84,7 +84,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
 - **`weight_scale`** (`Tensor`): **Optional**. Reserved parameter, can use the default value.
 - **`group_list`** (`Tensor`): **Optional**. Reserved parameter, can use the default value.
 - **`expand_scales`** (`Tensor`): **Optional**. This parameter corresponds to the `expand_scales` output of [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). This parameter is not supported currently. Use the default value.
-- **`shared_expert_x`** (`Tensor`): **Optional**. The data type must be identical to that of `expand_x`. This parameter is the shared-expert token data that must be added during the combine operation. Use it only when the number of shared-expert devices `shared_expert_rank_num` is `0`.
+- **`shared_expert_x`** (`Tensor`): **Optional**. The data type must match that of `expand_x`. Used only when the number of shared-expert cards `shared_expert_rank_num` is 0, this parameter represents shared-expert tokens that must be added during combine. The shape is \(BS, H\), the data layout is $ND$, and non-contiguous tensors are supported.
 - **`elastic_info`** (`Tensor`): **Optional**. Reserved parameter. Use the default value `None`.
 - **`ori_x`** (`Tensor`): **Optional**. Token data before FFN processing. This parameter is required when `copy_expert` or `const_expert` is enabled. You can pass either a valid tensor or `None`. When `copy_expert_num` or `const_expert_num` is not 0, a valid tensor must be provided. This parameter must be 2D with shape `(BS, H)`. The data type must be identical to that of `expand_x`. The data layout must be ND. Non-contiguous tensors are supported.
 - **`const_expert_alpha_1`** (`Tensor`): **Optional**. Calculation coefficient required when `const_expert` is enabled. You can choose to pass a valid tensor or `None`. When `const_expert_num` is not 0, a valid tensor must be provided. This parameter must be 2D with shape `(const_expert_num, H)`. The data type must be identical to that of `expand_x`. The data layout must be ND. Non-contiguous tensors are supported.
@@ -225,7 +225,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
 
     def run_npu_process(rank):
         torch_npu.npu.set_device(rank)
-        rank = rank + 16 * server_index
+        rank = rank + rank_per_dev * server_index
         dist.init_process_group(backend='hccl', rank=rank, world_size=world_size, init_method=f'tcp://{master_ip}:{port}')
         ep_group, tp_group = get_new_group(rank)
         ep_hcomm_info = get_hcomm_info(rank, ep_group)
@@ -243,7 +243,10 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
         else:
             scales = None
 
-        expand_x, dynamic_scales, assist_info_for_combine, expert_token_nums, ep_recv_counts, tp_recv_counts = torch_npu.npu_moe_distribute_dispatch_v2(
+        (
+            expand_x, dynamic_scales, assist_info_for_combine,
+            expert_token_nums, ep_recv_counts, tp_recv_counts, _,
+        ) = torch_npu.npu_moe_distribute_dispatch_v2(
             x=x,
             expert_ids=expert_ids,
             group_ep=ep_hcomm_info,
@@ -386,7 +389,10 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
                                                                         quant_mode=quant_mode,
                                                                         global_bs=global_bs)
 
-            expand_x_npu, _, assist_info_for_combine_npu, _, ep_recv_counts_npu, tp_recv_counts_npu = output_dispatch_npu
+            (
+                expand_x_npu, _, assist_info_for_combine_npu, _,
+                ep_recv_counts_npu, tp_recv_counts_npu, _,
+            ) = output_dispatch_npu
             if expand_x_npu.dtype == torch.int8:
                 expand_x_npu = expand_x_npu.to(input_dtype)
             y, rstd_out, x = torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x=expand_x_npu,
@@ -440,7 +446,7 @@ torch_npu.npu_moe_distribute_combine_add_rms_norm(expand_x, expert_ids, expand_i
 
     def run_npu_process(rank):
         torch_npu.npu.set_device(rank)
-        rank = rank + 16 * server_index
+        rank = rank + rank_per_dev * server_index
         dist.init_process_group(backend='hccl', rank=rank, world_size=world_size, init_method=f'tcp://{master_ip}:{port}')
         ep_group, tp_group = get_new_group(rank)
         ep_hcomm_info = get_hcomm_info(rank, ep_group)

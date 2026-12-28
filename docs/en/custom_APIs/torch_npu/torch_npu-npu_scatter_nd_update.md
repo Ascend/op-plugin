@@ -120,6 +120,7 @@ Output tensor representing the results after `input` is updated.
 - Graph mode call
 
     ```python
+    # Compile the indexed slice update into a TorchAir graph and output the updated tensor.
     import os
     import torch_npu
     import torchair as tng

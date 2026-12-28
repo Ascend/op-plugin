@@ -107,7 +107,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 - **`x`** (`Tensor`): Required. Input tensor, $x$ in the formulas. Only 2 dimensions are supported. The data layout can be ND. The data type can be `torch.float16` or `torch.bfloat16`. Non-contiguous tensors and empty tensors are supported.
 - **`group_index`** (`Tensor`): Required. Starting index of the quantization group. Only 1 dimension is supported. The data layout can be ND. The data type can be `torch.int32`. Non-contiguous tensors are supported, and empty tensors are not supported. The indices must be greater than or equal to 0 and non-decreasing, and the last value must be equal to the size of dimension 0 of x.
 - **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`round_mode`** (`str`): Optional. Data conversion mode, $round\_mode$ in the formulas. The default value is `"rint"`.
+- **`round_mode`** (`str`): Optional. Data conversion mode, $round\_mode$ in the formulas. The default value is `"rint"`. `"rint"` rounds to the nearest value, selecting the result with an even least significant bit when equidistant; `"round"` uses standard rounding; `"floor"` rounds toward negative infinity.
   - When dst_type is `torch.float8_e5m2` or `torch.float8_e4m3fn`, only "rint" is supported.
   - When dst_type is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, "rint", "round", and "floor" are supported.
 - **`dst_type`** (`torch.dtype` or `int`): Optional. Data type of y after conversion. The default value is `23`, supported values are:
@@ -137,7 +137,7 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 - Deterministic computation: The deterministic implementation is used by default.
 - Shape constraints for x, group_index, y, and mxscale are as follows (assuming that the shape of x is [m, n] and the shape of group_index is [g]).
   - rank(mxscale) = rank(x) + 1.
-  - mxscale.shape[0] = m / (blocksize ∗ 2) + g.
+  - `mxscale.shape[0] = m // (blocksize * 2) + g`, where division is floor division.
   - mxscale.shape[-1] = 2. Other dimensions are the same as those of the input x.
   - The shape of the output y is the same as that of x (for float4 output, the actual last dimension of y is half the last dimension of x).
 - The parameter combination constraints for dst_type, scale_alg, round_mode, and dst_type_max are as follows.

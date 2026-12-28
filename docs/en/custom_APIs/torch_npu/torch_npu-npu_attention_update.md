@@ -48,8 +48,8 @@ torch_npu.npu_attention_update(lse, local_out, update_type) -> (Tensor, Tensor)
 
 ## Return Values
 
-- **out**(`Tensor`): The output tensor, $O$ in the formula. When the input is in shard form, the shape is $(batch \times seqLen \times headNum, head\_dim)$. When the input is in packed form, the shape remains unchanged and remains $(batch \times seqLen \times headNum, head\_dim)$. The data type matches the Thousands data type in `local_out`, and the format is $ND$.
-- **`lse_out`**(`Tensor`): Optional output, $lse_m$ in the formula. When input in shard form, the shape is $(batch \times seqLen \times headNum)$. When input in packed form, the shape remains $(batch \times seqLen \times headNum)$. The data type is `torch.float32`, and the data layout is $ND$. It is a tensor only when `update_type=1`. When `update_type=0`, it is `None`.
+- **`out`** (`Tensor`): Output tensor, corresponding to $O$ in the formula. For both input forms, the output shape is $(batch \times seqLen \times headNum, head\_dim)$. The SP dimension in packed-form input is removed after merging. The data type is consistent with that of the tensor in input `local_out`, and the data layout is $ND$.
+- **`lse_out`** (`Tensor`): Optional output, corresponding to $lse_m$ in the formula. For both input forms, the output shape is $(batch \times seqLen \times headNum)$. The SP dimension in packed-form input is removed after merging. The data type is `torch.float32`, and the data layout is $ND$. This is a tensor only when `update_type=1`; when `update_type=0`, it is `None`.
 
 ## Constraints
 
@@ -65,6 +65,7 @@ torch_npu.npu_attention_update(lse, local_out, update_type) -> (Tensor, Tensor)
 <!-- end id6 -->
 - The value of `head_dim` ranges from [8, 512] and must be a multiple of 8.
 - The `lse` and `local_out` lists cannot be empty, must have the same length, and must use the same input format.
+- In the following description, `P` is the number of SP slices, `T = batch * seqLen * headNum` is the number of positions in each slice, and `D = head_dim` is the head dimension.
 - In the sharded form, each `lse[i]` has a shape of `[T]`, and each `local_out[i]` has a shape of `[T, D]`. The `T`, `D`, and corresponding data types of all shards must be consistent. Non-contiguous tensors are not supported in the sharded form.
 - The packed format requires that the tensor in `lse` be two-dimensional and contiguous, while the tensor in `local_out` is three-dimensional and supports non-contiguous views such as row padding. The `P` and `T` of `lse` and `local_out` must be the same.
 - Supports empty tensors with `T=0`.
@@ -144,6 +145,7 @@ torch_npu.npu_attention_update(lse, local_out, update_type) -> (Tensor, Tensor)
 - Graph mode call
 
     ```python
+    # Wrap the local outputs and local LSEs of the SP slices into a model, compile it, and compute the merged result.
     import torch
     import torch_npu
     import torchair

@@ -93,13 +93,13 @@ Output tensor, $y$ in the formula. The data type can be `torch.float16` or `torc
 - In all scenarios, the following conditions must be met: $K1 = N2$; $K1 < 65536$; $K2 < 65536$. The $M$ dimension must be less than the maximum value of `torch.int32` after 32-byte alignment. In addition, the relationship between $N1$ and $K2$ depends on the activation function type: $N1=2*K2$ is required for `geglu/swiglu/reglu`, and $N1=K2$ is required for `gelu/fastgelu/relu/silu`.
 - Quantization parameters and fake-quantization parameters cannot be passed in non-quantization scenarios. Fake-quantization parameters cannot be passed in quantization scenarios. Quantization parameters cannot be passed in fake-quantization scenarios.
 - Quantized scene parameter types: `x` is `torch.int8`, `weight1` and `weight2` are `torch.int8`, `bias1` and `bias2` are `torch.int32`, `scale` is `torch.float32`, `offset` is `torch.float32`. The types of the remaining parameters vary in two situations depending on `y`:
-    - When `y` is `torch.float16`, the data type `deq_scale` can be `torch.uint64`, `torch.int64`, or `torch.float32`.
-    - When `y` is `torch.bfloat16`, `deq_scale` can be `torch.bfloat16`.
+    - When `y` is `torch.float16`, `deq_scale1` and `deq_scale2` support `torch.uint64`, `torch.int64`, and `torch.float32`.
+    - When `y` is `torch.bfloat16`, `deq_scale1` and `deq_scale2` support `torch.bfloat16`.
     - The data types of `deq_scale1` and `deq_scale2` must be the same.
 
 - In quantization scenarios, the `scale` parameter in per-channel mode supports the following types: `x` is `torch.int8`, `weight1` and `weight2` are `torch.int8`, `bias1` and `bias2` are `torch.int32`, `scale` is `torch.float32`, and `offset` is `torch.float32`. The types of other parameters are divided into two cases depending on `y`.
-    - When `y` is `torch.float16`, `deq_scale` can be `torch.uint64` or `torch.int64`.
-    - When `y` is `torch.bfloat16`, `deq_scale` can be `torch.bfloat16`.
+    - When `y` is `torch.float16`, `deq_scale1` and `deq_scale2` support `torch.uint64` and `torch.int64`.
+    - When `y` is `torch.bfloat16`, `deq_scale1` and `deq_scale2` support `torch.bfloat16`.
     - The data types of `deq_scale1` and `deq_scale2` must be the same.
 
 - Fake-quantization scenarios support two parameter configurations:
@@ -137,6 +137,7 @@ Output tensor, $y$ in the formula. The data type can be `torch.float16` or `torc
 - Graph mode call
 
     ```python
+    # Use TorchAir to compile the FFN computation using two sets of weights, and display the output tensors and shapes.
     import torch
     import torch_npu
     import torchair as tng

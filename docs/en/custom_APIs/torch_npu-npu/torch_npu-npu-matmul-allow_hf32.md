@@ -45,6 +45,7 @@ The `allow_hf32` parameter is of type `bool`. Valid values are `True` and `False
 ## Example
 
 ```python
+# Query the current state, enable and disable HF32 for matmul in order, and read the actual state after each setting.
 import torch
 import torch_npu
 print(torch_npu.npu.matmul.allow_hf32)

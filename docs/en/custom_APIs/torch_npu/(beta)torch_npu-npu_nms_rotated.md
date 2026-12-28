@@ -32,7 +32,7 @@ torch_npu.npu_nms_rotated(dets, scores, iou_threshold, scores_threshold=0, max_o
 
 - **`dets`** (`Tensor`): A 2D float tensor with shape [num_boxes, 5].
 - **`scores`** (`Tensor`): A 1D float tensor with shape [num_boxes], representing a score corresponding to each box.
-- **`iou_threshold`** (`float`): Required. The IoU suppression threshold between boxes.
+- **`iou_threshold`** (`float`): Required. IoU suppression threshold between boxes. When the IoU between a candidate box and a retained higher-scoring box exceeds this value, the candidate box is suppressed.
 - **`scores_threshold`** (`float`): A scalar representing the score threshold that determines when to remove boxes, with a default value of 0.
 - **`max_output_size`** (`int`): Indicates the maximum number of boxes to select without non-maximum suppression. The default value is `-1`, meaning no constraints are applied.
 - **`mode`** (`int`): Specifies the layout type of `dets`, with a default value of 0. If `mode` is set to 0, the input values of `dets` are `x`, `y`, `w`, `h`, and `angle`. If `mode` is set to 1, the input values of `dets` are `x1`, `y1`, `x2`, `y2`, and `angle`.

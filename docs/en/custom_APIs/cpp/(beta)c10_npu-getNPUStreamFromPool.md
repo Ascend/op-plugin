@@ -31,4 +31,4 @@ c10_npu::NPUStream c10_npu::getNPUStreamFromPool(c10::DeviceIndex device = -1)
 
 ## Parameters
 
-**`device`** (`DeviceIndex`): Optional. Get the NPU device ID of the stream. The value range is valid NPU device numbers. The default value is `-1`, and -1 indicates using the current NPU device.
+**`device`** (`DeviceIndex`): Optional. NPU device ID of the stream. Defaults to `-1`, which indicates the current NPU device. If an explicit number is specified, the value range is `[0, c10_npu::device_count() - 1]`. For example, `0` indicates logical device 0.

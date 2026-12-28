@@ -103,6 +103,7 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     Example using a `torch.uint8` tensor to carry the data of `cpu_antiquantscale`.
 
     ```python
+    # Use float32 to hold packed low-bit weights. After conversion, use the weights for dequantized matrix multiplication.
     import torch
     import torch_npu
     import numpy as np
@@ -222,7 +223,8 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
     # Determine whether to convert the ND data layout to the NZ data layout
     if is_weight_nz:
         # nd to fractal_nz
-        npu_weight = torch_npu.npu_format_cast(npu_weight.npu(), 29, customize_dtype=cpu_x.dtype)
+        FRACTAL_NZ = 29
+        npu_weight = torch_npu.npu_format_cast(npu_weight.npu(), FRACTAL_NZ, customize_dtype=cpu_x.dtype)
 
     # int32 to int4pack
     weight_int4pack = torch_npu.npu_convert_weight_to_int4pack(npu_weight)
@@ -275,7 +277,8 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
 
     # Determine whether to convert the ND data layout to the NZ data layout
     if is_weight_nz:
-        npu_weight = torch_npu.npu_format_cast(npu_weight, 29, customize_dtype=torch.float16)
+        FRACTAL_NZ = 29
+        npu_weight = torch_npu.npu_format_cast(npu_weight, FRACTAL_NZ, customize_dtype=torch.float16)
     weight_packed = torch_npu.npu_convert_weight_to_int4pack(npu_weight)
 
     class MyModel(torch.nn.Module):
@@ -329,7 +332,8 @@ torch_npu.npu_convert_weight_to_int4pack(weight, inner_k_tiles=0) -> Tensor
 
     # Determine whether to convert the ND data layout to the NZ data layout
     if is_weight_nz:
-        npu_weight = torch_npu.npu_format_cast(npu_weight, 29, customize_dtype=torch.float16)
+        FRACTAL_NZ = 29
+        npu_weight = torch_npu.npu_format_cast(npu_weight, FRACTAL_NZ, customize_dtype=torch.float16)
     weight_packed = torch_npu.npu_convert_weight_to_int4pack(npu_weight)
 
     class MyModel(torch.nn.Module):

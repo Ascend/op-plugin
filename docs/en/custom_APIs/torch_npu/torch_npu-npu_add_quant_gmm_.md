@@ -154,10 +154,11 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
   - MX Quantization (MXFP4)
 
     ```python
+    # Use MXFP4 inputs and their group scales to compute the matrix multiplication, and accumulate the result into y in place.
     import torch
     import torch_npu
 
-    DEV = "npu:2"
+    DEV = "npu"
     M = 576
     N = 7168
     K = 512

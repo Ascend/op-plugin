@@ -91,6 +91,7 @@ torch_npu.npu_moe_init_routing(x, row_idx, expert_idx, active_num) -> (Tensor, T
 - Single-operator call
 
     ```python
+    # Expand input tokens into the arrangement required for expert routing based on row_idx and expert_idx.
     import torch
     import torch_npu
     x = torch.tensor([[0.1, 0.1, 0.1, 0.1], [0.2, 0.2, 0.2, 0.2],[0.3, 0.3, 0.3, 0.3]], dtype=torch.float32).to("npu")
@@ -103,6 +104,7 @@ torch_npu.npu_moe_init_routing(x, row_idx, expert_idx, active_num) -> (Tensor, T
 - Graph mode call
 
     ```python
+    # Wrap token routing expansion into a model and obtain the expanded tensors and indices in a TorchAir graph.
     import torch
     import torch_npu
     import torchair as tng

@@ -88,6 +88,7 @@ The caller must ensure that the input and its aliases remain valid and stable un
 In the Ascend 950DT standalone 8-rank environment, create the following file test.py and save it.
 
 ```python
+# Initialize an HCCL group for each rank. The examples verify sum, backward, and premul_sum, as well as graph compilation calls.
 import os
 
 import torch

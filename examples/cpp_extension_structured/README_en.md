@@ -35,15 +35,15 @@ cpp_extension_structured/
 >
 > Structured adaptation does not support forward and backward binding. You can bind the operator using Python by referring to [cpp_extension_full/module](../cpp_extension_full/module/README_en.md).
 
-1. In the operator adaptation layer C++ directory (`csrc`), structured adaptation configuration is defined in the `npu_custom.yaml` file.
+1. In the root directory of the sample project, complete the structured adaptation configuration in the `npu_custom.yaml` file.
 
-    - `func`: The operator signature exposed on the PyTorch side (ATen IR format).
+    - `func`: Required string. Specifies the operator signature exposed on the PyTorch side in ATen IR format.
 
-    - `gen_opapi`: Input tensor (such as `self` or `grad`) used to deduce the shape (`size`) and data type (`dtype`) of the output tensor.
+    - `gen_opapi`: Structured code generation configuration, represented as a mapping. The example uses `out` to describe the output; `size` and `dtype` specify the inputs that provide the shape and data type, respectively, such as `self` or `grad`.
 
-    - `exec`: Name of the underlying ACLNN call to be called.
+    - `exec`: A string field in `gen_opapi` that specifies the actual ACLNN API to call.
 
-    - `op_api`: Specifies the range of PyTorch versions that enable this operator interface. `all_version` indicates all the versions listed in the configuration.
+    - `op_api`: Configures the PyTorch version range that enables this operator interface. `all_version` indicates all versions listed in the configuration.
 
     The code sample is as follows:
 

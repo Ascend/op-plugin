@@ -146,7 +146,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
   - Ascend 950PR&950DT products: `hidden_size`, `rms_size`, and `rope_size` are determined by the actual service scenario and can be set as required. `rope_size` must be an even number, and `rms_size` + `rope_size` = `hidden_size` must be satisfied.
   <!-- end id13 -->
 
-- Quantization mode: When `k_rope_scale` and `c_kv_scale` are provided, the data type of `k_cache` and `ckv_cache` is `torch.int8`. The size of the last dimension of the cache shape must be `32` (applicable when the cache data layout is FRACTAL_NZ mode). `k_rope_scale` and `c_kv_scale` must both be provided.
+- Quantization mode: `k_rope_scale` and `c_kv_scale` must both be non-None. `k_cache` and `ckv_cache` use the quantized data types listed in their respective parameter descriptions. When the FRACTAL_NZ cache format is selected, the last dimension of the cache's physical layout is 32, and the logical shape follows the corresponding `cache_mode` in the table above.
 - Non-quantization mode: When `k_rope_scale` and `c_kv_scale` are not provided, the data type of `k_cache` and `ckv_cache` is `torch.bfloat16` or `torch.float16`.
 - Asymmetric quantization parameters: Configuring `k_rope_offset` and `c_kv_offset` is not supported on Atlas A2 products and Atlas A3 products. For the usage of Ascend 950PR&950DT products, refer to the corresponding parameter instructions.
 - Index mapping: In all `cache_mode` configurations, the values inside `index` must be unique. If duplicate values are provided, the operator behavior is undefined and unpredictable.
@@ -218,8 +218,13 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
     c_kv_scale = torch.randn([512], dtype=torch.float32).npu()
     # The remaining code remains unchanged
 
-    # Example 3: Norm
+    # Example 3: Use Norm mode. Build on Example 1 by replacing the cache and index construction.
     cache_mode = "Norm"
+    cache_length = page_size
+    k_cache = torch.ones(batch_size, 1, cache_length, 64, dtype=input_dtype).npu()
+    ckv_cache = torch.ones(batch_size, 1, cache_length, 512, dtype=input_dtype).npu()
+    k_rope_scale = None
+    c_kv_scale = None
     index_shape = (batch_size, seq_len)
     index = torch.arange(start=0, end=batch_size*seq_len, step=1, dtype=torch.int64).reshape(index_shape).npu()
     is_output_kv = False
@@ -248,6 +253,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig
     config = CompilerConfig()
+    # Preserve in-place updates to the input KV cache during graph inference.
     config.experimental_config.keep_inference_input_mutations = True
     npu_backend = tng.get_npu_backend(compiler_config=config)
 
@@ -303,8 +309,13 @@ torch_npu.npu_kv_rmsnorm_rope_cache(kv, gamma, cos, sin, index, k_cache, ckv_cac
     c_kv_scale = torch.randn([512], dtype=torch.float32).npu()
     # The remaining code remains unchanged
 
-    # Example 3: Norm
+    # Example 3: Use Norm mode. Build on Example 1 by replacing the cache and index construction.
     cache_mode = "Norm"
+    cache_length = page_size
+    k_cache = torch.ones(batch_size, 1, cache_length, 64, dtype=input_dtype).npu()
+    ckv_cache = torch.ones(batch_size, 1, cache_length, 512, dtype=input_dtype).npu()
+    k_rope_scale = None
+    c_kv_scale = None
     index_shape = (batch_size, seq_len)
     index = torch.arange(start=0, end=batch_size*seq_len, step=1, dtype=torch.int64).reshape(index_shape).npu()
     is_output_kv = False

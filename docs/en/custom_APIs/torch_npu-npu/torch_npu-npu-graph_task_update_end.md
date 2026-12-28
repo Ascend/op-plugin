@@ -50,9 +50,9 @@ import torch_npu
 
 torch.npu.set_device(0)
 
-length = [29]
-length_new = [100]
-scale = 1 / 0.0078125
+length = [29]  # Valid sequence length used during graph capture.
+length_new = [100]  # Valid sequence length used for this graph update.
+scale = 128.0  # The graph call and direct call use the same attention scaling factor.
 query = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
 key = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
 value = torch.randn(1, 32, 1, 128, dtype=torch.float16).npu()
@@ -109,6 +109,7 @@ with torch.no_grad():
     print(f"output: {output}")
     print(f"softmax_lse: {softmax_lse}")
 
+    # Compare the output replayed after the update with the direct call result for the same input.
     print(f"equal: {torch.equal(output, res[0])}")
 
 

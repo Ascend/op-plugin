@@ -150,7 +150,7 @@ Perform the following steps in the root directory of this sample to build and ru
 
 - Execute the code sample.
 
-  Modify the `--npu-arch` option in [setup.py](./setup.py) according to the Ascend AI processor architecture by referring to the [Common compilation options](https://www.hiascend.com/document/detail/en/canncommercial/850/opdevg/BishengCompiler/atlas_bisheng_10_0010.html) table. Then, run the following commands:
+  Refer to the [Common compilation options](https://www.hiascend.com/document/detail/en/canncommercial/850/opdevg/BishengCompiler/atlas_bisheng_10_0010.html) table to modify the `--npu-arch` option in [setup.py](./setup.py) according to the actual Ascend AI processor architecture. Then, run the following commands:
 
   ```bash
   python setup.py bdist_wheel

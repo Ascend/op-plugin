@@ -31,7 +31,7 @@ torch_npu.npu_add_rms_norm_v2(x1, x2, gamma, epsilon=1e-6) -> Tensor
 - **`x1`** (`Tensor`): Required input and output parameter. It corresponds to $x1$ and $RMSNorm(x)$ in the formula, where $x1$ is the first input to the Add calculation and $RMSNorm(x)$ is the final normalized output. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 1 to 8 dimensions. The data layout can be $ND$. Empty tensors are not supported.
 - **`x2`** (`Tensor`): Required input and output parameter. It corresponds to $x2$ and $x$ in the formulas, where $x2$ is the second input to the Add calculation and $x$ is the Add result. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape must be the same as that of `x1`. The data layout can be ND. Empty tensors are not supported.
 - **`gamma`** (`Tensor`): Required. Corresponds to $gamma$ in the formula, representing the scaling factor (weight) of RMSNorm. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape must be consistent with the dimensions of `x1` that need to be normalized. ND data layout is supported. Empty tensors are not supported.
-- **`epsilon`** (`float`): Optional. $epsilon$ in the formula, used to prevent division by zero when taking the reciprocal of the root mean square, with a default value of 1e-6.
+- **`epsilon`** (`float`): Optional. Corresponds to $epsilon$ in the formula. Used to prevent division by zero when taking the reciprocal of the root mean square. Must be non-negative. The default value is `1e-6`.
 
 ## Return Values
 
@@ -64,6 +64,7 @@ torch_npu.npu_add_rms_norm_v2(x1, x2, gamma, epsilon=1e-6) -> Tensor
 - Graph mode call
 
     ```python
+    # Use TorchAir to compile in-place addition and RMS normalization, and return rstd for normalization.
     import torch
     import torch_npu
     import torchair

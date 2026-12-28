@@ -30,8 +30,8 @@ torch_npu.contrib.npu_ptiou(boxes1, boxes2, mode="ptiou", is_normalized=False, n
 
 ## Parameters
 
-- **`boxes1`** (`Tensor`): Required. Predicted detection boxes with shape `(n, 4)`.
-- **`boxes2`** (`Tensor`): Required. Anchor boxes with shape `(m, 4)`.
+- **`boxes1`** (`Tensor`): Required. Predicted detection boxes with shape `(n, 4)`. Each row is in `(x1, y1, x2, y2)` order, where `(x1, y1)` and `(x2, y2)` are the top-left and bottom-right coordinates, respectively, and must satisfy `x1 < x2` and `y1 < y2`.
+- **`boxes2`** (`Tensor`): Required. Anchor boxes with shape `(m, 4)`. The coordinate order and value requirements are the same as those of `boxes1`.
 - **`mode`** (`str`): Optional. Default value is `"ptiou"`. `"ptiou"` calls `torch_npu.npu_ptiou`, `"iou"` calls `torch_npu.npu_iou`, and other values will raise a `ValueError`.
 - **`is_normalized`** (`bool`): Optional. Specifies whether the coordinate values have been normalized. Default value: `False`.
 - **`normalized_scale`** (`float`): Optional. To set the normalization scale for restoring coordinates, default value is `100`.
@@ -47,8 +47,16 @@ The example uses the default `ptiou` mode to calculate pairwise matching scores 
 ```python
 import torch
 import torch_npu
-box1 = torch.randint(0, 256, size=(32, 4)).npu()
-box2 = torch.randint(0, 256, size=(16, 4)).npu()
+
+
+def make_boxes(count):
+    top_left = torch.randint(0, 128, (count, 2))
+    size = torch.randint(1, 129, (count, 2))
+    return torch.cat((top_left, top_left + size), dim=1).to(device="npu", dtype=torch.float16)
+
+
+box1 = make_boxes(32)
+box2 = make_boxes(16)
 iou = torch_npu.contrib.npu_ptiou(box1, box2)
 ```
 

@@ -34,6 +34,7 @@ torch_npu.fast_gelu(self) -> Tensor
 Example 1:
 
 ```python
+# Print the random input and FastGELU computation result in order.
 import torch
 import torch_npu
 x = torch.rand(2).npu()
@@ -41,7 +42,7 @@ print(x)
 print(torch_npu.fast_gelu(x))
 ```
 
-Output of one run:
+The following is an example output:
 
 ```text
 tensor([0.5991, 0.4094], device='npu:0')
@@ -51,17 +52,17 @@ tensor([0.4403, 0.2733], device='npu:0')
 Example 2:
 
 ```python
+# Use FakeTensorMode to check metadata such as the output shape and device without performing NPU numerical computation.
 import torch
 import torch_npu
 from torch._subclasses.fake_tensor import FakeTensorMode
 with FakeTensorMode():
     x = torch.rand(2).npu()
-    torch_npu.fast_gelu(x)
+    print(torch_npu.fast_gelu(x))
 ```
 
-Output of one run:
+The following is an example output:
 
 ```text
-# FakeTensor Mode
 FakeTensor(..., device='npu:0', size=(2,))
 ```

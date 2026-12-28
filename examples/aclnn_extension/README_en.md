@@ -83,6 +83,7 @@ A successful test run indicates that the sample has executed correctly, and the 
 ### 1. Writing the Custom Operator YAML (Structured Description)
 
 In the `custom` section of `npu_custom.yaml`, define a strict one-to-one mapping between ATen IR and ACLNN.
+
 A YAML is considered structurally compatible if **the ACLNN API corresponding to `opapi` is semantically consistent with the ATen IR, and the adaptation layer contains no complex logic except for allocating the output tensor**.
 
 The code sample (forward + backward) is as follows:

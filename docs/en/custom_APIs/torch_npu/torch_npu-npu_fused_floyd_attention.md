@@ -46,7 +46,7 @@ torch_npu.npu_fused_floyd_attention(query_ik, key_ij, value_ij, key_jk, value_jk
 
 ## Constraints
 
-- Shape constraints:
+- In the data shapes, `B` is the batch size, `H` is the number of attention heads, `N`, `K`, and `M` are the axis lengths of node `i`, neighbor `j`, and pivot `k`, respectively, and `D` is the feature dimension of each head. The dimension constraints are as follows:
 
     B: The value range is 1–2k.
 

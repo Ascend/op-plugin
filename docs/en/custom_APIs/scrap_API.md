@@ -58,7 +58,7 @@ This document describes the deprecation list of TorchNPU custom APIs, providing 
 </tr>
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/(beta)torch_npu-npu_bmmV2.md">torch_npu.npu_bmmV2</a></p>
 </td>
-<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>This API has been deprecated. Internally, it reshapes the input tensor using <code>torch.view</code>/<code>torch.Tensor.expand</code> (1D expansion, batch dimension broadcasting), then calls <code>torch.bmm</code> or equivalent operations (BatchMatMul), and finally <code>torch.view</code> to the target shape. You can use <code>torch.bmm</code> and <code>Tensor.view()</code> APIs as replacements.</p>
+<td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.2 "><p><a name="p169771352131719"></a><a name="p169771352131719"></a>This API has been deprecated. Internally, it transforms the input tensor using <code>torch.Tensor.view</code>/<code>torch.Tensor.expand</code> (1D expansion and batch-dimension broadcasting), then calls <code>torch.bmm</code> or equivalent operations (BatchMatMul), and finally uses <code>torch.Tensor.view</code> to reshape to the target shape. You can use the <code>torch.bmm</code> and <code>Tensor.view()</code> APIs as replacements.</p>
 </td>
 </tr>
 <tr><td class="cellrowborder" valign="top" width="50%" headers="mcps1.2.3.1.1 "><p><a name="p11977252111717"></a><a name="p11977252111717"></a><a href="./torch_npu/(beta)torch_npu-npu_confusion_transpose.md">torch_npu.npu_confusion_transpose</a></p>

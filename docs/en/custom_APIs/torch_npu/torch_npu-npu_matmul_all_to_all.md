@@ -76,7 +76,6 @@ Represents the final computation result, $output$ in the formulas. The data type
     import torch_npu
     import torch.distributed as dist
     import torch.multiprocessing as mp
-    import numpy as np
 
     def run_matmul_all_to_all(rank, world_size, master_ip, master_port, x1_shape, x2_shape):
         torch_npu.npu.set_device(rank)
@@ -116,6 +115,7 @@ Represents the final computation result, $output$ in the formulas. The data type
 - Graph mode call: Only Ascend 950PR&950DT products are supported.
 
     ```python
+    # Establish an HCCL communication group on each rank and use TorchAir to compile matrix multiplication and the AllToAll exchange of result shards.
     import torch
     import torch_npu
     import torchair as tng
@@ -123,8 +123,6 @@ Represents the final computation result, $output$ in the formulas. The data type
     from torchair.configs.compiler_config import CompilerConfig
     import torch.distributed as dist
     import torch.multiprocessing as mp
-    import numpy as np
-    import pdb
 
     config = CompilerConfig()
     config.debug.graph_dump.type = 'pbtxt'

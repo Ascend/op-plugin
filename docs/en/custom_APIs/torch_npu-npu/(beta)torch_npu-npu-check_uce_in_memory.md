@@ -30,7 +30,7 @@ torch_npu.npu.check_uce_in_memory(device_id:int)
 
 ## Parameters
 
-**`device_id`** (`int`): Required. Specifies the device number to query, for example, `0` indicates device 0.
+**`device_id`** (`int`): Required. Specifies the logical NPU device number to query. The value range is `[0, torch.npu.device_count() - 1]`. For example, `0` indicates logical device 0.
 
 ## Return Values
 

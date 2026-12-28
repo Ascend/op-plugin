@@ -79,6 +79,7 @@ torch_npu.npu_grouped_dynamic_block_quant(input, group_list, *, min_scale=0.0, r
 - Graph mode call
 
     ```python
+    # Wrap grouped block quantization into a model and compile it, then display the quantized result and the scale of each block.
     import torch
     import torch_npu
     import torchair

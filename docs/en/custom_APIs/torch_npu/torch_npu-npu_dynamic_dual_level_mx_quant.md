@@ -58,7 +58,7 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
 
 - **`input`** (`Tensor`): Required. Data to be quantized, $x_i$ in the formulas. This parameter must be 1D to 7D, and the last dimension must be even. Non-contiguous tensors are supported. The data layout can be `ND`. The data type can be `torch.bfloat16` or `torch.float16`. Empty tensors are not supported.
 - **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`smooth_scale`** (`Tensor`): Optional. Functionality currently not supported (default value can be passed).
+- **`smooth_scale`** (`Tensor`): Optional. Reserved smoothing scale coefficient. The current version supports only the default value `None`.
 - **`round_mode`** (`str`): Optional. Data conversion mode, $round\_mode$ in the formula. Valid values are "rint", "round", and "floor". Default value: "rint".
 
 ## Return Values
@@ -101,6 +101,7 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
 - Graph mode call
 
     ```python
+    # Wrap two-level MX quantization into a model, compile it, and retrieve the quantized tensor and two-level scaling factors.
     import torch
     import torch_npu
     import torchair

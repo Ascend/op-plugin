@@ -193,6 +193,7 @@ torch_npu.npu_all_gather_base_mm(input, x2, hcom, world_size, *, bias=None, x1_s
 - Graph mode call
 
     ```python
+    # Compile AllGather and matrix multiplication on each rank. The outputs are the matrix multiplication result and the aggregated tensor requested by gather_output.
     import torch
     import torch_npu
     import torch.distributed as dist

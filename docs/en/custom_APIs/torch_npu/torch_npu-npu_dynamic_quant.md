@@ -53,7 +53,7 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
 - **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`smooth_scales`** (`Tensor`): Optional. Scaling tensor for `x`. The data type can be `torch.float16` or `torch.bfloat16`. The data layout can be ND. Non-contiguous tensors are supported. For shape constraints, see the Constraints section.
 - **`group_index`** (`Tensor`): Optional. Group index tensor for `smooth_scales`, valid only in MoE scenarios. The data type can be `torch.int32`. The data layout can be ND. Non-contiguous tensors are supported. `group_index` is a 1D tensor whose number of elements is the same as the first dimension of `smooth_scales`. When `group_index` is not `None`, `smooth_scales` must not be `None`.
-- **`dst_type`** (`torch.dtype` or `int`): Optional. Specifies the type of the quantized output. If `None` is passed, it is treated as `torch.int8`.
+- **`dst_type`** (`torch.dtype` or `int`): Optional. Specifies the type of quantized output. If `None` is passed, it is treated as `torch.int8`. If an `int` is passed, use the enum value of the data type. For example, `1` is equivalent to `torch.int8`.
     <!-- npu="A3,910b" id4 -->
     - Atlas A2 products and Atlas A3 products: the supported values are `torch.int8` and `torch.quint4x2`.
     <!-- end id4 -->
@@ -197,8 +197,6 @@ torch_npu.npu_dynamic_quant(input, *, smooth_scales=None, group_index=None, dst_
             [   3,   65,   29,  127,  -27,   20],
             [  -4, -127,   13,  -40,  -21,  -11]]], device='npu:0',
         dtype=torch.int8)
-    [W compiler_depend.ts:133] Warning: Warning: Device do not support double dtype now,
-    dtype cast replace with float. (function operator())
     tensor([[0.0080, 0.0422, 0.0219, 0.0132],
             [0.0176, 0.0069, 0.0093, 0.0368]], device='npu:0')
     ```

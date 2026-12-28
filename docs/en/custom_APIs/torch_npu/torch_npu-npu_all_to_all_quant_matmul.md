@@ -96,7 +96,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
 
 ## Return Values
 
-- **`y`** (`Tensor`): Final computation result, output in the formulas. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The number of dimensions is 2D, with shape `(BS/rankSize, N)`. The data layout can be ND. Non-contiguous tensors are not supported. When `y_dtype` is passed and is not undefined, the data type is determined by `y_dtype`. When `y_dtype` is the default value None or is undefined, the data type defaults to `torch.float32`, indicating high precision.
+- **`y`** (`Tensor`): Final computation result, corresponding to output in the formula. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. This parameter is 2D with shape `(BS/rankSize, N)`. The data layout can be ND. Non-contiguous tensors are not supported. The output data type is specified by `y_dtype`. If `y_dtype` is not specified or is set to `None`, the output data type is `torch.float32`.
 - **`all2all_out`** (`Tensor`): Result after AlltoAll and Permute, permutedOut in the formulas. When `all2all_out_flag` is True, the actual tensor is output, with the same data type as the computation input `x1`, 2D dimensions, shape `(BS/rankSize, H*rankSize)`, and data layout ND. Non-contiguous tensors are not supported. When `all2all_out_flag` is False, None is output.
 
 ## Constraints
@@ -219,6 +219,7 @@ torch_npu.npu_all_to_all_quant_matmul(x1, x2, hcom, world_size, *, all2all_out_f
 - Graph mode call
 
     ```python
+    # Each rank uses TorchAir to compile AllToAll and quantized matrix multiplication, and outputs the result obtained after processing the local weights on that rank.
     import torch
     import torch_npu
     import torchair as tng

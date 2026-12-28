@@ -322,6 +322,7 @@ torch_npu.npu_all_gather_quant_mm(self, x2, hcom, world_size, *, bias=None, x1_s
                 input, weight, hcomm_info, world_size,
                 gather_output=gather_output, comm_mode="aiv") # On A2/A3, add comm_mode="aiv".
             return y, gather_out
+    # Use TorchAir to compile the fused AllGather and matrix multiplication operator, selecting static or dynamic graph mode based on the parameters.
     def define_model(model, graph_type):
         import torchair
         if graph_type == 1:

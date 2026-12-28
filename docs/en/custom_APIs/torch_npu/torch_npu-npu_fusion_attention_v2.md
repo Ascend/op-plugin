@@ -210,7 +210,6 @@ Seven outputs are generated in the following types: `Tensor`, `Tensor`, `Tensor`
   - In band scenarios, `pre_tokens` and `next_tokens` must have an intersection.
   - When `sparse_mode` is set to 3, invalid row computation is automatically enabled when Sq > Skv.
   - When `sparse_mode` is set to 7 or 8, the optional parameter `pse` is not supported.
-- In the `prefix` sparse computation scenario, B must not be greater than 32. Non-compressed prefix is not supported in varlen scenarios; that is, `sparse_mode=5` is not supported.
 - When `query_rope` and `key_rope` are passed:
   - They are supported only in varlen scenarios (input_layout is TND), and `atten_mask` must be passed.
   - qRoPED must be equal to kRoPED, and D must be a multiple of 8 and less than or equal to the D of query, key, and value.
@@ -329,11 +328,12 @@ Seven outputs are generated in the following types: `Tensor`, `Tensor`, `Tensor`
     import torch_npu
 
     torch.manual_seed(0)
-    TND = (8, 2, 64)
+    TND = (8, 2, 128)
+    rope_shape = (8, 2, 64)
     query = torch.randn(TND, dtype=torch.bfloat16).npu()
-    query_rope = torch.randn(TND, dtype=torch.bfloat16).npu()
+    query_rope = torch.randn(rope_shape, dtype=torch.bfloat16).npu()
     key = torch.randn(TND, dtype=torch.bfloat16).npu()
-    key_rope = torch.randn(TND, dtype=torch.bfloat16).npu()
+    key_rope = torch.randn(rope_shape, dtype=torch.bfloat16).npu()
     value = torch.randn(TND, dtype=torch.bfloat16).npu()
     atten_mask = torch.zeros(8, 8, dtype=torch.bool).npu()
     atten_out, softmax_max, softmax_sum, softmax_out, seed, offset, numels = torch_npu.npu_fusion_attention_v2(
@@ -346,5 +346,5 @@ Seven outputs are generated in the following types: `Tensor`, `Tensor`, `Tensor`
     The output example is as follows:
 
     ```text
-    torch.Size([8, 2, 64]) torch.bfloat16
+    torch.Size([8, 2, 128]) torch.bfloat16
     ```

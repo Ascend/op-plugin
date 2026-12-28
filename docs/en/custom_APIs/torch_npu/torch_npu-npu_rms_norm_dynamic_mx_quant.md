@@ -94,7 +94,7 @@ torch_npu.npu_rms_norm_dynamic_mx_quant(x, gamma, *, beta=None, epsilon=1e-06, s
 - **`x`** (`Tensor`): Required. Input for the normalization computation, $x$ in the formulas. The shape can have 1 to 7 dimensions. The data type can be `torch.float16` or `torch.bfloat16`. The data layout must be ND. Empty tensors and non-contiguous tensors are supported. When the output `y` type is `torch.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, that is, when dst_type is 296 or 297, the last dimension of `x` must be even.
 - **`gamma`** (`Tensor`): Required. Scaling factor of RMSNorm, namely $gamma$ in the formula. The shape supports 1D and must match the last dimension of `x`. The data type must be consistent with `x` or be `torch.float32`. The data layout can be $ND$, empty tensors, and non-contiguous tensors.
 - **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
-- **`beta`** (`Tensor`): Optional. Bias tensor added to the RMSNorm result, which is the $beta$ in the formula. If provided, its shape, data type, and data format need to be consistent with `gamma`. Supports empty tensors and non-contiguous tensors.
+- **`beta`** (`Tensor`): Optional. Bias tensor added to the RMSNorm result, corresponding to $beta$ in the formula. The default value is `None`, which means no bias is added. If `beta` is provided, its shape, data type, and data layout must be consistent with those of `gamma`. Empty tensors and non-contiguous tensors are supported.
 - **`epsilon`** (`float`): Optional. Value added to the denominator to ensure numerical stability, $epsilon$ in the formulas. The data type is `double`. The default value is `1e-06`.
 - **`scale_alg`** (`int`): Optional. Calculation method of `mxscale_out`. The value can be 0 (default) or 1. When `dst_type` is 296 (`torch.float4_e2m1fn_x2`) or 297 (`torch_npu.float4_e1m2fn_x2`), only 0 is supported. When `dst_type` is 291 (`torch.float8_e5m2`) or 292 (`torch.float8_e4m3fn`), 0 and 1 are supported. The default value is `0`.
   - Value 0: Scenario 1, indicating the Open Compute Project (OCP) implementation.
@@ -144,6 +144,7 @@ torch_npu.npu_rms_norm_dynamic_mx_quant(x, gamma, *, beta=None, epsilon=1e-06, s
 - Single-operator call
 
     ```python
+    # Perform RMSNorm and dynamic MX quantization on the input, and check the quantized result, block scales, and normalization statistics.
     import torch
     import torch_npu
 
@@ -162,6 +163,7 @@ torch_npu.npu_rms_norm_dynamic_mx_quant(x, gamma, *, beta=None, epsilon=1e-06, s
 - Graph mode call
 
     ```python
+    # Wrap RMSNorm and dynamic MX quantization into a model. After compilation, check the shapes and types of the three returned tensors.
     import torch
     import torch_npu
     import torchair

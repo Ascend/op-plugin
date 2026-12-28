@@ -63,9 +63,9 @@ torch_npu.npu_group_norm_swish(input, num_groups, weight, bias, eps=1e-5, swish_
 
 - **`bias`** (`Tensor`): Required. Bias, supports 1D tensors, and the size of dimension 0 must be the same as dimension 1 of `input`. The data type can be `torch.float16`, `torch.float32`, or `torch.bfloat16`, and it needs to be consistent with `input`.
 
-- **`eps`** (`float`): Optional. Added to the variance during group normalization to improve numerical stability. The default value is `1e-5`.
+- **`eps`** (`float`): Optional. Added to the variance during group normalization to improve numerical stability. The default value is `1e-5`, and the value converted to `float32` must be non-negative and finite.
 
-- **`swish_scale`** (`float`): Optional. Scaling factor for Swish computation. The default value is `1.0`.
+- **`swish_scale`** (`float`): Optional. Scaling factor for the input of the Swish activation function. The value converted to `float32` must be finite. The default value is `1.0`, in which case the activation function is $x \cdot \mathrm{sigmoid}(x)$.
 
 ## Return Values
 

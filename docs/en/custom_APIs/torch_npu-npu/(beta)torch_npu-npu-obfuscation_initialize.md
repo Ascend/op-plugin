@@ -32,34 +32,31 @@ For the detailed deployment process of PMCC features, see the corresponding depl
 ## Prototype
 
 ```python
-torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type, model_obf_seed_id, data_obf_seed_id, thread_num, obf_coefficient) -> Tensor
+torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, *, data_type=None, model_obf_seed_id=0, data_obf_seed_id=0, thread_num=4, obf_coefficient=1.0) -> Tensor
 ```
 
 ## Parameters
 
-- **`hidden_size`** (`int`): Required. The dimension of the hidden layer, data type is `int32`, supports an input range of 1-10000, only needs a valid value when `cmd` is set to 1 or 2, otherwise, fill in 0.
-- **`tp_rank`** (`int`): Required. Tensor parallel TP Rank, data type is `int32`, supports input range 0-1024. A valid value needs to be provided only when `cmd` is set to 1 or 2. Otherwise, fill in 0.
-- **`cmd`** (`int`): Required. Command number for resource initialization. The data type is `int32`. Valid values are `1`, `2`, and `3`.
-    * `1`: Initializes resources for floating-point inference mode.
-    * `2`: Initializes resources for quantized inference mode.
-    * `3`: Releases resources.
-- **`data_type`** (`torch.dtype`): Optional. Specifies the data type of the tensor. It only needs a valid value when `cmd` is set to 1 or 2. When `cmd` is 3, this parameter has no meaningful value.
+- **`hidden_size`** (`int`): Required. Dimension of the hidden layer. The data type is `int32`, with an input range of 1-10000.
+- **`tp_rank`** (`int`): Required. Tensor parallelism TP rank. The data type is `int32`, with an input range of 0-1024.
+- **`cmd`** (`int`): Required. Resource initialization command number. The data type is `int32`. 1 indicates normal mode initialization, and 2 indicates high-precision mode initialization.
+- **`data_type`** (`torch.dtype`): Keyword argument. Specifies the data type of the tensor. During initialization, explicitly pass one of the types listed below.
     <!-- npu="310p" id3 -->
     * Atlas inference products: The data type can be `torch.float16`, `torch.float32`, or `torch.int8`.
     <!-- end id3 -->
     <!-- npu="910b" id4 -->
     * Atlas A2 products: The data type can be `torch.float16`, `torch.float32`, `torch.bfloat16`, or `torch.int8`.
     <!-- end id4 -->
-- **`model_obf_seed_id`** (`int`): Optional. The model obfuscation factor ID, used by `TA` to query the model obfuscation factor from `TEE KMC`. The data type is `int32`. It only needs to be filled with a registered valid obfuscation factor ID when `cmd` is set to 1 or 2. Otherwise, fill in 0.
-- **`data_obf_seed_id`** (`int`): Optional. The data obfuscation factor ID, used by `TA` to query the data obfuscation factor from `TEE KMC`. The data type is `int32`. It only needs to be filled with a registered valid obfuscation factor ID when `cmd` is set to 1 or 2. Otherwise, fill in 0.
-- **`thread_num`** (`int`): Optional. Number of threads used by `CA`/`TA` for obfuscation processing. The data type is `int32`. Valid values are `1`, `2`, `3`, `4`, `5`, and `6`. This parameter is required only when `cmd` is `1` or `2`. Otherwise, set it to `0`.
-- **`obf_coefficient`** (`float`): Optional. Obfuscation coefficient, supports input range 0-1, default value 1.0.
+- **`model_obf_seed_id`** (`int`): Optional. Model obfuscation factor ID, used by `TA` to query the model obfuscation factor from `TEE KMC`. The data type is `int32`. During initialization, enter a registered valid obfuscation factor ID.
+- **`data_obf_seed_id`** (`int`): Optional. Data obfuscation factor ID, used by `TA` to query the data obfuscation factor from `TEE KMC`. The data type is `int32`. During initialization, enter a registered valid obfuscation factor ID.
+- **`thread_num`** (`int`): Optional. Number of threads used by `CA`/`TA` for obfuscation processing. The data type is `int32`. Valid values are `1`, `2`, `3`, `4`, `5`, and `6`. The default value is `4`.
+- **`obf_coefficient`** (`float`): Optional. Obfuscation coefficient, specifying the proportion of input data to obfuscate. During initialization, the value range is `(0.0, 1.0]`. The default value is `1.0`, which means all input data is obfuscated.
 
 ## Return Values
 
 `Tensor`
 
-Returns a 1D tensor with shape (1) and data type `torch.int32`. When `cmd` is 1 or 2 (resource initialization), this return value represents the socket connection identifier, which is used for subsequent model obfuscation calculations and resource release. When `cmd` is 3 (resource release), the API is used to disconnect the socket connection with the obfuscation engine CA, and this return value is no longer used as the socket connection identifier.
+Returns a 1D tensor with shape `(1,)` and data type `torch.int32`, representing the socket connection identifier used for subsequent model obfuscation calculations. When releasing resources, pass this return value to [torch_npu.npu.obfuscation_finalize]((beta)torch_npu-npu-obfuscation_finalize.md).
 
 ## Example
 
@@ -71,8 +68,11 @@ import torch_npu
 def initialize_example(model_obf_seed_id, data_obf_seed_id):
     # Two registered obfuscation factor IDs passed in by the caller.
     torch.npu.set_device(0)
+    hidden_size = 3584
+    tp_rank = 0
+    cmd = 1  # Initializes normal mode.
     return torch_npu.npu.obfuscation_initialize(
-        3584, 0, 1, data_type=torch.float16,
+        hidden_size, tp_rank, cmd, data_type=torch.float16,
         model_obf_seed_id=model_obf_seed_id, data_obf_seed_id=data_obf_seed_id,
         thread_num=4, obf_coefficient=1.0,
     )

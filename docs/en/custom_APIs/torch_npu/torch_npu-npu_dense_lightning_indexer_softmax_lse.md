@@ -60,6 +60,8 @@ npu_dense_lightning_indexer_softmax_lse(query_index, key_index, weights, *, actu
 
 ## Return Values
 
+The two returned tensors have the same shape. When `layout` is `BSND`, the shape is `(B, N2index, S1)`; when `layout` is `TND`, the shape is `(N2index, T1)`.
+
 - **`softmax_max_index`**(`Tensor`): Maximum value used in the softmax calculation, $maxIndex$ in the formula. The data layout can be $ND$, and the data type can be `torch.float32`.
 - **`softmax_sum_index`**(`Tensor`): Sum used in the softmax calculation, $sumIndex$ in the formula. The data layout can be $ND$, and the data type can be `torch.float32`.
 

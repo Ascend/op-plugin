@@ -74,7 +74,7 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
     - Ascend 950PR&950DT products: The data type can be `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`.
     <!-- end id7 -->
 
-- **`row_block_size`** (`int`): Optional. Row size of a single quantization data block. Currently, only `1` is supported.
+- **`row_block_size`** (`int`): Optional. Specifies the number of rows in a single quantization data block. The default value is `1`.
 
     <!-- npu="A3,910b" id8 -->
     - Atlas A2 products and Atlas A3 products: only 1 is supported.
@@ -83,7 +83,7 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
     - Ascend 950PR&950DT products: 1, 128, 256, and 512 are supported.
     <!-- end id9 -->
 
-- **`col_block_size`** (`int`): Optional. Column size of a single quantization data block. Currently, only `128` is supported.
+- **`col_block_size`** (`int`): Optional. Specifies the number of columns in a single quantization data block. The default value is `128`.
 
     <!-- npu="A3,910b" id10 -->
     - Atlas A2 products and Atlas A3 products: only 1 or 128 is supported.
@@ -123,12 +123,13 @@ torch_npu.npu_dynamic_block_quant(x, *, min_scale=0.0, round_mode="rint", dst_ty
 - Single-operator call
 
     ```python
+    # Perform block-wise quantization on three rows of input; dst_type specifies the quantization result type. After the call, display the quantized tensor and the scale of each block.
     import torch
     import torch_npu
 
     x = torch.rand(3, 4).to("npu").to(torch.float16)
     min_scale = 0
-    dst_type = 1
+    dst_type = torch.int8
     row_block_size = 1
     col_block_size = 128
 

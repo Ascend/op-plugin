@@ -31,7 +31,7 @@ torch_npu.npu_random_choice_with_mask(x, count=256, seed=0, seed2=0) -> (Tensor,
 ## Parameters
 
 - **`x`** (`Tensor`): Required. Input tensor, data type only supports `torch.bool`.
-- **`count`** (`int`): Optional. The number of outputs, default value is `256`. If the value is 0, all non-zero elements are output.
+- **`count`** (`int`): Optional. Specifies the number of indices and valid flags in the output. The default value is `256`. `count` must be a positive integer. If the number of True elements is less than `count`, valid flags mark the excess output positions as False.
 - **`seed`** (`int`): Optional. Random seed value, the default value is `0`, the data type can be `int32` or `int64`.
 - **`seed2`** (`int`): Optional. One of the random seed values, which together with seed determines the random result. The default value is `0`, and the data type can be `int32` or `int64`.
 

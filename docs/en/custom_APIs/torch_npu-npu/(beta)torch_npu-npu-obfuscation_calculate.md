@@ -61,17 +61,30 @@ Represents the calculation result of `obfuscation_calculate`, with output data t
 import torch
 import torch_npu
 
-device = "npu:0"
-hidden_size = 3584
-num_tokens = 1024
-cmd = 1
-data_type = torch.bfloat16
-thread_num = 4
-tp_rank = 0
-hidden_states = torch.randn((num_tokens, hidden_size), dtype=torch.bfloat16, device=device)
-obf_cft = 1.0
-fd = torch_npu.npu.obfuscation_initialize(hidden_size, tp_rank, cmd, data_type=data_type, thread_num= thread_num, obf_coefficient=obf_cft)
-# param provides the hidden dimension used for the subsequent attention calculations.
-param = torch.tensor([hidden_size], dtype=torch.int32, device=device)
-x_obf_out = torch_npu.npu.obfuscation_calculate(fd, hidden_states, param, obf_coefficient=obf_cft)
+
+def calculate_example(model_obf_seed_id, data_obf_seed_id):
+    # In an environment where PMCC is deployed, pass the registered model and data obfuscation factor IDs.
+    device = "npu:0"
+    torch.npu.set_device(device)
+    hidden_size = 3584
+    num_tokens = 1024
+    tp_rank = 0
+    cmd = 1  # Initializes floating-point inference mode.
+    data_type = torch.bfloat16
+    obf_coefficient = 1.0
+    hidden_states = torch.randn(num_tokens, hidden_size, dtype=data_type, device=device)
+    # param provides the hidden dimension used by subsequent obfuscation computation.
+    param = torch.tensor([hidden_size], dtype=torch.int32, device=device)
+    fd = torch_npu.npu.obfuscation_initialize(
+        hidden_size, tp_rank, cmd, data_type=data_type,
+        model_obf_seed_id=model_obf_seed_id, data_obf_seed_id=data_obf_seed_id,
+        thread_num=4, obf_coefficient=obf_coefficient,
+    )
+    try:
+        # Return an obfuscated result with the same shape and data type as hidden_states.
+        return torch_npu.npu.obfuscation_calculate(
+            fd, hidden_states, param, obf_coefficient=obf_coefficient,
+        )
+    finally:
+        torch_npu.npu.obfuscation_finalize(fd)
 ```

@@ -32,14 +32,14 @@ torch_npu.npu_grid_assign_positive(self, overlaps, box_responsible_flags, max_ov
 
 - **`self`** (`Tensor`): Required. A tensor of type `torch.float16` or `torch.float32`, with shape `(n,)`, corresponding to `assigned_gt_inds` in the example call.
 - **`overlaps`** (`Tensor`): Required. Has the same data type as `self`, representing the IoU between `gt_bboxes` and `bboxes`, with shape `(k, n)`.
-- **`box_responsible_flags`** (`Tensor`): Required. A `torch.uint8` tensor indicating whether each box is responsible.
+- **`box_responsible_flags`** (`Tensor`): Required. Supports `torch.uint8`. The shape is `(number of candidate boxes,)`. Marks whether the corresponding candidate box participates in positive-sample assignment for the current grid.
 - **`max_overlaps`** (`Tensor`): Required. The maximum IoU between each proposal box and all ground truth boxes, with shape (num_proposals,). The data type is the same as `self`.
 - **`argmax_overlaps`** (`Tensor`): Required. The index of the ground truth box corresponding to the maximum IoU for each candidate box, with shape (number of candidate boxes,). Data type is `torch.int32`.
 - **`gt_max_overlaps`** (`Tensor`): Required. The maximum IoU between each ground truth box and all candidate boxes, with shape (number of ground truth boxes,). The data type is the same as `self`.
 - **`gt_argmax_overlaps`** (`Tensor`): Required. The index of the candidate box with the highest IoU for each ground-truth box, with shape (number of ground-truth boxes,). Data type is `torch.int32`.
 - **`num_gts`** (`int`): Required. Number of ground truth items, passed as a Python `int`.
-- **`pos_iou_thr`** (`float`): Required. The IoU threshold for positive detection boxes.
-- **`min_pos_iou`** (`float`): Required. The minimum IoU for a detection box to be considered a positive detection.
+- **`pos_iou_thr`** (`float`): Required. When the candidate box flag is valid and its maximum IoU is greater than this value, the candidate box is assigned to the corresponding ground-truth box.
+- **`min_pos_iou`** (`float`): Required. When the maximum IoU between a ground-truth box and a candidate box is greater than this value, the candidate participates in positive-sample assignment by highest IoU.
 - **`gt_max_assign_all`** (`bool`): Required. Specifies whether to assign all detection boxes that have the same highest overlap with a certain gt to that gt.
 
 ## Return Values

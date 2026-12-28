@@ -96,7 +96,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   <!-- end id15 -->
 
 - **`shared_input`** (`Tensor`): **Optional**. Output of the shared expert in MoE computation, which must be combined with the MoE expert output. Non-contiguous tensors are not supported. The data type can be `torch.bfloat16`. The data layout can be ND. This shape of this parameter is `(batch/dp, n)`, where `n` is identical to that of `scale`. The value range of `batch/dp` is [1, 2 \* 1024]. The value range of `batch` is [1, 16 \* 1024].
-- **`logit`**(`Tensor`): **Optional**. MoE experts multiply the logit size of each token and the output of matrix multiplication with that logit, then combine by index, supporting non-contiguous tensor. The data layout can be $ND$, dimension \(m,\), and `m` matches the `m` of `x`.
+- **`logit`** (`Tensor`): **Optional**. Specifies the routing weight of each token for the MoE experts, with a default value of `None`. When provided, the matrix multiplication result is first multiplied by this weight and then aggregated by index. Non-contiguous tensors are supported. The data layout is $ND$, the dimension is \(m,\), and `m` matches the `m` of `x`.
 
   <!-- npu="A3,910b" id16 -->
   - Atlas A2 products, Atlas A3 products: The data type can be `torch.float32`.
@@ -233,12 +233,14 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   - Atlas A2 products, Atlas A3 products:
 
     ```python
-    import numpy as np
+    # Quantization scenario
     import numpy as np
     import torch
     import torch_npu
     from scipy.special import softmax
 
+    # The A8W8 scenario requires converting weights to FRACTAL_NZ format. Enable internal format support first.
+    torch.npu.config.allow_internal_format = True
     m, k, n = 576, 2048, 7168
     batch = 72
     topK = 8
@@ -258,7 +260,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
 
     x_clone = torch.from_numpy(x).npu()
     weight_clone = torch.from_numpy(weight).npu()
-    weightNz = torch_npu.npu_format_cast(weight_clone, 29)
+    FRACTAL_NZ = 29
+    weightNz = torch_npu.npu_format_cast(weight_clone, FRACTAL_NZ)
     scale_clone = torch.from_numpy(scale).npu()
     pertoken_scale_clone = torch.from_numpy(pertoken_scale).npu()
     group_list_clone = torch.from_numpy(group_list).npu()
@@ -334,7 +337,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     weight_clone = torch.randint(-128, 127, (group_num, k, n), dtype=torch.int8).npu()
     # w transpose
     # weight_clone = weight_clone.transpose(1,2)
-    weightNZ_clone = torch_npu.npu_format_cast(weight_clone, 29)
+    FRACTAL_NZ = 29
+    weightNZ_clone = torch_npu.npu_format_cast(weight_clone, FRACTAL_NZ)
     scale_clone = torch.randint(low=0, high=256, size=(group_num, 1, n), dtype=torch.float32).npu()
     pertoken_scale_clone = (torch.rand(m, dtype=torch.float32) * 256).npu()
     group_list_clone = torch.tensor([m//2, m//2], dtype=torch.int64).npu()
@@ -427,7 +431,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     row_index = torch.randint(low=row_index_range[0], high=row_index_range[1], size=(m,), dtype=torch.int64)
     group_list = torch.Tensor([32, 32, 32, 32]).to(torch.int64)
     weight_npu = weight.npu()
-    weight_npu = torch_npu.npu_format_cast(weight_npu, 29, customize_dtype=torch.float8_e4m3fn,
+    FRACTAL_NZ = 29
+    weight_npu = torch_npu.npu_format_cast(weight_npu, FRACTAL_NZ, customize_dtype=torch.float8_e4m3fn,
                                                 input_dtype=torch_npu.float4_e2m1fn_x2)
     # npu
     x_npu = x.npu()
@@ -451,7 +456,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
   - Atlas A2 products, Atlas A3 products:
 
     ```python
-    import numpy as np
+    # Quantization scenario
     import numpy as np
     import torch
     import torch_npu
@@ -459,6 +464,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     from scipy.special import softmax
     from torchair.configs.compiler_config import CompilerConfig
 
+    # The A8W8 scenario requires converting weights to FRACTAL_NZ format. Enable internal format support first.
+    torch.npu.config.allow_internal_format = True
     config = CompilerConfig()
     npu_backend = tng.get_npu_backend(compiler_config=config)
 
@@ -490,7 +497,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
 
     x_clone = torch.from_numpy(x).npu()
     weight_clone = torch.from_numpy(weight).npu()
-    weightNz = torch_npu.npu_format_cast(weight_clone, 29)
+    FRACTAL_NZ = 29
+    weightNz = torch_npu.npu_format_cast(weight_clone, FRACTAL_NZ)
     scale_clone = torch.from_numpy(scale).npu()
     pertoken_scale_clone = torch.from_numpy(pertoken_scale).npu()
     group_list_clone = torch.from_numpy(group_list).npu()
@@ -532,11 +540,13 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
             logit=logit, row_index=row_index, shared_input_offset=shared_input_offset, output_bs=output_bs, group_list_type=group_list_type,
                 x_dtype=x_dtype, w_dtype=w_dtype, scale_dtype=scale_dtype, pertoken_scale_dtype=pertoken_scale_dtype)
             return output
-    m, k, n = 72, 32, 7168
+    # k and n are the logical dimensions of FP4 data.
+    m, k, n = 72, 64, 7168
     batch = 72
     topK = group_num = 1
-    scale_clone = torch.full((group_num, n, k//64, 2), 1, dtype=torch.int8).npu()
-    pertoken_scale_clone = torch.full((m, k//64, 2), 1, dtype=torch.int8).npu()
+    scale_blocks = k // 64
+    scale_clone = torch.full((group_num, n, scale_blocks, 2), 1, dtype=torch.int8).npu()
+    pertoken_scale_clone = torch.full((m, scale_blocks, 2), 1, dtype=torch.int8).npu()
     group_list = np.array([batch] * group_num, dtype=np.int64)
     shared_input = np.random.normal(0, 0.1, (batch // 4, n)).astype(np.float32)
     logit_ori = np.random.normal(0, 0.1, (batch, group_num)).astype(np.float32)
@@ -545,7 +555,7 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     logit = logit.reshape(m)
     row_index = (np.argsort(routing.reshape(-1)) // topK).astype(np.int64)
     x_clone = torch.randint(1, 2, (m, k // 2), dtype=torch.uint8).npu()
-    weight_clone = torch.randint(1, 2, (group_num, n // 2, k), dtype=torch.uint8).npu()
+    weight_clone = torch.randint(1, 2, (group_num, n, k // 2), dtype=torch.uint8).npu()
     group_list_clone = torch.from_numpy(group_list).npu()
     shared_input_clone = torch.from_numpy(shared_input).to(torch.bfloat16).npu()
     logit_clone = torch.from_numpy(logit).npu()
@@ -595,7 +605,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     weight_clone = torch.randint(-128, 127, (group_num, k, n), dtype=torch.int8).npu()
     # w transpose
     # weight_clone = weight_clone.transpose(1,2)
-    weightNZ_clone = torch_npu.npu_format_cast(weight_clone, 29)
+    FRACTAL_NZ = 29
+    weightNZ_clone = torch_npu.npu_format_cast(weight_clone, FRACTAL_NZ)
     scale_clone = torch.randint(low=0, high=256, size=(group_num, 1, n), dtype=torch.float32).npu()
     pertoken_scale_clone = (torch.rand(m, dtype=torch.float32) * 256).npu()
     group_list_clone = torch.tensor([m//2, m//2], dtype=torch.int64).npu()
@@ -728,7 +739,8 @@ torch_npu.npu_grouped_matmul_finalize_routing(x, w, group_list, *, scale=None, b
     shared_input_npu = shared_input.npu()
     row_index_npu = row_index.npu()
     group_list_npu = group_list.npu()
-    weight_npu = torch_npu.npu_format_cast(weight_npu, 29, customize_dtype=torch.float8_e4m3fn,
+    FRACTAL_NZ = 29
+    weight_npu = torch_npu.npu_format_cast(weight_npu, FRACTAL_NZ, customize_dtype=torch.float8_e4m3fn,
                 input_dtype=torch_npu.float4_e2m1fn_x2)
     model = NetPTA().npu()
     if mode == 1:

@@ -55,6 +55,7 @@ For example, divide the input equally along the last dimension, then apply SiLU 
 - Graph mode call: Applicable only to Ascend 950PR&950DT products.
 
     ```python
+    # Compile the SwiGLU gating computation with TorchAir, pass NPU tensors to the model, and display the output.
     import torch
     import torch_npu
     import torchair

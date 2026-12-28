@@ -17,9 +17,6 @@
 - **Function**: This API must be used together with [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). It returns data along the reverse path of the data collected by the `npu_moe_distribute_dispatch_v2` operator.
     - Data aggregation is supported: reduce_scatterv communication is performed first, then alltoallv communication, and finally the received data is aggregated (multiplied by weights and added).
     - Special expert scenarios (zero expert, copy expert, and const expert) are supported. Together with `assist_info_for_combine` of dispatch_v2, more efficient all-rank synchronization is achieved.
-    <!-- npu="950" id74 -->
-    - The Ascend 950DT products support a maximum topK of 32 in non-layered scenarios (with `comm_alg` using the default value).
-    <!-- end id74 -->
 
 - **Formulas**:
     - Data aggregation:
@@ -295,7 +292,7 @@ torch_npu.npu_moe_distribute_combine_v2(expand_x, expert_ids, assist_info_for_co
     - Atlas A3 products: This parameter is not supported currently. Use the default value.
     <!-- end id48 -->
     <!-- npu="950" id75 -->
-    - Ascend 950DT products: The default value is `""`, which uses UB Memory communication. Starting from CANN 9.3.0, set this parameter to `"hierarchy"` to use hierarchical communication with intra-server UB Memory and inter-server RoCE. The value must match `comm_alg` of the paired Dispatch.
+    - Ascend 950DT products: The default value is `""`, which uses UB Memory communication. Starting from CANN 9.3.0, this parameter can be set to `"hierarchy"`. It does not support `"fullmesh_v1"` or `"fullmesh_v2"`: fullmesh templates are configured only on the paired Dispatch side. When the paired Dispatch is configured with `comm_alg` as `"fullmesh_v1"` or `"fullmesh_v2"`, this API still uses the default empty `comm_alg`.
     <!-- end id75 -->
 
 - **`zero_expert_num`** (`int`): **Optional**. Number of zero experts.
@@ -351,7 +348,7 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
 
 - This API supports graph mode. `npu_moe_distribute_dispatch_v2` and `npu_moe_distribute_combine_v2` must be used together.
 - Element values inside the `assist_info_for_combine`, `ep_recv_counts`, `tp_recv_counts`, and `expand_scales` tensors output by `npu_moe_distribute_dispatch_v2` can vary across different product models, communication algorithms, or software versions. When using this API, pass these tensors directly to the corresponding parameters of `npu_moe_distribute_combine_v2`. Other service logic of the model must not depend on them.
-- Values of the `group_ep`, `ep_world_size`, `moe_expert_num`, `group_tp`, `tp_world_size`, `expert_shard_type`, `shared_expert_num`, `shared_expert_rank_num`, and `global_bs` parameters must remain identical across all ranks during the API execution process. In addition, the values of `group_ep`, `ep_world_size`, `group_tp`, `tp_world_size`, `expert_shard_type`, and `global_bs` must also remain identical across different layers in the network and must match the corresponding parameters in [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md).
+- The values of the `group_ep`, `ep_world_size`, `moe_expert_num`, `group_tp`, `tp_world_size`, `expert_shard_type`, `shared_expert_num`, `shared_expert_rank_num`, `global_bs`, and `comm_alg` parameters must remain identical across all ranks during the API call. In addition, the values of `group_ep`, `ep_world_size`, `group_tp`, `tp_world_size`, `expert_shard_type`, `global_bs`, and `comm_alg` must also remain identical across different layers in the network and must match the corresponding parameters in [torch_npu.npu_moe_distribute_dispatch_v2](torch_npu-npu_moe_distribute_dispatch_v2.md). When the paired Dispatch API configures `comm_alg` as `"fullmesh_v1"` or `"fullmesh_v2"` (supported only by Dispatch), this API still uses the default empty `comm_alg`; this difference is part of the paired use convention.
 
 <!-- npu="A3" id56 -->
 - Atlas A3 products: In this scenario, a single rank contains dual dies. Therefore, "this rank" in the parameter description indicates a single die.
@@ -359,7 +356,7 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
 - moe\_expert\_num + zero\_expert\_num + copy\_expert\_num + const\_expert\_num < MAX\_INT32.
 - Variables used in parameter tensor shapes:
     - `A`: Maximum number of tokens that can be received by the current rank. The value range is as follows:
-        - For shared experts: `A = BS * ep_world_size * shared_expert_num/shared_expert_rank_num`.
+        - For shared experts, let ranks_per_shared_expert = shared_expert_rank_num / shared_expert_num and max_bs = (BS when `global_bs` is 0; otherwise global_bs / ep_world_size). The following must be satisfied: A >= max_bs * ((ep_world_size + ranks_per_shared_expert - 1) / ranks_per_shared_expert).
         - For MoE experts, when `global_bs` is `0`: `A >= BS * ep_world_size * min(local_expert_num, K)`. When `global_bs` is not `0`: `A >= global_bs * min(local_expert_num, K)`.
 
     - `H`: Hidden layer size.
@@ -385,7 +382,7 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
     - `K`: Number of top-K experts selected. The value range is 0 < `K` <= 16, and the condition 0 < `K` <= `moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num` must be satisfied.
 
         <!-- npu="950" id73 -->
-        - Ascend 950DT products: In non-hierarchical scenarios (where `comm_alg` uses the default value), the range is 0 < K ≤ 32.
+        - Ascend 950DT products: 0 < K <= 32 is supported in non-hierarchical scenarios without fusing AddRmsNorm; other scenarios support 0 < K <= 16. When K > 16, the paired Dispatch must use the `fullmesh_v2` template, and you are advised to explicitly set `comm_alg="fullmesh_v2"`.
         <!-- end id73 -->
     - `server_num`: Number of server nodes. Valid values are `2`, `4`, or `8`.
 
@@ -421,7 +418,12 @@ Processed tokens. This parameter must be 2D with shape `(BS, H)`. The data type 
         - The alignment functions are defined as follows: 480Align512(x) = ((x+480-1)/480) \* 512, Align512(x) = ((x+512-1)/512) \* 512, and Align32(x) = ((x+32-1)/32) \* 32.
     <!-- end id64 -->
     <!-- npu="950" id65 -->
-    - Ascend 950DT products: The value must be >=2 and must satisfy >= 2\*(local_expert_num\*max_bs\*ep_world_size\*Align512(Align32(2\*H)+64)+(K+shared_expert_num)\*max_bs\*Align512(2\*H)) + 1024 \* 1024 \* 10, where 480Align512(x) = ((x+480-1)/480)\*512, Align512(x) = ((x+512-1)/512)\*512, and Align32(x) = ((x+32-1)/32)\*32.
+    - Ascend 950DT products: The value must be >= 2. Each communication domain occupies one group of memory of 2 \* HCCL\_BUFFSIZE, where the first 1 MB is the status area, and the data window must also reserve an ep\_world\_size \* 1 KB rank offset area. The following constraints must be satisfied:
+        - When the paired Dispatch API sets `comm_alg` to "fullmesh\_v1" (this API uses the default empty `comm_alg`): 2 \* HCCL\_BUFFSIZE \* 1 MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1 KB + 1 MB.
+        - When the paired Dispatch API sets `comm_alg` to "fullmesh\_v2" or "" (this API uses the default empty `comm_alg`): 2 \* HCCL\_BUFFSIZE \* 1 MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*480Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1 KB + 1 MB.
+        - When the Dispatch API's `comm_alg` is "", the fullmesh\_v2 template is used by default.
+        - Where 480Align512(x) = ((x+480-1)/480)\*512, Align512(x) = ((x+512-1)/512)\*512, and Align32(x) = ((x+32-1)/32)\*32.
+        - When the paired Dispatch API has `quant_mode` set to 0 (non-quantized) and valid data is passed in `scales`, the length of each token in the formulas is max(Align32(2\*H)+44, Align32(Align32(2\*H)+4\*H)+16), aligned to 512 B for fullmesh\_v1 or 480 B for fullmesh\_v2.
     <!-- end id65 -->
 
 <!-- npu="910b" id66 -->

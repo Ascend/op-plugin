@@ -33,7 +33,7 @@ torch_npu.npu_indexing(self, begin, end, strides, begin_mask=0, end_mask=0, elli
 - **`self`** (`Tensor`): Required. The input tensor.
 - **`begin`** (`List[int]`): Required. The index of the first value to be selected.
 - **`end`** (`List[int]`): Required. The end index (not inclusive), meaning the index range is left-closed and right-open `[begin, end)`.
-- **`strides`** (`List[int]`): Required. Index increments.
+- **`strides`** (`List[int]`): Required. Gives the slice strides in the order of the input tensor dimensions. A stride cannot be `0`. For example, `[1, 1]` selects elements one by one in both dimensions.
 - **`begin_mask`** (`int`): Optional. A bitmask where bit "i" being "1" means to ignore the value of the i-th element in begin, and that dimension is taken from the starting position to the maximum range. Default value is `0`.
 - **`end_mask`** (`int`): Optional. A bitmask where a bit "i" set to 1 means to ignore the value of the i-th element in end, taking the full range for that dimension. Default value is `0`.
 - **`ellipsis_mask`** (`int`): Optional. A bit mask where bit 'i' being '1' means that the 'i-th' position is actually an ellipsis. Default value is `0`.

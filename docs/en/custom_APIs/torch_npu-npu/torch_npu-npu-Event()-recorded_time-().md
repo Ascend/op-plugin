@@ -48,4 +48,5 @@ event = torch_npu.npu.Event(enable_timing=True)
 # First record the Event with timing enabled, then read its recorded timestamp (microseconds).
 event.record()
 res = event.recorded_time()
+print(res)  # Integer timestamp in microseconds.
 ```

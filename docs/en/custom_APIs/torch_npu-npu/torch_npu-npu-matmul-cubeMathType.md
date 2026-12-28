@@ -53,16 +53,21 @@ Returns `None` when not set, and returns the `CubeMathType` enum type when set.
 ## Example
 
 ```python
->>>import torch
->>>import torch_npu
->>>from torch_npu.npu import CubeMathType
->>>print(torch_npu.npu.matmul.cube_math_type)
-None
+# Read the current matrix multiplication computation mode, set the enum value, and print its integer representation.
+import torch
+import torch_npu
+from torch_npu.npu import CubeMathType
+print(torch_npu.npu.matmul.cube_math_type)
+torch_npu.npu.matmul.cube_math_type = CubeMathType.USE_HF32
+print(int(torch_npu.npu.matmul.cube_math_type))
+torch_npu.npu.matmul.cube_math_type = CubeMathType.KEEP_DTYPE
+print(int(torch_npu.npu.matmul.cube_math_type))
+```
 
->>>torch_npu.npu.matmul.cube_math_type = CubeMathType.USE_HF32
->>>print(int(torch_npu.npu.matmul.cube_math_type))
+The following is an example output:
+
+```text
+None
 3
->>>torch_npu.npu.matmul.cube_math_type = CubeMathType.KEEP_DTYPE
->>>print(int(torch_npu.npu.matmul.cube_math_type))
 0
 ```

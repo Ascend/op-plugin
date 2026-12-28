@@ -100,11 +100,10 @@ The data type and shape must be the same as those of `self`. The data layout can
 - Graph mode call
 
     ```python
+    # Wrap GELU into a model and compile it with TorchAir, then check the compiled activation output.
     # Configure graph capture
-    import os
     import torch
     import torch_npu
-    import numpy as np
     import torch.nn as nn
     import torchair as tng
     from torchair.configs.compiler_config import CompilerConfig

@@ -25,7 +25,7 @@
   $$
 
   $$
-  \operatorname{RMSNorm}(x_i)=\frac{x_i}{\operatorname{RMS}(\mathbf{x})} gamma_i, \quad \text { where } \operatorname{RMS}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+epsilon}
+  \operatorname{RMSNorm}(x_i)=\frac{x_i}{\operatorname{RMS}(\mathbf{x})} \gamma_i, \quad \text { where } \operatorname{RMS}(\mathbf{x})=\sqrt{\frac{1}{n} \sum_{i=1}^n x_i^2+\epsilon}
   $$
 
 ## Prototype
@@ -38,8 +38,8 @@ torch_npu.npu_add_rms_norm(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor, Ten
 
 - **`x1`** (`Tensor`): Required. First input for Add computation, $x1$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are not supported. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`. The shape must have 1 to 8 dimensions.
 - **`x2`** (`Tensor`): Required. Second input for Add computation, $x2$ in the formulas. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are not supported. The data type can be `torch.float32`, `torch.float16`, or `torch.bfloat16`. The shape must have 1 to 8 dimensions.
-- **`gamma`** (`Tensor`): Required. Scaling factor (weight) of RMSNorm, $gamma$ in the formula. The data layout can be $ND$, supports empty tensors, and supports non-contiguous tensors. The data type is consistent with that of `x1`, and the shape must match the dimension of `x1` that needs normalization.
-- **`epsilon`** (`float`): Optional. Value added to the denominator to ensure numerical stability, $epsilon$ in the formulas. The default value is `1e-6`.
+- **`gamma`** (`Tensor`): Required. Scaling factor (weight) of RMSNorm, corresponding to $\gamma$ in the formula. The data layout can be $ND$, empty tensors and non-contiguous tensors are supported. The data type must be the same as that of `x1`, and the shape must match the dimensions of `x1` that require normalization.
+- **`epsilon`** (`float`): Optional. Value added to the denominator to ensure numerical stability, corresponding to $\epsilon$ in the formula. The default value is `1e-6`.
 
 ## Return Values
 
@@ -83,6 +83,7 @@ torch_npu.npu_add_rms_norm(x1, x2, gamma, epsilon=1e-06) -> (Tensor, Tensor, Ten
 - Graph mode call
 
     ```python
+    # Compile tensor addition and RMSNorm. Return the normalized output, rstd, and the summed tensor.
     import torch
     import torch_npu
     import torchair

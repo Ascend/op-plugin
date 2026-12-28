@@ -34,12 +34,12 @@ Resets the flag set when the `record` task completes in Event reuse scenarios.
 ## Prototype
 
 ```python
-torch_npu.npu.ExternalEvent().reset(stream) -> None
+torch_npu.npu.ExternalEvent().reset(stream=None) -> None
 ```
 
 ## Parameters
 
-**`stream`** (`torch_npu.npu.Stream`): Required. Specifies the stream used to deliver the event reset task.
+**`stream`** (`torch_npu.npu.Stream`): Optional. Specifies the stream used to deliver the event reset task. The default value is `None`, which means using the current NPU stream.
 
 ## Return Values
 

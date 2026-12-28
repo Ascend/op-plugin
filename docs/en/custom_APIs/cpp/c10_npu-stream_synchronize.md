@@ -38,6 +38,7 @@ None
 ## Example
 
 ```cpp
+// Obtain the NPU stream for the current device and wait for all submitted tasks on the stream to complete.
 auto stream = c10_npu::getCurrentNPUStream();
 c10_npu::stream_synchronize(stream.stream());
 ```

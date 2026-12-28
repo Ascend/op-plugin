@@ -37,4 +37,4 @@ at::Tensor npu_dropout_gen_mask(const at::Tensor &self, at::IntArrayRef size, do
 - **`seed`** (`int64_t`): The seed for the random number, affects the generated random number sequence.
 - **`offset`** (`int64_t`): The offset of the random number, affecting the position of the generated random number sequence.
 - **`parallel`** (`bool`): Optional. Generates masks on the secondary stream when `true`; uses the current stream when `false`. Defaults to `true` if not specified.
-- **`sync`** (`bool`): Optional. Synchronizes with the original computation flow when `parallel` and `sync` are `true`. Defaults to `false` if not specified.
+- **`sync`** (`bool`): Optional. Defaults to `false` if not specified. This parameter is read only when `parallel` is `true`. If set to `true`, synchronizes the original computation stream; if set to `false`, no such synchronization is performed.

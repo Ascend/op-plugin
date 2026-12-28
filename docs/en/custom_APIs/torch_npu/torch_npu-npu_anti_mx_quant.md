@@ -56,13 +56,16 @@ Dequantization result. The data type is specified by `dst_type` and can be `torc
 - Single-operator call
 
     ```python
+    # The first method manually constructs quantized values and scales, and the second uses the output of dynamic MX quantization. `src_type` specifies the quantization input type, and `dst_type` specifies the dequantization result type.
     import torch
     import torch_npu
 
     def anti_mx_quant_test(x_dtype, dst_type, src_type):
         # method 1: generate inputs manually
         x = torch.randn((16, 128), dtype=torch.float32).to(dtype=torch.float8_e5m2).npu()
-        mxscale = torch.randint(120, 140, (16, 2, 2), dtype=torch.float32).to(dtype=torch.float8_e8m0fnu).npu()
+        # Generate E8M0 exponent encodings around 127. 127 represents a scale of 1; each increment doubles the scale.
+        scale_bytes = torch.randint(120, 140, (16, 2, 2), dtype=torch.uint8).npu()
+        mxscale = scale_bytes.view(torch.float8_e8m0fnu)
         y = torch_npu.npu_anti_mx_quant(x, mxscale, axis=-1, dst_type=dst_type, src_type=src_type)
         print("AntiMxQuant result:")
         print("x:\n", x.cpu())

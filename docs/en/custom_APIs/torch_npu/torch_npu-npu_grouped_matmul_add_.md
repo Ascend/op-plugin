@@ -50,6 +50,8 @@ Returns the `self` tensor itself, representing the final result matrix obtained 
 - This API supports only single-operator mode.
 - Variables used in the shape description:
   - g: Number of groups, in the range 1 to 1024.
+- M and N: number of rows and columns, respectively, of each group's matrix multiplication result.
+- K: length of the grouped axis of the two input matrices. Each group performs matrix multiplication along its corresponding segment.
   - Each dimension of the `x` and `weight` matrices, after 32-byte alignment, must be less than the maximum value of `torch.int32`, 2147483647.
 
 ## Example

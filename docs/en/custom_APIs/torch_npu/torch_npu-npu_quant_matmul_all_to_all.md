@@ -54,25 +54,25 @@ torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, bias=None, x1_sc
 - **`bias`** (`Tensor`): **Optional**. Bias accumulated after the matrix multiplication, $bias$ in the formulas. The data type can be `torch.float32`. The number of dimensions can only be 1D, with shape `(H2)`. The data layout can be ND.
 - **x1\_scale**(`Tensor`): **Optional**. Quantization coefficient of the left matrix, $x1Scale$ in the formula. In the K-C quantization scenario, the data type can be `torch.float32`, dimension 1D, shape \(BS\), and the data layout can be $ND$. In the MX quantization scenario, the data type can be `torch.float8_e8m0fnu`, dimension 3D, shape \(BS, ceil\(H1/64\), 2\), and the data layout can be $ND$.
 - **x2\_scale**(`Tensor`): **Optional**. Quantization coefficient of the right matrix, $x2Scale$ in the formula. In the K-C quantization scenario, the data type can be `torch.float32`, dimension 1D, shape \(H2\), and the data layout can be $ND$. In MX quantization scenarios, the data type can be `torch.float8_e8m0fnu`, dimension 3D, shape \(H2, ceil\(H1/64\), 2\), and the data layout can be $ND$.
-- **`common_scale`** (`Tensor`): **Optional**. Quantization coefficient for low-bit communication. Reserved parameter. In the current version, pass the default value.
-- **`x1_offset`** (`Tensor`): **Optional**. Quantization bias of the left matrix. Reserved parameter. In the current version, pass the default value.
-- **`x2_offset`** (`Tensor`): **Optional**. Quantization bias of the right matrix. Reserved parameter. In the current version, pass the default value.
-- **`x1_quant_mode`** (`int`): **Optional**. Indicates the quantization method of the left matrix. The current version supports configuration as 3 and 6, which represent per-token quantization and MX quantization, respectively.
-- **`x2_quant_mode`** (`int`): **Optional**. Indicates the quantization method of the right matrix. The current version supports `2` and `6`, which respectively represent per-channel quantization and MX quantization.
-- **`common_quant_mode`** (`int`): **Optional**. Quantization method for low-bit communication. Reserved parameter. In the current version, pass the default value.
+- **`common_scale`** (`Tensor`): **Optional**. Quantization coefficient for low-bit communication. Reserved parameter. Use the default value `None`.
+- **`x1_offset`** (`Tensor`): **Optional**. Quantization offset of the left matrix. Reserved parameter. Use the default value `None`.
+- **`x2_offset`** (`Tensor`): **Optional**. Quantization offset of the right matrix. Reserved parameter. Use the default value `None`.
+- **`x1_quant_mode`** (`int`): **Optional**. Specifies the quantization mode of the left matrix. 3 indicates per-token quantization, and 6 indicates MX quantization.
+- **`x2_quant_mode`** (`int`): **Optional**. Specifies the quantization mode of the right matrix. 2 indicates per-channel quantization, and 6 indicates MX quantization.
+- **`common_quant_mode`** (`int`): **Optional**. Specifies the quantization mode for low-bit communication. Reserved parameter. Use the default value `None`.
 - **`group_sizes`** (`List[int]`): **Optional**. Used to set the quantization group sizes in three directions for Matmul computation. It needs to be configured in the MX quantization scenario, while in the K-C quantization scenario the default value can be used and configuration will not take effect.
     - When it is not None, only a 3-element list is supported, in the form [group_m, group_n, group_k], representing the quantization grouping on the m, n, and k dimensions respectively. For example, group_m indicates that group_m values on the m dimension correspond to one quantization parameter.
     - When one or more of [group_m, group_n, group_k] are 0, the API resets the value based on the input shapes of `x1`, `x2`, `x1_scale`, and `x2_scale`. Calculation principle: if group_m=0, the quantization group value in the m direction is inferred by the API. The inference formula is group_m=m/scale_m (m must be divisible by scale_m), where m is the m in the shape of `x1` and scale_m is the m in the shape of pertoken_scale. The n and k directions are similar.
     - **In the MX quantization scenario, this value needs to be set to [1, 1, 32]**, or, if it can be inferred, ensure that the inferred value is [1, 1, 32].
 
 - **`all2all_axes`** (`List[int]`): **Optional**. Direction of the AlltoAll and Permute data exchange. It can be empty or `[-1, -2]`, indicating that the Matmul result is converted from `(BS, H2)` to `(BS*rankSize, H2/rankSize)`.
-- **`comm_quant_dtype`** (`int`): **Optional**. Quantization data type for low-bit communication. Reserved parameter. In the current version, pass the default value.
+- **`comm_quant_dtype`** (`int`): **Optional**. Specifies the quantized data type for low-bit communication. Reserved parameter. Use the default value `None`.
 - **`x1_dtype`** (`int`): **Optional**. Data type of the input left matrix. For data types not natively supported by PyTorch (such as `torch_npu.float4_e2m1fn_x2`), the data type must be configured by using this parameter.
 - **`x2_dtype`** (`int`): **Optional**. Data type of the input right matrix. For data types not natively supported by PyTorch (such as `torch_npu.float4_e2m1fn_x2`), the data type must be configured by using this parameter.
 - **`x1_scale_dtype`** (`int`): **Optional**. Data type of the quantization coefficient of the input left matrix. In the MX quantization scenario, `torch.float8_e8m0fnu` can be passed to explicitly specify the logical data type of the quantization coefficient.
 - **`x2_scale_dtype`** (`int`): **Optional**. Data type of the quantization coefficient of the input right matrix. In the MX quantization scenario, `torch.float8_e8m0fnu` can be passed to explicitly specify the logical data type of the quantization coefficient.
-- **`output_scale_dtype`** (`int`): **Optional**. Data type of the output quantization coefficient. Reserved parameter. In the current version, pass the default value.
-- **`comm_scale_dtype`** (`int`): **Optional**. Data type of the low-bit communication quantization coefficient. Reserved parameter. In the current version, pass the default value.
+- **`output_scale_dtype`** (`int`): **Optional**. Data type of the output quantization coefficient. Reserved parameter. Use the default value `None`.
+- **`comm_scale_dtype`** (`int`): **Optional**. Data type of the quantization coefficient for low-bit communication. Reserved parameter. Use the default value `None`.
 - **`y_dtype`** (`int`): **Optional**. Output data type. The value is 5 (`torch.float16`), 6 (`torch.float32`), or 15 (`torch.bfloat16`).
 - **`comm_mode`** (`str`): **Optional**. Communication engine mode. The default value is `None`. The value can be `None`, `ai_cpu`, or `ccu`. When `None` is passed, `ai_cpu` communication is used.
 
@@ -103,7 +103,8 @@ Represents the final calculation result, output in the formula. The data type ca
   - `6`: MX quantization
   - `7`: Per-token dynamic quantization
 
-- The current combinations of `x1_quant_mode` and `x2_quant_mode` only support [3, 2] and [6, 6], which represent K-C quantization and MX quantization, respectively.
+- The combinations of `x1_quant_mode` and `x2_quant_mode` support `[3, 2]` (K-C quantization) and `[6, 6]` (MX quantization). CANN 9.0.0's `aclnnQuantMatmulAlltoAll` already supports both combinations.
+- When `comm_mode` is `ai_cpu` or `ccu`, the API calls `aclnnQuantMatmulAlltoAllV2` to select the communication engine. CANN 9.1.0 provides this operator. If the paired operator package provides only `aclnnQuantMatmulAlltoAll`, use the default value `comm_mode=None`.
 - In MX quantization scenarios, `x2` must be transposed (that is, using the .t\(\) method), and the transposed shape must satisfy \(H1, H2\).
 - In the MX quantization scenario, when the inputs `x1` and `x2` are `torch_npu.float4_e2m1fn_x2`, it is necessary to ensure that ceil(H1/32) is even, and H1 is even.
 - In the current scenario, `x1_scale` and `x2_scale` must be passed and cannot be None.
@@ -209,6 +210,7 @@ Represents the final calculation result, output in the formula. The data type ca
 - Graph mode call
 
     ```python
+    # Use TorchAir to compile quantized matrix multiplication and AllToAll operations on each rank. Each process obtains its HCCL identifier from its own communication group.
     import torch
     import torch_npu
     import torchair as tng
@@ -228,11 +230,11 @@ Represents the final calculation result, output in the formula. The data type ca
             "fp32": np.float32,
             "fp64": np.float64,
             "int64": np.int64,
-            "uint64": np.int64,
+            "uint64": np.uint64,
             "int32": np.int32,
-            "uint32": np.int32,
+            "uint32": np.uint32,
             "int16": np.int16,
-            "uint16": np.int16,
+            "uint16": np.uint16,
             "int8": np.int8,
             "uint8": np.uint8,
             "int4": int4,

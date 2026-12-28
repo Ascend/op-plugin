@@ -65,6 +65,9 @@
       shared\_exp = \begin{cases} ceil(log_2(max_i(|V_i|))) - emax, & \text{if the first one or two high bits of the mantissa are 1 and the mantissa is not all 0} \\ floor(log_2(max_i(|V_i|))) - emax, & \text{otherwise} \end{cases}
       $$
       $$
+      mxscale = 2^{shared\_exp}
+      $$
+      $$
       P_i = cast\_to\_dst\_type(V_i/mxscale, round\_mode), \space i\space from\space 1\space to\space block\_size
       $$
       - The quantized $P_i$ forms the output `y` at the positions of $V_i$, and `mxscale` forms the output `mxscale` by grouping on the corresponding `axis` dimension.
@@ -106,10 +109,10 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 - **`input`** (`Tensor`): Required. Input tensor to be quantized. The data type can be `torch.float16`, `torch.bfloat16`, or `torch.float32`. The shape can have 1 to 7 dimensions. Non-contiguous tensors are supported. The data layout can be ND.
 - **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
 - **`axis`** (`int`): Optional. Axis on which quantization occurs. The value range is [-D, D-1], where D is the number of dimensions of x. The default value is `-1`.
-- **`round_mode`** (`str`): Optional. Data conversion mode. The default value is `"rint"`.
+- **`round_mode`** (`str`): Optional. Specifies the rounding mode used when converting quantization results to the target data type. The default value is `"rint"`. `"rint"` rounds to the nearest value, selecting the result with an even least significant bit when equidistant; `"round"` uses standard rounding; `"floor"` rounds toward negative infinity.
   - When `dst_type` is `torch_npu.float4_e2m1fn_x2` or `torch_npu.float4_e1m2fn_x2`, the supported values are `"rint"`, `"floor"`, and `"round"`.
   - When `dst_type` is `torch.float8_e4m3fn` or `torch.float8_e5m2`, only `"rint"` is supported.
-- **`dst_type`** (`torch.dtype` or `int`): Optional. Specifies the data type of the quantized output y. Supported types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, and `torch_npu.float4_e1m2fn_x2`, with the default value being `torch_npu.float4_e2m1fn_x2`.
+- **`dst_type`** (`torch.dtype` or `int`): Optional. Specifies the data type of the quantized output y. Supported types are `torch.float8_e5m2`, `torch.float8_e4m3fn`, `torch_npu.float4_e2m1fn_x2`, and `torch_npu.float4_e1m2fn_x2`, with the default value being `torch_npu.float4_e2m1fn_x2`. The corresponding integer enum values can also be used, for example, `291` (`torch.float8_e5m2`), `292` (`torch.float8_e4m3fn`), `296` (`torch_npu.float4_e2m1fn_x2`), and `297` (`torch_npu.float4_e1m2fn_x2`).
 - **`block_size`** (`int`): Optional. Specifies the number of elements to quantize at a time. When `scale_alg` is not 3, it must be a multiple of 32, with a value range of (0, 1024], and the default value is `32`. When `scale_alg` is 3, it must be explicitly set to 16. When `scale_alg` is 2, only the value 32 is supported. When the data type of `input` is `torch.float32`, only the value 32 is supported, and the size of the dimension corresponding to `axis` must not be less than 32.
 - **`scale_alg`** (`int`): Optional. Specifies the algorithm for calculating `mxscale`. The default value is `0`. Value range: 0 represents Scenario 1, 1 represents Scenario 2, 2 represents Scenario 3, 3 represents Scenario 4 (NVFP4).
   - When `dst_type` is `torch_npu.float4_e1m2fn_x2`, only 0 is supported.

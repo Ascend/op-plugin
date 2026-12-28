@@ -35,9 +35,9 @@ torch_npu.contrib.npu_fused_attention(hidden_states, attention_mask, query_kerne
 - **`query_kernel`** (`Tensor`): Required. The weight matrix for the query. The data layout can be FRACTAL_NZ. The shape is 2-dimensional, with the 0th dimension supporting 768 or 1024.
 - **`key_kernel`** (`Tensor`): Required. The weight matrix for the key. The data layout can be FRACTAL_NZ. The shape is 2-dimensional, with the 0th dimension supporting 768 or 1024.
 - **`value_kernel`** (`Tensor`): Required. The weight matrix for value. The data layout can be FRACTAL_NZ. The shape is 2-dimensional, with the 0th dimension supporting 768 or 1024.
-- **`query_bias`** (`Tensor`): Required. The bias value for the query. The data layout can be ND.
-- **`key_bias`** (`Tensor`): Required. The bias value for the key. The data layout can be ND.
-- **`value_bias`** (`Tensor`): Required. The bias value for value. The data layout can be ND.
+- **`query_bias`** (`Tensor`): Required. Bias of the query projection. It is a 1D tensor whose length equals the number of output features of the query projection. The data layout can be ND.
+- **`key_bias`** (`Tensor`): Required. Bias of the key projection. It is a 1D tensor whose length equals the number of output features of the key projection. The data layout can be ND.
+- **`value_bias`** (`Tensor`): Required. Bias of the value projection. It is a 1D tensor whose length equals the number of output features of the value projection. The data layout can be ND.
 - **`scale`** (`float`): Optional. The scaling factor applied to the attention scores, with a default value of `1`. The operator receives this factor in `float16`. Scaled dot-product attention usually takes `1 / sqrt(head_dim)`, where `head_dim` is the dimension of the attention head.
 - **keep_prob** (`float`): Indicates the probability of keeping elements in dropout, equal to `1 - drop_rate`. The default value is `0`.
 
@@ -55,18 +55,26 @@ The following constructs a sequence of length 32, a 768-dimensional hidden state
 import torch
 import torch_npu
 
+# Convert tensors to the internal formats required by the operator.
 torch.npu.config.allow_internal_format = True
 batch, seq_len, hidden_size = 1, 32, 768
 options = {"device": "npu", "dtype": torch.float16}
+fractal_nz = 29
 
 hidden = torch_npu.npu_format_cast(
-    torch.randn(batch * seq_len, hidden_size, **options), 29
+    torch.randn(batch * seq_len, hidden_size, **options), fractal_nz
 )
 mask = torch_npu.npu_format_cast(
-    torch.zeros(batch, 1, seq_len, seq_len, **options), 29
+    torch.zeros(batch, 1, seq_len, seq_len, **options), fractal_nz
 )
-weight = torch_npu.npu_format_cast(torch.eye(hidden_size, **options), 29)
+weight = torch_npu.npu_format_cast(torch.eye(hidden_size, **options), fractal_nz)
 bias = torch.zeros(hidden_size, **options)
+
+# Use the same weights and biases for Q/K/V, with a scaling factor of 1 / sqrt(64).
+context = torch_npu.contrib.npu_fused_attention(
+    hidden, mask, weight, weight, weight, bias, bias, bias, 0.125, 0.0
+)
+print(context.shape)
 ```
 
-When calling this API, pass the corresponding weight and bias for each of Q, K, and V. In the example above, `weight` and `bias` can each be passed three times. Because the head dimension is 64, set the scaling factor to `0.125`. If dropout is not required, pass `1.0` as the last positional argument.
+The shape of `context` is `(batch * seq_len, hidden_size)`.

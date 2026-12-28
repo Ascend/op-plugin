@@ -96,7 +96,7 @@ npu_dense_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, wei
 
 - **`softmax_sum_index`** (`Tensor`): Required. Sum of the index attention Softmax results. The data layout can be ND. The data type can be `torch.float32`. The shape can be `(B, N2index, S1)` or `(N2index, T1)`.
 
-- **`scale_value`** (`float`): Required. Scaling factor, pass a Python float.
+- **`scale_value`** (`float`): Required. Pass a Python float. Specifies the scaling coefficient applied to the dot product of the query and key.
 
 - **`query_rope`** (`Tensor`): Optional. RoPE information of the query in the MLA structure. The data layout can be $ND$, and the data type can be `torch.bfloat16` or `torch.float16`. The shape supports $(B, S1, N1, Dr)$ and $(T1, N1, Dr)$.
 

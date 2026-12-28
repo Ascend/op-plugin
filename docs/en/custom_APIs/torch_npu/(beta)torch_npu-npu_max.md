@@ -28,7 +28,7 @@ torch_npu.npu_max(self, dim, keepdim=False) -> (Tensor, Tensor)
 ## Parameters
 
 - **`self`** (`Tensor`): Required. The input tensor.
-- **`dim`** (`int`): Required. The dimension along which to compute the maximum value. Negative indices count from the last dimension backward.
+- **`dim`** (`int`): Required. Computes the maximum along this dimension. For an input with dimension `n` and `n > 0`, `dim` ranges from `[-n, n - 1]`, and negative indices count backward from the last dimension.
 - **`keepdim`** (`bool`): Optional. Specifies whether to retain the dimension of the output tensor. Default value: `False`.
 
 ## Return Values
@@ -39,6 +39,7 @@ torch_npu.npu_max(self, dim, keepdim=False) -> (Tensor, Tensor)
 ## Example
 
 ```python
+>>> # Compute the maximum value and the index of the maximum along axis 2 of the input.
 >>> import torch
 >>> import torch_npu
 >>> input = torch.randn(2, 2, 2, 2, dtype = torch.float32).npu()

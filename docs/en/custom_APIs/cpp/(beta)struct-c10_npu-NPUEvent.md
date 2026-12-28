@@ -33,7 +33,7 @@
 
     Constructs an `NPUEvent` with the specified flags. The behavior is the same as that of `at::cuda::CUDAEvent::CUDAEvent(unsigned int _flags_)`.
 
-    **`flags`** (`unsigned int`): Event type to construct.
+    **`flags`** (`unsigned int`): Required for this overload. Passes the value to CANN's `aclrtCreateEventWithFlag`. For example, `ACL_EVENT_SYNC` creates a synchronization event. When the parameterless constructor is used, `ACL_EVENT_SYNC` is selected if the runtime supports the extended event creation API; otherwise, `ACL_EVENT_DEFAULT` is used.
 
 - **c10_npu::NPUEvent::\~NPUEvent()**
 

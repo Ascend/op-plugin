@@ -432,6 +432,7 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
     - FRACTAL_NZ data layout for the weight input, only Atlas inference products are supported.
 
         ```python
+        # Compile dequantized matrix multiplication using FRACTAL_NZ weights. Format number 29 in the example corresponds to FRACTAL_NZ.
         import torch_npu
         import torch
         from torchair.configs.compiler_config import CompilerConfig
@@ -456,12 +457,13 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
                 self.weight = weight.to(torch.int8).npu()
                 self.transpose_weight = transpose_weight
 
+                FRACTAL_NZ = 29
                 if self.transpose_weight:
-                    self.weight = torch_npu.npu_format_cast(self.weight.contiguous(), 29)
+                    self.weight = torch_npu.npu_format_cast(self.weight.contiguous(), FRACTAL_NZ)
                 else:
-                    self.weight = torch_npu.npu_format_cast(self.weight.transpose(0, 1).contiguous(), 29) # n,k ->nz
+                    self.weight = torch_npu.npu_format_cast(self.weight.transpose(0, 1).contiguous(), FRACTAL_NZ) # n,k ->nz
 
-                self.bias = None
+                self.bias = bias
                 self.antiquant_scale = antiquant_scale
                 self.antiquant_offset = antiquant_offset
                 self.quant_offset = quant_offset
@@ -526,10 +528,11 @@ When `quant_scale` is provided, the data type of the output must be `torch.int8`
                 self.dtype = torch.float16
                 self.weight = weight.to(torch.int8).npu()
                 self.transpose_weight = transpose_weight
+                FRACTAL_NZ = 29
                 if self.transpose_weight:
-                    self.weight = torch_npu.npu_format_cast(self.weight.transpose(0, 1).contiguous(), 29)
+                    self.weight = torch_npu.npu_format_cast(self.weight.transpose(0, 1).contiguous(), FRACTAL_NZ)
                 else:
-                    self.weight = torch_npu.npu_format_cast(self.weight.contiguous(), 29)
+                    self.weight = torch_npu.npu_format_cast(self.weight.contiguous(), FRACTAL_NZ)
                 self.bias = bias
                 self.antiquant_scale = antiquant_scale
                 self.antiquant_offset = antiquant_offset

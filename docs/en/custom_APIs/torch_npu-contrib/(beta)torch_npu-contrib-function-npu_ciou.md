@@ -57,8 +57,8 @@ box1.requires_grad = True
 box2 = torch.randn(4, 32).npu()
 box2.requires_grad = True
 ciou = npu_ciou(box1, box2)
-l = ciou.sum()
-l.backward()
+ciou_sum = ciou.sum()
+ciou_sum.backward()
 ```
 
 Output contains 32 scores with shape `(1, 32)`. Summing them gives a scalar, and `backward()` computes the gradients of the two input tensors.

@@ -48,6 +48,7 @@ Computation result of `npu_group_quant`, $y$ in the formula. If `dst_dtype` is `
 - Single-operator call
 
     ```python
+    # Partition input rows by group_index and perform quantization using each group's scale and offset.
     import torch
     import torch_npu
 
@@ -94,6 +95,7 @@ Computation result of `npu_group_quant`, $y$ in the formula. If `dst_dtype` is `
 - Graph mode call
 
     ```python
+    # Wrap group quantization into a model, compile it with TorchAir, and check the quantized output.
     import torch
     import torch_npu
     import torchair as tng

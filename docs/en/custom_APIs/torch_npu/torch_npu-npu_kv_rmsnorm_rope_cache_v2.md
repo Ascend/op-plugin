@@ -52,7 +52,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 - **`gamma`** (`Tensor`): Required. Scaling parameter for RMS normalization. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. It must be a 1D tensor with shape [rms_size].
 - **`cos`** (`Tensor`): Required. Cosine component of RoPE position encoding. The data type can be `torch.bfloat16` or `torch.float16`, data layout $ND$, required to be a 4D tensor, shape \[batch\_size, 1, seq\_len, rope\_size\].
 - **`sin`** (`Tensor`): Required. Sine component of the RoPE rotary position embedding. The data type can be `torch.bfloat16` or `torch.float16`. The data layout is ND. It must be a 4D tensor with shape [batch_size, 1, seq_len, rope_size].
-- **`index`** (`Tensor`): Required. Cache index tensor used to locate the write positions of `k_cache` and `ckv_cache`. The data type can be `torch.int64`. The data layout is ND. The shape depends on `cache_mode`.
+- **`index`** (`Tensor`): Required. Cache index tensor used to locate write positions in `k_cache` and `ckv_cache`. A value of `-1` skips the corresponding cache update. The data type can be `torch.int64`, and the data layout is $ND$. The shape and value range depend on `cache_mode`.
 - **`k_cache`** (`Tensor`): Required. Stores quantized/non-quantized k vectors. Supported data types include `torch.bfloat16`, `torch.float16`, `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, `torch.float8_e4m3fn`, and the data layout is $ND$. The shape depends on `cache_mode`. Input and output share the same memory address.
 - **`ckv_cache`** (`Tensor`): Required. Stores quantized/non-quantized compressed kv vectors. The data type can be `torch.bfloat16`, `torch.float16`, `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The data layout is ND. The shape depends on `cache_mode`. The input and output reuse the same address.
 - **`*`**: Position delimiter used to distinguish positional arguments from keyword arguments. Variables before it are positional arguments and must be passed in order. Variables after it are optional keyword arguments that can be passed in any order using key-value pairs. If not specified, their default values are used.
@@ -99,10 +99,10 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 
 - Quantization mode: When `k_rope_scale` and `c_kv_scale` are not empty, the dtype of `k_cache` and `ckv_cache` is `torch.int8`, `torch_npu.hifloat8`, `torch.float8_e5m2`, or `torch.float8_e4m3fn`. The last dimension of the cache shape must be 32 (Cache data layout is FRACTAL_NZ mode). `k_rope_scale` and `c_kv_scale` must both be non-empty, and `k_rope_offset` and `c_kv_offset` must both be `None` or both be non-empty.
 - Non-quantization mode: When `k_rope_scale` and `c_kv_scale` are not provided, the data type of `k_cache` and `ckv_cache` is `torch.bfloat16` or `torch.float16`.
-- Index mapping: In all `cache_mode` configurations, the values inside `index` must be unique. If duplicate values are provided, the operator behavior is undefined and unpredictable.
-  - `Norm`: The values inside `index` indicate the offset within each batch.
-  - `PA/PA_BNSD/PA_NZ`: The values inside `index` indicate the global offset.
-  - `PA_BLK_BNSD/PA_BLK_NZ`: The values inside `index` indicate the global offset of each page. This scenario assumes that cache updates are continuous, and cache configurations with non-continuous updates are unsupported.
+- Index mapping: When `index` is `-1`, the update is skipped. Other indices determine write positions according to the following rules:
+  - `Norm`: The value range is `[-1, cache_length)`. Valid offsets within the same batch must be unique, while different batches can use the same offset.
+  - `PA`/`PA_BNSD`/`PA_NZ`: The value range is `[-1, block_num * block_size)`. Each token corresponds to a global offset, and valid offsets must be unique.
+  - `PA_BLK_BNSD`/`PA_BLK_NZ`: The value range is `[-1, block_num * block_size)`. Each valid index represents the start offset of a block, and the block number calculated as `index // block_size` must be unique. This mode supports only continuous cache updates.
 
 - Shape association rules: Different `cache_mode` configurations have different shape rules.
   - Norm: The shape of k_cache is [batch_size, 1, cache_length, rope_size], the shape of ckv_cache is [batch_size, 1, cache_length, rms_size], the shape of index is [batch_size, seq_len], and cache_length>=seq_len.
@@ -163,6 +163,7 @@ torch_npu.npu_kv_rmsnorm_rope_cache_v2(kv, gamma, cos, sin, index, k_cache, ckv_
 - Graph mode call
 
     ```python
+    # Compile the model with KV Cache updates. keep_inference_input_mutations preserves in-place modifications to input caches inside the graph.
     import torch
     import torch_npu
     import torchair as tng

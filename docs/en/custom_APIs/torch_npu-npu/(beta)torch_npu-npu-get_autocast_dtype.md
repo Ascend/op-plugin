@@ -40,5 +40,6 @@ import torch_npu
 
 # Read the data type currently used by NPU autocast for computation.
 current_dtype = torch_npu.npu.get_autocast_dtype()
+print(current_dtype)
 
 ```

@@ -30,7 +30,7 @@ torch_npu.npu.set_autocast_dtype(dtype)
 
 ## Parameters
 
-**`dtype`** (`torch.dtype`): Required. Specifies the target data type for AMP, such as `torch.float16`.
+**`dtype`** (`torch.dtype`): Required. Specifies the target data type for AMP, such as `torch.float16`. You can call `torch.npu.get_amp_supported_dtype()` to query the AMP data types supported by the current device.
 
 ## Example
 

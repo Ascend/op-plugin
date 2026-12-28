@@ -117,7 +117,7 @@ Single-operator call
     value_cache_npu = torch.from_numpy(value_cache).npu()
     FRACTAL_NZ = 29
     key_cache_npu_cast = torch_npu.npu_format_cast(key_cache_npu.contiguous(), FRACTAL_NZ)
-    value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), 29)
+    value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), FRACTAL_NZ)
     slot_mapping_npu = torch.from_numpy(slot_mapping).npu()
 
     torch_npu.npu_scatter_pa_kv_cache(key_npu, value_npu, key_cache_npu_cast, value_cache_npu_cast, slot_mapping_npu)
@@ -237,7 +237,7 @@ Graph mode call:
         value_cache_npu = torch.from_numpy(value_cache).npu()
         FRACTAL_NZ = 29
         key_cache_npu_cast = torch_npu.npu_format_cast(key_cache_npu.contiguous(), FRACTAL_NZ)
-        value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), 29)
+        value_cache_npu_cast = torch_npu.npu_format_cast(value_cache_npu.contiguous(), FRACTAL_NZ)
         slot_mapping_npu = torch.from_numpy(slot_mapping).npu()
 
         config = CompilerConfig()
@@ -254,6 +254,7 @@ Graph mode call:
 - Scenario 2 (Only applicable to Ascend 950PR&950DT products)
 
     ```python
+    # Wrap the cache updates in scenario 2 into a model. After graph execution, read the key cache written to the specified slots.
     import torch
     import torch_npu
     import torchair

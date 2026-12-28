@@ -208,10 +208,10 @@ Represents the result of updating `self`.
 - Graph mode call
 
     ```python
+    # Execute the single-operator and TorchAir graph-mode calls on the same input, then compare the tensor and shape after quantized writing.
     # Configure graph capture
     import torch
     import torch_npu
-    import math
     import torchair as tng
     import numpy as np
     from torchair.configs.compiler_config import CompilerConfig
@@ -227,10 +227,8 @@ Represents the result of updating `self`.
     config = CompilerConfig()
     config.debug.graph_dump.type = "pbtxt"
     npu_backend = tng.get_npu_backend(compiler_config=config)
-    from torch.library import Library, impl
 
     # Generate data
-    dtype_list2 =["fp16","int8","int32","fp32","fp16"]
     dtype_list =[np.float16,np.int8,np.int32,np.float32]
     updates_shape =[1,11,1,32]
     var_shape =[1,11,1,32]

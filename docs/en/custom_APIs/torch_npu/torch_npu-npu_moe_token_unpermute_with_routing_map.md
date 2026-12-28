@@ -131,6 +131,7 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
 - Single-operator call
 
     ```python
+    # Merge the reordered expert outputs back to their original token positions according to the routing map.
     import torch
     import torch_npu
 
@@ -153,6 +154,7 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
     drop_and_pad mode call
 
     ```python
+    # Merge the expert outputs processed by drop-and-pad according to the routing map, and display the restored tokens.
     import torch
     import torch_npu
 
@@ -178,7 +180,6 @@ torch_npu.npu_moe_token_unpermute_with_routing_map(permuted_tokens, sorted_indic
     import torch
     import torch_npu
     import torchair
-    import numpy
 
     class Model(torch.nn.Module):
         def __init__(self):

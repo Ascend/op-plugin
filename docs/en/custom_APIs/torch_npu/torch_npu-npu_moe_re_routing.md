@@ -96,6 +96,7 @@ torch_npu.npu_moe_re_routing(tokens, expert_token_num_per_rank, *, per_token_sca
 - Single-operator call
 
     ```python
+    # Reorder tokens and their corresponding scales according to the expert token counts on each rank, and return the reordering indices.
     import torch
     import torch_npu
     import random

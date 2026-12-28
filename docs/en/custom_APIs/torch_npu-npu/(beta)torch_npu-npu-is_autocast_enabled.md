@@ -30,13 +30,14 @@ torch_npu.npu.is_autocast_enabled()
 
 ## Return Values
 
-`bool`
+`bool`. True indicates that NPU automatic mixed precision is enabled. False indicates that it is not.
 
 ## Example
 
 ```python
 import torch
 import torch_npu
-# Check whether the current NPU autocast is enabled, and return a boolean value.
-torch_npu.npu.is_autocast_enabled()
+# Check whether NPU autocast is currently enabled.
+enabled = torch_npu.npu.is_autocast_enabled()
+print(enabled)
 ```

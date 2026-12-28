@@ -40,9 +40,9 @@ torch_npu.npu_block_sparse_attention(query, key, value, block_sparse_mask, block
 
 - **`value`** (`Tensor`): Required. Value in the attention, $value$ in the formula. The shape and data type must be identical to those of `key`.
 
-- **`block_sparse_mask`** (`Tensor`): Required. Block sparse mask. The shape of this parameter is `[batch, headNum, ceilDiv(maxQSeqLength, blockShapeX), ceilDiv(maxKvSeqLength, blockShapeY)]`. It indicates the blocks that participate in the computation after block partitioning. A value of `1` indicates that the corresponding block participates in the attention computation, and a value of `0` indicates it is excluded from computation. The data type is `torch.int8`.
+- **`block_sparse_mask`** (`Tensor`): Required. Block sparse mask. The shape is `[batch, headNum, ceilDiv(maxQSeqLength, blockShapeX), ceilDiv(maxKvSeqLength, blockShapeY)]`, where `batch` is the number of input sequences and `headNum` is the number of heads in `query`. In TND layout, sequences are concatenated along the token axis, while the mask remains organized by sequence. The mask indicates which blocks participate in computation after block partitioning: a value of `1` means the corresponding block participates in attention computation, and `0` means it does not. The data type is `torch.int8`.
 
-- **`block_shape`** (`list[int]`): Required. Block shape for sparse computation. It must contain at least two elements, such as `[blockShapeX, blockShapeY]`, and all values must be greater than 0. `blockShapeX` represents the block size along the Q dimension, and `blockShapeY` represents the block size along the KV dimension. **`blockShapeY` must be a multiple of 128.**
+- **`block_shape`** (`list[int]`): Required. Block shape for sparse computation. It must contain two positive integers `[blockShapeX, blockShapeY]`, which represent the block sizes along the Q and KV dimensions, respectively.
   <!-- npu="A3,910b" id4 -->
   - In the Atlas A2 products and Atlas A3 products: **blockShapeY must be a multiple of 128**.
   <!-- end id4 -->
@@ -110,6 +110,7 @@ Single-operator call
 - BNSD Layout
 
     ```python
+    # The input uses the BNSD layout. The last two mask dimensions index Q blocks and KV blocks; in this example, all blocks participate in computation.
     import torch
     import torch_npu
 
@@ -136,6 +137,7 @@ Single-operator call
 - TND Layout
 
     ```python
+    # The TND layout flattens one sample in this example into T tokens. Both the length list and the first mask dimension correspond to this sample.
     import torch
     import torch_npu
 

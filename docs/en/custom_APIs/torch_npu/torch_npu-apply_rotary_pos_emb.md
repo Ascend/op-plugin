@@ -63,7 +63,7 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
   - Ascend 950DT products: Empty tensors are supported. For non-empty tensors in a four-dimensional layout, the B dimension must match that of `query` and `key` or be `1`, the N dimension must be `1`, and the last dimension `D` of the shape must be less than or equal to `1024`.
   <!-- end id12 -->
 
-- **`layout`** (`str`): Optional. Tensor layout format. Valid values: `"BSND"`, `"SBND"`, `"BNSD"`, or `"TND"`. Default value: `"BSND"`.
+- **`layout`** (`str`): Optional. Tensor layout format. The default value is `"BSND"`. `BSND`, `SBND`, `BNSD`, and `TND` correspond to `[B, S, N, D]`, `[S, B, N, D]`, `[B, N, S, D]`, and `[T, N, D]`, respectively. `B` is the batch size, `S` is the sequence length, `N` is the number of attention heads, `D` is the head dimension, and `T` is the number of tokens after merging the batch and sequence dimensions.
 
   <!-- npu="A3,910b,310p" id13 -->
   - Atlas inference products, Atlas A2 products, and Atlas A3 products: 4D tensors in `BSND` layout and 3D tensors in `TND` layout are supported.
@@ -72,7 +72,10 @@ torch_npu.npu_apply_rotary_pos_emb(query, key,  cos, sin, *, layout='BSND', rota
   - Ascend 950DT products: 4D tensors in `BSND`, `SBND`, and `BNSD` layouts and 3D tensors in `TND` layout are supported.
   <!-- end id14 -->
 
-- **`rotary_mode`** (`str`): Optional. Rotary position encoding mode. Valid values are `"half"`, `"quarter"`, and `"interleave"`. The default value is `"half"`.
+- **`rotary_mode`** (`str`): Optional. Specifies the pairing method for the last dimension. The default value is `"half"`.
+  - `"half"`: Pairs corresponding positions in the first and second halves.
+  - `"quarter"`: Divides the last dimension into four equal segments and pairs the first with the second segment and the third with the fourth segment.
+  - `"interleave"`: Pairs each pair of adjacent positions.
 
   <!-- npu="A3,910b,310p" id15 -->
   - Atlas inference products, Atlas A2 products, and Atlas A3 products: The `"half"` mode is supported.

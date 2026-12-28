@@ -27,7 +27,7 @@ torch_npu.npu_fused_attention_score(query_layer, key_layer, value_layer, attenti
 - **`query_layer`** (`Tensor`): Required. Only supports `torch.float16`. Without considering the transpose parameter, the shape is `[batch_size, num_heads, q_seq_len, head_dim]`.
 - **`key_layer`** (`Tensor`): Required. Only supports `torch.float16`. Without considering the transpose parameter, the shape is `[batch_size, num_heads, k_seq_len, head_dim]`.
 - **`value_layer`** (`Tensor`): Required. Only supports `torch.float16`. Without considering the transpose parameter, the shape is `[batch_size, num_heads, v_seq_len, head_dim]`, where v_seq_len must be equal to k_seq_len.
-- **`attention_mask`** (`Tensor`): Required. Attention mask that controls which key positions each query position can attend to. Only `torch.float16` is supported. Without considering the transpose parameter, the shape is `[batch_size, num_heads, q_seq_len, k_seq_len]`.
+- **`attention_mask`** (`Tensor`): Attention mask added to attention scores before Softmax, used to control which key positions each query position can attend to. When a mask element is `0`, the corresponding score is retained; negative values reduce the corresponding score. Required. Supports only `torch.float16`. Without considering the transpose parameter, the shape is `[batch_size, num_heads, q_seq_len, k_seq_len]`.
 - **`scale`** (`Scalar`): Required. Scaling factor. A floating-point scalar.
 - **`keep_prob`** (`float`): Required. Probability of not applying dropout. A floating-point number in the range `[0, 1]`.
 - **`query_transpose`** (`bool`): Optional. Specifies whether to transpose `query`. Default value: `False`.
@@ -52,6 +52,7 @@ The format number of the input tensors is 29, and the data type is `torch.float1
 Construct attention inputs and masks, and perform fused attention computation. The main output is the attention context.
 
 ```python
+# First convert the example Q/K/V and mask to FRACTAL_NZ format (number 29), then compute fused attention.
 import torch
 import torch_npu
 query_layer = torch_npu.npu_format_cast(torch.rand(24, 16, 512, 64).npu(), 29).half()

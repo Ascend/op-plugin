@@ -44,11 +44,17 @@ The result after rolling.
 ## Example
 
 ```python
->>> import torch, torch_npu
->>> from torch_npu.contrib.function import roll
->>> input1 = torch.randn(32, 56, 56, 16).npu()
->>> shift_size = 3
->>> shifted_x_npu = roll(input1, shifts=(-shift_size, -shift_size), dims=(1, 2))
->>> print(shifted_x_npu.shape)
+# Move elements along the dimensions specified in the example. Elements moved out from the end return to the beginning of the corresponding dimension.
+import torch, torch_npu
+from torch_npu.contrib.function import roll
+input1 = torch.randn(32, 56, 56, 16).npu()
+shift_size = 3
+shifted_x_npu = roll(input1, shifts=(-shift_size, -shift_size), dims=(1, 2))
+print(shifted_x_npu.shape)
+```
+
+The following is an example output:
+
+```text
 torch.Size([32, 56, 56, 16])
 ```

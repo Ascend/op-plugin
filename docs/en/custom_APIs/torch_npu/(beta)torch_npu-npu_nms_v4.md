@@ -33,7 +33,7 @@ torch_npu.npu_nms_v4(boxes, scores, max_output_size, iou_threshold, scores_thres
 - **`boxes`** (`Tensor`): Required. A 2D float tensor with shape `[num_boxes, 4]`. Each box provides a pair of diagonal vertex coordinates in the order `[y1, x1, y2, x2]`.
 - **`scores`** (`Tensor`): Required. A 1-dimensional float tensor with shape [num_boxes], representing a score corresponding to each box.
 - **`max_output_size`** (`Scalar`): Required. Scalar for the maximum number of boxes to select under non-max suppression.
-- **`iou_threshold`** (`Tensor`): Required. 0-dimensional float tensor, IoU threshold between boxes.
+- **`iou_threshold`** (`Tensor`): Required. 0D floating-point tensor, IoU threshold between boxes. When the IoU between a candidate box and a retained higher-scoring box exceeds this value, the candidate box is suppressed.
 - **`scores_threshold`** (`Tensor`): Required. A 0-dimensional float tensor, representing the minimum score threshold for candidate boxes. The value should be consistent with the scale used by the input scores.
 - **`pad_to_max_output_size`** (`bool`): Optional. If set to `True`, the output `selected_indices` will be padded to the length of max_output_size. The default value is `False`.
 

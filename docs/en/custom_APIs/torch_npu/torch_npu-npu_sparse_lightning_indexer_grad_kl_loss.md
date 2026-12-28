@@ -104,7 +104,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
 
 - **`layout`**(`str`): Optional. Identifies the data layout format of the input `query`. $BSND$ and $TND$ are supported currently. The default value is `"BSND"`.
 
-- **`sparse_mode`** (`int`): Optional. Sparse mode. The data type can be `int32`, and the default value is `3`. The default mode `3` uses a bottom-right aligned causal mask (`rightDownCausal`).
+- **`sparse_mode`** (`int`): Optional. Specifies the sparse mode. Only the default value `3` is supported, which indicates the use of the right-bottom-aligned causal mask (`rightDownCausal`).
 
 - **`pre_tokens`**(`int`): Optional. Used for sparse computation. It indicates that Attention needs to be associated with the previous tokens for computation. The data type can be `int64`. The default value is 2^63-1.
 
@@ -140,7 +140,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
   | N2index | 1                                     | -                     |
   | D | 512 (query/key) / 128 (query_index/key_index) | D of query and query_index can be different |
   | Dr      | 64                                    | -                     |
-  | K       | 1024, 2048, 3072, 4096, 5120, 6144, 7168, 8192 | -                     |
+  | topK | 1024, 2048, 3072, 4096, 5120, 6144, 7168, 8192 | Number of indices in the last dimension of `sparse_indices` |
   | layout  | BSND/TND                              | -                     |
 
   <!-- npu="950" id5 -->
@@ -154,6 +154,7 @@ npu_sparse_lightning_indexer_grad_kl_loss(query, key, query_index, key_index, we
   When constructing `weights`, use `a` and `b` to set the target interval of the normal distribution. The example takes `kk=3.0`, so that the interval covers three standard deviations on each side of the mean.
 
     ```python
+    # Build test data according to the query and KV lengths of each sample. The TND layout concatenates the tokens of all samples along the same dimension.
     import torch
     import torch_npu
     import math

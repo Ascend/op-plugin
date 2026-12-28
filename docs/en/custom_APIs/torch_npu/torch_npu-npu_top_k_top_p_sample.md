@@ -81,7 +81,7 @@
     \end{cases}
     $$
 
-  * Here, `defLogit` depends on the input parameter attribute `Attr.optional.Bool.input_is_logits`, which controls the normalization between the input logits and the output `logits_top_kp_select`: 
+  * Here, `defLogit` depends on the input parameter `input_is_logits`, which controls the normalization between the input logits and output `logits_top_kp_select`:
     $$
     \text{defLogit} =
       \begin{cases}
@@ -92,7 +92,7 @@
 
   Top-P sampling
 
-  * Normalize the sorted results if the input constraint attribute `Attr.optional.Bool.input_is_logits` is set to `True`, which is `False` by default.
+  * If `input_is_logits=True`, normalizes the sorted results:
 
     $$
     \text{logits\_sortProb} =
@@ -138,7 +138,7 @@
     \end{cases}
     $$
 
-  * Take the top K elements from each row of the filtered $sortedValue[b][v]$, find the original indices of these elements in the input, and consolidate them into `logits_idx`:
+  * Takes the first topK elements from each row of the filtered $sortedValue[b][v]$, finds the original indices of these elements in the input, and consolidates them into `logitsIdx`:
 
     $$
     logitsIdx[b][v] = Index(sortedValue[b][v] \in Logits)
@@ -187,13 +187,14 @@
   * In other cases:
 
     $$
-    \text{logitsSortMasked}[b, :] =
+    \text{logitsSortMasked}[b, j] \leftarrow
     \begin{cases}
-        \text{logitsSortMasked}[b, :], & \text{if } minPs[b] \leq 0 \\
-        \max(\text{logitsSortMasked}[b, :]), & \text{if } minPs[b] \geq 1
+        \text{logitsSortMasked}[b, j], & \text{if } minPs[b] \leq 0 \\
+        \text{logitsSortMasked}[b, j], & \text{if } minPs[b] \geq 1 \text{ and } j = j_{\max} \\
+        \text{defLogit}, & \text{if } minPs[b] \geq 1 \text{ and } j \neq j_{\max}
     \end{cases}
     $$
-    When `min_ps[b] ≥ 1`, only 1 token with the maximum logit value is retained for each batch, and all other positions are filled with `defLogit`.
+    When `min_ps[b] >= 1`, only one maximum token whose index is \(j_{\max}\) is retained for each batch, and all other positions are filled with `defLogit`.
 
   Optional output
 
@@ -221,7 +222,7 @@
 
   * The input to this stage is `logitsSortMasked`, which is the combined result of the preceding topK, topP, and minP sampling stages.
 
-  * `logitsSortMasked` must satisfy $\text{logitsSortMasked} \in (0,1)$. Configure the input constraint attribute `Attr.optional.Bool.input_is_logits` according to the actual input `logits`:
+  * The input here must satisfy `logitsSortMasked` ∈ (0,1). Configure the input parameter `input_is_logits` according to the actual input logits, as follows:
 
     $$
     \text{inputIsLogits} =
@@ -308,7 +309,7 @@ torch_npu.npu_top_k_top_p_sample(logits, top_k, top_p, q=None, eps=1e-8, is_need
 
 ## Return Values
 
-- **`logits_select_idx`** (`Tensor`): Indicates the position index in the input `logits` of the element with the maximum logit value, `max(probs_opt[batch, :])`, for each batch after the topK-topP sampling computation process. The data type can be `torch.int64`. The data layout can be ND.
+- **`logits_select_idx`** (`Tensor`): Indicates, after the topK-topP-minP sampling and subsequent selection process, the position index in the input `logits` of the element with the maximum probability, max(probs_opt[batch, :]), for each batch. The data type can be `torch.int64`, and the data layout can be $ND$.
 - **`logits_top_kp_select`** (`Tensor`): Filtering result for high-frequency tokens in the original input `logits`, obtained by applying the mask generated through topK-topP-minP sampling. This output is computed and transferred only when `is_need_logits` is set to `True`. Otherwise, an empty tensor of the corresponding size is returned. The data type can be `torch.float32`. The data layout can be `ND`.
 
 ## Constraints

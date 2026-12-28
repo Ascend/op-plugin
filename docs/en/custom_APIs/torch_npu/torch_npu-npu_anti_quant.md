@@ -118,6 +118,7 @@ Represents the computation result of `npu_anti_quant`, corresponding to $out$ in
 - Single-operator call
 
     ```python
+    # Dequantize the INT8 input using scale and offset, and display the result converted to the target type.
     import torch
     import torch_npu
 
@@ -162,7 +163,10 @@ Represents the computation result of `npu_anti_quant`, corresponding to $out$ in
     model = torch.compile(model, backend=npu_backend, dynamic=False, fullgraph=True)
     output = model(x_tensor,scale,offset)
     print(output)
+    ```
 
-    # Expected output of the preceding code sample:
+    The output example is as follows.
+
+    ```output
     tensor([ 6.,  8., 10., 12.], device='npu:0', dtype=torch.float16)
     ```

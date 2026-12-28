@@ -56,6 +56,7 @@ torch_npu.npu_moe_gating_top_k_softmax(x, finished=None, k=1) -> (Tensor, Tensor
 - Single-operator call
 
     ```python
+    # Select the Top-K experts for each token based on the gating scores, and return the selected weights and indices.
     import torch
     import torch_npu
     x = torch.rand((3, 3), dtype=torch.float32).to("npu")

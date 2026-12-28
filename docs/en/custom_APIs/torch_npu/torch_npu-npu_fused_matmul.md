@@ -114,7 +114,6 @@ Final computation result. When `fused_op_type` is `"16cast32"`, the data type of
     import torch_npu
     import numpy as np
     import os
-    import sys, getopt
     import random
     if torch.__version__ >= "2.0.0":
         from torch_npu.dynamo import torchair as tng
@@ -134,10 +133,7 @@ Final computation result. When `fused_op_type` is `"16cast32"`, the data type of
             backend = tng.get_npu_backend(compiler_config=config)
         return backend
     if __name__ == '__main__':
-        argv = sys.argv[1:]
-        opts, args = getopt.getopt(argv, "hi:o:", ["npu_mode="])
-        npu_mode = ""
-        print("begin to run torch_stc_model")
+        print("Running FusedMatmulModel")
         model = FusedMatmulModel()
         model = model.npu()
         model = torch.compile(model, backend=executor("npu"), dynamic=False, fullgraph=True)

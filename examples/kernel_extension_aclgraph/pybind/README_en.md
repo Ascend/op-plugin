@@ -83,7 +83,9 @@ This sample wraps the Ascend C operator as a Python interface through pybind11, 
   ```c++
   PYBIND11_MODULE(custom_ops, m)
   {
+      // Returns the element-wise sum of the two input tensors.
       m.def("run_add_custom", &ascendc_ops::run_add_custom, "");
+      // Writes the sin and cos results to out_sin and out_cos, respectively, and returns the tan result.
       m.def("run_trig_custom", &ascendc_ops::run_trig_custom, "");
   }
   ```
@@ -149,7 +151,7 @@ Perform the following steps in the root directory of this sample to build and ru
 
 - Execute the code sample.
 
-  Modify the `--npu-arch` option in [setup.py](./setup.py) according to the Ascend AI processor architecture by referring to the [Common compilation options](https://www.hiascend.com/document/detail/en/canncommercial/850/opdevg/BishengCompiler/atlas_bisheng_10_0010.html) table. Then, run the following commands:
+  Refer to the [Common compilation options](https://www.hiascend.com/document/detail/en/canncommercial/850/opdevg/BishengCompiler/atlas_bisheng_10_0010.html) table to modify the `--npu-arch` option in [setup.py](./setup.py) according to the actual Ascend AI processor architecture. Then, run the following commands:
 
   ```bash
   python setup.py bdist_wheel

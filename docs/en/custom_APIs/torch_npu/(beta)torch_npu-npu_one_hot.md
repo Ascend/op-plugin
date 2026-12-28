@@ -30,7 +30,7 @@ torch_npu.npu_one_hot(input, num_classes=-1, depth=1, on_value=1, off_value=0) -
 
 ## Parameters
 
-- **`input`** (`Tensor`): Required. A tensor of class indices. You are advised to pass an integer type. The API will first convert it to `torch.int32`. When the converted indices fall within `[0, depth)`, the corresponding positions are filled with `on_value`, and the other positions are filled with `off_value`. When the indices are out of range, the entire corresponding encoding is filled with `off_value`.
+- **`input`** (`Tensor`): Required. Class index tensor; passing an integer type is recommended. The API converts it to `torch.int32` first. When the converted index is within `[0, depth)`, the corresponding position is filled with `on_value` and all other positions with `off_value`. When the index is out of range, the entire corresponding encoding is filled with `off_value`. A dimension of length `depth` is appended to the end of the output shape.
 - **`num_classes`** (`int`): Encoding axis parameter, default value is `-1`, which means appending a dimension at the end of the input. You are advised to keep the default value when using the products listed on this page. The length of the encoding dimension is specified by `depth`.
 - **`depth`** (`int`): the length of the one_hot encoding, the default value is `1`. If a different length is needed, please directly pass in the number of categories.
 - **`on_value`** (`Scalar`): The value to fill at the position when the index i of the output one_hot dimension equals the value at the corresponding position of the input. The default value is `1`.

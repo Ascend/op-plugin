@@ -71,6 +71,7 @@ Output tensor, $\text{out}$ in the formulas. The data type can be `torch.bfloat1
 
 ```python
 >>> import torch, torch_npu
+>>> # Apply exact and approximate GELU to the same input; the last dimension of both results is half that of the input.
 >>> shape = [100, 400]
 >>> input = torch.rand(shape, dtype=torch.float16).npu()
 

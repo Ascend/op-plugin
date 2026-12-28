@@ -42,7 +42,7 @@
         expert\_tokens\_count\_or\_cumsum[i]=Histogram(sorted\_expert\_idx)
         $$
 
-    4. If `quant_mode` is not equal to -1, calculate the quantization result:
+    4. The following formulas apply to static quantization with `quant_mode=0` and INT8 dynamic quantization with `quant_mode=1`. For other quantization modes, see the `quant_mode` parameter description.
         - Static quantization:
             $$
             quant\_result=round((x∗scale)+offset)
@@ -66,7 +66,7 @@
                 quant\_result = round((x * scale) / dynamic\_quant\_scale)
                 $$
 
-    5. If the range of active experts covers the entire set of experts, transport tokens according to the Scatter index. Otherwise, transport tokens according to the Gather index. When `drop_pad_mode` is 1, align the number of tokens each expert needs to process to `expert_capacity`; tokens exceeding `expert_capacity` will be dropped, and those that are insufficient will be padded with 0. This yields `expanded_x`: 
+    5. If the active expert range covers all experts, transport tokens according to the scatter indices; otherwise, transport them according to the gather indices. When `drop_pad_mode` is 1, align the number of tokens each expert needs to process to `expert_capacity`: tokens exceeding `expert_capacity` are dropped, and those that are insufficient are padded with 0. The result is `expanded_x`. In the following formula, `scatter_row_idx` and `gather_row_idx` represent the `expanded_row_idx` generated in step 2 in scatter or gather mode, respectively.
         - Non-quantization scenarios:
             - Rearrangement using scatter indices:
                 $$
@@ -247,7 +247,7 @@
         def cpu_op_exec(x, expert_idx, scale=None, offset=None, expert_range=None, 
                         quant_mode=-1, row_idx_type=0, expert_tokens_num_flag=False, 
                         expert_tokens_num_type=0, drop_pad_mode=0, active_num=-1, 
-                        expert_capacity=-1, expert_num=None):
+                        expert_capacity=-1, *, expert_num):
             """
             Equivalent compute logic of MoeInitRoutingV2 on the CPU
 
@@ -264,7 +264,7 @@
                 drop_pad_mode: drop_pad mode (valid values: 0 or 1)
                 active_num: number of activations
                 expert_capacity: expert capacity
-                expert_num: Total number of experts. When omitted, the right endpoint of the expert range is used.
+                expert_num: Total number of experts, consistent with the `expert_num` passed in the operator call.
 
             Returns:
                 expanded_x, expanded_row_idx, expert_tokens_count, expanded_scale
@@ -274,8 +274,6 @@
 
             expert_start = expert_range[0]
             expert_end = expert_range[1]
-            if expert_num is None:
-                expert_num = expert_end
             num_rows = x.shape[0]
             h = x.shape[1]
             k = expert_idx.shape[-1]
@@ -638,8 +636,8 @@ torch_npu.npu_moe_init_routing_v2(x, expert_idx, *, scale=None, offset=None, act
     - In dynamic quantization scenarios, this parameter is omitted.
 
 - **`active_num`** (`int`): Optional. The maximum total number of rows to be processed. The default value is `-1`. Only the first `active_num` rows in `expanded_x` are valid. In dropless scenarios, the value must be greater than or equal to `-1`. A value of `-1` or `0` indicates that all tokens are processed; a value greater than `0` indicates an active scenario, which limits the total number of tokens processed by all experts.
-- **`expert_capacity`** (`int`): Optional. Number of tokens each expert can process. The default value is `-1`. Input parameter verification requires the value to be greater than 0 and less than `NUM_ROWS`.
-- **`expert_num`** (`int`): Optional. Expert count. The default value is `-1`. When `expert_tokens_num_type` is set to `key_value` mode, the value range is [0, 5120]. In other modes, the value range is [0, 10240].
+- **`expert_capacity`** (`int`): Optional. Number of tokens each expert can process. The default value is `-1`. When `drop_pad_mode=0`, this parameter is not validated. When `drop_pad_mode=1`, the capacity passed in must be greater than 0 and less than `NUM_ROWS`.
+- **`expert_num`** (`int`): Optional. Number of experts. The default value in the function signature is `-1`. `active_expert_range` specifies only the active range; the operator does not infer the total number of experts from the right endpoint of the range. When explicitly specified, the value range is [0, 5120] in key_value mode and [0, 10240] in other modes.
 - **`drop_pad_mode`** (`int`): Optional. Specifies whether to enable drop_pad mode. The default value is `0`. 0: enables dropless mode, where `expert_capacity` is not verified. 1: enables drop_pad mode.
 - **`expert_tokens_num_type`** (`int`): Optional. Histogram mode. The default value is `0`. Valid values are `0`, `1`, or `2`. `0` enables cumsum mode; `1` enables count mode, where the output value is the number of tokens processed by each expert, and `2` enables `key_value` mode, where the output value consists of key-value pairs containing the expert IDs and the corresponding numbers of tokens processed by each expert.
 - **`expert_tokens_num_flag`** (`bool`): Optional. Specifies whether to output `expert_token_cumsum_or_count`. Valid values are `False` or `True`. The default value is `False`.

@@ -589,23 +589,25 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
 
     ```python
     # Atlas A2/A3 example uses int8 weights to perform grouped matrix multiplication and SwiGLU, outputting quantized tensors and quantization scales.
-    import numpy as np
     import torch
     import torch_npu
-    from scipy.special import softmax
 
     def gen_input_data(E, M, K, N):
         x = torch.randint(-128, 127, (M, K), dtype=torch.int8)
         weight = torch.randint(-128, 127, (E, K, N), dtype=torch.int8)
         weight_scale = torch.randn(E, N)
         xScale = torch.randn(M)
-        groupList = torch.tensor([128, 128], dtype=torch.int64)
+        # By default, group_list_type is 0, which divides the M rows between the two experts by cumulative row count.
+        groupList = torch.tensor([M // 2, M], dtype=torch.int64)
         return x, weight, weight_scale, xScale, groupList
+
     E = 2
     M = 512
     K = 7168
     N = 4096
     x, weight, weight_scale, xScale, groupList = gen_input_data(E, M, K, N)
+    # This example uses weights in FRACTAL_NZ format. Enable internal format support before conversion.
+    torch.npu.config.allow_internal_format = True
     FRACTAL_NZ = 29
     weight_npu = torch_npu.npu_format_cast(weight.npu(), FRACTAL_NZ)
     output0_npu, output1_npu = torch_npu.npu_grouped_matmul_swiglu_quant_v2(x.npu(), [weight_npu], [weight_scale.npu()], xScale.npu(), groupList.npu())
@@ -653,6 +655,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: mx quantization scenario example - mxfp8
 
     ```python
+    # Perform MXFP8 grouped matrix multiplication and SwiGLU using group indices and the corresponding quantization scales.
     import unittest
     import itertools
     import numpy as np
@@ -690,6 +693,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: mx quantization scenario example - mxfp4
 
     ```python
+    # Perform MXFP4 grouped matrix multiplication and SwiGLU, and display the shapes of the quantized results and their scales.
     import numpy as np
     import torch
     import torch_npu
@@ -727,6 +731,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: pertoken quantization scenario example
 
     ```python
+    # Process the input using per-token scales, then perform grouped matrix multiplication and SwiGLU.
     import numpy as np
     import torch
     import torch_npu
@@ -756,6 +761,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: MxFP8FP4 Quantization (FRACTAL_NZ Format) Scene Examples
 
     ```python
+    # Perform MX quantized computation using FP4 weights in FRACTAL_NZ layout and FP8 inputs.
     import numpy as np
     import torch
     import torch.nn as nn
@@ -820,9 +826,8 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
         return x, weight, pertoken_scale, scale
 
     def main():
-        g, m, k, n, is_dynamic = 4, 128, 32, 512, True
+        g, m, k, n = 4, 128, 32, 512
 
-        groupType = 0
         group_list_type = 1
         dequant_mode = 2  # mx quantization
         dequant_dtype = torch.float32
@@ -862,6 +867,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: MxFP8FP4 quantization (FRACTAL_NZ data layout) single and multiple single scenario examples
 
     ```python
+    # Assign an input tensor by group to the corresponding weight in the weight list and perform mixed FP8 and FP4 quantization.
     import numpy as np
     import torch
     import torch.nn as nn
@@ -928,8 +934,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
             weight_scale_list.append(scale.npu())
         return x, weight_list, pertoken_scale, weight_scale_list
     def main():
-        g, m, k, n, is_dynamic = 4, 128, 32, 512, True
-        groupType = 0
+        g, m, k, n = 4, 128, 32, 512
         group_list_type = 1
         dequant_mode = 2  # mx quantization
         dequant_dtype = torch.float32
@@ -969,11 +974,9 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Atlas A2 products/Atlas A3 products
 
     ```python
-    import numpy as np
     import torch
     import torch_npu
     import torchair as tng
-    from scipy.special import softmax
     from torchair.configs.compiler_config import CompilerConfig
 
     config = CompilerConfig()
@@ -991,13 +994,17 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
         weight = torch.randint(-128, 127, (E, K, N), dtype=torch.int8)
         weight_scale = torch.randn(E, N)
         xScale = torch.randn(M)
-        groupList = torch.tensor([128, 128], dtype=torch.int64)
+        # By default, group_list_type is 0, which divides the M rows between the two experts by cumulative row count.
+        groupList = torch.tensor([M // 2, M], dtype=torch.int64)
         return x, weight, weight_scale, xScale, groupList
+
     E = 2
     M = 512
     K = 7168
     N = 4096
     x, weight, weight_scale, xScale, groupList = gen_input_data(E, M, K, N)
+    # This example uses weights in FRACTAL_NZ format. Enable internal format support before conversion.
+    torch.npu.config.allow_internal_format = True
     FRACTAL_NZ = 29
     weight_npu = torch_npu.npu_format_cast(weight.npu(), FRACTAL_NZ)
 
@@ -1011,6 +1018,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: mx quantization scenario example - mxfp8
 
     ```python
+    # Wrap MXFP8 grouped computation into a model, compile it with TorchAir, and execute it.
     import os
     import unittest
     import itertools
@@ -1022,7 +1030,6 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     import torchair as tng
     from typing import Tuple
     import logging
-    import torch_npu
     from torchair import logger
     from torchair.ge_concrete_graph import ge_apis as ge
     from torchair.configs.compiler_config import CompilerConfig
@@ -1085,6 +1092,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: mx quantization scenario example - mxfp4
 
     ```python
+    # Wrap MXFP4 grouped computation into a model and, after compilation, display the shapes of the quantized results and their scales.
     import os
     import torch
     import torch.nn as nn
@@ -1207,6 +1215,7 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
   - Ascend 950PR&950DT products: pertoken quantization scenario example
 
     ```python
+    # Use TorchAir to compile the per-token quantization example. Pass the quantization scale of each input token with the input.
     import os
     import unittest
     import itertools
@@ -1218,7 +1227,6 @@ torch_npu.npu_grouped_matmul_swiglu_quant_v2(x, weight, weight_scale, x_scale, g
     import torchair as tng
     from typing import Tuple
     import logging
-    import torch_npu
     from torchair import logger
     from torchair.ge_concrete_graph import ge_apis as ge
     from torchair.configs.compiler_config import CompilerConfig

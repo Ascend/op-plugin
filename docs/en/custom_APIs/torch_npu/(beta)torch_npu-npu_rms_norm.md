@@ -41,7 +41,7 @@ torch_npu.npu_rms_norm(self, gamma, epsilon=1e-06) -> (Tensor, Tensor)
 
 - **`self`** (`Tensor`): Required. Input for normalization computation, corresponding to $x$ in the calculation formula. Supported data types are `torch.float16`, `torch.bfloat16`, `torch.float32`, supported shapes range from 2-8 dimensions, and the data layout can be $ND$. Non-contiguous tensors and empty tensors are supported.
 - **`gamma`** (`Tensor`): Required. Scaling factor (weight) used for normalization calculations, $g$ in the formula. Supported data types are `torch.float16`, `torch.bfloat16`, `torch.float32`. Supported shapes are 1 to 8 dimensions, and supported data layouts are $ND$. The shape must meet gamma_shape = self_shape[n:], with n < self_shape.dims(), usually the last dimension of `self`. Non-contiguous tensors and empty tensors are supported.
-- **`epsilon`** (`float`): Optional. Prevents division by zero, corresponding to `eps` in the calculation formula, with a default value of `1e-6`.
+- **`epsilon`** (`float`): Optional. Used to prevent division by zero and corresponds to `eps` in the calculation formula. Must be non-negative. The default value is `1e-6`.
 
 ## Return Values
 

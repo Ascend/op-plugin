@@ -116,7 +116,6 @@ Computes the output by reusing the input address. Only 2D to 8D tensors are supp
     import torch.nn as nn
     import torch
     import numpy as np
-    import numpy
     torch_npu.npu.set_compile_mode(jit_compile=True)
 
     os.environ["ENABLE_ACLNN"] = "false"

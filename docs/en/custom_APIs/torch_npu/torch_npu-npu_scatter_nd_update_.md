@@ -105,7 +105,6 @@ Output tensor representing the results after `input` is updated.
     The output example is as follows:
 
     ```text
-    [W compiler_depend.ts:133] Warning: Warning: Device do not support double dtype now, dtype cast replace with float. (function operator())
     tensor([[1.8271, 1.4551, 1.3154,  ..., 1.9854, 1.4365, 1.0732],
             [1.9492, 1.6455, 1.6504,  ..., 1.5957, 1.6201, 1.4385],
             [0.0742, 0.1982, 0.8945,  ..., 0.4912, 0.6753, 0.1120],

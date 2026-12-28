@@ -239,6 +239,7 @@ torch_npu.npu_quant_gmm_alltoallv(gmm_x, gmm_weight, gmm_x_scale, gmm_weight_sca
 - Graph mode call
 
     ```python
+    # Each rank first performs quantized grouped matrix multiplication, then exchanges results according to send and receive counts. The example uses TorchAir to compile this process.
     import torch
     import torch_npu
     import torch.distributed as dist

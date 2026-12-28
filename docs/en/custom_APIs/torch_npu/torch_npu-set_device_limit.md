@@ -28,6 +28,8 @@ torch.npu.set_device_limit(device, cube_num=-1, vector_num=-1) -> None
 - **`cube_num`** (`int`): Optional. Number of Cube cores. The default value is `-1` (no core splitting limit is configured).
 - **`vector_num`** (`int`): Optional. Number of Vector cores. The default value is `-1` (no core splitting limit is configured).
 
+Except for `-1`, core counts are passed to CANN as unsigned integers. The actual settable core count is determined by device resources. You can query the current process's limit using `torch.npu.get_device_limit(device)`.
+
 ## Return Values
 
 `None`

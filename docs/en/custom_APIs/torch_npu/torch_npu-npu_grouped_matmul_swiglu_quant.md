@@ -114,11 +114,11 @@
         - per-group quantization:
 
           $$
-          C\_high_{i} = \\ Σ_{k=0}^{K-1}((X\_high\_4bits_{i}[:, k * num\_per\_group : (k+1) * num\_per\_group] \cdot W_{i}[k *   num\_per\_group : (k+1) * num\_per\_group, :]) \odot w\_scale_{i}[k, :] )
+          C\_high_{i} = \\ Σ_{k=0}^{K\_group\_num-1}((X\_high\_4bits_{i}[:, k * num\_per\_group : (k+1) * num\_per\_group] \cdot W_{i}[k * num\_per\_group : (k+1) * num\_per\_group, :]) \odot w\_scale_{i}[k, :] )
           $$
 
           $$
-          C\_low_{i} = \\ Σ_{k=0}^{K-1}((X\_low\_4bits_{i}[:, k * num\_per\_group : (k+1) * num\_per\_group] \cdot W_{i}[k * num\_per\_group : (k+1) * num\_per\_group, :]) \odot w\_scale_{i}[k, :] )
+          C\_low_{i} = \\ Σ_{k=0}^{K\_group\_num-1}((X\_low\_4bits_{i}[:, k * num\_per\_group : (k+1) * num\_per\_group] \cdot W_{i}[k * num\_per\_group : (k+1) * num\_per\_group, :]) \odot w\_scale_{i}[k, :] )
           $$
 
     4. Restore the high and low matrix multiplication results to the overall result:
@@ -147,7 +147,7 @@
     Q_{i} = \left\lfloor \frac{S_{i}}{Q\_scale_{i}} \right\rceil
     $$
 
-- group_list grouping description: The tokens of the current group are determined according to groupList[i], where $i \in [0,Len(groupList))$. For example, if groupList=[3,4,4,6]: the 0th right matrix W[0,:,:] corresponds to tokens x[0:3]. The 1st corresponds to x[3:4]. The 2nd corresponds to `x[4:4]` (0 tokens). And the 3rd corresponds to x[4:6]. The part not specified in groupList does not participate in the update. For example, if groupList=[12,14,18] and the shape of x is [30,N/2], Q[18:, :] and Q_scale[18:] are not updated or initialized, and the data is the original data when the device memory is allocated. That is, the output Q[:groupList[-1],:] and Q_scale[:groupList[-1]] are the valid data parts.
+- group\_list grouping description: The tokens of the current group are determined by groupList[i], where $i \in [0,Len(groupList))$. For example, if groupList=[3,4,4,6]: the 0th right matrix W[0,:,:] corresponds to tokens x[0:3]; the 1st corresponds to x[3:4]; the 2nd corresponds to x[4:4] (0 tokens); and the 3rd corresponds to x[4:6]. The parts not specified in groupList do not participate in the update: for example, if groupList=[12,14,18] and the shape of x is [30,K], `Q[18:, :]` and `Q_scale[18:]` are not updated or initialized, and their data remains the original data when device memory is allocated. That is, the valid data parts of the output are `Q[:groupList[-1],:]` and `Q_scale[:groupList[-1]]`.
 
 > [!NOTE]
 >

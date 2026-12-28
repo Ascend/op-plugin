@@ -35,7 +35,9 @@
 
     Constructs an NPU stream from the specified stream without checking whether it is an NPU stream. The behavior is the same as that of `c10::cuda::CUDAStream::CUDAStream(Unchecked, c10::Stream _stream_)`.
 
-    **`stream`** (`Stream`): Input stream.
+    **`stream`** (`c10::Stream`): Specifies the input stream to wrap.
+
+The overload with `Unchecked` passes `NPUStream::UNCHECKED` as the first argument to directly wrap a stream known to belong to an NPU and skip the device type check.
 
 - **c10_npu::NPUStream::\~NPUStream()**
 

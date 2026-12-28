@@ -27,7 +27,7 @@ torch_npu.save_npugraph_tensor(input, save_path=None, overwrite=False) -> None
 
 ## Parameters
 
-- **`input`** (`Tensor`/`List[Tensor]`): Required. Tensor or tensor list to be saved.
+- **`input`** (`Tensor`/`List[Tensor]`): Required. CPU or NPU tensor to be saved, or a non-empty list of tensors on the same device.
 
 - **`save_path`** (`str`): Optional. Full path for saving the file.
   - Absolute and relative paths are supported. The path must include a file name. The path configuration rules are the same as those of the native PyTorch `torch.save`. The caller must ensure that the parent path exists.
@@ -109,6 +109,8 @@ No return value.
 - Parsing the saved file
 
     ```python
+    import torch
+
     # Read the PyTorch tensor file first saved on device 0 in the example.
     x = torch.load("./x_device_0_0.pt")
     print(x)

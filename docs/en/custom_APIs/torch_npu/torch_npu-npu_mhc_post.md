@@ -46,9 +46,9 @@ torch_npu.npu_mhc_post(x, h_res, h_out, h_post) -> Tensor
 - Single-operator call
 
     ```python
+    # The merged-axis layout is used here. The three dimensions of input x are the number of tokens, the number of mHC branches, and the hidden dimension, respectively.
     import torch 
     import torch_npu
-    import numpy as np
     print(torch.npu.is_available())
     # Check NPU availability
     assert torch.npu.is_available(), "NPU not available"

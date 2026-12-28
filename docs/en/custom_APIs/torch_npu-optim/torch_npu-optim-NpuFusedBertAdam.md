@@ -35,7 +35,7 @@ class torch_npu.optim.NpuFusedBertAdam(params, lr=required, warmup=-1, t_total=-
 - **`b1`** (`float`): Optional. Adam b1, default value is `0.9`. If the value of `b1` is less than 0 or greater than or equal to 1, a "`ValueError`" exception is raised.
 - **`b2`** (`float`): Optional. Adam b2, default value is `0.999`. If the value of `b2` is less than 0 or greater than or equal to 1, a "`ValueError`" exception is raised.
 - **`e`** (`float`): Optional. Adam epsilon, default value is `1e-6`. If the value of `e` is less than 0, a "`ValueError`" exception is raised.
-- **`weight_decay`** (`float`): Optional. Weight decay. The default value is `0.01`.
+- **`weight_decay`** (`float`): Optional. Weight decay coefficient. The default value is `0.01`. When the value is greater than 0, the product of this coefficient and the parameter is added to the update.
 - **`max_grad_norm`** (`float`): Optional. Maximum gradient norm, default value is `1.0`, no clipping is performed if it is less than or equal to 0.
 
 ## Return Values

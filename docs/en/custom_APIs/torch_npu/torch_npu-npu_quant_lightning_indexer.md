@@ -160,6 +160,7 @@ Represents the output Out in the formulas. The data layout can be $ND$. The data
 - Graph mode call
 
     ```python
+    # Wrap the quantized indexer into a model, compile it with TorchAir, and display the candidate indices for sparse attention.
     import torch
     import torch_npu
     import numpy as np

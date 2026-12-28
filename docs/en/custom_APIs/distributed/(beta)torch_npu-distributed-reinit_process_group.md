@@ -38,6 +38,7 @@ You must call `torch.distributed.init_process_group` to initialize the ProcessGr
 ## Example
 
 ```python
+# Each process first initializes an HCCL group, then recreates the communication group. It then performs a sum on an all-ones tensor on each rank.
 import os
 import torch
 import torch.distributed as dist

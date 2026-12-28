@@ -20,7 +20,7 @@
         \end{aligned}
         $$
 
-    2. The i-th iteration \(i=1,2,..., \(num\_iters-1\)\):
+    2. The \(i\)-th iteration, where \(i=1,2,\ldots,\mathrm{num\_iters}-1\):
 
         $$
         \begin{aligned}
@@ -45,7 +45,7 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
 
 ## Parameters
 
-- **`x`** (`Tensor`): Required. Tensor to be processed, representing the input data of the mHC layer in the network. The data type can be `torch.float32`. The shape can be `[B, S, n, n]` or `[T, n, n]`. The data layout can be `ND`. Non-contiguous tensors are supported. Empty tensors are not supported. The value of `n` in the shape can only be `4`, `6`, or `8`.
+- **`x`** (`Tensor`): Required. Tensor to be processed, representing the input data of the mHC layer in the network. The data type can be `torch.float32`. The shape can be `[B, S, n, n]` or `[T, n, n]`, where `B` is the batch size, `S` is the sequence length, `T` is the number of tokens after axis merging, and `n` is the number of mHC branches. The data layout can be ND. Non-contiguous tensors are supported. Empty tensors are not supported. The value of `n` can only be 4, 6, or 8.
 - **`eps`** (`float`): Optional. Normalization epsilon to prevent division by zero, the data type can be `float32`, default value is `1e-6`.
 - **`num_iters`** (`int`): Optional. Number of iterations. The default value is `20` and the value range is [1,100].
 - **`out_flag`** (`int`): Optional. Default value is `0`, controls whether to calculate intermediate results. The API always returns a triplet. If set to `0`, it returns `(y, None, None)`. If set to `1`, it returns `(y, norm_out, sum_out)`.
@@ -67,6 +67,7 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
 - Single-operator call
 
     ```python
+    # Take a square matrix for each input token, iteratively normalize its rows and columns, and retrieve the normalized matrices.
     import torch
     import torch_npu
     device=torch.device(f'npu:0')
@@ -84,6 +85,7 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
 - TorchAir graph mode call (aclgraph)
 
     ```python
+    # Compile Sinkhorn normalization into a graph and retrieve the normalized square matrix for each token.
     import torch
     import torch_npu
     import torchair as tng
