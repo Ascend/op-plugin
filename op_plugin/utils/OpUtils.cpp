@@ -598,6 +598,8 @@ aclDataType get_dynamic_scales_dtype(const at::Tensor &x, const c10::optional<at
                 at_npu::native::OpPreparation::convert_to_acl_data_type(scales.value().scalar_type()) : ACL_FLOAT;
         dynamic_scale_dtype = (x.scalar_type() == at::kBFloat16 || x.scalar_type() == at::kHalf) ? ACL_FLOAT :
            (scales_dtype.has_value() ? c10_npu::GetAclDataType(scales_dtype.value()) : scale_value_type);
+    } else if (quant_mode == QuantMode::QUANT_MODE_HIF4) {
+        dynamic_scale_dtype = aclDataType::ACL_HIFLOAT4_SCALE;
     } else if (quant_mode == QuantMode::QUANT_MODE_MX || quant_mode == QuantMode::QUANT_MODE_MX_CLIP) {
         dynamic_scale_dtype = c10_npu::GetAclDataType(c10_npu::DType::FLOAT8_E8M0);
     }
@@ -608,6 +610,7 @@ std::vector<int64_t> get_dynamic_shape(const c10::optional<at::Tensor> &scales, 
 {
     const static int PER_GROUP_SIZE = 128;
     const static int MX_QUANT_SIZE = 32;
+    const static int HIF4_QUANT_GROUP_SIZE = 64;
     const static int DIM_TWO = 2;
     std::vector<int64_t> shape{a};
     if (quant_mode == QuantMode::QUANT_MODE_NO_QUANT && scales.has_value()) {
@@ -617,6 +620,8 @@ std::vector<int64_t> get_dynamic_shape(const c10::optional<at::Tensor> &scales, 
         shape = {a};
     } else if (quant_mode == QuantMode::QUANT_MODE_PERGROUP) {
         shape = {a, (h + PER_GROUP_SIZE - 1) / PER_GROUP_SIZE};
+    } else if (quant_mode == QuantMode::QUANT_MODE_HIF4) {
+        shape = {a, (h + HIF4_QUANT_GROUP_SIZE - 1) / HIF4_QUANT_GROUP_SIZE};
     } else if (quant_mode == QuantMode::QUANT_MODE_MX || quant_mode == QuantMode::QUANT_MODE_MX_CLIP) {
         // ensure the ceiling of h divided by MX_QUANT_SIZE is even
         shape = {a, ((h + MX_QUANT_SIZE - 1) / MX_QUANT_SIZE + 1) / 2 * 2};

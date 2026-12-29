@@ -29,6 +29,8 @@ static const int64_t NON_QUANT = 0;
 static const int64_t ACL_UNDEFINED = -1;
 static const int64_t ACL_FP8_E5M2 = 35;
 static const int64_t INT4_NUMS_IN_INT32 = 8;
+static const int64_t HIF4_QUANT_MODE = 8;
+static const int64_t HIF4_NUMS_IN_UINT8 = 2;
 
 // world_size
 const std::set<int> SUPPORT_WORLD_SIZE_LIST{2, 4, 8, 16};
@@ -89,6 +91,13 @@ std::tuple<at::Tensor, at::Tensor> npu_all_to_all_quant_matmul(
   int64_t group_size =
       op_plugin::utils::check_and_get_group_size(group_size_list);
 
+  int64_t x1QuantMode = x1_quant_mode.has_value() ? x1_quant_mode.value()
+                                                  : DYN_PERTOKEN_QUANT_MODE;
+  int64_t x2QuantMode =
+      x2_quant_mode.has_value() ? x2_quant_mode.value() : PERCHANNEL_QUANT_MODE;
+    bool is_hif4 = x1QuantMode == HIF4_QUANT_MODE && x2QuantMode == HIF4_QUANT_MODE;
+    bool is_x2_transpose_view = op_plugin::utils::is_transpose_last_two_dims(x2);
+
   // pta主要是为了推导output的shape和dtype，如果这里的y_dtype没有传入，则默认是fp32
   int64_t output_default_dtype =
       (y_dtype.has_value() && y_dtype.value() != ACL_UNDEFINED)
@@ -98,11 +107,12 @@ std::tuple<at::Tensor, at::Tensor> npu_all_to_all_quant_matmul(
   at::ScalarType output_scalar_type =
       npu_preparation::convert_to_scalar_type(output_acl_type);
   // 推导输出output_tensor的shape
-  // 不允许转置，因此可以确定直接确定m和n的值
   int64_t out_m = x1.size(0) / world_size;
   int64_t out_n;
   if (is_w4) {
     out_n = x2.size(1) * INT4_NUMS_IN_INT32;
+    } else if (is_hif4 && !is_x2_transpose_view) {
+        out_n = x2.size(1) * HIF4_NUMS_IN_UINT8;
   } else {
     out_n = x2.size(1);
   }
@@ -113,10 +123,6 @@ std::tuple<at::Tensor, at::Tensor> npu_all_to_all_quant_matmul(
 
   // 生成aclnn接口需要的默认值
   char* group_ptr = const_cast<char*>(hcom.data());
-  int64_t x1QuantMode = x1_quant_mode.has_value() ? x1_quant_mode.value()
-                                                  : DYN_PERTOKEN_QUANT_MODE;
-  int64_t x2QuantMode =
-      x2_quant_mode.has_value() ? x2_quant_mode.value() : PERCHANNEL_QUANT_MODE;
   int64_t commonQuantMode =
       common_quant_mode.has_value() ? common_quant_mode.value() : NON_QUANT;
   bool transpose_x1 = false;

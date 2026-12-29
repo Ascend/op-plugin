@@ -16440,7 +16440,7 @@ print(atten_out.shape, atten_out.dtype)
 _add_torch_npu_docstr(
     "npu_grouped_dynamic_mx_quant",
     """
-torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst_type=23, blocksize=32, scale_alg=0, dst_type_max=0.0) -> (Tensor, Tensor)
+torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst_type=23, blocksize=32, scale_alg=None, dst_type_max=None) -> (Tensor, Tensor)
 
 功能描述:
 算子功能: 根据传入的分组索引的起始值(group_index), 对各个group以基本块(blocksize)为粒度进行动态MX量化, 将数据量化为目标数据类型float8或float4, 并输出量化尺度mxscale(float8_e8m0).
@@ -16463,7 +16463,7 @@ S_fp32^b = Amax(D_fp32^b)/Amax(DType), 其中Amax(DType)是目标精度能表示
 当dst_type_max为其它取值时, 按场景2的块缩放方式量化, 其中Amax(DType)在dst_type_max为0时为目标精度能表示的最大值, 不为0时为dst_type_max传入值.
 
 接口原型:
-torch_npu.npu_grouped_dynamic_mx_quant(Tensor x, Tensor group_index, *, str round_mode="rint", int dst_type=23, int blocksize=32, int? scale_alg=0, float? dst_type_max=0.0) -> (Tensor, Tensor)
+torch_npu.npu_grouped_dynamic_mx_quant(Tensor x, Tensor group_index, *, str round_mode="rint", int dst_type=23, int blocksize=32, int? scale_alg=None, float? dst_type_max=None) -> (Tensor, Tensor)
 
 参数说明:
 x: Tensor类型, 表示算子输入的Tensor, 必选参数. 维度仅支持2维, 数据格式支持ND, 数据类型支持float16、bfloat16. 支持非连续Tensor, 支持空Tensor.
@@ -16471,8 +16471,8 @@ group_index: Tensor类型, 表示量化分组的起始索引, 必选参数. 维�
 round_mode: str类型, 表示数据转换的模式, 可选参数, 默认值为"rint". dst_type为float8_e5m2/float8_e4m3fn时仅支持"rint", dst_type为float4_e2m1fn_x2/float4_e1m2fn_x2时支持"rint"、"round"、"floor".
 dst_type: int类型, 表示数据转换后y的数据类型, 可选参数, 默认值为23. 支持取值23(torch.float8_e5m2)、24(torch.float8_e4m3fn)、296(torch_npu.float4_e2m1fn_x2)、297(torch_npu.float4_e1m2fn_x2).
 blocksize: int类型, 表示每次量化的元素个数, 可选参数, 当前取值仅支持32, 默认值为32.
-scale_alg: int类型, 表示mxscale计算时采用的算法, 可选参数, 支持取值为0、1、2, 默认值为0. 0代表场景1, 1代表场景2(仅float8), 2代表场景3(仅float4).
-dst_type_max: float类型, 表示maxType的取值, 对应公式中的Amax(DType), 可选参数, 默认值为0.0. 仅dst_type为float4时生效: float4_e2m1fn_x2支持0.0和6.0-12.0, float4_e1m2fn_x2支持0.0和1.75-3.5, 取值为0.0代表Amax(DType)为量化结果数据类型的最大值.
+scale_alg: int类型, 表示mxscale计算时采用的算法, 可选参数, 默认为None, 此时使用算法0. 显式取值支持0、1、2. 0代表场景1, 1代表场景2(仅float8), 2代表场景3(仅float4).
+dst_type_max: float类型, 表示maxType的取值, 对应公式中的Amax(DType), 可选参数, 默认为None, 此时按0.0执行. 仅dst_type为float4时生效: float4_e2m1fn_x2支持0.0和6.0-12.0, float4_e1m2fn_x2支持0.0和1.75-3.5, 取值为0.0代表Amax(DType)为量化结果数据类型的最大值.
 
 输出说明:
 y: Tensor类型, 表示量化后的输出Tensor, shape与输入x保持一致. dst_type为float8时数据类型为float8_e5m2或float8_e4m3fn; dst_type为float4时实际返回的数据类型为uint8, 最后一维为输入x最后一维的一半(每个uint8元素打包2个float4数据), 查看具体值需自行解包. 支持空Tensor. float8支持非连续Tensor, float4不支持非连续Tensor.
@@ -16496,7 +16496,7 @@ PyTorch 2.1及以上
 Ascend 950DT
 
 调用示例
-单算子模式调用，float8量化（`scale_alg`使用默认值0）
+单算子模式调用，float8量化（省略 `scale_alg` 和 `dst_type_max`，使用算法 0）
 import torch
 import torch_npu
 

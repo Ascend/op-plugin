@@ -46,6 +46,8 @@ inline bool Is310PBoolCheck() {
   return op_plugin::utils::is_gte_soc_version_310p1() && op_plugin::utils::is_lte_soc_version_310p7();
 }
 
+bool Is4BitDtype(const aclDataType acl_data_type);
+
 #define GET_OP_API_FUNC(apiName) reinterpret_cast<_##apiName>(GetOpApiFuncAddr(#apiName))
 
 inline const char* GetOpApiLibName(void) {

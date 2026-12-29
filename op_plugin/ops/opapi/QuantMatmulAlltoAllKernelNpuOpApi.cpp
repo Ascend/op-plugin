@@ -25,8 +25,34 @@ using npu_preparation = at_npu::native::OpPreparation;
 static const int TWO_DIMS = 2;
 static const int64_t PERTOKEN_QUANT_MODE = 3;
 static const int64_t PERCHANNEL_QUANT_MODE = 2;
+static const int64_t HIFLOAT4_QUANT_MODE = 8;
 static const int64_t NON_QUANT = 0;
 static const int64_t ACL_UNDEFINED = -1;
+static const int64_t MIN_DIM = 2;
+static const int64_t MAX_DIM = 6;
+static const int64_t PACKED_FACTOR = 2;
+
+static bool is_transpose_last_two_dims(const at::Tensor& tensor) {
+  if (tensor.dim() < MIN_DIM || tensor.dim() > MAX_DIM) {
+    return false;
+  }
+  int64_t dim1 = tensor.dim() - 1;
+  int64_t dim2 = tensor.dim() - 2;
+  if (tensor.stride(dim2) == 1 && tensor.stride(dim1) == tensor.size(dim2)) {
+    int64_t tmpNxD = tensor.size(dim1) * tensor.size(dim2);
+    for (int64_t batchDim = tensor.dim() - 3; batchDim >= 0; batchDim--) {
+      if (tensor.stride(batchDim) != tmpNxD) {
+        return false;
+      }
+      tmpNxD *= tensor.size(batchDim);
+    }
+    if (tensor.size(dim1) == 1 && tensor.size(dim2) == 1) {
+      return false;
+    }
+    return true;
+  }
+  return false;
+}
 
 // world_size
 const std::set<int> SUPPORT_WORLD_SIZE_LIST{2, 4, 8, 16};
@@ -74,8 +100,13 @@ at::Tensor npu_quant_matmul_all_to_all(
       "The world_size should be in [2, 4, 8, 16], but the actual value is ",
       world_size,
       "." + OPS_ERROR(ErrCode::VALUE));
+  // HiF4特殊适配: 仅aclnnQuantMatmulAlltoAllV2接口支持，非转置时N需要乘2恢复真实shape
+  bool isHif4Mode = (x1_quant_mode.has_value() && (x1_quant_mode.value() == HIFLOAT4_QUANT_MODE)) &&
+      (x2_quant_mode.has_value() && (x2_quant_mode.value() == HIFLOAT4_QUANT_MODE));
+  bool isTransposeX2View = is_transpose_last_two_dims(x2);
+  int64_t x2LogicalN = (isHif4Mode && !isTransposeX2View) ? x2.size(1) * PACKED_FACTOR : x2.size(1);
   TORCH_CHECK(
-      x2.size(1) % world_size == 0, "The x2 second-axis should be divisible by world_size.", OPS_ERROR(ErrCode::PARAM));
+      x2LogicalN % world_size == 0, "The x2 second-axis should be divisible by world_size.", OPS_ERROR(ErrCode::PARAM));
 
   // 处理group_sizes
   at::IntArrayRef group_size_list = group_sizes.value_or(at::IntArrayRef{});
@@ -87,12 +118,60 @@ at::Tensor npu_quant_matmul_all_to_all(
     // 这里应该校验output_dtype，但是目前没有bfloat16的类型定义。怕影响正常功能，因此这里不校验了
     output_default_dtype = y_dtype.value();
   }
+  if (isHif4Mode) {
+    // HiF4 输出 y 不支持 FP32: y_dtype 须为 FP16/BF16, 未传入时默认 BF16(覆盖通用 FP32 默认)
+    int64_t hif4YDtype = (y_dtype.has_value() && y_dtype.value() != ACL_UNDEFINED)
+        ? y_dtype.value()
+        : static_cast<int64_t>(at::ScalarType::BFloat16);
+    TORCH_CHECK(
+        hif4YDtype == static_cast<int64_t>(at::ScalarType::Half) ||
+            hif4YDtype == static_cast<int64_t>(at::ScalarType::BFloat16),
+        "In hif4 quant scenario, y_dtype only supports float16 or bfloat16 (fp32 is not supported), but now is ",
+        op_plugin::utils::DTypeToString(hif4YDtype),
+        "." + OPS_ERROR(ErrCode::VALUE));
+    output_default_dtype = hif4YDtype;
+    if (x1_dtype.has_value()) {
+      TORCH_CHECK(
+          x1_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4),
+          "In hif4 quant scenario, x1_dtype only supports hifloat4_x2, but now is ",
+          c10_npu::CustomDataTypeToString(x1_dtype.value()),
+          "." + OPS_ERROR(ErrCode::VALUE));
+    }
+    if (x2_dtype.has_value()) {
+      TORCH_CHECK(
+          x2_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4),
+          "In hif4 quant scenario, x2_dtype only supports hifloat4_x2, but now is ",
+          c10_npu::CustomDataTypeToString(x2_dtype.value()),
+          "." + OPS_ERROR(ErrCode::VALUE));
+    }
+    if (x1_scale_dtype.has_value()) {
+      auto x1ScaleAclType = c10_npu::GetAclDataType(x1_scale_dtype.value());
+      TORCH_CHECK(
+          x1ScaleAclType == aclDataType::ACL_HIFLOAT4_SCALE,
+          "In hif4 quant scenario, x1_scale_dtype only supports torch_npu.hifloat4_scale, but now is ",
+          c10_npu::CustomDataTypeToString(x1_scale_dtype.value()),
+          "." + OPS_ERROR(ErrCode::VALUE));
+    }
+    if (x2_scale_dtype.has_value()) {
+      auto x2ScaleAclType = c10_npu::GetAclDataType(x2_scale_dtype.value());
+      TORCH_CHECK(
+          x2ScaleAclType == aclDataType::ACL_HIFLOAT4_SCALE,
+          "In hif4 quant scenario, x2_scale_dtype only supports torch_npu.hifloat4_scale, but now is ",
+          c10_npu::CustomDataTypeToString(x2_scale_dtype.value()),
+          "." + OPS_ERROR(ErrCode::VALUE));
+    }
+    // HiF4 仅在 v2 接口(aclnnQuantMatmulAlltoAllV2)上使能, comm_mode 为 v2 专属入参, HiF4 场景未传 comm_mode
+    // 时默认其为ai_cpu
+    if (!comm_mode.has_value()) {
+      comm_mode = "ai_cpu";
+    }
+  }
   aclDataType output_acl_type = c10_npu::GetAclDataType(output_default_dtype);
   at::ScalarType output_scalar_type = npu_preparation::convert_to_scalar_type(output_acl_type);
   // 推导输出output_tensor的shape
-  // 不允许转置，因此可以确定直接确定m和n的值
+  // 不允许转置，因此可以确定直接确定m和n的值；out_n 使用恢复后的逻辑 N(HiF4 非转置 x2 的内轴已 ×2 恢复)
   int64_t out_m = x1.size(0) * world_size;
-  int64_t out_n = x2.size(1) / world_size;
+  int64_t out_n = x2LogicalN / world_size;
   auto output_size = {out_m, out_n};
   // output_tensor按照实际的shape和dtype去创建
   at::Tensor output_tensor = npu_preparation::apply_tensor_without_format(output_size, c10::dtype(output_scalar_type));
@@ -107,6 +186,8 @@ at::Tensor npu_quant_matmul_all_to_all(
   bool transpose_x2 = false;
 
   // mx量化下scale为fp8_e8m0，mxfp4量化下x为fp4_e2m1，均需要wrapper包装
+  // HiF4量化同理: x1/x2载体(uint8, hifloat4 2:1打包)配x1_dtype/x2_dtype=hifloat4_x2,
+  // scale载体(int32/uint32)配x1_scale_dtype/x2_scale_dtype=hifloat4_scale
   TensorWrapper x1_wrapper = make_wrapper(x1, x1_dtype);
   TensorWrapper x2_wrapper = make_wrapper(x2, x2_dtype);
   const at::Tensor& x1_scale_real = x1_scale.value_or(at::Tensor());

@@ -24,6 +24,7 @@ constexpr int64_t BLOCKSIZE_BASE_NUM = 32;
 constexpr int64_t X_DIM_NUM = 2;
 constexpr int64_t NUM_TWO = 2;
 constexpr int64_t DEFAULT_SCALE_ALG = 0;
+constexpr int64_t MAX_SCALE_ALG = 2;
 constexpr double DEFAULT_DST_TYPE_MAX = 0.0;
 constexpr int64_t FP4_IN_UINT8_NUM = 2;
 }; // namespace
@@ -58,8 +59,9 @@ std::tuple<at::Tensor, at::Tensor> npu_grouped_dynamic_mx_quant(const at::Tensor
 
     TORCH_CHECK(
         blocksize == BLOCKSIZE_BASE_NUM, "Parameter blocksize must be 32, got ", blocksize, OPS_ERROR(ErrCode::PARAM));
-    TORCH_CHECK(scale_alg == 0 || scale_alg == 1 || scale_alg == 2, "Parameter scale_alg must be 0, 1 or 2, got ",
-        scale_alg, OPS_ERROR(ErrCode::PARAM));
+    int64_t scale_alg_value = scale_alg.value_or(DEFAULT_SCALE_ALG);
+    TORCH_CHECK(scale_alg_value >= DEFAULT_SCALE_ALG && scale_alg_value <= MAX_SCALE_ALG,
+        "Parameter scale_alg must be 0, 1 or 2, got ", scale_alg_value, OPS_ERROR(ErrCode::PARAM));
 
     // if x shape is [m, n], group_index shape is [g] (without initial 0 and ends with m),
     // then mxscale shape is [m / (blocksize * 2) + g, n, 2]
@@ -73,13 +75,12 @@ std::tuple<at::Tensor, at::Tensor> npu_grouped_dynamic_mx_quant(const at::Tensor
         at_npu::native::AclDataTypeToString(y_acltype).c_str());
     TensorWrapper y_wrapper = {y, y_acltype};
     TensorWrapper mxscale_wrapper = {mxscale, aclDataType::ACL_FLOAT8_E8M0};
-    int64_t scale_alg_optional = scale_alg.has_value() ? scale_alg.value() : DEFAULT_SCALE_ALG;
     double dst_type_max_optional = dst_type_max.has_value() ? dst_type_max.value() : DEFAULT_DST_TYPE_MAX;
 
     static const bool npu_support_v2 = check_aclnn_kernel_available("aclnnGroupedDynamicMxQuantV2");
     if (npu_support_v2) {
         EXEC_NPU_CMD(aclnnGroupedDynamicMxQuantV2, x, group_index, round_mode_ptr, y_acltype, blocksize,
-            scale_alg_optional, dst_type_max_optional, y_wrapper, mxscale_wrapper);
+            scale_alg_value, dst_type_max_optional, y_wrapper, mxscale_wrapper);
     } else {
         TORCH_CHECK(!scale_alg.has_value() && !dst_type_max.has_value(),
             "The current CANN version does not support the parameter scale_alg and dst_type_max. "

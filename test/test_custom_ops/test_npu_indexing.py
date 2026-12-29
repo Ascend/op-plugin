@@ -58,7 +58,7 @@ class TestIndexing(TestCase):
             .numpy()
         )
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_0_all_demensions(self):
         """覆盖各种维度"""
         data_list = [
@@ -81,7 +81,7 @@ class TestIndexing(TestCase):
                 npu_output = self.npu_op_exec(npu_input, begin, end, strides)
                 self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_1_basic_slicing_all_dimensions(self):
         """基础切片测试"""
         # 测试每个维度的基础切片
@@ -108,7 +108,7 @@ class TestIndexing(TestCase):
         npu_output = self.npu_op_exec(self._npu_input, [], [], [])
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_2_strides_all_directions(self):
         """测试各种步长组合"""
         # 正向步长
@@ -126,7 +126,7 @@ class TestIndexing(TestCase):
         npu_output = self.npu_op_exec(self._npu_input, [0, 3, 0, 5], [2, 0, 4, 0], [1, -1, 2, -2])
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_3_begin_mask_all_combinations(self):
         """测试所有begin_mask组合"""
         # mask第一维
@@ -161,7 +161,7 @@ class TestIndexing(TestCase):
         npu_output = self.npu_op_exec(self._npu_input, [0, 1], [2, 3], [1, 1], begin_mask=0b1000)
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_4_end_mask_all_combinations(self):
         """测试所有end_mask组合"""
         # mask第一维
@@ -179,7 +179,7 @@ class TestIndexing(TestCase):
         npu_output = self.npu_op_exec(self._npu_input, [0, 1], [2, 3], [1, 1], end_mask=0b1000)
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_5_shrink_axis_mask_all_combinations(self):
         """测试所有shrink_axis_mask组合"""
         # 缩减单个维度
@@ -215,7 +215,7 @@ class TestIndexing(TestCase):
         npu_output = self.npu_op_exec(self._npu_input, [0, 1], [2, 3], [1, 1], shrink_axis_mask=0b1000)
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_6_new_axis_mask_all_combinations(self):
         """测试所有new_axis_mask组合"""
         # 在开头新增维度
@@ -248,7 +248,7 @@ class TestIndexing(TestCase):
         npu_output = self.npu_op_exec(self._npu_input, [0, 1], [2, 3], [1, 1], new_axis_mask=0b1000)
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_7_ellipsis_mask_various_positions(self):
         """测试省略号在不同位置"""
         # 省略号在中间
@@ -282,7 +282,7 @@ class TestIndexing(TestCase):
         npu_output = self.npu_op_exec(self._npu_input, [0, 1], [2, 3], [1, 1], ellipsis_mask=0b1000)
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_8_complex_combinations_all_masks(self):
         """测试复杂的mask组合"""
         # 组合begin_mask, end_mask, strides
@@ -309,7 +309,7 @@ class TestIndexing(TestCase):
         )
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_9_edge_cases_with_all_masks(self):
         """边界情况测试"""
         # 空切片
@@ -334,7 +334,7 @@ class TestIndexing(TestCase):
         )
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_10_ellipsis_with_other_masks(self):
         """测试省略号与其他mask的组合"""
         # 省略号与begin/end mask组合
@@ -375,7 +375,7 @@ class TestIndexing(TestCase):
         )
         self.assertRtolEqual(cpu_output, npu_output)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_indexing_11_exception_scenarios(self):
         """测试异常场景"""
         # 切片维度超出输入维度

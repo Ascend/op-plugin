@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include "op_plugin/utils/OpUtils.h"
 #include <pwd.h>
 #include <sys/stat.h>
 #include "op_api_common_base.h"
@@ -810,8 +811,9 @@ inline void CollectB4ShapeInfo(
   CollectB4ShapeInfo(static_cast<int64_t>(at_tensor.sizes().size()), wrapperStride, wrapperShape);
 }
 
-inline bool Is4BitDtype(const aclDataType acl_data_type) {
-  return acl_data_type == ACL_FLOAT4_E2M1 || acl_data_type == ACL_FLOAT4_E1M2 || acl_data_type == ACL_INT4;
+bool Is4BitDtype(const aclDataType acl_data_type) {
+  return acl_data_type == ACL_FLOAT4_E2M1 || acl_data_type == ACL_FLOAT4_E1M2 || acl_data_type == ACL_INT4 ||
+      acl_data_type == aclDataType::ACL_HIFLOAT4;
 }
 
 void* GetOpApiFuncAddr(const char* apiName) {

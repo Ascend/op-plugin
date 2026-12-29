@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include "op_plugin/utils/OpUtils.h"
 #include "torch_npu/csrc/aten/CustomFunctions.h"
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
@@ -34,7 +35,8 @@ at::Tensor npu_dtype_cast_impl_op_api(
     bool special_output_type = (dtype == static_cast<int64_t>(c10_npu::DType::HIFLOAT8) ||
                                 dtype == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) ||
                                 dtype == static_cast<int64_t>(c10_npu::DType::FLOAT4_E1M2) ||
-                                dtype == static_cast<int64_t>(c10_npu::DType::INT4));
+                                dtype == static_cast<int64_t>(c10_npu::DType::INT4) ||
+                                dtype == static_cast<int64_t>(c10_npu::DType::HIFLOAT4));
     at::SmallVector<int64_t, op_infer::SIZE> input_shape;
     at::SmallVector<int64_t, op_infer::SIZE> output_shape;
     int32_t input_dim = self.dim();
@@ -45,19 +47,21 @@ at::Tensor npu_dtype_cast_impl_op_api(
     }
     if (input_dim > 0) {
         if (input_dtype_tocheck == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) ||
-            input_dtype_tocheck == static_cast<int64_t>(c10_npu::DType::FLOAT4_E1M2)) {
+            input_dtype_tocheck == static_cast<int64_t>(c10_npu::DType::FLOAT4_E1M2) ||
+            input_dtype_tocheck == static_cast<int64_t>(c10_npu::DType::HIFLOAT4)) {
             input_shape.push_back(self.size(index) * FP4_IN_UINT8_NUM);
         } else {
             input_shape.push_back(self.size(index));
         }
-  
-        // float4/int4 shape check
+
+        // 4bit shape check
         if (dtype == static_cast<int64_t>(c10_npu::DType::FLOAT4_E1M2) ||
             dtype == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) ||
-            dtype == static_cast<int64_t>(c10_npu::DType::INT4)) {
+            dtype == static_cast<int64_t>(c10_npu::DType::INT4) ||
+            dtype == static_cast<int64_t>(c10_npu::DType::HIFLOAT4)) {
             TORCH_CHECK(input_shape[index] % FP4_IN_UINT8_NUM == 0,
-                        "The last dim input shape must be divisible by 2 if "
-                        "output dtype is torch_npu.float4_e2m1fn_x2, torch_npu.float4_e1m2fn_x2 or torch_npu.int4" + OPS_ERROR(ErrCode::PARAM));
+                        "When the output dtype is 4-bit, the last dim of input must be divisible by 2" +
+                        OPS_ERROR(ErrCode::PARAM));
             output_shape.push_back(input_shape[index] / FP4_IN_UINT8_NUM);
         } else {
             output_shape.push_back(input_shape[index]);
@@ -74,7 +78,10 @@ at::Tensor npu_dtype_cast_impl_op_api(
         output_tensor = npu_preparation::apply_tensor_without_format(output_shape, c10::dtype(c10_scalar_dtype));
     }
     aclDataType input_acltype = c10_npu::GetAclDataType(input_dtype_tocheck);
-    TensorWrapper input_wrapper = {self, input_acltype};
+    bool is_hif4_involved = (input_acltype == aclDataType::ACL_HIFLOAT4) ||
+                            (output_acltype == aclDataType::ACL_HIFLOAT4);
+    at::Tensor self_contiguous = is_hif4_involved ? self.contiguous() : self;
+    TensorWrapper input_wrapper = {self_contiguous, input_acltype};
     TensorWrapper output_wrapper = {output_tensor, output_acltype};
     EXEC_NPU_CMD(aclnnCast, input_wrapper, output_acltype, output_wrapper);
     return output_tensor;

@@ -1154,7 +1154,7 @@ class TestNpuMoeInitRoutingV2(TestCase):
             assert_tensors_close(numpy_to_torch(
                 expanded_scale), local_expanded_scale_npu)
 
-    @SupportedDevices(['Ascend950'])
+    @SupportedDevices(['Ascend910_95', 'Ascend950'])
     def test_npu_moe_init_routing_hif8_pertensor_quant(self):
         bs_list = [32]
         h_list = [14, 200]
@@ -1188,7 +1188,7 @@ class TestNpuMoeInitRoutingV2(TestCase):
             assert_tensors_close(numpy_to_torch(
                 expert_tokens_count), local_expert_tokens_count_npu)
 
-    @SupportedDevices(['Ascend950'])
+    @SupportedDevices(['Ascend910_95', 'Ascend950'])
     def test_npu_moe_init_routing_hif8_pertoken_quant(self):
         bs_list = [32]
         h_list = [14, 200]
@@ -1301,7 +1301,6 @@ class TestNpuMoeInitRoutingV2(TestCase):
                 expert_tokens_count), local_expert_tokens_count_npu)
             assert_tensors_close(numpy_to_torch(
                 expanded_scale), local_expanded_scale_npu)
-
 
 if __name__ == "__main__":
     run_tests()

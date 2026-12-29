@@ -15,6 +15,7 @@
 
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
+#include "op_plugin/utils/OpUtils.h"
 #include "torch_npu/csrc/framework/utils/InternalFormatOpAdapter.h"
 
 namespace op_api {
@@ -45,11 +46,12 @@ static bool is_transpose_last_two_dims(const at::Tensor &tensor)
     return false;
 }
 static c10::SmallVector<int64_t, op_infer::SIZE> get_y_size(const at::Tensor& x1, const at::Tensor& x2,
-                                                            int64_t world_size, int64_t gather_index, bool x2_trans, bool is_mxfp4)
+                                                            int64_t world_size, int64_t gather_index, bool x2_trans,
+                                                            bool is_packed_4bit)
 {
     auto out_x = gather_index == 0 ? x1.size(0) * world_size : x1.size(0);
     auto out_y = x2.size(1);
-    if (is_mxfp4 && !x2_trans) {
+    if (is_packed_4bit && !x2_trans) {
         out_y *= FP4_IN_INT8;
     }
     return {out_x, out_y};
@@ -139,8 +141,13 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor> npu_all_gather_quant_mm(
        x2_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1))) {
     is_mxfp4 = true;
   }
-  bool x2_trans = is_transpose_last_two_dims(x2);
-  c10::SmallVector<int64_t, op_infer::SIZE> y_size = get_y_size(self, x2, world_size, gather_index, x2_trans, is_mxfp4);
+  const bool is_hif4 = x1_dtype.has_value() && x2_dtype.has_value() &&
+      x1_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4) &&
+      x2_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4);
+  const bool x2_trans = is_hif4 ? op_plugin::utils::is_transpose_last_two_dims(x2)
+                               : is_transpose_last_two_dims(x2);
+  c10::SmallVector<int64_t, op_infer::SIZE> y_size =
+      get_y_size(self, x2, world_size, gather_index, x2_trans, is_mxfp4 || is_hif4);
   auto gather_out_size = gather_output
       ? get_gather_out_size(self, x2, world_size, gather_index)
       : c10::SmallVector<int64_t, op_infer::SIZE>{0};

@@ -123,17 +123,33 @@ class TestTransposeBatchMatmul(TestCase):
                                             perm_x1=[1, 0, 2], perm_x2=[0, 1, 2],
                                             perm_y=[1, 0, 2]).to("cpu")
 
-    @unittest.skip("Skipping test_npu_transpose_batchmatmul temporarily")
     @SupportedDevices(["Ascend910B"])
-    def test_npu_transpose_batchmatmul_9(self, device="npu"):
+    def test_npu_transpose_batchmatmul_weight_nz(self, device="npu"):
         M, K, N, Batch = 32, 512, 128, 32
         x1 = torch.randn((M, Batch, K), dtype=torch.bfloat16)
         x2 = torch.randn((Batch, K, N), dtype=torch.bfloat16)
-        x2_nz = torch_npu.npu_format_cast(x2.npu(), acl_format=29)
-        supported_output = self.supported_op_exec_2(x1, x2)
-        custom_output = torch_npu.npu_transpose_batchmatmul(x1.npu(), x2_nz.npu(), scale=None,
-                                                            perm_x1=[1, 0, 2], perm_x2=[0, 1, 2], perm_y=[1, 0, 2]).to("cpu")
-        self.assertRtolEqual(supported_output, custom_output, 0.001)
+        expected = torch.bmm(x1.transpose(0, 1).float(), x2.float()).transpose(0, 1).to(x1.dtype)
+
+        original_format_option = torch_npu._C._npu_getOption("ALLOW_INTERNAL_FORMAT")
+        self.addCleanup(setattr, torch.npu.config, "allow_internal_format", original_format_option == b"enable")
+        torch.npu.config.allow_internal_format = True
+        x1_npu = x1.to(device)
+        x2_nz = torch_npu.npu_format_cast(x2.to(device), acl_format=29)
+        self.assertNotEqual(torch_npu.get_npu_format(x1_npu), 29)
+        self.assertEqual(torch_npu.get_npu_format(x2_nz), 29)
+
+        try:
+            result = torch_npu.npu_transpose_batchmatmul(
+                x1_npu, x2_nz, scale=None, perm_x1=[1, 0, 2], perm_x2=[0, 1, 2], perm_y=[1, 0, 2]
+            )
+        except RuntimeError as error:
+            if "aclnnTransposeBatchMatMulWeightNzGetWorkspaceSize not in libopapi.so" in str(error):
+                self.skipTest("aclnnTransposeBatchMatMulWeightNz is unavailable in the current CANN runtime")
+            raise
+
+        self.assertEqual(result.shape, (M, Batch, N))
+        self.assertEqual(result.dtype, torch.bfloat16)
+        torch.testing.assert_close(result.cpu(), expected, rtol=0.008, atol=0.001)
 
 if __name__ == "__main__":
     run_tests()

@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include "op_plugin/utils/OpUtils.h"
 #include <set>
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
@@ -71,11 +72,27 @@ std::tuple<at::Tensor, at::Tensor> npu_quant_mm_reduce_scatter(const at::Tensor 
     at::IntArrayRef group_size_list = group_sizes.value_or(at::IntArrayRef{});
     int64_t group_size = op_plugin::utils::check_and_get_group_size(group_size_list);
     TORCH_CHECK(group_size != -1, "Invalid group_sizes.", OPS_ERROR(ErrCode::PARAM));
-    bool is_check_mxfp4 =
-        (x1_dtype.has_value() && x1_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) ||
-            x2_dtype.has_value() && x2_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1));
+    const auto fp4_dtype = static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1);
+    const auto hif4_dtype = static_cast<int64_t>(c10_npu::DType::HIFLOAT4);
+    const bool is_check_mxfp4 = x1_dtype == fp4_dtype || x2_dtype == fp4_dtype;
+    // 仅在原生与显式 FP4 混用时补齐缺省类型，不转换 Tensor 数据。
+    if (is_check_mxfp4) {
+        if (!x1_dtype.has_value() && self.scalar_type() == at::ScalarType::Float4_e2m1fn_x2) {
+            x1_dtype = fp4_dtype;
+        }
+        if (!x2_dtype.has_value() && x2.scalar_type() == at::ScalarType::Float4_e2m1fn_x2) {
+            x2_dtype = fp4_dtype;
+        }
+    }
+    bool is_fp4 = x1_dtype == x2_dtype && (x1_dtype == fp4_dtype || x1_dtype == hif4_dtype);
+    // 两侧均省略 dtype 时仅识别原生 FP4，保留 TensorWrapper 的自动类型推导。
+    if (!x1_dtype.has_value() && !x2_dtype.has_value()) {
+        is_fp4 = self.scalar_type() == at::ScalarType::Float4_e2m1fn_x2 &&
+                 x2.scalar_type() == at::ScalarType::Float4_e2m1fn_x2;
+    }
     bool is_transpose_x2 = is_transpose_last_two_dims(x2);
-    if (!is_check_mxfp4 || (is_check_mxfp4 && is_transpose_x2)) {
+    const bool packed_k = (is_check_mxfp4 || is_fp4) && !is_transpose_x2;
+    if (!packed_k) {
         TORCH_CHECK(self.size(1) == x2.size(0),
             "The K-axis in the two inputs of Matmul must be equal, but in reality, the K-axis of x1 is ", self.size(1),
             " and the K-axis of x2 is ", x2.size(0), OPS_ERROR(ErrCode::PARAM));
@@ -84,15 +101,8 @@ std::tuple<at::Tensor, at::Tensor> npu_quant_mm_reduce_scatter(const at::Tensor 
             "The K-axis in the two inputs of Matmul must be equal, but in reality, the K-axis of x1 is ", self.size(1) * 2,
             " and the K-axis of x2 is ", x2.size(0), OPS_ERROR(ErrCode::PARAM));
     }
-    bool is_x1_fp4 =
-        x1_dtype.has_value() && x1_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) &&
-        x1_scale_dtype.has_value() && x1_scale_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT8_E8M0);
-    bool is_x2_fp4 =
-        x2_dtype.has_value() && x2_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) &&
-        x2_scale_dtype.has_value() && x2_scale_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT8_E8M0);
-    bool is_mxfp4 = is_x1_fp4 && is_x2_fp4;
     int64_t output_size_m = self.size(0) / (world_size != 0 ? world_size : 1);
-    int64_t output_size_n = (is_mxfp4 && !is_transpose_x2) ? x2.size(1) * FP4_FACTOR : x2.size(1);
+    int64_t output_size_n = (is_fp4 && !is_transpose_x2) ? x2.size(1) * FP4_FACTOR : x2.size(1);
     auto output_size = {output_size_m, output_size_n};
     auto output_scalar_type = self.scalar_type();
     bool is_fp16_or_bf16 = ((output_scalar_type == at::kBFloat16) || (output_scalar_type == at::kHalf));
@@ -128,8 +138,7 @@ std::tuple<at::Tensor, at::Tensor> npu_quant_mm_reduce_scatter(const at::Tensor 
             OPS_ERROR(ErrCode::PARAM));
         TORCH_CHECK(x2_dtype.has_value(), "In the mxfp4 scenario, x2_dtype is required pram and cannot be None.",
             OPS_ERROR(ErrCode::PARAM));
-        TORCH_CHECK(x1_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) &&
-                x2_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1),
+        TORCH_CHECK(x1_dtype.value() == fp4_dtype && x2_dtype.value() == fp4_dtype,
             "In the mxfp4 scenario, both x1_dtype and x2_dtype must be torch_npu.float4_e2m1fn_x2, but got "
             "x1_dtype: [", op_plugin::utils::DTypeToString(x1_dtype.value()), "], x2_dtype: [",
             op_plugin::utils::DTypeToString(x2_dtype.value()), "].", OPS_ERROR(ErrCode::VALUE));

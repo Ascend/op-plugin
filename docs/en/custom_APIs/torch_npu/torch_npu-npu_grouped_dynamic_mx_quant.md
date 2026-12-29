@@ -99,7 +99,7 @@
 
 ```python
 torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst_type=23, blocksize=32,
-                                       scale_alg=0, dst_type_max=0.0) -> (Tensor, Tensor)
+                                       scale_alg=None, dst_type_max=None) -> (Tensor, Tensor)
 ```
 
 ## Parameters
@@ -116,11 +116,11 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
   - 296: `torch_npu.float4_e2m1fn_x2`.
   - 297: `torch_npu.float4_e1m2fn_x2`.
 - **`blocksize`** (`int`): Optional. Number of elements quantized each time, $blocksize$ in the formulas. Currently, only 32 is supported. The default value is `32`.
-- **`scale_alg`** (`int`): Optional. Algorithm used for mxscale calculation. The value can be 0, 1, or 2. The default value is `0`.
+- **`scale_alg`** (`int`): Optional. Algorithm used for mxscale calculation. Defaults to `None`, which selects algorithm 0. Supported numeric values are 0, 1, and 2.
   - 0: Scenario 1 (shared-exponent MX quantization). Both float8 and float4 are supported.
   - 1: Scenario 2 (per-block scaling). Only float8 is supported.
   - 2: Scene 3 (FP4 dynamic quantization), only float4 is supported.
-- **`dst_type_max`** (`float`): Optional. Value of maxType, $Amax(DType)$ in the formulas. It takes effect only when dst_type is float4. The default value is `0.0`.
+- **`dst_type_max`** (`float`): Optional. Value of maxType, $Amax(DType)$ in the formulas. It takes effect only when dst_type is float4. Defaults to `None`, which uses an effective value of `0.0`.
   - 0.0: Amax(DType) is the maximum value of the quantized result data type.
   - `torch_npu.float4_e2m1fn_x2`: 0.0 and 6.0-12.0 are supported.
   - `torch_npu.float4_e1m2fn_x2`: 0.0 and 1.75-3.5 are supported.

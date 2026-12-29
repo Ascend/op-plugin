@@ -37,6 +37,8 @@ MX_A8W4_K_GROUP_SIZE = 32
 # PyTorch converts a native dtype argument passed through a custom-op schema to its scalar enum.
 TORCH_NATIVE_E8M0_SCALAR = 44
 TORCH_NATIVE_FP4_SCALAR = 45
+_ASCEND960_SOC_VERSION = 270
+FP4_VALUES_PER_BYTE = 2  # 每字节保存的 HiFP4/MXFP4 元素数，与 PTA 的打包换算保持一致。
 #meta register implementation
 m = Library("npu", "IMPL", "Meta")
 m_aten = Library("aten", "IMPL", "Meta")
@@ -151,6 +153,7 @@ TORCH_DTYPE_ENUM_VALUE_TO_SCALAR_TYPE_MAP = {
     292: torch.float8_e4m3fn,
     296: torch.uint8,  # torch_npu.float4_e2m1fn_x2 use torch.uint8
     297: torch.uint8,  # torch_npu.float4_e1m2fn_x2 use torch.uint8
+    298: torch.uint8,  # torch_npu.hifloat4_x2 use torch.uint8
 }
 
 
@@ -160,6 +163,7 @@ TORCH_NPU_DTYPE_TO_STRING_MAP = {
     293: "torch_npu.float8_e8m0fnu",
     296: "torch_npu.float4_e2m1fn_x2",
     297: "torch_npu.float4_e1m2fn_x2",
+    298: "torch_npu.hifloat4_x2",
 }
 
 
@@ -1096,16 +1100,27 @@ def npu_quant_mm_reduce_scatter_meta(self, x2, hcom, world_size, reduce_op='sum'
         raise RuntimeError("world_size must be bigger than zero")
     out_m = math.floor(self.size(0) / world_size)
     out_n = x2.size(1)
-    torch_dtype = self.dtype if y_dtype is None else TORCH_DTYPE_ENUM_VALUE_TO_SCALAR_TYPE_MAP[y_dtype]
     FP4_FACTOR = 2
-    is_fp4 = (x1_dtype == torch_npu.float4_e2m1fn_x2 and x1_scale_dtype == torch_npu.float8_e8m0fnu) and (x2_dtype == torch_npu.float4_e2m1fn_x2 and x2_scale_dtype == torch_npu.float8_e8m0fnu)
+    # 显式类型优先；未传入时识别原生 MXFP4。
+    if x1_dtype is None and self.dtype == torch.float4_e2m1fn_x2:
+        x1_dtype = torch_npu.float4_e2m1fn_x2
+    if x2_dtype is None and x2.dtype == torch.float4_e2m1fn_x2:
+        x2_dtype = torch_npu.float4_e2m1fn_x2
+    is_fp4 = x1_dtype == x2_dtype and x1_dtype in (torch_npu.float4_e2m1fn_x2, torch_npu.hifloat4_x2)
     if is_fp4:
+        # TorchNPU custom dtype enums map to the same output types as ScalarType enums.
+        y_dtype = {
+            torch_npu.float16: TORCH_DTYPE_MAP[torch.float16],
+            torch_npu.bfloat16: TORCH_DTYPE_MAP[torch.bfloat16],
+            torch_npu.float32: TORCH_DTYPE_MAP[torch.float32],
+        }.get(y_dtype, y_dtype)
         is_trans_b = False
         if (x2.stride(0) == 1 and x2.stride(1) == x2.size(0)):
             if not (x2.size(0) == 1 and x2.size(1) == 1):
                 is_trans_b = True
         if not is_trans_b:
             out_n = x2.size(1) * FP4_FACTOR
+    torch_dtype = self.dtype if y_dtype is None else TORCH_DTYPE_ENUM_VALUE_TO_SCALAR_TYPE_MAP[y_dtype]
     return (self.new_empty(out_m, out_n, dtype=torch_dtype), self.new_empty(0, dtype=torch.float32))
 
 
@@ -1461,26 +1476,37 @@ def npu_all_gather_quant_mm_meta(self, x2, hcom, world_size, bias=None, x1_scale
         raise RuntimeError("world_size must be bigger than zero")
 
     is_mxfp4 = (x1_dtype == torch_npu.float4_e2m1fn_x2 and x2_dtype == torch_npu.float4_e2m1fn_x2)
-    if is_mxfp4:
-        _mxfp4_dim_checks = [(self, "x1", 2), (x2, "x2", 2), (x1_scale, "x1_scale", 3), (x2_scale, "x2_scale", 3)]
-        for tensor, name, expected_dim in _mxfp4_dim_checks:
+    is_hif4 = (x1_dtype == torch_npu.hifloat4_x2 and x2_dtype == torch_npu.hifloat4_x2)
+    if is_mxfp4 or is_hif4:
+        scene = "mxfp4" if is_mxfp4 else "hif4"
+        dim_checks = [(self, "x1", 2), (x2, "x2", 2), (x1_scale, "x1_scale", 3), (x2_scale, "x2_scale", 3)]
+        for tensor, name, expected_dim in dim_checks:
             torch._check(
                 tensor is not None,
-                lambda: f"{name} should not be None in mxfp4 quant scene" + ops_error(ErrCode.VALUE),
+                lambda: f"{name} should not be None in {scene} quant scene" + ops_error(ErrCode.VALUE),
             )
             torch._check(
                 tensor.dim() == expected_dim,
-                lambda: f"{name} dim should be {expected_dim} in mxfp4 quant scene, but got {tensor.dim()}D" + ops_error(ErrCode.VALUE),
+                lambda: f"{name} dim should be {expected_dim} in {scene} quant scene, but got {tensor.dim()}D" + ops_error(ErrCode.VALUE),
             )
 
     # out_gather_mm
     out_x = self.size(0)
     if gather_index == 0:
         out_x = self.size(0) * world_size
-    x2_trans = (x2.stride(0) == 1 and x2.stride(1) == x2.size(0))
     out_y = x2.size(1)
-    if is_mxfp4 and x2_trans is not True:
-        out_y = x2.size(1) * 2
+    if is_hif4:
+        # Fake tensors have view and storage metadata in place of an ACL storage descriptor.
+        base = x2 if x2._base is None else x2._base
+        x2_trans = (2 <= x2.dim() <= 3 and base.dim() == x2.dim()
+                    and x2.stride(-2) == 1 and x2.stride(-1) == x2.size(-2)
+                    and x2.size(-1) == base.size(-2) and x2.size(-2) == base.size(-1)
+                    and x2.numel() * x2.element_size() == x2.untyped_storage().nbytes())
+    elif is_mxfp4:
+        x2_trans = (x2.stride(0) == 1 and x2.stride(1) == x2.size(0)
+                    and not (x2.size(0) == 1 and x2.size(1) == 1))
+    if (is_mxfp4 or is_hif4) and not x2_trans:
+        out_y *= 2
     # out_gather
     out_gather_x = x2.size(0) * world_size
     out_gather_y = x2.size(1)
@@ -2969,21 +2995,21 @@ def npu_dtype_cast_meta(self, dtype, input_dtype=None):
     for dim in range(dim_num):
         input_shape.append(self.size(dim))
 
-    if input_dtype == 296 or input_dtype == 297:
+    if input_dtype == 296 or input_dtype == 297 or input_dtype == 298:
         if dim_num != 0:
             input_shape[-1] *= 2
         else:
-            raise RuntimeError("Scalar input cannot be float4_e2m1fn_x2 or float4_e1m2fn_x2" +
+            raise RuntimeError("Scalar input cannot be float4_e2m1fn_x2, float4_e1m2fn_x2 or hifloat4_x2" +
                                ops_error(ErrCode.PARAM))
 
-    if dtype == 285 or dtype == 296 or dtype == 297:
+    if dtype == 285 or dtype == 296 or dtype == 297 or dtype == 298:
         if dim_num == 0 or input_shape[-1] % 2:
-            raise RuntimeError("If output dtype is float4_e2m1fn_x2, float4_e1m2fn_x2 or int4, " \
+            raise RuntimeError("If output dtype is int4, float4_e2m1fn_x2, float4_e1m2fn_x2 or hifloat4_x2, " \
                                 "the last dim of input must be divisible by 2" +
                                ops_error(ErrCode.PARAM))
         input_shape[-1] //= 2
-    # torch_npu.hifloat8, torch_npu.float4_e2m1fn_x2, torch_npu.float4_e1m2fn_x2, torch_npu.int4
-    if dtype in [285, 290, 296, 297]:
+    # torch_npu.int4, torch_npu.hifloat8, torch_npu.float4_e2m1fn_x2, torch_npu.float4_e1m2fn_x2, torch_npu.hifloat4_x2
+    if dtype in [285, 290, 296, 297, 298]:
         output = self.new_empty(input_shape, dtype=torch.uint8)
     else:
         output_dst_dtype = TORCH_DTYPE_ENUM_VALUE_TO_SCALAR_TYPE_MAP.get(dtype)
@@ -3048,21 +3074,21 @@ def npu_dtype_cast_backward_meta(self, dtype, grad_dtype=None, input_dtype=None)
     for dim in range(dim_num):
         input_shape.append(self.size(dim))
 
-    if grad_dtype == 296 or grad_dtype == 297:
+    if grad_dtype == 296 or grad_dtype == 297 or grad_dtype == 298:
         if dim_num != 0:
             input_shape[-1] *= 2
         else:
-            raise RuntimeError("Scalar input cannot be float4_e2m1 or float4_e1m2" +
+            raise RuntimeError("Scalar input cannot be float4_e2m1, float4_e1m2 or hifloat4_x2" +
                                ops_error(ErrCode.PARAM))
 
-    if input_dtype == 296 or input_dtype == 297:
+    if input_dtype == 296 or input_dtype == 297 or input_dtype == 298:
         if dim_num == 0 or input_shape[-1] % 2:
-            raise RuntimeError("If output dtype is float4_e2m1 or float4_e1m2, " \
+            raise RuntimeError("If output dtype is float4_e2m1, float4_e1m2 or hifloat4_x2, " \
                                 "the last dim of input must be divisible by 2" +
                                ops_error(ErrCode.PARAM))
         input_shape[-1] //= 2
-    # torch_npu.hifloat8, torch_npu.float4_e2m1, torch_npu.float4_e1m2
-    if input_dtype in [290, 296, 297]:
+    # torch_npu.hifloat8, torch_npu.float4_e2m1fn_x2, torch_npu.float4_e1m2fn_x2, torch_npu.hifloat4_x2
+    if input_dtype in [290, 296, 297, 298]:
         output = self.new_empty(input_shape, dtype=torch.uint8)
     else:
         output = self.new_empty(input_shape, dtype=dtype)
@@ -4014,18 +4040,36 @@ def npu_quant_matmul_all_to_all_meta(x1, x2, hcom, world_size, bias=None, x1_sca
         world_size != 0,
         lambda: "world_size should not be 0." + ops_error(ErrCode.VALUE),
     )
+    # HiF4 特殊适配: 打包 dtype 的内轴恢复，非转置时N需要乘2
+    HIFLOAT4_QUANT_MODE = 8
+    PACKED_FACTOR = 2
+    is_hif4 = x1_quant_mode == x2_quant_mode == HIFLOAT4_QUANT_MODE
+    x2_second_dim = x2.size(1)
+    if is_hif4:
+        is_trans_b = False
+        if x2.stride(0) == 1 and x2.stride(1) == x2.size(0):
+            if not (x2.size(0) == 1 and x2.size(1) == 1):
+                is_trans_b = True
+        if not is_trans_b:
+            x2_second_dim = x2.size(1) * PACKED_FACTOR
     torch._check(
-        x2.size(1) % world_size == 0,
+        x2_second_dim % world_size == 0,
         lambda: "The x2 second-axis should be divisible by world_size." + ops_error(ErrCode.VALUE),
     )
     out_m = x1.size(0) * world_size
-    out_n = x2.size(1) // world_size
+    out_n = x2_second_dim // world_size
     size = [out_m, out_n]
-    # 推导output的dtype，默认为float32
+    # 推导output的dtype，默认为float32；HiF4场景默认bfloat16且仅支持float16/bfloat16(不支持fp32)
     if y_dtype is None:
-        dtype = torch.float32
+        dtype = torch.bfloat16 if is_hif4 else torch.float32
     else:
         dtype = TORCH_DTYPE_ENUM_VALUE_TO_SCALAR_TYPE_MAP[y_dtype]
+    if is_hif4:
+        torch._check(
+            dtype in (torch.float16, torch.bfloat16),
+            lambda: "In hif4 quant scenario, y_dtype only supports float16 or bfloat16 "
+                    "(fp32 is not supported)." + ops_error(ErrCode.VALUE),
+        )
     return torch.empty(size, dtype=dtype, device='meta')
 
 
@@ -4125,9 +4169,16 @@ def npu_all_to_all_quant_matmul_meta(x1, x2, hcom, world_size, all2all_out_flag=
         lambda: "The x1 first-axis should be divisible by world_size." + ops_error(ErrCode.VALUE),
     )
     INT4_IN_INT32 = 8
+    HIF4_QUANT_MODE = 8
+    HIF4_IN_UINT8 = 2
     is_w4 = x2.dtype == torch.int32
+    is_hif4 = x1_quant_mode == HIF4_QUANT_MODE and x2_quant_mode == HIF4_QUANT_MODE
+    is_x2_transpose_view = is_transpose_last_two_dims(x2)
     if is_w4:
         out_n = x2.size(1) * INT4_IN_INT32
+    elif is_hif4 and not is_x2_transpose_view:
+        # HiFloat4 transB=false uses packed [K, N/2] storage.
+        out_n = x2.size(1) * HIF4_IN_UINT8
     else:
         out_n = x2.size(1)
     out_m = x1.size(0) // world_size
@@ -5625,8 +5676,6 @@ def npu_anti_mx_quant(input_dummy, mxscale, *, axis=-1, dst_type=15, src_type=29
     else:
         return torch.empty_like(input_dummy, dtype=torch_dtype)
 
-
-
 @impl(m, "npu_dynamic_dual_level_mx_quant")
 def npu_dynamic_dual_level_mx_quant(input_dummy, *, smooth_scale=None, round_mode="rint"):
     dim_num = input_dummy.dim()
@@ -5663,7 +5712,7 @@ def npu_dynamic_dual_level_mx_quant(input_dummy, *, smooth_scale=None, round_mod
 
 
 @impl(m, "npu_grouped_dynamic_mx_quant")
-def npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst_type=23, blocksize=32, scale_alg=0, dst_type_max=0.0):
+def npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst_type=23, blocksize=32, scale_alg=None, dst_type_max=None):
     if x is None or group_index is None:
         raise RuntimeError("Input x and group_index should must not be None" + ops_error(ErrCode.VALUE))
     if x.dim() != 2:
@@ -5675,7 +5724,7 @@ def npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst_type=
     if blocksize != 32:
         raise RuntimeError("Parameter blocksize only supports 32,  got " +
                             str(blocksize) + ops_error(ErrCode.PARAM))
-    if scale_alg != 0 and scale_alg != 1 and scale_alg != 2:
+    if scale_alg is not None and scale_alg not in (0, 1, 2):
         raise RuntimeError("Parameter scale_alg only supports 0, 1 or 2, got " +
                             str(scale_alg) + ops_error(ErrCode.PARAM))
 

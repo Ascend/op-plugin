@@ -26,6 +26,10 @@
 
 namespace op_plugin {
 namespace utils {
+// ABI values used by Lingqu. Older TorchNPU and ACL headers omit these enumerators.
+constexpr int64_t kAscend960SocVersion = 270;
+constexpr int64_t kHiFloat4ScaleDtype = 299;
+
 enum ForeachTensorDtypeSupport {
   BASE_DTYPE = 0, // support fp, fp16, bf16
   TO_INT32 = 1, // support fp, fp16, bf16, int32
@@ -50,7 +54,8 @@ enum QuantMode {
   QUANT_MODE_PERTOKEN = 2,
   QUANT_MODE_PERGROUP = 3,
   QUANT_MODE_MX = 4,
-  QUANT_MODE_MX_CLIP = 5
+  QUANT_MODE_MX_CLIP = 5,
+  QUANT_MODE_HIF4 = 6
 };
 
 using NameVector = c10::SmallVector<at::Dimname, at::kDimVectorStaticSize>;

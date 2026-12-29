@@ -2240,6 +2240,36 @@ class TestMmReduceScatter(TestCase):
             self.assertEqual(output.shape, (m // world_size, n))
             self.assertEqual(output.dtype, dst_dtype)
 
+    @unittest.skipUnless(
+        hasattr(torch, "float4_e2m1fn_x2") and
+        all(hasattr(torch_npu, name) for name in ("float4_e2m1fn_x2", "float8_e8m0fnu")),
+        "Requires native FP4 and TorchNPU FP4/E8M0 dtypes")
+    def test_npu_quant_mm_reduce_scatter_native_fp4(self):
+        native_fp4 = torch.float4_e2m1fn_x2
+        fp4 = torch_npu.float4_e2m1fn_x2
+        e8m0 = torch_npu.float8_e8m0fnu
+        m, k, n, world_size = 128, 512, 256, 8
+        cases = (
+            ("both_native", native_fp4, native_fp4, {}),
+            ("explicit_x1", torch.uint8, native_fp4, {"x1_dtype": fp4}),
+            ("explicit_x2", native_fp4, torch.uint8, {"x2_dtype": fp4}),
+        )
+        for case, x1_dtype, x2_dtype, dtype_kwargs in cases:
+            with self.subTest(case=case), FakeTensorMode():
+                x1 = torch.empty((m, k // 2), device="npu", dtype=x1_dtype)
+                x2 = torch.empty((k, n // 2), device="npu", dtype=x2_dtype)
+                x1_scale = torch.empty((m, k // 64, 2), device="npu", dtype=torch.uint8)
+                x2_scale = torch.empty((k // 64, n, 2), device="npu", dtype=torch.uint8)
+                for y_dtype in (15, torch_npu.bfloat16):
+                    with self.subTest(y_dtype=y_dtype):
+                        output, _ = torch.ops.npu.npu_quant_mm_reduce_scatter(
+                            x1, x2, "fake group info", world_size, y_dtype=y_dtype,
+                            x1_scale=x1_scale, x2_scale=x2_scale, x1_scale_dtype=e8m0, x2_scale_dtype=e8m0,
+                            **dtype_kwargs)
+                        self.assertEqual(output.shape, (m // world_size, n))
+                        self.assertEqual(output.dtype, torch.bfloat16)
+
+
 class TestAllGatherBaseMm(TestCase):
     def test_all_gather_base_mm(self):
         with FakeTensorMode():
@@ -2283,6 +2313,39 @@ class TestAllGatherBaseMm(TestCase):
             self.assertEqual(output.dtype, dst_dtype)
             self.assertEqual(gather_out.shape, (m * world_size, k))
             self.assertEqual(gather_out.dtype, x1.dtype)
+
+    @unittest.skipUnless(
+        all(hasattr(torch_npu, name) for name in ("hifloat4_x2", "hifloat4_scale")),
+        "Requires TorchNPU HiF4 dtypes")
+    def test_npu_all_gather_quant_mm_hif4_weight_layouts(self):
+        with FakeTensorMode():
+            m, world_size = 8, 2
+            hif4, hif4_scale = torch_npu.hifloat4_x2, torch_npu.hifloat4_scale
+            x1_scale = torch.empty((m, 1, 1), device="npu", dtype=torch.float32)
+            x2_scale = torch.empty((1, 2, 1), device="npu", dtype=torch.float32)
+            bf16_enum = 15  # ScalarType enum used by the dispatcher schema.
+            contiguous = torch.empty((8, 4), device="npu", dtype=torch.uint8)
+            transposed = contiguous.t()
+            singleton = torch.empty((1, 1), device="npu", dtype=torch.uint8)
+            cases = (
+                ("contiguous", contiguous, 8),
+                ("transposed", transposed, 8),
+                ("sliced transpose", transposed[:, :4], 8),
+                ("singleton", singleton, 1),
+            )
+            for layout, x2, out_width in cases:
+                with self.subTest(layout=layout):
+                    k = x2.size(0)
+                    x1 = torch.empty((m, k), device="npu", dtype=torch.uint8)
+                    output, gather_out, _ = torch.ops.npu.npu_all_gather_quant_mm(
+                        x1, x2, "fake group info", world_size, y_dtype=bf16_enum,
+                        x1_dtype=hif4, x2_dtype=hif4, x1_scale=x1_scale, x2_scale=x2_scale,
+                        x1_scale_dtype=hif4_scale, x2_scale_dtype=hif4_scale)
+                    self.assertEqual(output.shape, (m * world_size, out_width))
+                    self.assertEqual(output.dtype, torch.bfloat16)
+                    self.assertEqual(gather_out.shape, (m * world_size, k))
+                    self.assertEqual(gather_out.dtype, torch.uint8)
+
 
 class TestNpuDeepNorm(TestCase):
     def test_npu_deep_norm(self):
@@ -2389,6 +2452,20 @@ class TestRmsNormDynamicMxQuant(TestCase):
             self.assertEqual(mxscale_npu.dtype, torch.uint8)
             self.assertEqual(rstd_npu.shape, torch.Size([8, 1]))
             self.assertEqual(rstd_npu.dtype, torch.float32)
+
+
+class TestGroupedDynamicMxQuant(TestCase):
+    def test_npu_grouped_dynamic_mx_quant_meta_with_default_optional_params(self):
+        with FakeTensorMode():
+            x = torch.randn([64, 64], dtype=torch.float16, device='npu')
+            group_index = torch.ones([1], dtype=torch.int32, device='npu')
+
+            y_npu, mxscale_npu = torch_npu.npu_grouped_dynamic_mx_quant(x, group_index)
+
+            self.assertEqual(y_npu.shape, x.shape)
+            self.assertEqual(y_npu.dtype, torch.float8_e5m2)
+            self.assertEqual(mxscale_npu.shape, torch.Size([2, 64, 2]))
+            self.assertEqual(mxscale_npu.dtype, torch.uint8)
 
 
 class TestNpuRmsNorm(TestCase):
@@ -3700,18 +3777,18 @@ class TestTransposeBatchMatmul(TestCase):
             self.assertTrue(result.shape == expect_ret.shape)
             self.assertTrue(result.dtype == expect_ret.dtype)
 
-    @unittest.skip("skip test_npu_transpose_batchmatmul")
-    def test_npu_transpose_batchmatmul_meta_4(self):
+    def test_npu_transpose_batchmatmul_nz_meta(self):
         with FakeTensorMode():
-            M, K, N, Batch = 32, 512, 128, 16
-            x1 = torch.randn((M, Batch, K), dtype=torch.float16)
-            x2 = torch.randn((Batch, K, N), dtype=torch.float16)
-            x2_nz = torch_npu.npu_format_cast(x2.npu(), acl_format=29)
-            result = torch_npu.npu_transpose_batchmatmul(x1.npu(), x2_nz.npu(),
-                                                        perm_x1=[1, 0, 2], perm_y=[1, 0, 2])
-            expect_ret = torch.randn((M, Batch, N), dtype=torch.float16)
-            self.assertTrue(result.shape == expect_ret.shape)
-            self.assertTrue(result.dtype == expect_ret.dtype)
+            m, k, n, batch = 32, 512, 128, 16
+            x1 = torch.empty((m, batch, k), device="npu", dtype=torch.float16)
+            x2 = torch.empty((batch, k, n), device="npu", dtype=torch.float16)
+            x2_nz = torch.ops.npu._npu_format_cast(x2, 29)
+            result = torch_npu.npu_transpose_batchmatmul(
+                x1, x2_nz, perm_x1=[1, 0, 2], perm_x2=[0, 1, 2], perm_y=[1, 0, 2])
+            self.assertIsInstance(result, FakeTensor)
+            self.assertEqual(result.shape, (m, batch, n))
+            self.assertEqual(result.dtype, torch.float16)
+            self.assertEqual(result.device, x1.device)
 
 class TestTransposeQuantBatchMatmul(TestCase):
     @unittest.skip("skip test_npu_transpose_quant_batchmatmul")
@@ -5170,6 +5247,21 @@ class TestQuantMatmulAlltoAll(TestCase):
             self.assertTrue(x1.shape[0] * world_size == res.shape[0])
             self.assertTrue(x2.shape[1] / world_size == res.shape[1])
             self.assertTrue(res.dtype == torch.float32)
+
+    def test_npu_quant_matmul_all_to_all_hif4_requires_both_modes(self):
+        with FakeTensorMode():
+            x1 = torch.empty((4, 8), dtype=torch.uint8, device='npu')
+            x2 = torch.empty((8, 3), dtype=torch.uint8, device='npu')
+            hcom = "fake group info"
+            world_size = 2
+
+            with self.assertRaisesRegex(RuntimeError, "should be divisible by world_size"):
+                torch_npu.npu_quant_matmul_all_to_all(x1, x2, hcom, world_size, x1_quant_mode=8)
+
+            result = torch_npu.npu_quant_matmul_all_to_all(
+                x1, x2, hcom, world_size, x1_quant_mode=8, x2_quant_mode=8)
+            self.assertEqual(result.shape, torch.Size([8, 3]))
+            self.assertEqual(result.dtype, torch.bfloat16)
 
 
 class TestAlltoAllMatmul(TestCase):

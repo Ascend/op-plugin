@@ -99,7 +99,7 @@
 
 ```python
 torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst_type=23, blocksize=32,
-                                       scale_alg=0, dst_type_max=0.0) -> (Tensor, Tensor)
+                                       scale_alg=None, dst_type_max=None) -> (Tensor, Tensor)
 ```
 
 ## 参数说明
@@ -116,11 +116,11 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
   - 296：`torch_npu.float4_e2m1fn_x2`。
   - 297：`torch_npu.float4_e1m2fn_x2`。
 - **blocksize**（`int`）：可选参数，表示每次量化的元素个数，公式中的$blocksize$。当前取值仅支持32，默认值为32。
-- **scale\_alg**（`int`）：可选参数，表示mxscale计算时采用的算法。支持取值为0、1、2，默认值为0。
+- **scale\_alg**（`int`）：可选参数，表示mxscale计算时采用的算法。默认为 `None`，此时使用算法 0。显式取值支持 0、1、2。
   - 0：场景1（共享指数MX量化），float8、float4均支持。
   - 1：场景2（逐块缩放），仅float8支持。
   - 2：场景3（FP4动态量化），仅float4支持。
-- **dst\_type\_max**（`float`）：可选参数，表示目标数据类型最大值上限的取值，对应公式中的$Amax(DType)$，仅dst\_type为float4时生效。默认值为0.0。
+- **`dst_type_max`**（`float`）：可选参数，表示目标数据类型最大值的上限，对应公式中的 $Amax(DType)$，仅当 `dst_type` 为 float4 时生效，默认为 `None`，此时按 `0.0` 执行。
   - 0.0：Amax(DType)为量化结果数据类型的最大值。
   - `torch_npu.float4_e2m1fn_x2`：支持0.0和6.0-12.0。
   - `torch_npu.float4_e1m2fn_x2`：支持0.0和1.75-3.5。
@@ -140,18 +140,18 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
   - `mxscale.shape[0] = m // (blocksize * 2) + g`，除法向下取整。
   - mxscale.shape[-1] = 2，其它维度与输入x一致。
   - 输出y的shape和x保持一致（float4输出时y的实际最后一维为x最后一维的一半）。
-- dst\_type、scale\_alg、round\_mode、dst\_type\_max的参数组合约束如下表：
+- dst\_type、scale\_alg、round\_mode、dst\_type\_max在 V2 接口中支持的数值组合如下表：
 
 | dst_type | scale_alg | round_mode | dst_type_max |
 | --- | --- | --- | --- |
-| `torch.float8_e5m2` | 0、1 | "rint" | 不支持设置（仅默认值0.0） |
-| `torch.float8_e4m3fn` | 0、1 | "rint" | 不支持设置（仅默认值0.0） |
+| `torch.float8_e5m2` | 0、1 | "rint" | 仅支持 0.0 |
+| `torch.float8_e4m3fn` | 0、1 | "rint" | 仅支持 0.0 |
 | `torch_npu.float4_e2m1fn_x2` | 0、2 | "rint"/"round"/"floor" | 0.0和6.0-12.0 |
 | `torch_npu.float4_e1m2fn_x2` | 0、2 | "rint"/"round"/"floor" | 0.0和1.75-3.5 |
 
 ## 调用示例
 
-- 单算子模式调用，float8量化（`scale_alg`使用默认值0）
+- 单算子模式调用，float8量化（省略 `scale_alg` 和 `dst_type_max`，使用算法 0）
 
     ```python
     import torch
