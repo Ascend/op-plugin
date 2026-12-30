@@ -13,13 +13,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include "op_plugin/utils/OpUtils.h"
+#include <unordered_map>
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/Version.h"
 #include "op_plugin/utils/op_api_common.h"
 #include "torch_npu/csrc/core/NPUBridge.h"
 #include "torch_npu/csrc/framework/StorageDescHelper.h"
-#include <unordered_map>
 
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
@@ -29,6 +30,11 @@ constexpr int64_t NZ_16 = 16;
 constexpr int64_t NZ_C0_8 = 8;
 constexpr int64_t NZ_C0_16 = 16;
 constexpr int64_t DIMS_1 = 1;
+constexpr int64_t NZ_C0_32 = 32;
+constexpr int64_t NZ_C0_64 = 64;
+constexpr int64_t GROUP_SIZE_32 = 32;
+constexpr int64_t MX_SCALE_LAST_DIM = 2;
+constexpr int64_t INT4_PACK_FACTOR = 2;
 constexpr int64_t DIMS_2 = 2;
 constexpr int64_t DIMS_3 = 3;
 constexpr int64_t DIMS_4 = 4;
@@ -37,7 +43,6 @@ constexpr int64_t IDX_0 = 0;
 constexpr int64_t IDX_1 = 1;
 constexpr int64_t IDX_2 = 2;
 constexpr int64_t IDX_3 = 3;
-constexpr int64_t MX_SCALE_LAST_DIM = 2;
 
 struct QuantContext {
   const at::Tensor& weight;
@@ -102,6 +107,33 @@ static void check_a16w4_uint8_carrier(const QuantContext& ctx) {
       ctx.weight.scalar_type(),
       OPS_ERROR(ErrCode::PARAM));
 #endif
+}
+
+static std::pair<int64_t, int64_t> get_a16_kn(const QuantContext& ctx) {
+  if (ctx.is_weight_trans) {
+    return {ctx.weight.size(IDX_0) * INT4_PACK_FACTOR, ctx.weight.size(IDX_1)};
+  }
+  return {ctx.weight.size(IDX_0), ctx.weight.size(IDX_1) * INT4_PACK_FACTOR};
+}
+
+static bool set_a16_layout(QuantContext& ctx) {
+  if ((ctx.weight.scalar_type() != at::kChar && ctx.weight.scalar_type() != at::kByte) || ctx.weight.dim() != DIMS_2) {
+    return false;
+  }
+  ctx.is_weight_trans = is_transpose_certain_two_dims(ctx.weight, IDX_0);
+  TORCH_CHECK(
+      ctx.is_weight_trans || ctx.weight.is_contiguous(),
+      "A16 B4 weight must be transposed or contiguous.",
+      OPS_ERROR(ErrCode::PARAM));
+  return true;
+}
+
+static bool set_a16_c016_layout(QuantContext& ctx) {
+  if ((ctx.weight.scalar_type() != at::kChar && ctx.weight.scalar_type() != at::kByte) || ctx.weight.dim() != DIMS_2) {
+    return false;
+  }
+  ctx.is_weight_trans = is_transpose_certain_two_dims(ctx.weight, IDX_0);
+  return true;
 }
 
 bool judge_mm_mx_a8w4(QuantContext& ctx) {
@@ -183,6 +215,266 @@ bool judge_gmm_mx_a8w4(QuantContext& ctx) {
         "Input weight scale tensor should be transposed, please check input.",
         OPS_ERROR(ErrCode::PARAM));
     ctx.is_weight_trans = true;
+    return true;
+  }
+  return false;
+}
+
+static bool judge_mm_c064_a16w4(QuantContext& ctx) {
+  aclDataType x_dtype = c10_npu::GetAclDataType(ctx.x_dtype);
+  aclDataType weight_dtype = c10_npu::GetAclDataType(ctx.weight_dtype);
+  aclDataType scale_dtype = c10_npu::GetAclDataType(ctx.weight_scale_dtype);
+
+  aclDataType x_scale_dtype =
+      ctx.x_scale_dtype.has_value() ? c10_npu::GetAclDataType(ctx.x_scale_dtype.value()) : ACL_DT_UNDEFINED;
+  OP_LOG_DEBUG(
+      "judge_mm_c064_a16w4: x_acl_dtype=%d, weight_acl_dtype=%d, x_scale_acl_dtype=%d, "
+      "weight_scale_acl_dtype=%d, weight_dim=%d",
+      static_cast<int>(x_dtype),
+      static_cast<int>(weight_dtype),
+      static_cast<int>(x_scale_dtype),
+      static_cast<int>(scale_dtype),
+      static_cast<int>(ctx.weight.dim()));
+
+  bool weight_supported = weight_dtype == ACL_INT4 || weight_dtype == ACL_FLOAT4_E2M1;
+  bool dtype_match = (x_dtype == ACL_FLOAT16 || x_dtype == ACL_BF16) && weight_supported && scale_dtype == x_dtype &&
+      npu_preparation::convert_to_acl_data_type(ctx.weight_scale.scalar_type()) == x_dtype;
+  bool offset_defined = ctx.weight_offset.has_value() && ctx.weight_offset.value().defined();
+  if (!dtype_match || ctx.k_group_size != 0 || offset_defined || !set_a16_layout(ctx)) {
+    return false;
+  }
+
+  auto [k, n] = get_a16_kn(ctx);
+  bool scale_match = ctx.weight_scale.dim() == 1 && ctx.weight_scale.size(IDX_0) == n && n != 1;
+  if (ctx.weight_scale.dim() == DIMS_2) {
+    scale_match = ctx.weight_scale.size(IDX_0) == 1 && ctx.weight_scale.size(IDX_1) == n;
+  }
+  return scale_match && k % NZ_C0_64 == 0 && n % NZ_C0_64 == 0;
+}
+
+static bool judge_mm_a16s4_pertensor(QuantContext& ctx) {
+  aclDataType x_dtype = c10_npu::GetAclDataType(ctx.x_dtype);
+  aclDataType weight_dtype = c10_npu::GetAclDataType(ctx.weight_dtype);
+  aclDataType scale_dtype = c10_npu::GetAclDataType(ctx.weight_scale_dtype);
+
+  aclDataType x_scale_dtype =
+      ctx.x_scale_dtype.has_value() ? c10_npu::GetAclDataType(ctx.x_scale_dtype.value()) : ACL_DT_UNDEFINED;
+  OP_LOG_DEBUG(
+      "judge_mm_a16s4_pertensor: x_acl_dtype=%d, weight_acl_dtype=%d, x_scale_acl_dtype=%d, "
+      "weight_scale_acl_dtype=%d, weight_dim=%d",
+      static_cast<int>(x_dtype),
+      static_cast<int>(weight_dtype),
+      static_cast<int>(x_scale_dtype),
+      static_cast<int>(scale_dtype),
+      static_cast<int>(ctx.weight.dim()));
+
+  bool dtype_match = (x_dtype == ACL_FLOAT16 || x_dtype == ACL_BF16) && weight_dtype == ACL_INT4 &&
+      scale_dtype == x_dtype && npu_preparation::convert_to_acl_data_type(ctx.weight_scale.scalar_type()) == x_dtype;
+  return dtype_match && set_a16_c016_layout(ctx) && ctx.weight_scale.dim() == 1 && ctx.weight_scale.size(IDX_0) == 1;
+}
+
+static bool judge_mm_a16s4_perchannel(QuantContext& ctx) {
+  aclDataType x_dtype = c10_npu::GetAclDataType(ctx.x_dtype);
+  aclDataType weight_dtype = c10_npu::GetAclDataType(ctx.weight_dtype);
+  aclDataType scale_dtype = c10_npu::GetAclDataType(ctx.weight_scale_dtype);
+
+  aclDataType x_scale_dtype =
+      ctx.x_scale_dtype.has_value() ? c10_npu::GetAclDataType(ctx.x_scale_dtype.value()) : ACL_DT_UNDEFINED;
+  OP_LOG_DEBUG(
+      "judge_mm_a16s4_perchannel: x_acl_dtype=%d, weight_acl_dtype=%d, x_scale_acl_dtype=%d, "
+      "weight_scale_acl_dtype=%d, weight_dim=%d",
+      static_cast<int>(x_dtype),
+      static_cast<int>(weight_dtype),
+      static_cast<int>(x_scale_dtype),
+      static_cast<int>(scale_dtype),
+      static_cast<int>(ctx.weight.dim()));
+
+  bool dtype_match = (x_dtype == ACL_FLOAT16 || x_dtype == ACL_BF16) && weight_dtype == ACL_INT4 &&
+      scale_dtype == x_dtype && npu_preparation::convert_to_acl_data_type(ctx.weight_scale.scalar_type()) == x_dtype;
+  if (!dtype_match || !set_a16_c016_layout(ctx)) {
+    return false;
+  }
+
+  auto [k, n] = get_a16_kn(ctx);
+  (void)k;
+  bool scale_match = ctx.weight_scale.dim() == 1 && ctx.weight_scale.size(IDX_0) == n && n != 1;
+  if (ctx.weight_scale.dim() == DIMS_2) {
+    scale_match = ctx.weight_scale.size(IDX_0) == 1 && ctx.weight_scale.size(IDX_1) == n;
+  }
+  return scale_match;
+}
+
+static bool judge_mm_c064_pergroup_a16w4(QuantContext& ctx) {
+  aclDataType x_dtype = c10_npu::GetAclDataType(ctx.x_dtype);
+  aclDataType weight_dtype = c10_npu::GetAclDataType(ctx.weight_dtype);
+  aclDataType scale_dtype = c10_npu::GetAclDataType(ctx.weight_scale_dtype);
+
+  aclDataType x_scale_dtype =
+      ctx.x_scale_dtype.has_value() ? c10_npu::GetAclDataType(ctx.x_scale_dtype.value()) : ACL_DT_UNDEFINED;
+  OP_LOG_DEBUG(
+      "judge_mm_c064_pergroup_a16w4: x_acl_dtype=%d, weight_acl_dtype=%d, x_scale_acl_dtype=%d, "
+      "weight_scale_acl_dtype=%d, weight_dim=%d",
+      static_cast<int>(x_dtype),
+      static_cast<int>(weight_dtype),
+      static_cast<int>(x_scale_dtype),
+      static_cast<int>(scale_dtype),
+      static_cast<int>(ctx.weight.dim()));
+
+  bool weight_supported = weight_dtype == ACL_INT4 || weight_dtype == ACL_FLOAT4_E2M1;
+  bool dtype_match = (x_dtype == ACL_FLOAT16 || x_dtype == ACL_BF16) && weight_supported && scale_dtype == x_dtype &&
+      npu_preparation::convert_to_acl_data_type(ctx.weight_scale.scalar_type()) == x_dtype;
+  bool offset_defined = ctx.weight_offset.has_value() && ctx.weight_offset.value().defined();
+  bool group_size_supported = ctx.k_group_size == 64 || ctx.k_group_size == 128;
+  if (!dtype_match || !group_size_supported || offset_defined || !set_a16_layout(ctx)) {
+    return false;
+  }
+
+  auto [k, n] = get_a16_kn(ctx);
+  if (k % NZ_C0_64 != 0 || n % NZ_C0_64 != 0 || k % ctx.k_group_size != 0) {
+    return false;
+  }
+  int64_t group_num = k / ctx.k_group_size;
+  bool scale_gn_view = ctx.weight_scale.dim() == DIMS_2 && ctx.weight_scale.size(IDX_0) == group_num &&
+      ctx.weight_scale.size(IDX_1) == n;
+  return scale_gn_view;
+}
+
+static bool judge_mm_a16s4_pergroup(QuantContext& ctx) {
+  aclDataType x_dtype = c10_npu::GetAclDataType(ctx.x_dtype);
+  aclDataType weight_dtype = c10_npu::GetAclDataType(ctx.weight_dtype);
+  aclDataType scale_dtype = c10_npu::GetAclDataType(ctx.weight_scale_dtype);
+
+  aclDataType x_scale_dtype =
+      ctx.x_scale_dtype.has_value() ? c10_npu::GetAclDataType(ctx.x_scale_dtype.value()) : ACL_DT_UNDEFINED;
+  OP_LOG_DEBUG(
+      "judge_mm_a16s4_pergroup: x_acl_dtype=%d, weight_acl_dtype=%d, x_scale_acl_dtype=%d, "
+      "weight_scale_acl_dtype=%d, weight_dim=%d",
+      static_cast<int>(x_dtype),
+      static_cast<int>(weight_dtype),
+      static_cast<int>(x_scale_dtype),
+      static_cast<int>(scale_dtype),
+      static_cast<int>(ctx.weight.dim()));
+
+  bool dtype_match = (x_dtype == ACL_FLOAT16 || x_dtype == ACL_BF16) && weight_dtype == ACL_INT4 &&
+      scale_dtype == x_dtype && npu_preparation::convert_to_acl_data_type(ctx.weight_scale.scalar_type()) == x_dtype;
+  if (!dtype_match || !set_a16_c016_layout(ctx)) {
+    return false;
+  }
+
+  auto [k, n] = get_a16_kn(ctx);
+  (void)k;
+  return ctx.weight_scale.dim() == DIMS_2 && ctx.weight_scale.size(IDX_1) == n && ctx.weight_scale.size(IDX_0) != 1;
+}
+
+static bool judge_mm_a16fp4_pergroup(QuantContext& ctx) {
+  aclDataType x_dtype = c10_npu::GetAclDataType(ctx.x_dtype);
+  aclDataType weight_dtype = c10_npu::GetAclDataType(ctx.weight_dtype);
+  aclDataType scale_dtype = c10_npu::GetAclDataType(ctx.weight_scale_dtype);
+
+  aclDataType x_scale_dtype =
+      ctx.x_scale_dtype.has_value() ? c10_npu::GetAclDataType(ctx.x_scale_dtype.value()) : ACL_DT_UNDEFINED;
+  OP_LOG_DEBUG(
+      "judge_mm_a16fp4_pergroup: x_acl_dtype=%d, weight_acl_dtype=%d, x_scale_acl_dtype=%d, "
+      "weight_scale_acl_dtype=%d, weight_dim=%d",
+      static_cast<int>(x_dtype),
+      static_cast<int>(weight_dtype),
+      static_cast<int>(x_scale_dtype),
+      static_cast<int>(scale_dtype),
+      static_cast<int>(ctx.weight.dim()));
+
+  bool dtype_match = (x_dtype == ACL_FLOAT16 || x_dtype == ACL_BF16) && weight_dtype == ACL_FLOAT4_E2M1 &&
+      scale_dtype == x_dtype && npu_preparation::convert_to_acl_data_type(ctx.weight_scale.scalar_type()) == x_dtype;
+  if (!dtype_match || !set_a16_c016_layout(ctx)) {
+    return false;
+  }
+
+  auto [k, n] = get_a16_kn(ctx);
+  (void)k;
+  return ctx.weight_scale.dim() == DIMS_2 && ctx.weight_scale.size(IDX_1) == n && ctx.weight_scale.size(IDX_0) != 1;
+}
+
+static bool judge_mm_mx_a16w4(QuantContext& ctx) {
+  aclDataType x_dtype = c10_npu::GetAclDataType(ctx.x_dtype);
+  aclDataType weight_dtype = c10_npu::GetAclDataType(ctx.weight_dtype);
+  aclDataType scale_dtype = c10_npu::GetAclDataType(ctx.weight_scale_dtype);
+
+  aclDataType x_scale_dtype =
+      ctx.x_scale_dtype.has_value() ? c10_npu::GetAclDataType(ctx.x_scale_dtype.value()) : ACL_DT_UNDEFINED;
+  OP_LOG_DEBUG(
+      "judge_mm_mx_a16w4: x_acl_dtype=%d, weight_acl_dtype=%d, x_scale_acl_dtype=%d, "
+      "weight_scale_acl_dtype=%d, weight_dim=%d",
+      static_cast<int>(x_dtype),
+      static_cast<int>(weight_dtype),
+      static_cast<int>(x_scale_dtype),
+      static_cast<int>(scale_dtype),
+      static_cast<int>(ctx.weight.dim()));
+
+  bool dtype_match = (x_dtype == ACL_FLOAT16 || x_dtype == ACL_BF16) && weight_dtype == ACL_FLOAT4_E2M1 &&
+      scale_dtype == ACL_FLOAT8_E8M0 && ctx.weight_scale.scalar_type() == at::kFloat8_e8m0fnu;
+  return dtype_match && set_a16_layout(ctx);
+}
+
+static bool judge_mm_mx_a8hif4(QuantContext& ctx) {
+  aclDataType x_dtype = c10_npu::GetAclDataType(ctx.x_dtype);
+  aclDataType weight_dtype = c10_npu::GetAclDataType(ctx.weight_dtype);
+  aclDataType x_scale_dtype =
+      ctx.x_scale_dtype.has_value() ? c10_npu::GetAclDataType(ctx.x_scale_dtype.value()) : ACL_DT_UNDEFINED;
+  aclDataType scale_dtype = c10_npu::GetAclDataType(ctx.weight_scale_dtype);
+
+  OP_LOG_DEBUG(
+      "judge_mm_mx_a8hif4: x_acl_dtype=%d, weight_acl_dtype=%d, x_scale_acl_dtype=%d, "
+      "weight_scale_acl_dtype=%d, weight_dim=%d",
+      static_cast<int>(x_dtype),
+      static_cast<int>(weight_dtype),
+      static_cast<int>(x_scale_dtype),
+      static_cast<int>(scale_dtype),
+      static_cast<int>(ctx.weight.dim()));
+
+  bool dtype_match = x_dtype == ACL_FLOAT8_E4M3FN && weight_dtype == aclDataType::ACL_HIFLOAT4 && x_scale_dtype == ACL_FLOAT8_E8M0 &&
+      scale_dtype == aclDataType::ACL_HIFLOAT4_SCALE;
+  if (dtype_match && ctx.weight.dim() == DIMS_2) {
+    TORCH_CHECK(
+        ctx.weight_scale.dim() == DIMS_3,
+        "Input weight scale tensor should be 3-dimensional.",
+        OPS_ERROR(ErrCode::PARAM));
+    ctx.is_weight_trans = true;
+    TORCH_CHECK(
+        is_transpose_certain_two_dims(ctx.weight_scale, IDX_0),
+        "Input weight scale tensor should be transposed, please check input.",
+        OPS_ERROR(ErrCode::PARAM));
+    return true;
+  }
+  return false;
+}
+
+static bool judge_mm_mx_a16hif4(QuantContext& ctx) {
+  aclDataType x_dtype = c10_npu::GetAclDataType(ctx.x_dtype);
+  aclDataType weight_dtype = c10_npu::GetAclDataType(ctx.weight_dtype);
+  aclDataType x_scale_dtype =
+      ctx.x_scale_dtype.has_value() ? c10_npu::GetAclDataType(ctx.x_scale_dtype.value()) : ACL_DT_UNDEFINED;
+  aclDataType scale_dtype = c10_npu::GetAclDataType(ctx.weight_scale_dtype);
+
+  OP_LOG_DEBUG(
+      "judge_mm_mx_a16hif4: x_acl_dtype=%d, weight_acl_dtype=%d, x_scale_acl_dtype=%d, "
+      "weight_scale_acl_dtype=%d, weight_dim=%d",
+      static_cast<int>(x_dtype),
+      static_cast<int>(weight_dtype),
+      static_cast<int>(x_scale_dtype),
+      static_cast<int>(scale_dtype),
+      static_cast<int>(ctx.weight.dim()));
+
+  bool dtype_match = (x_dtype == ACL_FLOAT16 || x_dtype == ACL_BF16) && weight_dtype == aclDataType::ACL_HIFLOAT4 &&
+      scale_dtype == aclDataType::ACL_HIFLOAT4_SCALE;
+  if (dtype_match && ctx.weight.dim() == DIMS_2) {
+    TORCH_CHECK(
+        ctx.weight_scale.dim() == DIMS_3,
+        "Input weight scale tensor should be 3-dimensional.",
+        OPS_ERROR(ErrCode::PARAM));
+    ctx.is_weight_trans = true;
+    TORCH_CHECK(
+        is_transpose_certain_two_dims(ctx.weight_scale, 0),
+        "Input weight scale tensor should be transposed, please check input.",
+        OPS_ERROR(ErrCode::PARAM));
     return true;
   }
   return false;
@@ -506,17 +798,67 @@ static void prepare_out_weight_f8f4(QuantContext& ctx) {
   }
 }
 
-template <bool IsGmm>
-static void prepare_out_weight_scale_mx(QuantContext& ctx) {
-  constexpr int64_t expected_dim = IsGmm ? DIMS_4 : DIMS_3;
-  TORCH_CHECK(
-      ctx.weight_scale.dim() == expected_dim,
-      "Input weight scale tensor should be ",
-      expected_dim,
-      "D, but got ",
-      ctx.weight_scale.dim(),
-      OPS_ERROR(ErrCode::PARAM));
+static void prepare_a16_c016_weight(QuantContext& ctx) {
+  auto [k, n] = get_a16_kn(ctx);
+  c10::SmallVector<int64_t, DIMS_MAX> storage_shape = {
+      ceil_div(n, NZ_16), ceil_div(k, NZ_16), NZ_16, NZ_C0_16 / INT4_PACK_FACTOR};
+  c10::SmallVector<int64_t, DIMS_MAX> view_shape = {k, n / INT4_PACK_FACTOR};
+  c10::SmallVector<int64_t, DIMS_MAX> view_stride = {n / INT4_PACK_FACTOR, 1};
 
+  int64_t storage_size = 1;
+  for (auto dim : storage_shape) {
+    storage_size *= dim;
+  }
+  ctx.out_weight = npu_preparation::apply_tensor_without_format({storage_size}, ctx.weight.options());
+  ctx.out_weight = ctx.out_weight.as_strided_(view_shape, view_stride);
+  at_npu::native::StorageDescHelper::SetDesc(
+      ctx.out_weight, ctx.out_weight.sizes(), storage_shape, ctx.out_weight.strides(), ACL_FORMAT_FRACTAL_NZ);
+}
+
+static c10::SmallVector<int64_t, DIMS_MAX> get_a16_c016_param_shape(const QuantContext& ctx, const at::Tensor& input) {
+  c10::SmallVector<int64_t, DIMS_MAX> output_shape(input.sizes().begin(), input.sizes().end());
+  if (input.dim() == DIMS_2) {
+    output_shape = {1, get_a16_kn(ctx).second};
+  }
+  return output_shape;
+}
+
+static at::Tensor create_a16_c016_param_output(const QuantContext& ctx, const at::Tensor& input) {
+  auto output_shape = get_a16_c016_param_shape(ctx, input);
+  auto output = npu_preparation::apply_tensor_without_format(output_shape, input.options());
+  if (output_shape.size() == DIMS_2) {
+    at_npu::native::StorageDescHelper::SetDesc(output, output.sizes(), output_shape, output.strides(), ACL_FORMAT_ND);
+  }
+  return output;
+}
+
+static void prepare_a16_c016_scale(QuantContext& ctx) {
+  ctx.out_weight_scale = create_a16_c016_param_output(ctx, ctx.weight_scale);
+}
+
+static void prepare_a16_c016_offset(QuantContext& ctx) {
+  if (ctx.weight_offset.has_value() && ctx.weight_offset.value().defined()) {
+    ctx.out_weight_offset = create_a16_c016_param_output(ctx, ctx.weight_offset.value());
+  }
+}
+
+static at::Tensor create_a16_c016_pergroup_output(const at::Tensor& input) {
+  auto output_shape = op_infer::array_to_small_vector(input.sizes());
+  return npu_preparation::apply_tensor_without_format(output_shape, input.options());
+}
+
+static void prepare_a16_c016_pergroup_scale(QuantContext& ctx) {
+  ctx.out_weight_scale = create_a16_c016_pergroup_output(ctx.weight_scale);
+}
+
+static void prepare_a16_c016_pergroup_offset(QuantContext& ctx) {
+  if (ctx.weight_offset.has_value() && ctx.weight_offset.value().defined()) {
+    ctx.out_weight_offset = create_a16_c016_pergroup_output(ctx.weight_offset.value());
+  }
+}
+
+template <bool IsGmm, bool UseNzScale = true>
+static void prepare_out_weight_scale_mx(QuantContext& ctx) {
   auto scale_view_shape = op_infer::array_to_small_vector(ctx.weight_scale.sizes());
 
   int64_t scale_dim = ctx.weight_scale.dim();
@@ -532,6 +874,12 @@ static void prepare_out_weight_scale_mx(QuantContext& ctx) {
           MX_SCALE_LAST_DIM,
           MX_SCALE_LAST_DIM * k_scale,
           1}; // 对应内存中的 [group_num, n, k_scale, 2]
+      ctx.out_weight_scale = ctx.out_weight_scale.as_strided_(scale_view_shape, trans_stride);
+    }
+  } else if constexpr (!UseNzScale) {
+    ctx.out_weight_scale = npu_preparation::apply_tensor_without_format(scale_view_shape, ctx.weight_scale.options());
+    if (ctx.is_weight_trans) {
+      trans_stride = {MX_SCALE_LAST_DIM, MX_SCALE_LAST_DIM * k_scale, 1};
       ctx.out_weight_scale = ctx.out_weight_scale.as_strided_(scale_view_shape, trans_stride);
     }
   } else {
@@ -558,6 +906,86 @@ static void prepare_out_weight_scale_mx(QuantContext& ctx) {
   }
 }
 
+static void prepare_a16_c064_weight(QuantContext& ctx)
+{
+    auto [k, n] = get_a16_kn(ctx);
+    c10::SmallVector<int64_t, DIMS_MAX> storage_shape = {
+        ceil_div(k, NZ_C0_64), ceil_div(n, NZ_16), NZ_16, NZ_C0_32};
+    c10::SmallVector<int64_t, DIMS_MAX> view_shape = {k / INT4_PACK_FACTOR, n};
+    c10::SmallVector<int64_t, DIMS_MAX> view_stride = {1, k / INT4_PACK_FACTOR};
+
+    int64_t storage_size = 1;
+    for (auto dim : storage_shape) {
+        storage_size *= dim;
+    }
+    ctx.out_weight = npu_preparation::apply_tensor_without_format({storage_size}, ctx.weight.options());
+    ctx.out_weight = ctx.out_weight.as_strided_(view_shape, view_stride);
+    at_npu::native::StorageDescHelper::SetDesc(ctx.out_weight,
+        ctx.out_weight.sizes(), storage_shape, ctx.out_weight.strides(), ACL_FORMAT_FRACTAL_NZ);
+}
+
+static void prepare_a16_mx_fp4_scale(QuantContext& ctx)
+{
+    auto [k, n] = get_a16_kn(ctx);
+    int64_t group_num = ceil_div(k, GROUP_SIZE_32);
+    int64_t block_num = ceil_div(group_num, MX_SCALE_LAST_DIM);
+    c10::SmallVector<int64_t, DIMS_3> viewShape = {
+        block_num, n, MX_SCALE_LAST_DIM};
+    c10::SmallVector<int64_t, DIMS_3> storageShape = {
+        n, block_num, MX_SCALE_LAST_DIM};
+    c10::SmallVector<int64_t, DIMS_3> viewStride = {
+        MX_SCALE_LAST_DIM, block_num * MX_SCALE_LAST_DIM, 1};
+    int64_t storageSize = n * block_num * MX_SCALE_LAST_DIM;
+
+    auto scale_dtype = npu_preparation::convert_to_scalar_type(
+        c10_npu::GetAclDataType(ctx.weight_scale_dtype));
+    ctx.out_weight_scale =
+        npu_preparation::apply_tensor_without_format(
+            {storageSize}, ctx.weight_scale.options().dtype(scale_dtype));
+    ctx.out_weight_scale.as_strided_(viewShape, viewStride);
+    at_npu::native::StorageDescHelper::SetDesc(
+        ctx.out_weight_scale, ctx.out_weight_scale.sizes(), storageShape,
+        ctx.out_weight_scale.strides(), ACL_FORMAT_ND);
+}
+
+static void prepare_a16_c064_scale(QuantContext& ctx)
+{
+    auto output_shape = op_infer::array_to_small_vector(ctx.weight_scale.sizes());
+    if (ctx.weight_scale.dim() == DIMS_2) {
+        output_shape = {get_a16_kn(ctx).second, 1};
+    }
+    ctx.out_weight_scale = npu_preparation::apply_tensor_without_format(
+        output_shape, ctx.weight_scale.options().dtype(at::kUInt64));
+}
+
+static void prepare_a16_c064_pergroup_scale(QuantContext& ctx)
+{
+    auto [k, n] = get_a16_kn(ctx);
+    c10::SmallVector<int64_t, DIMS_2> output_shape = {k / ctx.k_group_size, n};
+    ctx.out_weight_scale = npu_preparation::apply_tensor_without_format(
+        output_shape, ctx.weight_scale.options());
+}
+
+template<bool IsGmm>
+static void prepare_out_weight_scale_mx_hif4(QuantContext& ctx)
+{
+    auto scale_view_shape = op_infer::array_to_small_vector(ctx.weight_scale.sizes());
+    ctx.out_weight_scale = npu_preparation::apply_tensor_without_format(scale_view_shape, ctx.weight_scale.options());
+
+    if (ctx.is_weight_trans) {
+        int64_t scale_dim = ctx.weight_scale.dim();
+        int64_t k_scale = scale_view_shape[scale_dim - IDX_3];
+        int64_t n = scale_view_shape[scale_dim - IDX_2];
+        c10::SmallVector<int64_t, DIMS_MAX> trans_stride; // 对应内存转置存储
+        if constexpr (IsGmm) {
+            trans_stride = {k_scale * n, 1, k_scale, 1}; // 对应内存中的 [g, n, k_scale, 1]
+        } else {
+            trans_stride = {1, k_scale, 1}; // 对应内存中的 [n, k_scale, 1]
+        }
+        ctx.out_weight_scale = ctx.out_weight_scale.as_strided_(scale_view_shape, trans_stride);
+    }
+}
+
 static void prepare_out_weight_offset_direct(QuantContext& ctx) {
   if (ctx.weight_offset.has_value() && ctx.weight_offset.value().defined()) {
     // offset 为直拷，out 直接别名输入（共享 storage 与 view，转置场景 strides 一并继承）
@@ -569,6 +997,20 @@ static void prepare_out_bias_direct(QuantContext& ctx) {
   if (ctx.bias.has_value() && ctx.bias.value().defined()) {
     // bias 为直拷，out 直接别名输入
     ctx.out_bias = ctx.bias.value();
+  }
+}
+
+static void prepare_out_weight_offset(QuantContext& ctx) {
+  if (ctx.weight_offset.has_value() && ctx.weight_offset.value().defined()) {
+    const auto& offset = ctx.weight_offset.value();
+    ctx.out_weight_offset = npu_preparation::apply_tensor_without_format(offset.sizes(), offset.options());
+  }
+}
+
+static void prepare_out_bias(QuantContext& ctx) {
+  if (ctx.bias.has_value() && ctx.bias.value().defined()) {
+    const auto& bias = ctx.bias.value();
+    ctx.out_bias = npu_preparation::apply_tensor_without_format(bias.sizes(), bias.options());
   }
 }
 
@@ -646,6 +1088,44 @@ static const std::unordered_map<c10_npu::SocVersion, std::vector<DataFlowConfig>
         prepare_out_weight_scale_direct,
         prepare_out_weight_offset_direct,
         prepare_out_bias_direct}}}},
+    {static_cast<c10_npu::SocVersion>(op_plugin::utils::kAscend960SocVersion),
+     {
+         {judge_mm_mx_a8w4,
+          {// 实际 C0 为 32，torch 层用 1 个 int8/uint8 打包 2 个 fp4，最后一位需要除以 2
+           prepare_out_weight_nz<false, NZ_C0_32, ACL_FORMAT_FRACTAL_NZ>,
+           prepare_out_weight_scale_mx<false, false>,
+           prepare_out_weight_offset,
+           prepare_out_bias}},
+         {judge_mm_mx_a8hif4,
+          {// C0=64 HiF4 values are packed into 32 int8/uint8 elements.
+           prepare_out_weight_nz<false, NZ_C0_32, ACL_FORMAT_FRACTAL_NZ>,
+           prepare_out_weight_scale_mx_hif4<false>,
+           prepare_out_weight_offset,
+           prepare_out_bias}},
+         {judge_mm_mx_a16w4,
+          {prepare_a16_c064_weight, prepare_a16_mx_fp4_scale, prepare_out_weight_offset, prepare_out_bias}},
+         {judge_mm_c064_a16w4,
+          {prepare_a16_c064_weight, prepare_a16_c064_scale, prepare_out_weight_offset, prepare_out_bias}},
+         {judge_mm_a16s4_pertensor,
+          {prepare_a16_c016_weight, prepare_a16_c016_scale, prepare_a16_c016_offset, prepare_out_bias}},
+         {judge_mm_a16s4_perchannel,
+          {prepare_a16_c016_weight, prepare_a16_c016_scale, prepare_a16_c016_offset, prepare_out_bias}},
+         {judge_mm_c064_pergroup_a16w4,
+          {prepare_a16_c064_weight, prepare_a16_c064_pergroup_scale, prepare_out_weight_offset, prepare_out_bias}},
+         {judge_mm_a16s4_pergroup,
+          {prepare_a16_c016_weight,
+           prepare_a16_c016_pergroup_scale,
+           prepare_a16_c016_pergroup_offset,
+           prepare_out_bias}},
+         {judge_mm_a16fp4_pergroup,
+          {prepare_a16_c016_weight, prepare_a16_c016_pergroup_scale, prepare_out_weight_offset, prepare_out_bias}},
+         {judge_mm_mx_a16hif4,
+          {// 实际 C0 为 32，torch 层用 1 个 int8/uint8 打包 2 个 fp4，最后一位需要除以 2
+           prepare_out_weight_nz<false, NZ_C0_32, ACL_FORMAT_FRACTAL_NZ>,
+           prepare_out_weight_scale_mx_hif4<false>,
+           prepare_out_weight_offset,
+           prepare_out_bias}},
+     }},
 };
 
 } // namespace
@@ -699,14 +1179,16 @@ std::tuple<at::Tensor, at::Tensor, at::Tensor, at::Tensor> npu_weight_quant_prep
   TensorWrapper weight_wrapper = make_wrapper(ctx.weight, c10::optional<int64_t>(ctx.weight_dtype));
   TensorWrapper scale_wrapper = make_wrapper(ctx.weight_scale, c10::optional<int64_t>(ctx.weight_scale_dtype));
   TensorWrapper out_weight_wrapper = make_wrapper(ctx.out_weight, c10::optional<int64_t>(ctx.weight_dtype));
-  TensorWrapper out_scale_wrapper = make_wrapper(ctx.out_weight_scale, c10::optional<int64_t>(ctx.weight_scale_dtype));
+  TensorWrapper out_scale_wrapper = ctx.out_weight_scale.scalar_type() == at::kUInt64
+      ? TensorWrapper{ctx.out_weight_scale, ACL_UINT64}
+      : make_wrapper(ctx.out_weight_scale, c10::optional<int64_t>(ctx.weight_scale_dtype));
 
   aclDataType x_acl_type = c10_npu::GetAclDataType(x_dtype);
   aclDataType x_scale_acl_type =
       x_scale_dtype.has_value() ? c10_npu::GetAclDataType(x_scale_dtype.value()) : ACL_DT_UNDEFINED;
-
   at::Tensor weight_offset_tensor = weight_offset.value_or(at::Tensor());
   at::Tensor bias_tensor = bias.value_or(at::Tensor());
+
   EXEC_NPU_CMD(
       aclnnWeightQuantPreprocess,
       weight_wrapper,

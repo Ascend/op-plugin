@@ -96,7 +96,9 @@ std::tuple<at::Tensor, at::Tensor> npu_all_to_all_quant_matmul(
   int64_t x2QuantMode =
       x2_quant_mode.has_value() ? x2_quant_mode.value() : PERCHANNEL_QUANT_MODE;
     bool is_hif4 = x1QuantMode == HIF4_QUANT_MODE && x2QuantMode == HIF4_QUANT_MODE;
-    bool is_x2_transpose_view = op_plugin::utils::is_transpose_last_two_dims(x2);
+    const bool is_x2_transpose_view =
+        x2.stride(0) == 1 && x2.stride(1) == x2.size(0) &&
+        !(x2.size(0) == 1 && x2.size(1) == 1);
 
   // pta主要是为了推导output的shape和dtype，如果这里的y_dtype没有传入，则默认是fp32
   int64_t output_default_dtype =

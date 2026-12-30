@@ -4471,6 +4471,14 @@ def npu_mm_all_reduce_base_forward(x1, x2, hcom, reduce_op='sum', bias=None, ant
 @impl(m, "npu_weight_quant_batchmatmul")
 def npu_weight_quant_batchmatmul_meta(x, weight, antiquant_scale, antiquant_offset=None, quant_scale=None, quant_offset=None, bias=None, antiquant_group_size=0, inner_precise=0,
                                       weight_dtype=None):
+    if weight_dtype == torch_npu.hifloat4_x2:
+        packed = (get_soc_version() >= _ASCEND960_SOC_VERSION
+                  and weight.dtype in (torch.uint8, torch.int8))
+        transposed = weight.stride(-2) == 1 and weight.stride(-1) == weight.size(-2)
+        dim_n = weight.size(-1) * (FP4_VALUES_PER_BYTE if packed and not transposed else 1)
+        batch_shape = (x.shape if x.dim() >= weight.dim() else weight.shape)[:-2]
+        dtype = torch.int8 if quant_scale is not None else x.dtype
+        return x.new_empty((*batch_shape, x.size(-2), dim_n), dtype=dtype)
     dim_m = x.size(0)
     if (weight.dtype == torch.int32 or weight.dtype == torch.float32) and weight.is_contiguous():
         dim_n = weight.size(1) * 8
@@ -4555,7 +4563,7 @@ def quant_matmul_shape_check(*args):
     (
         x1, x2, scale, offset, pertoken_scale, is_a4w4,
         transpose_x1, transpose_x2, is_a8w4_int, is_a8w4_float,
-        group_sizes, is_mxfp4_valid, x1_unpack_factor,
+        group_sizes, is_mxfp4_valid, is_hifloat4, x1_unpack_factor,
         x2_unpack_factor, is_a8w4
     ) = args
     X_MAX_DIM = 6
@@ -4578,7 +4586,7 @@ def quant_matmul_shape_check(*args):
     is_fp4_non_trans = is_a8w4_float and x2.dtype != torch.float32 and x1_k_dim == x2_k_dim
     if is_fp4_non_trans:
         x2_n_dim = x2_n_raw * x2_unpack_factor
-    if is_mxfp4_valid:
+    if is_mxfp4_valid or is_hifloat4:
         x1_m_dim = x1.size(x1_dim_num - 2) if not transpose_x1 else x1.size(x1_dim_num - 2) * x1_unpack_factor
         x1_k_dim = x1.size(x1_dim_num - 1) * x1_unpack_factor if not transpose_x1 else x1.size(x1_dim_num - 1)
         x2_k_dim = x2.size(x2_dim_num - 2) if not transpose_x2 else x2.size(x2_dim_num - 2) * x2_unpack_factor
@@ -4737,7 +4745,8 @@ def quant_matmul_extra_dtype_check(*args):
     x1, x2, scale, pertoken_scale, x1_dtype, x2_dtype, scale_dtype, is_a8w4_float, pertoken_scale_dtype = args
     if x1_dtype is not None:
         torch._check(
-            x1_dtype == torch_npu.float4_e2m1fn_x2 or x1_dtype == torch_npu.hifloat8,
+            x1_dtype == torch_npu.float4_e2m1fn_x2 or x1_dtype == torch_npu.hifloat8 or
+            x1_dtype == torch_npu.hifloat4_x2,
             lambda: npu_non_native_tensor_dtype_kwarg_error_message("x1", "x1_dtype", x1_dtype),
         )
         torch._check(
@@ -4747,7 +4756,8 @@ def quant_matmul_extra_dtype_check(*args):
         )
     if x2_dtype is not None and not is_a8w4_float:
         torch._check(
-            x2_dtype == torch_npu.float4_e2m1fn_x2 or x2_dtype == torch_npu.hifloat8,
+            x2_dtype == torch_npu.float4_e2m1fn_x2 or x2_dtype == torch_npu.hifloat8 or
+            x2_dtype == torch_npu.hifloat4_x2,
             lambda: npu_non_native_tensor_dtype_kwarg_error_message("x2", "x2_dtype", x2_dtype),
         )
         torch._check(
@@ -4757,26 +4767,40 @@ def quant_matmul_extra_dtype_check(*args):
         )
     if scale_dtype is not None:
         torch._check(
-            scale_dtype == torch_npu.float8_e8m0fnu,
-            lambda: "The scale_dtype supported for torch_npu.float8_e8m0fnu, but scale_dtype is " +
+            scale_dtype == torch_npu.float8_e8m0fnu or scale_dtype == torch_npu.hifloat4_scale,
+            lambda: "The scale_dtype supported for torch_npu.float8_e8m0fnu and torch_npu.hifloat4_scale, but scale_dtype is " +
                     npu_dtype_to_str(scale_dtype) + ops_error(ErrCode.TYPE),
         )
-        torch._check(
-            scale.element_size() == 1,
-            lambda: "When scale_dtype is not None, scale must be a 1 byte tensor, but the byte size of scale is" +
-                    str(scale.element_size()) + ops_error(ErrCode.TYPE),
-        )
+        if scale_dtype == torch_npu.float8_e8m0fnu:
+            torch._check(
+                scale.element_size() == 1,
+                lambda: "When scale_dtype is torch_npu.float8_e8m0fnu, scale must be a 1 byte tensor, but the byte size of scale is" +
+                        str(scale.element_size()) + ops_error(ErrCode.TYPE),
+            )
+        else:
+            torch._check(
+                scale.element_size() == 4,
+                lambda: "When scale_dtype is torch_npu.hifloat4_scale, scale must be a 4 byte tensor, but the byte size of scale is" +
+                        str(scale.element_size()) + ops_error(ErrCode.TYPE),
+            )
     if pertoken_scale_dtype is not None:
         torch._check(
-            pertoken_scale_dtype == torch_npu.float8_e8m0fnu,
-            lambda: "The pertoken_scale_dtype supported for torch_npu.float8_e8m0fnu, but pertoken_scale_dtype is " +
+            pertoken_scale_dtype == torch_npu.float8_e8m0fnu or pertoken_scale_dtype == torch_npu.hifloat4_scale,
+            lambda: "The pertoken_scale_dtype supported for torch_npu.float8_e8m0fnu and torch_npu.hifloat4_scale, but pertoken_scale_dtype is " +
                     npu_dtype_to_str(pertoken_scale_dtype) + ops_error(ErrCode.TYPE),
         )
-        torch._check(
-            pertoken_scale.element_size() == 1,
-            lambda: "When pertoken_scale_dtype is not None, pertoken_scale must be a 1 byte tensor, but the byte size of pertoken_scale is" +
-                    str(pertoken_scale.element_size()) + ops_error(ErrCode.TYPE),
-        )
+        if pertoken_scale_dtype == torch_npu.float8_e8m0fnu:
+            torch._check(
+                pertoken_scale.element_size() == 1,
+                lambda: "When pertoken_scale_dtype is torch_npu.float8_e8m0fnu, pertoken_scale must be a 1 byte tensor, but the byte size of pertoken_scale is" +
+                        str(pertoken_scale.element_size()) + ops_error(ErrCode.TYPE),
+            )
+        else:
+            torch._check(
+                pertoken_scale.element_size() == 4,
+                lambda: "When pertoken_scale_dtype is torch_npu.hifloat4_scale, pertoken_scale must be a 4 byte tensor, but the byte size of pertoken_scale is" +
+                        str(pertoken_scale.element_size()) + ops_error(ErrCode.TYPE),
+            )
 
 
 def quant_matmul_dtype_check(*args):
@@ -4866,7 +4890,8 @@ def quant_matmul_scale_offset_out_check(scale, offset, pertoken_scale, output_dt
 def quant_matmul_group_sizes_check(*args):
     x1, x2, scale, pertoken_scale, group_sizes, x1_dtype, x2_dtype, scale_dtype, pertoken_scale_dtype, is_a8w4_float = args
     if not is_a8w4_float and pertoken_scale is not None and pertoken_scale.dim() >= 2 and scale.dim() >= 2:
-        if pertoken_scale_dtype is not None and pertoken_scale_dtype == torch_npu.float8_e8m0fnu:
+        if pertoken_scale_dtype is not None and pertoken_scale_dtype in (
+                torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale):
             pertoken_scale_k_idx = pertoken_scale.dim() - 2
             scale_k_idx = scale.dim() - 3
         else:
@@ -4927,7 +4952,7 @@ please check the sizes of scale and pertoken_scale" + ops_error(ErrCode.VALUE),
                 lambda: "When group_sizes[1] > 1, group_sizes[1] must be equal to group_sizes[2] and must be equal to 128" + ops_error(ErrCode.VALUE),
             )
         if group_sizes[2] > 1:
-            group_k_support_lst = [32, 128]
+            group_k_support_lst = [32, 64, 128]
             torch._check(
                 group_sizes[2] in group_k_support_lst,
                 lambda: "When group_sizes[2] > 1, group_sizes[2] must be equal to 32 or 128, but group_sizes[2] is " +
@@ -4969,7 +4994,7 @@ def npu_quant_matmul_meta(x1, x2, scale, *, offset=None, pertoken_scale=None, bi
         # x2 是打包后的权重张量，x2_dtype 是逻辑上的 int4/float4 格式
         if x2.dtype in (torch.int32, torch.float32):
             return BIT4_PER_BIT32
-        if x2_dtype in (torch_npu.int4, torch_npu.float4_e2m1fn_x2, TORCH_NATIVE_FP4_SCALAR):
+        if x2_dtype in (torch_npu.int4, torch_npu.float4_e2m1fn_x2, torch_npu.hifloat4_x2, TORCH_NATIVE_FP4_SCALAR):
             return BIT4_PER_BIT8
         if hasattr(torch, 'float4_e2m1fn_x2') and x2.dtype == torch.float4_e2m1fn_x2:
             return BIT4_PER_BIT8
@@ -4980,7 +5005,7 @@ def npu_quant_matmul_meta(x1, x2, scale, *, offset=None, pertoken_scale=None, bi
         # x1 是打包后的输入张量，x1_dtype 是逻辑上的 int4/float4 格式
         if x1.dtype == torch.int32:
             return BIT4_PER_BIT32
-        if x1_dtype == torch_npu.float4_e2m1fn_x2:
+        if x1_dtype in (torch_npu.float4_e2m1fn_x2, torch_npu.hifloat4_x2):
             return BIT4_PER_BIT8
         # 其他情况默认不做 unpack
         return 1
@@ -4996,6 +5021,7 @@ def npu_quant_matmul_meta(x1, x2, scale, *, offset=None, pertoken_scale=None, bi
     vaild_offset = out_dim_num - min(x1_dim_num, x2_dim_num)
     is_a4w4 = x1.dtype == torch.int32 and x2.dtype == torch.int32
     is_mxfp4_valid = x1_dtype == torch_npu.float4_e2m1fn_x2 and x2_dtype == torch_npu.float4_e2m1fn_x2
+    is_hifloat4 = x1_dtype == torch_npu.hifloat4_x2 and x2_dtype == torch_npu.hifloat4_x2
     is_a8w4_int = x1.dtype == torch.int8 and x2.dtype == torch.int32
     is_a8w4_float = x1.dtype == torch.float8_e4m3fn and (
         x2_dtype == torch_npu.float4_e2m1fn_x2 or x2_dtype == TORCH_NATIVE_FP4_SCALAR or
@@ -5027,7 +5053,7 @@ def npu_quant_matmul_meta(x1, x2, scale, *, offset=None, pertoken_scale=None, bi
             cur_batch_val = max(short_dim, long_dim)
             batch_val = batch_val * cur_batch_val
             dim_list.append(cur_batch_val)
-        if is_mxfp4_valid:
+        if is_mxfp4_valid or is_hifloat4:
             transpose_x1 = is_transpose_last_two_dims(x1)
             transpose_x2 = is_transpose_last_two_dims(x2)
             x1_size_last_second = x1.size(x1_dim_num - 2)
@@ -5060,7 +5086,8 @@ def npu_quant_matmul_meta(x1, x2, scale, *, offset=None, pertoken_scale=None, bi
                     len(dim_list) == 3,
                     lambda: "when bias dim is 3, out dim need to be 3" + ops_error(ErrCode.TYPE),
                 )
-            bias_shape_check(x2, bias, batch_val, is_a4w4, is_a8w4_float, transpose_x2, is_mxfp4_valid)
+            bias_shape_check(x2, bias, batch_val, is_a4w4, is_a8w4_float, transpose_x2,
+                             is_mxfp4_valid or is_hifloat4)
         quant_matmul_scale_offset_out_check(scale, offset, pertoken_scale, output_dtype, is_a4w4)
         quant_matmul_extra_dtype_check(x1, x2, scale, pertoken_scale,
                                    x1_dtype, x2_dtype, scale_dtype, is_a8w4_float, pertoken_scale_dtype)
@@ -5069,7 +5096,8 @@ def npu_quant_matmul_meta(x1, x2, scale, *, offset=None, pertoken_scale=None, bi
     quant_matmul_dtype_check(x1, x2, scale, offset, pertoken_scale, bias, output_dtype, is_a4w4, is_a8w4_int,
                              is_a8w4_float, y_scale, is_a8w4)
     quant_matmul_shape_check(x1, x2, scale, offset, pertoken_scale, is_a4w4, transpose_x1, transpose_x2, is_a8w4_int,
-                             is_a8w4_float, group_sizes, is_mxfp4_valid, x1_unpack_factor, x2_unpack_factor, is_a8w4)
+                             is_a8w4_float, group_sizes, is_mxfp4_valid, is_hifloat4,
+                             x1_unpack_factor, x2_unpack_factor, is_a8w4)
 
     tensor_dtype = torch.int8
     if output_dtype is not None:

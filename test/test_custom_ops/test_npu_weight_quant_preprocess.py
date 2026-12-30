@@ -357,6 +357,23 @@ class TestNpuWeightQuantPreprocess(TestCase):
         # FP8 dtype 无 sub 实现，经 uint8 视图逐元素比较
         self.assertEqual(out_weight.view(torch.uint8).cpu(), weight.view(torch.uint8).cpu())
 
+    @SupportedDevices(['Ascend960'])
+    def test_npu_weight_quant_preprocess_mx_a8hif4_invalid_scale_dim(self):
+        k, n = 128, 64
+        weight = torch.zeros((n, k // 2), dtype=torch.uint8).npu().transpose(0, 1)
+        for scale_shape in [(n, k // 64), (n, k // 64, 1, 1)]:
+            with self.subTest(scale_shape=scale_shape):
+                weight_scale = torch.ones(scale_shape, dtype=torch.float32).npu().transpose(0, 1)
+                with self.assertRaisesRegex(RuntimeError, "Input weight scale tensor should be 3-dimensional"):
+                    torch_npu.npu_weight_quant_preprocess(
+                        weight,
+                        weight_scale,
+                        x_dtype=torch.float8_e4m3fn,
+                        weight_dtype=torch_npu.hifloat4_x2,
+                        weight_scale_dtype=torch_npu.hifloat4_scale,
+                        x_scale_dtype=torch_npu.float8_e8m0fnu,
+                        k_group_size=-1)
+
 
 if __name__ == "__main__":
     run_tests()

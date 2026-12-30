@@ -13,6 +13,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+#include "op_plugin/utils/OpUtils.h"
 #include <vector>
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/MxScaleUtils.h"
@@ -55,14 +56,14 @@ static bool is_transpose_certain_two_dims(const at::Tensor& tensor, int64_t dim)
 }
 
 static bool is_x_scale_same_transpose(
-    const at::Tensor& x, const at::Tensor& scale, int64_t dim_x, int64_t dim_scale, bool is_mx) {
+    const at::Tensor& x, const at::Tensor& scale, int64_t dim_x, int64_t dim_scale, bool is_mx_style) {
   if (x.dim() < dim_x + 2 || scale.dim() < dim_scale + 2) { // make sure dims after the start dim are no less than 2
     return true;
   }
-  // In MX, a singleton axis makes transpose inference ambiguous because
+  // In MX-style quant (MX/HiF4), a singleton axis makes transpose inference ambiguous because
   // contiguous() may retain that axis's stride from a transposed view.
-  if (is_mx && (x.size(dim_x) == 1 || x.size(dim_x + 1) == 1 ||
-                scale.size(dim_scale) == 1 || scale.size(dim_scale + 1) == 1)) {
+  if (is_mx_style && (x.size(dim_x) == 1 || x.size(dim_x + 1) == 1 ||
+                      scale.size(dim_scale) == 1 || scale.size(dim_scale + 1) == 1)) {
     return true;
   }
   if ((x.size(dim_x) == 1 && x.size(dim_x + 1) == 1) ||
@@ -153,6 +154,9 @@ at::Tensor npu_quant_matmul(
     c10::OptionalIntArrayRef group_sizes,
     const c10::optional<at::Tensor>& y_scale) {
   const bool weight_is_nz = is_nz_format(x2);
+  bool use_mxa8hif4_group_sentinel = x1.dtype() == at::kFloat8_e4m3fn && x2_dtype.has_value() &&
+      x2_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4) && weight_is_nz &&
+      c10_npu::GetSocVersion() >= static_cast<c10_npu::SocVersion>(op_plugin::utils::kAscend960SocVersion);
   if (weight_is_nz) {
     static const bool is_quant_matmul_weight_nz_available = check_aclnn_kernel_available("aclnnQuantMatmulWeightNz");
     TORCH_CHECK(
@@ -188,7 +192,17 @@ at::Tensor npu_quant_matmul(
 #endif
   bool is_a8W4_float_u8 = x1.dtype() == at::kFloat8_e4m3fn && fp4_carrier && fp4_dtype_hint;
   at::IntArrayRef group_size_list = group_sizes.value_or(at::IntArrayRef{});
-  int64_t group_size = check_and_get_groups(group_size_list, x1, x2, scale, pertoken_scale);
+  int64_t group_size = 0;
+  if (use_mxa8hif4_group_sentinel) {
+    TORCH_CHECK(
+        group_size_list.empty(),
+        "For MXA8 x HiF4 with NZ weight on Ascend960 or later, "
+        "group_sizes must be omitted or empty; groupSize is fixed to -1.",
+        OPS_ERROR(ErrCode::PARAM));
+    group_size = -1;
+  } else {
+    group_size = check_and_get_groups(group_size_list, x1, x2, scale, pertoken_scale);
+  }
   bool is_a4w4 = x1.dtype() == at::kInt && x2.dtype() == at::kInt;
   bool trans_x1 = is_transpose_last_two_dims(x1);
   bool trans_x2 = is_transpose_last_two_dims(x2);
@@ -222,6 +236,9 @@ at::Tensor npu_quant_matmul(
     mxfp4_valid = mxfp4_valid && x2.scalar_type() == at::ScalarType::Float4_e2m1fn_x2;
   }
 #endif
+  bool hifloat4_valid = x1_dtype.has_value() && x2_dtype.has_value() &&
+      x1_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4) &&
+      x2_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4);
 
   c10::SmallVector<int64_t, SIZE> output_size;
   if (is_a8W4_int) {
@@ -237,7 +254,7 @@ at::Tensor npu_quant_matmul(
     uint64_t batch_val = infer_out_batch_shape(x1, x2, batch_record);
     const at::Tensor long_tensor = x1_dim_num > x2_dim_num ? x1 : x2;
     output_size = op_infer::array_to_small_vector(long_tensor.sizes());
-    if (mxfp4_valid) {
+    if (mxfp4_valid || hifloat4_valid) {
       TORCH_CHECK(
           x1.dim() >= 2 && x1.dim() <= 6,
           "x1 dim num should be 2 ~ 6, please check x1 dim num. Actual x1 dim = ",
@@ -297,12 +314,13 @@ at::Tensor npu_quant_matmul(
       ? c10_npu::GetAclDataType(pertoken_scale_dtype.value())
       : (pertoken_scale.has_value() ? c10_npu::GetAclDataType(static_cast<int64_t>(pertoken_scale_real.scalar_type()))
                                     : aclDataType::ACL_INT8);
-  const bool is_mx = pertoken_scale_dtype_real == aclDataType::ACL_FLOAT8_E8M0;
+  const bool is_mx_style = pertoken_scale_dtype_real == aclDataType::ACL_FLOAT8_E8M0 ||
+      pertoken_scale_dtype_real == aclDataType::ACL_HIFLOAT4_SCALE;
   bool scale_is_nz = is_nz_format(scale);
   TORCH_CHECK(!scale_is_nz || weight_is_nz,
               "ScaleNZ requires x2 in WeightNZ format; ND x2 is not supported.", OPS_ERROR(ErrCode::PARAM));
   bool need_check_trans = pertoken_scale.has_value() &&
-      (is_mx || (pertoken_scale_real.dim() == x1.dim() && scale.dim() == x2.dim())) &&
+      (is_mx_style || (pertoken_scale_real.dim() == x1.dim() && scale.dim() == x2.dim())) &&
       pertoken_scale_real.dim() >= 2 && scale.dim() >= 2 &&
       !(is_a8W4_float || is_a8W4_int);
   if (need_check_trans) {
@@ -312,7 +330,7 @@ at::Tensor npu_quant_matmul(
     int64_t dim_x2_scale = 0;
     int64_t scaleNonBatchDim = 2;
     int64_t mxScaleNonBatchDim = 3;
-    if (!is_mx) {
+    if (!is_mx_style) {
       dim_x1_scale = pertoken_scale_real.dim() - scaleNonBatchDim; // check the last 2 dim in GB/BB
       dim_x2_scale = scale.dim() - scaleNonBatchDim; // check the last 2 dim in GB/BB
     } else if (pertoken_scale_real.dim() > 2) {
@@ -320,20 +338,20 @@ at::Tensor npu_quant_matmul(
       dim_x2_scale = scale.dim() - mxScaleNonBatchDim;
     }
     TORCH_CHECK(
-        is_x_scale_same_transpose(x1, pertoken_scale_real, dim_x1, dim_x1_scale, is_mx),
+        is_x_scale_same_transpose(x1, pertoken_scale_real, dim_x1, dim_x1_scale, is_mx_style),
         "Input x1 tensor and pertoken_scale tensor's transpose are not same, please check input.",
         OPS_ERROR(ErrCode::PARAM));
     TORCH_CHECK(
         // ScaleNZ always describes [Kg, N, 2], independent of the weight view.
-        (is_mx && weight_is_nz && scale_is_nz) ||
-            is_x_scale_same_transpose(x2, scale, dim_x2, dim_x2_scale, is_mx),
+        (is_mx_style && weight_is_nz && scale_is_nz) ||
+            is_x_scale_same_transpose(x2, scale, dim_x2, dim_x2_scale, is_mx_style),
         "Input x2 tensor and scale tensor's transpose are not same, please check input.",
         OPS_ERROR(ErrCode::PARAM));
   }
 
   at::Tensor backend_pertoken_scale = pertoken_scale_real;
   at::Tensor backend_scale = scale;
-  if (is_mx) {
+  if (is_mx_style) {
     backend_pertoken_scale = op_plugin::utils::normalize_mx_scale_stride(pertoken_scale_real, trans_x1);
     if (!scale_is_nz) {
       backend_scale = op_plugin::utils::normalize_mx_scale_stride(scale, trans_x2);

@@ -13,11 +13,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include "op_plugin/utils/OpUtils.h"
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
 
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
+constexpr int ANTIQUANT_GROUP_SIZE_ALIGN_NUM = 32;
 constexpr int MINIMUM_SHAPE_SIZE = 2;
 const int64_t INT4_NUMS_IN_INT32 = 8;
 const int64_t B4_IN_UINT8 = 2; // uint8 载体每字节打包 2 个 4-bit（INT4/FP4）
@@ -32,7 +34,6 @@ at::Tensor npu_weight_quant_batchmatmul(
     int64_t antiquant_group_size,
     int64_t inner_precise,
     c10::optional<int64_t> weight_dtype) {
-  bool trans_weight = op_plugin::utils::is_transpose_last_two_dims(weight);
   auto x_dim_num = x.dim();
   auto weight_dim_num = weight.dim();
   TORCH_CHECK(
@@ -54,16 +55,22 @@ at::Tensor npu_weight_quant_batchmatmul(
   // 打包维还原 = 载体位宽 × 打包方向：int32/float 载体打包 8 个 4-bit，uint8 载体
   // （A16W4 链路）打包 2 个；转置视图沿 K 打包（K 按 ratio 还原），否则沿最后一维 N
   // 打包（N 按 ratio 还原）。NZ_C0_8 的 view 本身即连续物理打包形状 [K, N/2]，同规则覆盖
-  bool is_int32_float_packed = (weight.dtype() == at::kInt || weight.dtype() == at::kFloat);
+  const bool is_int32_float_packed = weight.dtype() == at::kInt || weight.dtype() == at::kFloat;
   aclDataType weight_acl_dtype =
       weight_dtype.has_value() ? c10_npu::GetAclDataType(weight_dtype.value()) : ACL_DT_UNDEFINED;
-  bool is_4bit_acl_dtype =
+  const bool is_hif4 = weight_acl_dtype == aclDataType::ACL_HIFLOAT4;
+  const bool is_a6_packed_4bit =
+      (weight_acl_dtype == ACL_INT4 || weight_acl_dtype == ACL_FLOAT4_E2M1 || is_hif4) &&
+      c10_npu::GetSocVersion() >= static_cast<c10_npu::SocVersion>(op_plugin::utils::kAscend960SocVersion) &&
+      (weight.dtype() == at::kByte || weight.dtype() == at::kChar);
+  const bool trans_weight = is_a6_packed_4bit
+      ? weight.stride(-2) == 1 && weight.stride(-1) == weight.size(-2)
+      : op_plugin::utils::is_transpose_last_two_dims(weight);
+  const bool is_uint8_4bit = weight.dtype() == at::kByte &&
       (weight_acl_dtype == ACL_INT4 || weight_acl_dtype == ACL_FLOAT4_E2M1 || weight_acl_dtype == ACL_FLOAT4_E1M2);
   int64_t weight_format = at_npu::native::custom_ops::get_npu_format(weight);
-  // at::kByte 即 uint8（ATen 无 kUInt8 别名，Byte 是 uint8 的唯一拼写）
-  bool is_uint8_4bit = (weight.dtype() == at::kByte) && is_4bit_acl_dtype;
 
-  int64_t pack_ratio = is_int32_float_packed ? INT4_NUMS_IN_INT32 : (is_uint8_4bit ? B4_IN_UINT8 : 1);
+  int64_t pack_ratio = is_int32_float_packed ? INT4_NUMS_IN_INT32 : (is_uint8_4bit || is_a6_packed_4bit ? B4_IN_UINT8 : 1);
 
   int64_t weight_k_dim = weight.size(weight_dim_num - MINIMUM_SHAPE_SIZE) * (trans_weight ? pack_ratio : 1);
 
@@ -100,6 +107,12 @@ at::Tensor npu_weight_quant_batchmatmul(
   bool is_group_size_vaild = antiquant_group_size_real == 0 ||
       (antiquant_group_size_real >= 32 && antiquant_group_size_real <= weight_k_dim - 1 &&
        antiquant_group_size_real % 32 == 0);
+  if (c10_npu::GetSocVersion() ==
+      static_cast<c10_npu::SocVersion>(op_plugin::utils::kAscend960SocVersion)) {
+    is_group_size_vaild = antiquant_group_size_real == 0 ||
+        (antiquant_group_size_real >= ANTIQUANT_GROUP_SIZE_ALIGN_NUM &&
+         antiquant_group_size_real % ANTIQUANT_GROUP_SIZE_ALIGN_NUM == 0);
+  }
   TORCH_CHECK(
       is_group_size_vaild,
       "antiquant_group_size can be either 0 or a multiple of 32 within the range 32 to weight_k_dim - 1.",
@@ -123,7 +136,6 @@ at::Tensor npu_weight_quant_batchmatmul(
       (weight_format == ACL_FORMAT_FRACTAL_NZ_C0_2) || (weight_format == ACL_FORMAT_FRACTAL_NZ_C0_8);
 
   TensorWrapper weight_wrapper = make_wrapper(weight, weight_dtype);
-
   if (is_weight_nz && op_plugin::utils::is_gte_soc_version_950()) {
     static const bool is_weight_quant_matmul_nz_available =
         check_aclnn_kernel_available("aclnnWeightQuantBatchMatmulNz");
@@ -132,17 +144,24 @@ at::Tensor npu_weight_quant_batchmatmul(
         "Get aclnnWeightQuantBatchMatmulNz or aclnnWeightQuantBatchMatmulNzGetWorkspaceSize failed, only "
         "aclnnWeightQuantBatchMatmulNz support weight's format is nz, please upgrade CANN.",
         OPS_ERROR(ErrCode::PARAM));
-    EXEC_NPU_CMD(
-        aclnnWeightQuantBatchMatmulNz,
-        x,
-        weight_wrapper,
-        antiquant_scale,
-        antiquant_offset_real,
-        quant_scale_real,
-        quant_offset_real,
-        bias_real,
-        antiquant_group_size_real,
-        result);
+    const auto run_nz = [&](const auto& scale) {
+      EXEC_NPU_CMD(
+          aclnnWeightQuantBatchMatmulNz,
+          x,
+          weight_wrapper,
+          scale,
+          antiquant_offset_real,
+          quant_scale_real,
+          quant_offset_real,
+          bias_real,
+          antiquant_group_size_real,
+          result);
+    };
+    if (is_hif4) {
+      run_nz(TensorWrapper{antiquant_scale, aclDataType::ACL_HIFLOAT4_SCALE});
+    } else {
+      run_nz(antiquant_scale);
+    }
   } else if (quant_scale.has_value() && quant_scale_real.dtype() == at::kFloat) {
     auto quant_scale_output_size = op_infer::array_to_small_vector(quant_scale_real.sizes());
     c10::TensorOptions quant_scale_options = quant_scale_real.options().dtype(at::kLong);
