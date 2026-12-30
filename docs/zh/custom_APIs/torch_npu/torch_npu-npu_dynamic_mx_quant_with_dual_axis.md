@@ -157,6 +157,9 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950DT系列产品</term>。
+
 - 单算子模式调用，float8量化（`scale_alg`使用默认值0）
 
     ```python
@@ -245,3 +248,4 @@ torch_npu.npu_dynamic_mx_quant_with_dual_axis(input, *, round_mode="rint", dst_t
     torch.Size([64, 256]) torch.float8_e4m3fn
     torch.Size([1, 256, 2])
     ```
+<!-- end id2 -->

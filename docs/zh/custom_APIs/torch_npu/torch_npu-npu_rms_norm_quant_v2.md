@@ -83,6 +83,9 @@ torch_npu.npu_rms_norm_quant_v2(x, gamma, scale, *, offset=None, beta=None, epsi
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 ```python
 # x与gamma用于RMSNorm，scale和offset用于量化，结果包含量化张量和rstd。
 import torch
@@ -99,3 +102,4 @@ rstd = rstd_npu.cpu()
 print(f"y dtype = {y.dtype}, y shape = {y.shape}")
 print(f"rstd dtype = {rstd.dtype}, rstd shape = {rstd.shape}")
 ```
+<!-- end id2 -->

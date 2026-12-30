@@ -110,6 +110,9 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
   - T-C量化场景
 
@@ -263,3 +266,4 @@ torch_npu.npu_add_quant_gmm_(self, x1, x2, x2_scale, group_list, *, x1_scale=Non
     if __name__ == '__main__':
         main()
     ```
+<!-- end id2 -->

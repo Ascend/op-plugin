@@ -87,6 +87,9 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
 
     ```python
@@ -119,3 +122,4 @@ torch_npu.npu_gelu_quant(self, *, input_scale=None, input_offset=None, approxima
   model = torch.compile(model, backend=npu_backend, dynamic=True)
   y, scale = model(x)
   ```
+<!-- end id2 -->

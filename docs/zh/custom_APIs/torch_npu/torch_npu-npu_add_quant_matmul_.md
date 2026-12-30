@@ -97,6 +97,9 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
   - MXFP8量化单算子模式调用
 
@@ -241,3 +244,4 @@ torch_npu.npu_add_quant_matmul_(self, x1, x2, x2_scale, *, x1_scale=None, group_
     if __name__ == '__main__':
         main()
     ```
+<!-- end id2 -->

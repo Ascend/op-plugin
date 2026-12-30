@@ -148,6 +148,9 @@ torch_npu.npu_swiglu_mx_quant(x, *, group_index=None, activate_dim=-1, activate_
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 ```python
 # 对bfloat16输入执行SwiGLU和MX量化，分别得到量化输出和mxscale。
 import torch
@@ -176,3 +179,4 @@ y, mxscale = torch_npu.npu_swiglu_mx_quant(
 print("y:", y)
 print("mxscale:", mxscale)
 ```
+<!-- end id2 -->

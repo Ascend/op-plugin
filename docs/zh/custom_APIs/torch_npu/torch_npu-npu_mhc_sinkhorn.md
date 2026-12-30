@@ -64,6 +64,9 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
 
     ```python
@@ -112,3 +115,4 @@ torch_npu.npu_mhc_sinkhorn(x, eps=1e-6, num_iters=20, out_flag=0) -> (Tensor, Te
     mhc_sinkhorn_model = torch.compile(mhc_sinkhorn_model, backend=npu_backend)
     y, _, _ = mhc_sinkhorn_model(x, eps=eps, num_iters=num_iters, out_flag=out_flag)
     ```
+<!-- end id2 -->

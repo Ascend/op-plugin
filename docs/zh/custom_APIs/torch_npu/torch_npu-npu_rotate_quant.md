@@ -105,6 +105,7 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
 
 - 单算子模式调用
 
+  <!-- npu="A3,910b" id22 -->
   - <term>Atlas A2系列产品</term>、<term>Atlas A3系列产品</term>
 
     ```python
@@ -116,7 +117,9 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
     rotation = torch.randn(128, 128, dtype=torch.bfloat16, device="npu")
     y, scale = torch_npu.npu_rotate_quant(x, rotation, dst_dtype=torch.int8)
     ```
+  <!-- end id22 -->
 
+  <!-- npu="950" id23 -->
   - <term>Ascend 950PR&950DT系列产品</term>
 
     ```python
@@ -130,6 +133,7 @@ torch_npu.npu_rotate_quant(x, rotation, *, alpha=None, dst_dtype=None, axis=-1, 
         x, rotation, dst_dtype=torch_npu.float4_e2m1fn_x2, axis=-1, round_mode="rint"
     )
     ```
+  <!-- end id23 -->
 
 <!-- npu="A3,910b" id4 -->
 - 图模式调用（仅在Atlas A2系列产品和Atlas A3系列产品上支持）：

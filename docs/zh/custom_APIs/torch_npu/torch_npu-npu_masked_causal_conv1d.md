@@ -58,6 +58,9 @@ torch_npu.npu_masked_causal_conv1d(input, weight, *, mask=None) -> Tensor
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
 
     ```python
@@ -99,3 +102,4 @@ torch_npu.npu_masked_causal_conv1d(input, weight, *, mask=None) -> Tensor
     model = torch.compile(model, backend=npu_backend, dynamic=False)
     output = model(input, weight, mask)
     ```
+<!-- end id2 -->

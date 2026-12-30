@@ -89,6 +89,9 @@ torch_npu.npu_fused_matmul(x1, x2, *, bias=None, x3=None, fused_op_type) -> Tens
 
 ## 调用示例
 
+<!-- npu="950" id7 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
 
     ```python
@@ -156,3 +159,4 @@ torch_npu.npu_fused_matmul(x1, x2, *, bias=None, x3=None, fused_op_type) -> Tens
         print("succeeded!")
         print(output_data.cpu())
     ```
+<!-- end id7 -->
