@@ -1,361 +1,361 @@
-# OpPlugin 贡献指南
+# OpPlugin Contribution Guide
 
-感谢您考虑为 OpPlugin 做出贡献！我们欢迎任何形式的贡献，包括错误修复、功能增强、文档改进等。无论您是经验丰富的开发者还是第一次参与开源项目，您的帮助都是非常宝贵的。
+Thank you for considering contributing to OpPlugin! We welcome all forms of contributions, including bug fixes, feature enhancements, and documentation improvements. Whether you are an experienced developer or participating in an open source project for the first time, your help is greatly appreciated.
 
-## 项目介绍
+## Project Introduction
 
-OpPlugin 是 TorchNPU 的算子插件，为使用 PyTorch 框架的开发者提供便捷的 NPU 算子库调用能力。本项目旨在为 TorchNPU 提供运行所需要的算子适配文件。
+OpPlugin is the operator plugin for TorchNPU. It provides developers using the PyTorch framework with convenient NPU operator library invocation capabilities. This project aims to provide TorchNPU with the operator adaptation files required for running.
 
-### 项目架构
+### Project Architecture
 
 ```sh
 op-plugin
-├── ci/                            # CI 构建脚本
-│── docs/                          # 项目文档
-├── op_plugin/                     # 核心算子插件实现
-│   ├── ops/                       # 算子实现
-│   │   ├── aclops/                # ACL 算子内核实现
-│   │   ├── atb/                   # ATB 算子实现
-│   │   └── opapi/                 # OpAPI 算子封装
-│   ├── python/                    # Python 接口
-│   ├── config/                    # 算子配置
-│   ├── utils/                     # 工具类
-│   └── third_party/               # 第三方依赖
-├── examples/                      # 示例代码
-│   ├── aclnn_extension/           # ACLNN 扩展示例
-│   ├── cpp_extension/             # C++ 扩展示例
-│   └── framwork_cpp_extension/    # 框架 C++ 扩展示例
-├── torchnpugen/                   # 代码生成工具
-│   ├── struct/                    # 数据结构生成
-│   ├── api/                       # API 生成
-│   └── templates/                 # 代码模板
-└── test/                          # 测试用例
+├── ci/                            # CI build scripts
+│── docs/                          # Project documentation
+├── op_plugin/                     # Core operator plugin implementation
+│   ├── ops/                       # Operator implementation
+│   │   ├── aclops/                # ACL operator kernel implementation
+│   │   ├── atb/                   # ATB operator implementation
+│   │   └── opapi/                 # OpAPI operator encapsulation
+│   ├── python/                    # Python interfaces
+│   ├── config/                    # Operator configuration
+│   ├── utils/                     # Utility classes
+│   └── third_party/               # Third-party dependencies
+├── examples/                      # Sample code
+│   ├── aclnn_extension/           # ACLNN extension samples
+│   ├── cpp_extension/             # C++ extension samples
+│   └── framwork_cpp_extension/    # Framework C++ extension samples
+├── torchnpugen/                   # Code generation tool
+│   ├── struct/                    # Data structure generation
+│   ├── api/                       # API generation
+│   └── templates/                 # Code templates
+└── test/                          # Test cases
 ```
 
-### 核心模块说明
+### Core Module Description
 
-| 模块 | 说明 |
+| Module | Description |
 |------|------|
-| `op_plugin/ops/aclops` | ACL 算子内核实现：基于 AscendCL 的算子底层实现 |
-| `op_plugin/ops/atb` | ATB 算子实现：Transformer 加速库算子封装 |
-| `op_plugin/ops/opapi` | OpAPI 算子封装：PyTorch 算子接口适配层 |
-| `op_plugin/config` | 算子配置：derivatives.yaml 定义算子求导规则 |
-| `torchnpugen` | 代码生成工具：自动生成算子适配代码 |
-| `test/test_base_ops` | 算子测试：覆盖各算子的功能验证 |
+| `op_plugin/ops/aclops` | ACL operator kernel implementation: low-level operator implementation based on AscendCL |
+| `op_plugin/ops/atb` | ATB operator implementation: Transformer acceleration library operator encapsulation |
+| `op_plugin/ops/opapi` | OpAPI operator encapsulation: PyTorch operator interface adaptation layer |
+| `op_plugin/config` | Operator configuration: derivatives.yaml defines operator differentiation rules |
+| `torchnpugen` | Code generation tool: automatically generates operator adaptation code |
+| `test/test_base_ops` | Operator tests: functional verification covering all operators |
 
-## 贡献方式
+## Contribution Methods
 
-我们热情期待您的加入！每一个贡献都是推动 OpPlugin 进步的重要力量：
+We look forward to your participation! Every contribution is an important force driving OpPlugin forward:
 
-- **反馈问题**：报告 Bug 或提交功能建议，帮助我们发现并解决问题
-- **贡献代码**：提交代码修复或新功能实现，直接参与项目开发
-- **完善文档**：改进文档或补充缺失内容，提升项目可读性
-- **代码审查**：审查 Pull Request，帮助提升代码质量
-- **分享传播**：在博客、社交媒体上分享项目，给仓库点个 ⭐
+- **Report issues**: Report bugs or submit feature suggestions to help us discover and solve problems
+- **Contribute code**: Submit code fixes or new feature implementations to directly participate in project development
+- **Improve documentation**: Improve documentation or supplement missing content to enhance project readability
+- **Review code**: Review pull requests to help improve code quality
+- **Share and promote**: Share the project on blogs and social media, and star the repository ⭐
 
-## 贡献场景
+## Contribution Scenarios
 
-本项目热烈欢迎各种形式的贡献，期待您的参与！
+This project warmly welcomes all forms of contributions, and we look forward to your participation!
 
-### 一、需求与功能建议
+### 1. Requirements and Feature Suggestions
 
-如果您有新功能建议或性能优化想法，我们热情邀请您提交 Issue 与社区深入讨论。
+If you have suggestions for new features or performance optimization ideas, we warmly invite you to submit an issue and discuss it in depth with the community.
 
-**Issue 类型**：需求/功能建议
+**Issue type**: Requirement/feature suggestion
 
-**需要包含的内容**：
+**Content to include**:
 
-- **功能背景**：该功能解决什么问题、能为用户带来什么价值
-- **功能描述**：详细描述建议的功能
-- **设计方案**：技术思路、关键模块设计、上下游组件关系
-- **预期收益**：功能目标、性能指标、精度表现
+- **Feature background**: What problem the feature solves and what value it brings to users
+- **Feature description**: Describe the suggested feature in detail
+- **Design solution**: Technical approach, key module design, and upstream/downstream component relationships
+- **Expected benefits**: Feature objectives, performance metrics, and precision performance
 
-### 二、Bug 反馈与修复
+### 2. Bug Reporting and Fixing
 
-如果您发现 Bug 或文档问题，我们真诚欢迎您的反馈和修复建议。
+If you discover bugs or documentation issues, we sincerely welcome your feedback and fix suggestions.
 
-**Bug Report 格式**：
+**Bug report format**:
 
-- **环境信息**：OpPlugin 版本、TorchNPU 版本、Python 版本、CANN 版本等
-- **问题描述**：添加标签以便在问题仪表板上突出显示
-- **复现步骤**：尽可能详细地描述如何重现问题
-- **预期行为**：描述您预期发生的行为
-- **给审稿人的特别说明**：如有任何特殊情况
+- **Environment information**: OpPlugin version, TorchNPU version, Python version, CANN version, and so on
+- **Problem description**: Add labels so that the issue is highlighted on the issue dashboard
+- **Reproduction steps**: Describe how to reproduce the problem in as much detail as possible
+- **Expected behavior**: Describe the behavior you expected
+- **Special notes for reviewers**: Any special circumstances
 
-**修复流程**：
+**Fix workflow**:
 
-1. 在 Issue 中找到对应的 Bug 描述
-2. 评论 `/assign` 认领该任务
-3. 创建分支进行修复
-4. 提交 Pull Request
+1. Find the corresponding bug description in the issue
+2. Comment `/assign` to claim the task
+3. Create a branch for the fix
+4. Submit a pull request
 
-### 三、协助社区建设
+### 3. Helping with Community Building
 
-如果您有能力解决他人提出的问题，我们热烈期待您在 Issue 中分享您的解决方案。
+If you are able to solve problems raised by others, we warmly look forward to you sharing your solution in the issue.
 
-## 贡献流程
+## Contribution Workflow
 
-### 贡献者许可协议
+### Contributor License Agreement
 
-在您第一次向 OpPlugin 社区提交代码之前，需要签署 CLA。
+Before you submit code to the OpPlugin community for the first time, you need to sign the CLA.
 
-对于个人贡献者，详细信息请参考 [ICLA 在线文档](https://www.mindspore.cn/icla)。
+For individual contributors, refer to the [ICLA online documentation](https://www.mindspore.cn/icla) for details.
 
-### 开发与测试
+### Development and Testing
 
-1. **Fork 仓库**：在 GitCode 平台点击仓库右上角 "Fork" 按钮，将仓库克隆到个人账户
+1. **Fork the repository**: Click the "Fork" button in the upper right corner of the repository on GitCode to clone the repository to your personal account
 
-2. **克隆到本地**：
+2. **Clone it locally**:
 
     ```bash
     git clone https://gitcode.com/<your-username>/op-plugin.git
     cd op-plugin
     ```
 
-3. **创建开发分支**：
+3. **Create a development branch**:
 
     ```bash
     git checkout -b {new_branch_name} origin/master
     ```
 
-4. **代码开发**：请遵循 **[代码规范](#代码规范)**
+4. **Develop code**: Follow the **[Coding Standards](#coding-standards)**
 
-5. **代码测试**：运行测试确保代码功能正常
+5. **Test code**: Run tests to ensure that the code works properly
 
-6. **门禁检查**：运行 CI 检查，确保代码通过编译、静态检查、UT 测试
+6. **Gate checks**: Run CI checks to ensure that the code passes compilation, static checks, and UT tests
 
-7. **提交 Pull Request**：提交 PR 并等待代码审查
+7. **Submit a pull request**: Submit a PR and wait for code review
 
-8. **社区评审**：如果涉及 patch、头文件宏、API 接口等更新，需提交社区评审
+8. **Community review**: If updates to patches, header file macros, or API interfaces are involved, submit the changes for community review
 
-### 代码合入评审要求
+### Code Merge Review Requirements
 
-以下类型的修改需要社区评审：
+The following types of modifications require community review:
 
-- **Patch 替换**：对 PyTorch 原生接口的 patch 替换
-- **头文件宏更新**：新增或修改宏定义
-- **API 接口变更**：新增、修改或删除公共 API
-- **核心组件变更**：内存管理、设备管理等核心模块的修改
+- **Patch replacement**: Patch replacement of PyTorch native interfaces
+- **Header file macro updates**: Adding or modifying macro definitions
+- **API interface changes**: Adding, modifying, or deleting public APIs
+- **Core component changes**: Modifications to core modules such as memory management and device management
 
-**计算类新增 API 接口约束**：
+**Constraints on new computation APIs**:
 
-对于计算类新增 API 接口，提交者需要额外提供精度测试结果，确保新接口的计算精度符合要求。精度测试应包括：
+For new computation APIs, the submitter must additionally provide precision test results to ensure that the calculation precision of the new API meets requirements. The precision tests should include:
 
-- 与 PyTorch CPU/GPU后端的对比结果
-- 误差范围统计（最大误差、平均误差、均方根误差等）
-- 典型场景验证（如神经网络模型中的实际表现）
+- Comparison results against PyTorch CPU/GPU backends
+- Error range statistics (maximum error, average error, root mean square error, and so on)
+- Verification in typical scenarios (such as actual performance in neural network models)
 
-### 验收标准
+### Acceptance Criteria
 
-#### API 功能标准
+#### API Functional Criteria
 
-- **入参全覆盖**：所有入参类型均需覆盖，包括必填参数、可选参数、默认值场景
-- **测试方法**：通过等价类划分、边界值分析等测试方法，覆盖正常传参与异常传参场景
-- **异常处理**：验证异常场景的报错信息是否准确、友好
+- **Full input parameter coverage**: All input parameter types must be covered, including required parameters, optional parameters, and default value scenarios
+- **Test methods**: Cover normal and abnormal parameter passing scenarios through test methods such as equivalence class partitioning and boundary value analysis
+- **Exception handling**: Verify that the error messages in exception scenarios are accurate and user-friendly
 
-#### API 精度标准
+#### API Precision Criteria
 
-- **测试用例数量**：每个 dtype 泛化 100~200 个测试 case
-- **算子覆盖**：正向算子和反向算子分别按照 2 个 API 生成测试用例
-- **精度阈值**：计算结果误差需在允许范围内，确保与 CPU/GPU 结果一致
+- **Number of test cases**: Generalize 100 to 200 test cases for each dtype
+- **Operator coverage**: Generate test cases for forward operators and backward operators as two APIs respectively
+- **Precision threshold**: The calculation result error must be within the allowed range to ensure consistency with CPU/GPU results
 
-### 开发交付件
+### Development Deliverables
 
-算子适配开发需交付以下内容：
+Operator adaptation development requires the following deliverables:
 
-| 交付件 | 说明 |
+| Deliverable | Description |
 |--------|------|
-| **yaml 配置** | 在 `op_plugin_functions.yaml` 中声明算子版本、schema、适配方式 |
-| **前反向绑定配置** | 在 `derivatives.yaml` 中配置算子的前反向绑定关系（仅需前反向绑定的算子） |
-| **算子适配代码** | 在 `op_plugin/ops/opapi/` 或 `op_plugin/ops/aclops/` 目录下实现算子接口 |
-| **单元测试用例** | 在 `test/test_base_ops/` 目录下编写功能测试和精度测试 |
-| **接口文档** | 更新算子对外接口文档（自动生成或手动补充） |
+| **YAML configuration** | Declare the operator version, schema, and adaptation method in `op_plugin_functions.yaml` |
+| **Forward and backward binding configuration** | Configure the forward and backward binding relationship of the operator in `derivatives.yaml` (only for operators that require forward and backward binding) |
+| **Operator adaptation code** | Implement the operator interface in the `op_plugin/ops/opapi/` or `op_plugin/ops/aclops/` directory |
+| **Unit test cases** | Write functional tests and precision tests in the `test/test_base_ops/` directory |
+| **Interface documentation** | Update the public operator interface documentation (auto-generated or manually supplemented) |
 
-## 代码规范
+## Coding Standards
 
-请遵循这些风格，使 OpPlugin 易于开发、审查和维护。
+Follow these styles to make OpPlugin easy to develop, review, and maintain.
 
-### 编码指南
+### Coding Guidelines
 
-- **Python**：建议使用 [PEP 8 编码样式](https://pep8.org/)
-- **C++**：建议使用 [Google C++ 编码指南](http://google.github.io/styleguide/cppguide.html)
+- **Python**: It is recommended that you use the [PEP 8 coding style](https://pep8.org/)
+- **C++**: It is recommended that you use the [Google C++ Style Guide](http://google.github.io/styleguide/cppguide.html)
 
-可使用工具检查代码格式：[CppLint](https://github.com/cpplint/cpplint)、[CppCheck](http://cppcheck.sourceforge.net/)、[pylint](https://pylint.org/)
+You can use the following tools to check code format: [CppLint](https://github.com/cpplint/cpplint), [CppCheck](http://cppcheck.sourceforge.net/), and [pylint](https://pylint.org/)
 
-### 单元测试指南
+### Unit Test Guidelines
 
-- **Python**：建议使用 [pytest](http://pytest.org/en/latest/)
-- **C++**：建议使用 [Googletest Primer](https://github.com/google/googletest/blob/master/docs/primer.md)
+- **Python**: It is recommended that you use [pytest](http://pytest.org/en/latest/)
+- **C++**: It is recommended that you use [Googletest Primer](https://github.com/google/googletest/blob/master/docs/primer.md)
 
-测试用例的设计意图应该通过它的注释名称来反映。
+The design intent of a test case should be reflected through its comment name.
 
-### 重构指南
+### Refactoring Guidelines
 
-我们鼓励开发人员重构代码以消除代码异味。所有的代码都应该符合编码风格和测试风格的需求。
+We encourage developers to refactor code to eliminate code smells. All code should conform to the coding style and test style requirements.
 
-## 代码静态检查（pre-commit）
+## Static Code Checks (pre-commit)
 
-本项目使用 [pre-commit](https://pre-commit.com/) 在提交代码前自动执行静态检查与风格修复，确保代码质量一致性。
+This project uses [pre-commit](https://pre-commit.com/) to automatically perform static checks and style fixes before code is committed, ensuring code quality consistency.
 
-### 安装
+### Installation
 
 ```bash
-# 安装 pre-commit 工具
+# Install the pre-commit tool
 pip install pre-commit
 
-# 在仓库根目录注册 Git hooks
+# Register Git hooks in the repository root directory
 pre-commit install
 ```
 
-### 使用
+### Usage
 
 ```bash
-# 对所有已暂存文件执行检查（提交时自动触发）
+# Run checks on all staged files (automatically triggered on commit)
 git commit -m "your message"
 
-# 只检查当前在工作区中的修改的文件
+# Check only the modified files currently in the working directory
 pre-commit run
 
-# 手动对所有文件执行一次完整检查
+# Manually run a complete check on all files
 pre-commit run --all-files
 
-# 手动指定检查工具运行，以下命令hook-id在.pre-commit-config.yaml中查看。
+# Manually specify a check tool to run. The hook IDs in the following commands can be found in .pre-commit-config.yaml.
 pre-commit run <hook-id>
 
-# 自动修复代码风格（仅运行具备 auto-fix 能力的 hook）
+# Automatically fix code style (only runs hooks with auto-fix capability)
 pre-commit run ruff-check
 pre-commit run ruff-format
 pre-commit run clang-format
 ```
 
-> 部分 hook（如 `ruff-format`、`clang-format`）会直接修改文件，修复后需重新 `git add` 再提交。
+> Some hooks (such as `ruff-format` and `clang-format`) modify files directly. After fixing, run `git add` again before committing.
 
-### 集成的静态检查工具
+### Integrated Static Check Tools
 
-| 工具 | 版本 | 适用范围 | 功能说明 |
+| Tool | Version | Scope | Description |
 |------|------|----------|----------|
-| [trailing-whitespace](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | 所有文件 | 删除行尾多余空白字符 |
-| [end-of-file-fixer](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | 所有文件 | 确保文件以换行符结尾 |
-| [check-yaml](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | YAML 文件 | 校验 YAML 语法合法性 |
-| [check-added-large-files](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | 所有文件 | 阻止提交超大文件 |
-| [check-merge-conflict](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | 所有文件 | 检测未解决的合并冲突标记 |
-| [detect-private-key](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | 所有文件 | 检测私钥等敏感信息泄露 |
-| [check-json](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | JSON 文件 | 校验 JSON 语法合法性 |
-| [ruff-check](https://gitcode.com/gh_mirrors/ru/ruff-pre-commit) | v0.14.14 | Python 文件 | Python lint 检查，并自动修复可修复问题 |
-| [ruff-format](https://gitcode.com/gh_mirrors/ru/ruff-pre-commit) | v0.14.14 | Python 文件 | Python 代码格式化（替代 black） |
-| [codespell](https://gitcode.com/gh_mirrors/co/codespell) | v2.4.1 | 非代码文件 | 拼写错误检查（跳过 .py/.cpp/.h 等源码文件） |
-| [pylint](https://gitcode.com/gh_mirrors/pyl/pylint) | v4.0.5 | Python 文件 | Python 代码质量深度检查 |
-| [bandit](https://gitcode.com/gh_mirrors/ba/bandit) | v1.9.4 | Python 文件 | Python 安全漏洞静态扫描 |
-| [typos](https://gitcode.com/gh_mirrors/ty/typos) | v1.32.0 | 所有文件 | 快速拼写错误检测（基于 Rust 实现） |
-| [clang-format](https://gitcode.com/pre-commit-clang/mirrors-clang-format) | v18.1.8 | C/C++ 文件 | C/C++ 代码格式化，读取 `.clang-format` 配置 |
+| [trailing-whitespace](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | All files | Removes trailing whitespace characters |
+| [end-of-file-fixer](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | All files | Ensures that files end with a newline |
+| [check-yaml](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | YAML files | Validates YAML syntax |
+| [check-added-large-files](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | All files | Prevents committing oversized files |
+| [check-merge-conflict](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | All files | Detects unresolved merge conflict markers |
+| [detect-private-key](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | All files | Detects leakage of sensitive information such as private keys |
+| [check-json](https://gitcode.com/pre-commit/pre-commit-hooks) | v4.6.0 | JSON files | Validates JSON syntax |
+| [ruff-check](https://gitcode.com/gh_mirrors/ru/ruff-pre-commit) | v0.14.14 | Python files | Performs Python lint checks and automatically fixes fixable issues |
+| [ruff-format](https://gitcode.com/gh_mirrors/ru/ruff-pre-commit) | v0.14.14 | Python files | Formats Python code (replaces black) |
+| [codespell](https://gitcode.com/gh_mirrors/co/codespell) | v2.4.1 | Non-code files | Checks for spelling errors (skips source files such as .py/.cpp/.h) |
+| [pylint](https://gitcode.com/gh_mirrors/pyl/pylint) | v4.0.5 | Python files | Performs in-depth Python code quality checks |
+| [bandit](https://gitcode.com/gh_mirrors/ba/bandit) | v1.9.4 | Python files | Performs static scanning for Python security vulnerabilities |
+| [typos](https://gitcode.com/gh_mirrors/ty/typos) | v1.32.0 | All files | Performs fast spelling error detection (based on Rust) |
+| [clang-format](https://gitcode.com/pre-commit-clang/mirrors-clang-format) | v18.1.8 | C/C++ files | Formats C/C++ code, reads the `.clang-format` configuration |
 
-## 实操指南
+## Practical Guide
 
-### 环境搭建与编译
+### Environment Setup and Compilation
 
-**编译构建**：
+**Build and compile**:
 
 ```bash
-# 安装依赖并编译
+# Install dependencies and compile
 bash ci/build.sh
 
-# 或使用 CMake 手动编译
+# Or compile manually with CMake
 mkdir build && cd build
 cmake ..
 make -j$(nproc)
 ```
 
-### PR 合入要求
+### PR Merge Requirements
 
-**合入检查清单**（详细要求参考 [PR 模板](./.gitcode/PULL_REQUEST_TEMPLATE.md)）：
+**Merge checklist** (for detailed requirements, refer to the [PR template](./.gitcode/PULL_REQUEST_TEMPLATE.md)):
 
-- [ ] 代码编译通过
-- [ ] 静态检查通过（CppLint、CppCheck 等）
-- [ ] UT 测试用例通过
-- [ ] 代码风格符合规范（PEP 8、Google C++ Style）
-- [ ] 提交信息规范（符合 Conventional Commits）
-- [ ] PR 标题正确使用类型标签（feat、fix、refactor、docs、test 等）
-- [ ] 代码注释完备，正确记录错误日志
-- [ ] 代码实现进行了返回值、空指针等校验
-- [ ] 计算类 API 新增需提供精度测试结果
+- [ ] Code compilation passes
+- [ ] Static checks pass (CppLint, CppCheck, and so on)
+- [ ] UT test cases pass
+- [ ] Code style conforms to standards (PEP 8, Google C++ Style)
+- [ ] Commit messages conform to Conventional Commits
+- [ ] PR titles correctly use type labels (feat, fix, refactor, docs, test, and so on)
+- [ ] Code comments are complete, and error logs are recorded correctly
+- [ ] Return values and null pointers are validated in the code implementation
+- [ ] Precision test results are provided for new computation APIs
 
-### 功能验证指导
+### Functional Verification Guide
 
-**测试用例位置**：
+**Test case locations**:
 
-- `test/test_base_ops/` - 算子基础功能测试
-- `test/core_tests/` - 核心功能测试
+- `test/test_base_ops/` - Basic operator functional tests
+- `test/core_tests/` - Core functional tests
 
-**运行测试**：
+**Run tests**:
 
 ```bash
-# 安装测试依赖
+# Install test dependencies
 pip3 install -r test/requirements.txt
 
-# 运行单个测试文件
+# Run a single test file
 python test/test_base_ops/test_add.py
 
-# 或使用 run_test.py
+# Or use run_test.py
 python test/run_test.py -i test_add
 ```
 
-### 门禁异常处理
+### Gate Exception Handling
 
-门禁异常主要包含如下几种，请根据相关提示解决：
+Gate exceptions mainly include the following types. Resolve them according to the relevant prompts:
 
-- **编译异常**：请检查代码编译失败的原因，解决问题后重新编译
-- **静态检查异常**：请依照提示查找代码中的问题并解决（如代码风格、潜在 Bug 等）
-- **UT 测试未通过**：请根据提示查找测试用例不通过项并检查原因
+- **Compilation exceptions**: Check the cause of the code compilation failure and recompile after resolving the problem
+- **Static check exceptions**: Locate and resolve the problems in the code according to the prompts (such as code style and potential bugs)
+- **UT test failures**: Locate the failing test cases according to the prompts and check the causes
 
-## 提交 Pull Request
+## Submitting a Pull Request
 
-1. **推送代码到远程仓库**：
+1. **Push the code to the remote repository**:
 
     ```bash
     git add .
     git status
     git commit -m "Your commit title"
-    git commit -s --amend  # 添加详细描述
+    git commit -s --amend  # Add a detailed description
     git push origin {new_branch_name}
     ```
 
-2. **创建 Pull Request**
+2. **Create a pull request**
 
-在 GitCode 上创建 Pull Request，根据 [PR 模板](./.gitcode/PULL_REQUEST_TEMPLATE.md) 完整填写：
+Create a pull request on GitCode and complete it according to the [PR template](./.gitcode/PULL_REQUEST_TEMPLATE.md):
 
-- 合入来源
-- 修改方案
-- 资料变更
-- 接口变更
-- 功能验证
-- CheckList
+- Merge source
+- Modification solution
+- Documentation changes
+- Interface changes
+- Functional verification
+- Checklist
 
-确认信息完整准确后提交 Pull Request，等待代码审查。
+After confirming that the information is complete and accurate, submit the pull request and wait for code review.
 
-## 社区准则
+## Community Guidelines
 
-### 行为准则
+### Code of Conduct
 
-我们致力于为所有参与者提供一个友好、安全、包容的环境：
+We are committed to providing a friendly, safe, and inclusive environment for all participants:
 
-- **尊重差异**：尊重不同的观点和经验，包容多元文化
-- **开放心态**：接受建设性的批评，持续学习和进步
-- **聚焦贡献**：关注对社区最有利的事情，推动项目发展
-- **同理心**：对其他社区成员表示同理心，互帮互助
+- **Respect differences**: Respect different opinions and experiences, and embrace cultural diversity
+- **Be open-minded**: Accept constructive criticism and keep learning and improving
+- **Focus on contribution**: Focus on what is best for the community and drive the project forward
+- **Show empathy**: Show empathy for other community members and help each other
 
-### 沟通渠道
+### Communication Channels
 
-我们为您提供多种沟通渠道，方便您参与社区互动：
+We provide multiple communication channels for you to participate in community interaction:
 
-- **[Issues](https://gitcode.com/Ascend/op-plugin/issues)**：用于报告 Bug、提出功能建议
-- **[Pull Requests](https://gitcode.com/Ascend/op-plugin/pulls)**：用于代码审查和讨论
+- **[Issues](https://gitcode.com/Ascend/op-plugin/issues)**: For reporting bugs and proposing feature suggestions
+- **[Pull Requests](https://gitcode.com/Ascend/op-plugin/pulls)**: For code review and discussion
 
-### 问题咨询
+### Q&A
 
-我们热烈欢迎每一位开发者积极参与社区讨论！期待与您共同成长：
+We warmly welcome every developer to actively participate in community discussions! We look forward to growing together with you:
 
-- **发现未解决的问题**：欢迎在 Issue 中发表评论，展示您的解决方案
-- **遇到长期未处理的问题**：建议在解决前进行预检查，避免重复工作
-- **成功解决了自己报告的问题**：也请分享您的解决方案，让社区一起学习和进步
+- **Found an unsolved problem**: Welcome to comment in the issue and present your solution
+- **Encountered a problem that has not been handled for a long time**: It is recommended that you perform a preliminary check before solving it to avoid duplicate work
+- **Successfully solved a problem you reported**: Share your solution so that the community can learn and improve together
 
-有任何疑问，随时欢迎在社区中交流讨论，期待您的精彩贡献！
+If you have any questions, feel free to discuss them in the community. We look forward to your great contributions!

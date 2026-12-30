@@ -1,51 +1,51 @@
-# 算子适配开发及调用（结构化）
+# Adaptation Development and Usage (Structured)
 
-本样例演示如何通过YAML配置完成自定义NPU算子的结构化适配。该方式适用于aclnn接口与ATen IR语义一致，且适配层只需分配输出张量的场景。
+This sample demonstrates how to complete the structured adaptation of a custom NPU operator through YAML configuration. This method is suitable for scenarios where the aclnn interface is consistent with ATen IR semantics, and the adaptation layer only needs to allocate the output tensor.
 
-## 算子适配开发
+## Operator Adaptation Development
 
-### 前提条件
+### Prerequisites
 
-在开始之前，请确保已完成以下环境的安装。
+Before getting started, ensure that you have completed the installation of the following environments:
 
-1. 请参考《[CANN 软件安装](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum)》，安装NPU驱动固件和CANN软件（Toolkit、ops和NNAL）。
-2. 请参考[源码编译](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/installation_guide/building_from_source.md)完成PyTorch和TorchNPU的安装。
+1. Install the NPU driver, firmware, and CANN software (Toolkit, ops, and NNAL) by referring to [CANN Software Installation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum).
+2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/installation_guide/references/building_from_source.md).
 
-### 适配文件结构
+### Adaptation File Structure
 
 ```text
 cpp_extension_structured/
 ├── cpp_extension_structured/
-│   └── __init__.py                  # 构建用init文件
-├── build_and_run.sh                  # 编译、安装及测试一键执行脚本
-├── deprecated.yaml                   # 废弃API配置
-├── gen.sh                            # 一键生成脚本：调用 torchnpugen 生成算子适配代码
-├── setup.py                          # 项目构建脚本，用于编译生成 whl 包
-├── npu_custom.yaml                   # 自定义算子 YAML（含前向/反向 ATen IR 与 aclnn 映射）
-├── npu_custom_derivatives.yaml       # 前向/反向绑定配置
-├── test_native_functions.yaml        # NPU backend 声明（生成 stub 等时会使用）
+│   └── __init__.py                   # Build initialization file
+├── build_and_run.sh                  # Script for quick building, installation, and testing
+├── deprecated.yaml                   # Deprecated API configuration
+├── gen.sh                            # Quick generation script: calls torchnpugen to generate operator adaptation code
+├── setup.py                          # Project build script used to build the .whl package
+├── npu_custom.yaml                   # Custom operator YAML (containing forward/backward ATen IR and ACLNN mapping)
+├── npu_custom_derivatives.yaml       # Forward/backward binding configuration
+├── test_native_functions.yaml        # NPU backend declarations (used during stub generation)
 ├── test/
-│   └── test_npu_fast_gelu_custom.py  # 自定义算子测试脚本
+│   └── test_npu_fast_gelu_custom.py  # Custom operator test script
 └── README.md
 ```
 
-### 操作步骤
+### Procedure
 
 > [!NOTE]
 >
-> 结构化适配暂未支持前反向绑定，用户可参考[cpp_extension_full/module](../cpp_extension_full/module/README.md)章节通过Python绑定。
+> Structured adaptation does not support forward and backward binding. You can bind the operator using Python by referring to [cpp_extension_full/module](../cpp_extension_full/module/README.md).
 
-1. 在示例工程根目录的`npu_custom.yaml`文件中完成结构化适配配置。
+1. In the root directory of the sample project, complete the structured adaptation configuration in the `npu_custom.yaml` file.
 
-    - `func`：必填字符串，填写PyTorch侧暴露的算子签名，使用ATen IR格式。
+    - `func`: Required string. Specifies the operator signature exposed on the PyTorch side in ATen IR format.
 
-    - `gen_opapi`：结构化代码生成配置，类型为映射。示例用`out`描述输出，`size`和`dtype`分别指定提供形状和数据类型的输入，如`self`或`grad`。
+    - `gen_opapi`: Structured code generation configuration, represented as a mapping. The example uses `out` to describe the output; `size` and `dtype` specify the inputs that provide the shape and data type, respectively, such as `self` or `grad`.
 
-    - `exec`：`gen_opapi`中的字符串字段，指定实际调用的ACLNN接口名称。
+    - `exec`: A string field in `gen_opapi` that specifies the actual ACLNN API to call.
 
-    - `op_api`：配置接口启用的PyTorch版本。`all_version`表示配置中列出的所有版本。
+    - `op_api`: Configures the PyTorch version range that enables this operator interface. `all_version` indicates all versions listed in the configuration.
 
-    具体示例如下：
+    The code sample is as follows:
 
     ```yaml
     custom:
@@ -65,9 +65,9 @@ cpp_extension_structured/
           exec: aclnnFastGeluBackward
     ```
 
-2. 在`cpp_extension_structured`目录下的`__init__.py`文件中，读取so文件。
+2. Load the `.so` file in the `__init__.py` file under the `cpp_extension_structured` directory.
 
-    ```python
+    ```Python
     import pathlib
     import torch
     # Load the custom operator library
@@ -81,30 +81,30 @@ cpp_extension_structured/
     _load_opextension_so()
     ```
 
-## 调用示例
+## Usage Example
 
-完成了算子适配开发后，即可通过C++ extensions的方式调用自定义算子。
+After completing the operator adaptation development, you can call the custom operator through C++ extensions.
 
-1. 完成自定义算子工程创建、算子开发及编译部署流程，具体可参考《[CANN Ascend C算子开发](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/zh/guide/getting_started/ascend_c_overview_and_learning_path.md)》。
+1. Complete the custom operator project creation, development, compilation, and deployment workflow. For details, see [CANN Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md).
 
-2. 下载示例代码。
+2. Download the code sample.
 
     ```bash
-    # 下载示例代码
+    # Download the code sample
     git clone https://gitcode.com/Ascend/op-plugin
-    # 进入代码目录
+    # Go to the code directory
     cd op-plugin/examples/cpp_extension_structured
     ```
 
-3. 完成算子适配，具体可参考[适配开发](#算子适配开发)。
+3. Complete operator adaptation. For details, see [Operator Adaptation Development](#operator-adaptation-development).
 
-4. 执行如下命令，完成编译、安装、测试。
+4. Run the following command to compile, install, and execute the test script:
 
     ```bash
     bash build_and_run.sh
     ```
 
-    得到结果如下即为执行成功。
+    The following output indicates successful execution:
 
     ```output
     Ran xx tests in xx s

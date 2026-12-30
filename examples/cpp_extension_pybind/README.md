@@ -1,50 +1,50 @@
-# 适配开发及调用（pybind11绑定）
+# Adaptation Development and Usage (pybind11 Binding)
 
-本样例演示如何使用TorchNPU单算子API实现自定义算子，并用pybind11将C++函数绑定为可在Python中调用的接口。
+This sample demonstrates how to use the TorchNPU single-operator API to implement a custom operator, and bind C++ functions as interfaces callable from Python using pybind11.
 
-## 算子适配开发
+## Operator Adaptation Development
 
-### 前提条件
+### Prerequisites
 
-在开始之前，请确保已完成以下环境的安装。
+Before getting started, ensure that you have completed the installation of the following environments:
 
-1. 请参考《[CANN 软件安装](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum)》，安装NPU驱动固件和CANN软件（Toolkit、ops和NNAL）。
-2. 请参考[源码编译](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/installation_guide/building_from_source.md)完成PyTorch和TorchNPU的安装。
+1. Install the NPU driver, firmware, and CANN software (Toolkit, ops, and NNAL) by referring to [CANN Software Installation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum).
+2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/installation_guide/references/building_from_source.md).
 
-### 适配文件结构
+### Adaptation File Structure
 
 ```text
-├── build_and_run.sh                // 自定义算子wheel包编译安装并执行用例的脚本
-├── csrc                            // 算子适配层C++代码目录
-│   └── add_custom.cpp              // 自定义算子正反向适配代码、aten ir注册以及绑定
-├── cpp_extension_pybind            // 自定义算子包python侧代码
-│   ├── __init__.py                 // python初始化文件
-│   └── ops                         // 定义ops调用
-│       └── __init__.py             // python初始化文件
-├── setup.py                        // wheel包编译文件
-└── test                            // 测试用例目录
-    └── test_add_custom.py          // 执行eager模式下算子用例脚本
+├── build_and_run.sh                // Script for compiling and installing the custom operator wheel package and executing the test case
+├── csrc                            // Directory of the C++ code at the operator adaptation layer
+│   └── add_custom.cpp              // Forward and backward adaptation code, ATen IR registration, and binding for the custom operator
+├── cpp_extension_pybind            // Python-side code for the custom operator package
+│   ├── __init__.py                 // Python initialization file
+│   └── ops                         // Defines operator APIs
+│       └── __init__.py             // Python initialization file
+├── setup.py                        // Compilation file of the wheel package
+└── test                            // Directory for test cases
+    └── test_add_custom.py          // Script for executing operator test cases in eager mode
 ```
 
-### 操作步骤
+### Procedure
 
-1. 在算子适配层C++代码目录（csrc）中，通过`add_custom.cpp`文件完成C++侧的算子代码适配、注册自定义算子schema及具体实现的绑定。具体示例如下：
+1. Implement the C++ operator code, adaptation layer, custom operator schema registration, and implementation binding in the `add_custom.cpp` file under the `csrc` directory. The code sample is as follows:
 
     > [!NOTE]
-    > 
-    > 以下是基于单卡场景提供的示例代码。在此场景下，`const c10::OptionalDeviceGuard device_guard(device_of(self));`语句是可选的。在多卡场景中，则必须在适配代码中加入此语句。   
+    >
+    > The following is the code sample for single-device scenarios. In these scenarios, the `const c10::OptionalDeviceGuard device_guard(device_of(self));` statement is optional. In multi-device scenarios, this statement must be included in the adaptation code.
 
     ```cpp
-    // 为NPU设备注册前向实现
+    // Register forward implementation for NPU devices
     at::Tensor add_custom_impl_npu(const at::Tensor& self, const at::Tensor& other)
     {
         const c10::OptionalDeviceGuard device_guard(device_of(self));
-        // 创建输出内存
+        // Allocate output memory
         at::Tensor result = at::empty_like(self);
 
         at::Scalar alpha = 1.0;
 
-        // 调用aclnn接口计算
+        // Call the ACLNN API for computation
         EXEC_NPU_CMD_EXT(aclnnAdd, self, other, alpha, result);
         return result;
     }
@@ -55,9 +55,9 @@
     }
     ```
 
-2. 在`cpp_extension_pybind`目录下的`__init__.py`及`ops/__init__.py`文件中，添加ops调用及so读取。
+2. In the `__init__.py` and `ops/__init__.py` files under the `cpp_extension_pybind` directory, add `ops` calls and `.so` loading.
 
-    ```python
+    ```Python
     # __init__.py
     __all__ = ['ops', 'add_custom']
     from .ops import add_custom
@@ -67,33 +67,32 @@
     from cpp_extension_pybind.custom_ops_lib import add_custom
     ```
 
-## 调用示例
+## Usage Example
 
-完成了算子适配开发后，即可通过C++ extensions的方式调用自定义算子。
+After completing the operator adaptation development, you can call the custom operator through C++ extensions.
 
-1. 完成自定义算子工程创建、算子开发及编译部署流程，具体可参考《[CANN Ascend C算子开发](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/zh/guide/getting_started/ascend_c_overview_and_learning_path.md)》。
+1. Complete the custom operator project creation, development, compilation, and deployment workflow. For details, see [CANN Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.3.0/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md).
 
-2. 下载示例代码。
+2. Download the code sample.
 
     ```bash
-    # 下载示例代码
+    # Download the code sample
     git clone https://gitcode.com/Ascend/op-plugin
-    # 进入代码目录
+    # Go to the code directory
     cd op-plugin/examples/cpp_extension_pybind
     ```
 
-3. 完成算子适配，具体可参考[算子适配开发](#算子适配开发)。
+3. Complete operator adaptation. For details, see [Operator Adaptation Development](#operator-adaptation-development).
 
-4. 执行如下命令，完成编译、安装、测试。
+4. Run the following command to compile, install, and execute the test script:
 
     ```bash
     bash build_and_run.sh
     ```
 
-    得到结果如下即为执行成功。
+    The following output indicates successful execution:
 
-    ```output
+    ```text
     Ran xx tests in xx s
     OK
     ```
-    

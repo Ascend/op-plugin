@@ -1,49 +1,49 @@
-# Adaptation Development and Usage (Ascend C-based)
+# 适配开发及调用（Ascend C）
 
-This sample demonstrates how to integrate custom operators implemented in Ascend C into TorchNPU through a C++ extension and call them in Python.
+本样例演示如何通过C++扩展将Ascend C实现的自定义算子接入TorchNPU，并在Python中调用。
 
-## Operator Adaptation Development
+## 算子适配开发
 
-### Prerequisites
+### 前提条件
 
-Before getting started, ensure that you have completed the installation of the following environments:
+在开始之前，请确保您已完成以下环境的安装。
 
-1. Install the NPU driver, firmware, and CANN software (Toolkit, ops, and NNAL) by referring to [CANN Software Installation](https://www.hiascend.com/document/detail/en/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum).
-2. Install PyTorch and TorchNPU by referring to [Building from Source](https://gitcode.com/Ascend/pytorch/blob/v2.15.0-26.3.0/docs/en/installation_guide/references/building_from_source.md).
+1. 请参考《[CANN 软件安装](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/920/softwareinst/instg/instg_0000.html?OS=openEuler&InstallType=netyum)》，安装NPU驱动固件和CANN软件（Toolkit、ops和NNAL）。
+2. 请参考[源码编译](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/installation_guide/building_from_source.md)完成PyTorch和TorchNPU的安装。
 
-### Adaptation File Structure
+### 适配文件结构
 
 ```text
-├── build_and_run.sh                // Script for compiling and installing the custom operator wheel package and executing the test case
-├── csrc                            // Directory of the C++ code at the operator adaptation layer
-│   ├── add_custom.asc              // Adaptation code, ATen IR registration, and binding for the custom Add operator
-│   └── trig_inplace_custom.asc     // Adaptation code, ATen IR registration, and binding for the custom Trig operator
-├── cpp_extension_asc               // Python-side code of the custom operator package
-│   ├── _load.py                    // Loads the .so file
-│   └── __init__.py                 // Python initialization file
-├── setup.py                        // Compilation file of the wheel package
-└── test                            // Directory for test cases
-    ├── add_aclgraph_test.py        // Add sample script
-    └── trig_aclgraph_test.py       // Trig sample script
+├── build_and_run.sh                // 自定义算子wheel包编译安装并执行用例的脚本
+├── csrc                            // 算子适配层c++代码目录
+│   ├── add_custom.asc              // 自定义add算子适配代码、ATen IR注册以及绑定
+│   └── trig_inplace_custom.asc     // 自定义trig算子适配代码、ATen IR注册以及绑定
+├── cpp_extension_asc               // 自定义算子包python侧代码
+│   ├── _load.py                    // 调用so
+│   └── __init__.py                 // python初始化文件
+├── setup.py                        // wheel包编译文件
+└── test                            // 测试用例目录
+    ├── add_aclgraph_test.py        // add用例脚本
+    └── trig_aclgraph_test.py       // trig用例脚本
 ```
 
 > [!NOTE]
->
-> The adaptation files above use the `Add` and `Trig` operators as examples. Users can adapt their own custom operators. For more information about the `Add` and `Trig` operators, see the [Reference](#reference) section.
+> 
+> 以上适配文件仅以add算子和trig算子为例，用户可自行适配自定义算子，更多add算子和trig算子信息可参考[算子详情](#参考信息)。
 
-### Procedure
+### 操作步骤
 
-The following steps use the `Add` operator as an example.
+以下步骤均以add算子为例。
 
-1. Write the C++ operator code and adaptation code in `*.asc` files (such as `add_custom.asc`) in the `csrc` directory. Then, register the custom operator schema and bind it to its specific implementation. A namespace named `cpp_extension_asc` is defined in `add_custom.asc`, where the `ascendc_add` function is registered. Within the `ascendc_add` function, the current NPU stream is obtained through `c10_npu::getCurrentNPUStream()`, and the custom kernel function `add_custom` is launched by using the kernel launch syntax `<<<>>>` to execute the operator on the NPU. PyTorch provides the `TORCH_LIBRARY` macro to define a new namespace and register the schema within the namespace. Note that the namespace name must be unique. The code sample is as follows:
+1. 在算子适配层C++代码目录（csrc）中的*.asc文件（如add_custom.asc）完成C++侧算子代码、适配代码、注册自定义算子schema及绑定具体实现。在add_custom.asc中定义了一个名为cpp_extension_asc的命名空间，并在其中注册了ascendc_add函数。在ascendc_add函数中通过`c10_npu::getCurrentNPUStream()`函数获取当前NPU上的流，并通过内核调用符<<<>>>调用自定义的Kernel函数add_custom，在NPU上执行算子。PyTorch提供TORCH_LIBRARY宏来定义新的命名空间，并在该命名空间里注册schema。注意命名空间的名字必须是唯一的。具体示例如下：
 
     > [!NOTE]
-    >
-    > In multi-device scenarios, you must add `const c10::OptionalDeviceGuard device_guard(device_of(Tensor))` to the adaptation code to ensure proper cross-device access. This statement can be omitted in single-device scenarios.
+    > 
+    > 多卡场景必须在适配代码中加`const c10::OptionalDeviceGuard device_guard(device_of(Tensor))`保障跨Device访问，单卡场景可不加此代码。
 
     ```cpp
     constexpr uint32_t BUFFER_NUM = 2;  //tensor num for each queue
-    // Implement element-wise addition on Ascend C. x and y are inputs, and z stores their sum.
+    // 实现Ascend C逐元素加法。x、y为输入，z保存其和。
     class KernelAdd {
     public:
         __aicore__ inline KernelAdd() {}
@@ -52,7 +52,7 @@ The following steps use the `Add` operator as an example.
             this->blockLength = totalLength / AscendC::GetBlockNum();
             this->tileNum = 8;
             this->tileLength = this->blockLength / this->tileNum / BUFFER_NUM;
-            // Locate the data segment responsible for this core according to the current core number.
+            // 按当前核编号定位本核负责的数据段。
             xGm.SetGlobalBuffer((__gm__ int32_t *)x + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
             yGm.SetGlobalBuffer((__gm__ int32_t *)y + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
             zGm.SetGlobalBuffer((__gm__ int32_t *)z + this->blockLength * AscendC::GetBlockIdx(), this->blockLength);
@@ -64,7 +64,7 @@ The following steps use the `Add` operator as an example.
         {
             int32_t loopCount = this->tileNum * BUFFER_NUM;
             for (int32_t i = 0; i < loopCount; i++) {
-                // Each tile is sequentially moved from global memory, computed, and written back.
+                // 每个tile依次从全局内存搬入、计算并写回。
                 CopyIn(i);
                 Compute(i);
                 CopyOut(i);
@@ -160,7 +160,7 @@ The following steps use the `Add` operator as an example.
 
     ```
 
-2. Add the operator call logic and load the `.so` file in the `__init__.py` and `_load.py` files under the `cpp_extension_asc` directory. The code sample is as follows:
+2. 在`cpp_extension_asc`目录下的`__init__.py`及`_load.py`文件中，添加ops调用及读取so文件，具体示例如下：
 
     ```python
     # __init__.py
@@ -181,76 +181,76 @@ The following steps use the `Add` operator as an example.
         atb_so_path = str(so_files[0])
         torch.ops.load_library(atb_so_path)
     ```
+        
+## 调用示例
 
-## Usage Example
+完成了算子适配开发后，即可通过C++扩展的方式调用自定义算子。
 
-After completing the operator adaptation development, you can call the custom operator through C++ extensions.
-
-1. Complete the custom operator project creation, development, compilation, and deployment workflow. For details, see [CANN Ascend C Operator Development](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/en/guide/getting_started/ascend_c_overview_and_learning_path.md).
-2. Download the code sample.
+1. 完成自定义算子工程创建、算子开发及编译部署流程，具体可参考《[CANN Ascend C算子开发](https://gitcode.com/cann/asc-devkit/blob/9.2.0/docs/zh/guide/getting_started/ascend_c_overview_and_learning_path.md)》。
+2. 下载示例代码。
 
     ```bash
-    # Download the code sample
+    # 下载示例代码
     git clone https://gitcode.com/Ascend/op-plugin
-    # Go to the code directory
+    # 进入代码目录
     cd op-plugin/examples/cpp_extension_asc
     ```
 
-3. Complete operator adaptation. For details, see [Operator Adaptation Development](#operator-adaptation-development).
-4. Run the following command to build, install, and run the test script:
+3. 完成算子适配，具体可参考[算子适配开发](#算子适配开发)。
+4. 执行如下命令，完成编译、安装，并运行测试脚本。
 
     ```bash
     bash build_and_run.sh
     ```
 
-    The following output indicates successful execution:
+    得到结果如下即为执行成功。
 
     ```output
     Ran xx tests in xx s
     OK
     ```
 
-## Reference
+## 参考信息
 
-### `Add` Operator
+### add算子
 
-- Function
+- 算子功能：
 
-  Adds two input tensors and returns the result. The corresponding operator prototype is as follows:
-
+  Add算子实现了两个数据相加，返回相加结果的功能。对应的算子原型为：
+  
   ```text
   ascendc_add(Tensor x, Tensor y) -> Tensor
   ```
 
-- Specifications
-
+- 算子规格：
+  
   <table>
-   <tr><td rowspan="1" align="center">Kernel Function Name</td><td colspan="4" align="center">add_custom</td></tr>
-  <tr><td rowspan="3" align="center">Operator input</td><td align="center">Name</td><td align="center">Shape</td><td align="center">Data Type</td><td align="center">Data Layout</td></tr>
+   <tr><td rowspan="1" align="center">核函数名</td><td colspan="4" align="center">add_custom</td></tr>
+  <tr><td rowspan="3" align="center">算子输入</td><td align="center">name</td><td align="center">shape</td><td align="center">data type</td><td align="center">format</td></tr>
   <tr><td align="center">x</td><td align="center">8 * 2048</td><td align="center">int</td><td align="center">ND</td></tr>
   <tr><td align="center">y</td><td align="center">8 * 2048</td><td align="center">int</td><td align="center">ND</td></tr>
-  <tr><td rowspan="1" align="center">Operator output</td><td align="center">z</td><td align="center">8 * 2048</td><td align="center">int</td><td align="center">ND</td></tr>
+  <tr><td rowspan="1" align="center">算子输出</td><td align="center">z</td><td align="center">8 * 2048</td><td align="center">int</td><td align="center">ND</td></tr>
   </table>
 
-### `Trig` Operator
+### trig算子
 
-- Function
+- 算子功能：
 
-  The input parameters of this operator are `x`, `out_sin`, and `out_cos`. After the operator is called, `out_sin` is modified in place to store the result of `sin(x)`, `out_cos` is modified in place to store the result of `cos(x)`, and the result of `tan(x)` is returned. The corresponding operator prototype is as follows:
-
+  该算子入参为x、out_sin和out_cos。算子调用后，out_sin会被原地修改为sin(x)计算结果，out_cos会被原地修改为cos(x)计算结果，并返回tan(x)计算结果。对应的算子原型为：
+  
   ```text
   ascendc_trig(Tensor x, Tensor(a!) out_sin, Tensor(b!) out_cos) -> Tensor
   ```
 
-- Specifications
+- 算子规格：
 
   <table>
-  <tr><td rowspan="1" align="center">Kernel Function Name</td><td colspan="4" align="center">trig_inplace_custom</td></tr>
-  <tr><td rowspan="4" align="center">Operator input</td><td align="center">Name</td><td align="center">Shape</td><td align="center">Data Type</td><td align="center">Data Layout</td></tr>
+  <tr><td rowspan="1" align="center">核函数名</td><td colspan="4" align="center">trig_inplace_custom</td></tr>
+  <tr><td rowspan="4" align="center">算子输入</td><td align="center">name</td><td align="center">shape</td><td align="center">data type</td><td align="center">format</td></tr>
   <tr><td align="center">x</td><td align="center">8 * 2048</td><td align="center">float</td><td align="center">ND</td></tr>
   <tr><td align="center">out_sin</td><td align="center">8 * 2048</td><td align="center">float</td><td align="center">ND</td></tr>
   <tr><td align="center">out_cos</td><td align="center">8 * 2048</td><td align="center">float</td><td align="center">ND</td></tr>
-  <tr><td rowspan="3" align="center">Operator output</td><td align="center">out_sin</td><td align="center">8 * 2048</td><td align="center">float</td><td align="center">ND</td></tr>
+  <tr><td rowspan="3" align="center">算子输出</td><td align="center">out_sin</td><td align="center">8 * 2048</td><td align="center">float</td><td align="center">ND</td></tr>
   <tr><td align="center">out_cos</td><td align="center">8 * 2048</td><td align="center">float</td><td align="center">ND</td></tr>
   <tr><td align="center">out_tan</td><td align="center">8 * 2048</td><td align="center">float</td><td align="center">ND</td></tr>
   </table>

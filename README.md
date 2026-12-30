@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  English | <a href="./README.zh.md">简体中文</a>
+  English | <a href="./README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
@@ -68,9 +68,9 @@ The build script in this repository obtains the TorchNPU source, integrates the 
 
 | Task | Documentation |
 | --- | --- |
-| Configure operator interfaces, version adaptation, forward/backward bindings, and structured adaptation | [API adaptation development workflow](op_plugin/config/README_en.md) |
+| Configure operator interfaces, version adaptation, forward/backward bindings, and structured adaptation | [API adaptation development workflow](op_plugin/config/README.md) |
 | Adapt Ascend C custom operators through OpPlugin | [TorchNPU operator adaptation guide](https://gitcode.com/Ascend/pytorch/blob/master/docs/en/developer_notes/custom_operator_adaptation/opplugin_operator_adaptation/_menu_opplugin_operator_adaptation.md) |
-| Build custom operator extensions using C++ extensions | [Custom operator extension examples](examples/README_en.md) |
+| Build custom operator extensions using C++ extensions | [Custom operator extension examples](examples/README.md) |
 | Review and add operator test cases | [Tests](test) |
 
 ## API Reference

@@ -1,63 +1,63 @@
 <!--
-PR描述模板更新日期：20261217
+PR description template update date: 20261217
 -->
 
-# 【合入来源】
+# [Merge Source]
 
-> <font color="red">**如有社区issue，请关联issue链接**</font>\
-> <font color="red">**请勿携带内部流程信息（需求链接、问题单、内部issue等）**</font>
+> <font color="red">**If there is a community issue, associate the issue link**</font>\
+> <font color="red">**Do not include internal process information (requirement links, problem tickets, internal issues, and so on)**</font>
 
-- [ ] 需求
-- [ ] 问题单
-- [ ] issue/工单
-- [ ] 重构优化
-- [ ] 资料更新
+- [ ] Requirement
+- [ ] Problem ticket
+- [ ] Issue/ticket
+- [ ] Refactoring and optimization
+- [ ] Documentation update
 
-# 【修改方案】
+# [Modification Solution]
 
-> 请描述修改内容的具体实现，涉及哪些组件之间进行交互，可以用1、2、3、...进行罗列\
-> 如果是需求或者重构类的PR，需要补充详细设计文档（说明上下游组件关系、时序图、类图、DFX能力等内容）
+> Describe the specific implementation of the modification and the components that interact with each other. You can list them as 1, 2, 3, ...\
+> For requirement or refactoring PRs, supplement the detailed design document (describing upstream/downstream component relationships, sequence diagrams, class diagrams, DFX capabilities, and so on)
 
-# 【资料变更】
+# [Documentation Changes]
 
-> 请确认是否涉及资料变更。如涉及，需要在PR中体现，并简要说明修改内容。如不涉及，需填写“不涉及”
+> Confirm whether documentation changes are involved. If so, reflect them in the PR and briefly describe the modifications. If not, fill in "Not involved".
 
-# 【接口变更】
+# [Interface Changes]
 
-> 请确认是否涉及跨代码仓或者客户面可见的接口变更。如涉及，需要详细说明接口以及对应的变更内容，同时需要在资料中体现。如不涉及，需填写“不涉及”
+> Confirm whether cross-repository or customer-facing interface changes are involved. If so, describe the interfaces and the corresponding changes in detail, and reflect them in the documentation. If not, fill in "Not involved".
 
-# 【功能验证】
+# [Functional Verification]
 
-> 说明测试场景，测试方法。如果本次测试方式与常规单元测试不同，请详细说明您的测试步骤\
-> 新增/变更内容是否已新增/适配UT测试用例看护，并补充测试自验证截图\
-> <font color="red">**涉及计算类API变更的，须按下表补充精度、内存、基础性能的测试验证结果（确保无劣化），不涉及项请标注"不涉及"并说明原因**</font>
+> Describe the test scenarios and test methods. If the test method differs from regular unit tests, describe your test steps in detail.\
+> Whether the added/changed content has been added/adapted with UT test cases, and supplement the test self-verification screenshots.\
+> <font color="red">**For changes involving computation APIs, supplement the precision, memory, and basic performance test verification results in the following table (ensuring no degradation). For items not involved, mark "Not involved" and explain the reason.**</font>
 
-| 验证类别 | 验证项 | 是否涉及 | 验证方法/场景 | 验证结果（含数据或截图） | 结论 |
+| Verification Category | Verification Item | Involved | Verification Method/Scenario | Verification Result (with data or screenshots) | Conclusion |
 | --- | --- | --- | --- | --- | --- |
-| 精度 | 计算精度比对（对标 CPU/标杆实现，含边界值与特殊值） | [ ] 是　[ ] 否 | | | [ ] 无劣化 |
-| 精度 | 混合精度/低精度（fp16、bf16 等）误差范围 | [ ] 是　[ ] 否 | | | [ ] 无劣化 |
-| 内存 | 峰值内存/显存占用，是否引入额外拷贝或泄漏 | [ ] 是　[ ] 否 | | | [ ] 无劣化 |
-| 基础性能 | 典型 shape 下时延/吞吐，与基线对比 | [ ] 是　[ ] 否 | | | [ ] 无劣化 |
-| 基础性能 | 大/小 shape 及极端场景性能回归 | [ ] 是　[ ] 否 | | | [ ] 无劣化 |
+| Precision | Calculation precision comparison (benchmarked against CPU/reference implementation, including boundary values and special values) | [ ] Yes [ ] No | | | [ ] No degradation |
+| Precision | Error range of mixed precision/low precision (fp16, bf16, and so on) | [ ] Yes [ ] No | | | [ ] No degradation |
+| Memory | Peak memory/device memory usage, whether extra copies or leaks are introduced | [ ] Yes [ ] No | | | [ ] No degradation |
+| Basic performance | Latency/throughput under typical shapes, compared with the baseline | [ ] Yes [ ] No | | | [ ] No degradation |
+| Basic performance | Performance regression for large/small shapes and extreme scenarios | [ ] Yes [ ] No | | | [ ] No degradation |
 
-> 说明：上表验证结果须附具体数据或截图；标注"无劣化"前请与合入前基线对比确认。
+> Note: The verification results in the table above must include specific data or screenshots. Before marking "No degradation", compare with the baseline before the merge to confirm.
 
-# 【兼容性说明】
+# [Compatibility Description]
 
-> <font color="red">**新增/适配接口须逐项说明硬件代际、CANN 版本配套等针对性适配情况；不涉及项请勾选"不涉及"并说明原因**</font>
+> <font color="red">**For added/adapted interfaces, describe the targeted adaptation status such as hardware generation and CANN version compatibility item by item. For items not involved, select "Not involved" and explain the reason.**</font>
 
-| 兼容性项 | 是否涉及 | 适配说明（涉及范围/配套版本/验证情况） |
+| Compatibility Item | Involved | Adaptation Description (scope/supporting version/verification status) |
 | --- | --- | --- |
-| 硬件代际适配（如不同升腾芯片代际） | [ ] 是　[ ] 否 | |
-| CANN 版本配套（支持的最低/最高版本及兼容策略） | [ ] 是　[ ] 否 | |
-| 依赖接口/算子版本适配（如 aclnn 接口兼容） | [ ] 是　[ ] 否 | |
-| 其他兼容性约束 | [ ] 是　[ ] 否 | |
+| Hardware generation adaptation (such as different Ascend chip generations) | [ ] Yes [ ] No | |
+| CANN version support (minimum/maximum supported versions and compatibility strategy) | [ ] Yes [ ] No | |
+| Dependency interface/operator version adaptation (such as aclnn interface compatibility) | [ ] Yes [ ] No | |
+| Other compatibility constraints | [ ] Yes [ ] No | |
 
-# 【CheckList】
+# [Checklist]
 
-> PR提交人对以下CheckList自检项进行全量自检，自检通过或不涉及，均修改 [ ] 为 [x]
+> The PR submitter must perform a full self-check on the following checklist items. For items that pass or are not involved, change [ ] to [x].
 
-- [ ] 代码注释完备，正确记录错误日志
-- [ ] 代码实现进行了返回值、空指针等校验
-- [ ] PR标题正确使用类型标签，如：feat、fix、refactor、docs、test等
-- [ ] PR持续集成流水线（CI）执行通过，代码检查无异常
+- [ ] Code comments are complete, and error logs are recorded correctly
+- [ ] Return values and null pointers are validated in the code implementation
+- [ ] PR titles correctly use type labels, such as feat, fix, refactor, docs, test, and so on
+- [ ] The PR continuous integration (CI) pipeline passes, and code checks are normal

@@ -1,19 +1,19 @@
-# API适配开发流程
+# API Adaptation Development Workflow
 
-## 适配文件结构
+## Adaptation File Structure
 
 ```text
 ├── op_plugin
-│   ├── config  # 算子配置文件目录
-│   │   ├── deprecated.yaml # 生成废弃接口告警配置文件
-│   │   ├── derivatives.yaml # 算子前反向绑定配置文件
-│   │   └── op_plugin_functions.yaml # 算子对外接口配置文件
-│   ├── ops # 算子适配文件目录
-│   │   ├── aclops # aclop算子适配目录
+│   ├── config                       # Operator configuration directory
+│   │   ├── deprecated.yaml          # Configuration file for generating deprecation warnings
+│   │   ├── derivatives.yaml         # Configuration file for operator forward and backward bindings
+│   │   └── op_plugin_functions.yaml # Configuration file for public operator APIs
+│   ├── ops                          # Operator adaptation directory
+│   │   ├── aclops                   # Directory for ACLOP operator adaptations
 │   │   │   ├── AbsKernelNpu.cpp
 │   │   │   └── ...
-│   │   └── opapi # aclnn算子适配目录
-│   │       ├── sparse # sparse相关算子适配目录
+│   │   └── opapi                    # Directory for ACLNN operator adaptations
+│   │       ├── sparse               # Directory for sparse operator adaptations
 │   │       │   └── SparseTensorUtils.h
 │   │       ├── EmbeddingKernelNpuOpApi.cpp
 │   │       └── ...
@@ -21,23 +21,23 @@
 └──...
 ```
 
-## NPU适配算子开发
+## NPU Operator Adaptation Development
 
-### 算子Yaml配置
+### Operator YAML Configuration
 
-算子的aten ir定义位于op_plugin/config/op_plugin_functions.yaml文件中，所有版本的定义都在这个文件里面，通过配置不同版本来区分。
+The ATen IR definitions of operators are located in `op_plugin/config/op_plugin_functions.yaml`. Definitions for all supported versions are maintained in this file and distinguished by version-specific configuration.
 
 ```yaml
 # op_plugin_functions.yaml
 all_version: [v1.11, v2.0, v2.1, v2.2, v2.3, v2.4, v2.5, v2.6, v2.7, v2.8, v2.9, v2.10, v2.11, v2.12, v2.13]
-# 官方算子
+# Official operators
 official:
   - func: abs(Tensor self) -> Tensor
     acl_op: all_version
     op_api: v1.11, v2.1, v2.2, v2.3, v2.4, v2.5, v2.6, v2.7, v2.8, v2.9, v2.10, v2.11, v2.12, v2.13
     gen_opapi:
       structured_inherit: abs.out
-# 自定义算子
+# Custom operators
 custom:
   - func: my_abs(Tensor self) -> Tensor
     acl_op: v1.11, v2.1, v2.2, v2.3, v2.4, v2.5, v2.6, v2.7, v2.8, v2.9, v2.10, v2.11, v2.12, v2.13
@@ -47,16 +47,16 @@ symint:
     acl_op: [v2.1, newest]
 ```
 
-其中：
+The fields are described as follows:
 
-- `all_version`表示当前pytorch支持的所有版本
-- `official`和`custom`分别表示该字段下的算子为原生和自定义算子；`symint`字段表明该算子支持symint类型的入参，该种算子后面详细介绍。
-- `func`定义了算子的schema，主要有名称、入参和返回参数，具体规则可参考原生定义。
-- `acl_op`字段后面填版本名称，表示在该版本支持acl_op调用。如果支持的版本与`all_version`表示的版本一致，则可以用"all_version"表示；也可以用一个左闭右闭的区间表示，如`acl_op: [v2.1, newest]`或者`acl_op: [v2.1, v2.4]`，`newest`表示最新版本，具体可查看`all_version`。可选字段。
-- `op_api`字段后面填版本名称，表示在该版本支持op_api调用。使用方式参考`acl_op`字段。可选字段。
-- `gen_opapi`对于支持op_api调用的算子，如果适配代码简单，可以直接调用底层算子，不需要额外的适配，则可以考虑用结构化适配的方式自动生成适配代码，详见章节[结构化适配介绍](#结构化适配介绍)
+- `all_version`: All versions currently supported by PyTorch.
+- `official` and `custom`: Native and custom operators. The `symint` field indicates that the operator supports `SymInt` input parameters. This type of operator is described in detail later.
+- `func`: Operator schema, including the operator name, input parameters, and return values. For the specific syntax, refer to the native PyTorch definitions.
+- `acl_op`: Versions that support `acl_op` calls. If the supported versions are identical to those specified by `all_version`, use `all_version`. A closed interval can also be used, such as `acl_op: [v2.1, newest]` or `acl_op: [v2.1, v2.4]`, where `newest` represents the latest version defined by `all_version`. This field is optional.
+- `op_api`: Versions that support `op_api` calls.  It is configured in the same way as `acl_op`. This field is optional.
+- `gen_opapi`: For operators that support `op_api` calls, if the adaptation logic is simple and the underlying operator can be called directly without requiring additional adaptation logic, structured adaptation can be used to automatically generate the adaptation code. For details, see the section [Introduction to Structured Adaptation](#introduction-to-structured-adaptation).
 
-如果算子的schema在不同版本间发生变化，需要分别定义每个schema，并在`acl_op` 和`op_api`中标明各自支持的版本。以下面`std.correction`的历史变更为例，`correction`的类型由`int?`变为`Scalar?`，且较新的schema为`dim`和`correction`增加了默认值。
+If an operator schema changes across versions, define each schema separately and specify its supported versions in `acl_op` and `op_api`. In the historical `std.correction` example below, the type of `correction` changes from `int?` to `Scalar?`, and the later schema adds default values for `dim` and `correction`.
 
 ```yaml
   - func: std.correction(Tensor self, int[1]? dim, *, int? correction, bool keepdim=False) -> Tensor
@@ -68,29 +68,29 @@ symint:
     op_api: [v2.1, newest]
 ```
 
-### 适配代码实现
+### Adaptation Code Implementation
 
-当前支持适配`ACLOP`算子和`ACLNN`算子两类算子，`ACLOP`算子适配文件位于`op_plugin/ops/aclops`，`ACLNN`算子适配文件位于`op_plugin/ops/opapi`目录。一个算子所有版本的适配代码都在一个文件中，通过编译宏`VERSION_BETWEEN`来区分不同版本。
+Currently, two types of operators are supported: `ACLOP` operators and `ACLNN` operators. The adaptation files for `ACLOP` operators are located in `op_plugin/ops/aclops`, while those for `ACLNN` operators are located in `op_plugin/ops/opapi`. The adaptation code for all versions of the same operator is maintained in a single file and differentiated using the `VERSION_BETWEEN` preprocessor macro.
 
-#### ACLOP算子适配
+#### ACLOP Operator Adaptation
 
-如果所有版本的适配代码一致，则不需要额外添加编译宏，适配文件路径为：`op_plugin/ops/aclops/AbsKernelNpu.cpp`，文件命名规范为算子名称+`KernelNpu`，算子名称首字母大写。
+If the adaptation code is identical across all versions, no additional compilation macros are required. The adaptation file path is `op_plugin/ops/aclops/AbsKernelNpu.cpp`. The file naming convention is *OperatorName* + `KernelNpu`, with the operator name capitalized.
 
 ```c++
-// 算子适配实现文件路径 op_plugin/ops/aclops/AbsKernelNpu.cpp
-// 1. 引入依赖头文件
-// 对外接口头文件，包含op_plugin所有aclop算子对外的函数原型
+// Operator adaptation implementation file path: op_plugin/ops/aclops/AbsKernelNpu.cpp
+// 1. Include dependency headers
+// Public API header containing the function prototypes for all ACLOP operators in op_plugin
 #include "op_plugin/AclOpsInterface.h"
-// torch调用ACLOP算子时，所依赖的基础函数对应的头文件
+// Header containing the utility functions required when PyTorch calls ACLOP operators
 #include "op_plugin/utils/OpAdapter.h"
 
-// 2. 算子接口适配实现
-// opplugin内适配的算子对外接口都定义在op_plugin命名空间中，外部调用方式为op_plugin::abs、op_plugin::abs_out；内部不同类型的算子适配采用不同的命名空间
-// CANN算子定义在acl_op命名空间中，
+// 2. Implement operator API adaptation
+// The Public APIs of adapted operators are defined in the op_plugin namespace and are called as op_plugin::abs and op_plugin::abs_out. Different categories of operator adaptations use different internal namespaces.
+// CANN operators are defined in the acl_op namespace
 namespace acl_op {
 using npu_preparation = at_npu::native::OpPreparation;
 using npu_utils = at_npu::native::NpuUtils;
-// 不对外暴露的接口，都定义在匿名空间中。常见为xx_nocheck等，直调ACLOP算子，不做内存、shape校验的函数。
+// Functions that are not exposed publicly are defined in anonymous namespaces. Typical examples include `xx_nocheck` functions, which call ACLOP operators directly without performing memory or shape validation.
 namespace{
 at::Tensor& abs_out_nocheck(at::Tensor& result, const at::Tensor& self) {
     at_npu::native::OpCommand cmd;
@@ -102,49 +102,49 @@ at::Tensor& abs_out_nocheck(at::Tensor& result, const at::Tensor& self) {
 }
 } // namespace
 
-// abs_out api实现函数，参数与torch api一致。
+// abs_out implementation. The parameters are identical to those of the torch API.
 at::Tensor& abs_out(const at::Tensor& self, at::Tensor& result) {
-    // CheckOut作用：校验result的size、dtype等是否符合预期。若dtype不符合预期，则抛错。若size不符合则进行resize操作
+    // CheckOut validates whether the size, dtype, and other attributes of result meet expectations. If the dtype is invalid, an error is raised. If the size does not match, result is resized.
     npu_preparation::CheckOut({self}, result, self);
-    // check_match作用：校验result是否为连续。因ACLOP算子无法支持非连续输出，result非连续时，需要单独处理。
+    // check_match verifies whether result is contiguous. Because ACLOP operators do not support non-contiguous outputs, non-contiguous outputs must be handled separately.
     if (!npu_utils::check_match(&result)) {
-      // 若result非连续，创建连续tensor(contig_tensor)，接收ACLOP算子(abs)的输出。再将contig_tensor拷贝到原始输出result。
+      // If result is non-contiguous, create a contiguous tensor (contig_tensor) to receive the output of the ACLOP operator, then copy contig_tensor back to result.
       at::Tensor contiguous_result = npu_utils::format_contiguous(result);
       abs_out_nocheck(contiguous_result, self);
       npu_utils::format_fresh_view(result, contiguous_result);
     } else {
-     // 若result连续，直接调用ACLOP算子。
+     // If result is contiguous, call the ACLOP operator directly.
       abs_out_nocheck(result, self);
   }
     return result;
 }
 
-// abs api实现函数，参数与torch api一致。
+// abs implementation. The parameters are identical to those of the torch API.
 at::Tensor abs(const at::Tensor& self) {
-    // 构造输出tensor，调用ACLOP算子。
+    // Construct the output tensor and call the ACLOP operator.
     auto output_size = op_infer::infershape_for_elewise(self);
     at::Tensor result = npu_preparation::apply_tensor(self, output_size);
     abs_out_nocheck(result, self);
     return result;
 }
 
-// abs_ api实现函数，参数与torch api一致。该接口为inplace操作，即输出结果存放在输入tensor中。
+// abs_ implementation function. Its parameters match those of the PyTorch API. This is an in-place operation, where the output is stored in the input tensor.
 at::Tensor& abs_(at::Tensor& self) {
-    // 调用out接口，避免因self作为输出时，非连续场景下，直调ACLOP算子结果出错。
+    // Call the out API to avoid incorrect results when self is used as the output in non-contiguous scenarios
     acl_op::abs_out(self, self);
     return self;
 }
 } // namespace acl_op
 ```
 
-不同版本间适配代码有差异的，所有代码均放在同一个文件中，用编译宏来区分
+If the adaptation code differs across versions, all code is placed in the same file and differentiated using compilation macros.
 
 ```c++
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/utils/custom_functions/aclops/inner_compute.h"
 
 namespace acl_op {
-// 1.11的函数入参和2.0及以上版本有区别，因此用宏来控制
+// The function parameters differ between PyTorch 1.11 and PyTorch 2.0 or later, so compilation macros are used to distinguish them.
 #if VERSION_BETWEEN(V1R11, V1R11)
 at::Tensor embedding(
     const at::Tensor& weight,
@@ -155,7 +155,7 @@ at::Tensor embedding(
     return embedding_common_nocheck(weight, indices);
 }
 #endif
-// 2.0及以上版本的代码都一致
+// The implementation is identical for PyTorch 2.0 and later.
 #if VERSION_BETWEEN(V2R0, VERSION_NEWEST)
 at::Tensor embedding_symint(
     const at::Tensor& weight,
@@ -170,36 +170,36 @@ at::Tensor embedding_symint(
 } // namespace acl_op
 ```
 
-#### ACLNN算子适配
+#### ACLNN Operator Adaptation
 
-ACLNN 算子的适配流程与ACLOP算子相同。如果各版本的实现一致，则无需添加版本保护宏。文件命名为`<OperatorName>KernelNpuOpApi.cpp`，其中算子名首字母大写。手写示例见[EmbeddingKernelNpuOpApi.cpp](../ops/opapi/EmbeddingKernelNpuOpApi.cpp)。下面的`abs`示例展示了这种写法。本分支根据YAML生成实际的`abs`实现。
+ACLNN operators follow the same adaptation process as ACLOP operators. If the implementation is the same across versions, no version guards are needed. Name the file `<OperatorName>KernelNpuOpApi.cpp`, capitalizing the first letter of the operator name. For a handwritten example, see [EmbeddingKernelNpuOpApi.cpp](../ops/opapi/EmbeddingKernelNpuOpApi.cpp). The following `abs` example illustrates the pattern. This branch generates the actual `abs` implementation from YAML.
 
 ```c++
-// 使用ACLNN适配`abs`的示例。
-// 1. 引入依赖头文件
-// 对外接口头文件，包含op_plugin所有ACLNN算子对外的函数原型
+// Example of adapting abs with ACLNN.
+// 1. Include dependency headers
+// Public API header containing the function prototypes for all ACLNN operators in op_plugin
 #include "op_plugin/OpApiInterface.h"
-// 引用 ACLOP 算子声明头文件
+// Header containing ACLOP operator declarations
 #include "op_plugin/AclOpsInterface.h"
-// torch调用ACLNN算子时，所依赖的基础函数对应的头文件
+// Header containing the utility functions required when PyTorch calls ACLNN operators
 #include "op_plugin/utils/op_api_common.h"
 
-// 2. 算子接口适配实现
-// ACLNN算子定义在op_api命名空间中，
+// 2. Implement operator API adaptation
+// ACLNN operators are defined in the op_api namespace.
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
-// abs_out api实现函数，参数与torch api一致。
+// abs_out implementation. The parameters are identical to those of the torch API.
 at::Tensor& abs_out(const at::Tensor& self, at::Tensor& result) {
-    // 查找ACLNN算子实现，查找失败则使用ACLOP算子实现
+    // Search for the ACLNN implementation. If it is unavailable, fall back to the ACLOP implementation.
     DO_COMPATIBILITY(aclnnAbs, acl_op::abs_out(self, result));
     npu_preparation::check_tensor({self}, result, self);
-    // 异步调用npu执行
+    // Launch asynchronous execution on the NPU
     EXEC_NPU_CMD(aclnnAbs, self, result);
     return result;
 }
 
-// abs api实现函数，参数与torch api一致。
+// abs implementation. The parameters are identical to those of the torch API.
 at::Tensor abs(const at::Tensor& self) {
     DO_COMPATIBILITY(aclnnAbs, acl_op::abs(self));
 
@@ -211,7 +211,7 @@ at::Tensor abs(const at::Tensor& self) {
     return result;
 }
 
-// abs_ api实现函数，参数与torch api一致。该接口为inplace操作，即输出结果存放在输入
+// abs_ implementation function. Its parameters match those of the PyTorch API. This is an in-place operation, where the output is stored in the input.
 at::Tensor& abs_(at::Tensor& self) {
     DO_COMPATIBILITY(aclnnAbs, acl_op::abs_(self));
     op_api::abs_out(self, self);
@@ -220,7 +220,7 @@ at::Tensor& abs_(at::Tensor& self) {
 }  // namespace op_api
 ```
 
-不同版本间适配代码有差异的，所有代码均放在同一个文件中，用编译宏来区分
+If the adaptation code differs across versions, all code is placed in the same file and differentiated using compilation macros.
 
 ```c++
 #include "op_plugin/AclOpsInterface.h"
@@ -230,7 +230,7 @@ at::Tensor& abs_(at::Tensor& self) {
 namespace op_api {
 using npu_preparation = at_npu::native::OpPreparation;
 
-// 1.11的函数入参和2.0及以上版本有区别，需要单独实现，因此用宏来控制
+// The function parameters differ between PyTorch 1.11 and PyTorch 2.0 or later, so a separate implementation is required and distinguished using compilation macros.
 #if VERSION_BETWEEN(V1R11, V1R11)
 at::Tensor embedding(const at::Tensor& weight, const at::Tensor& indices, int64_t padding_idx, bool scale_grad_by_freq,
                      bool sparse)
@@ -270,15 +270,15 @@ at::Tensor embedding_symint(
 } // namespace op_api
 ```
 
-### 自动前反向绑定算子配置
+### Automatic Forward and Backward Binding Configuration
 
-Pytorch的算子自动反向微分依赖于算子的前反向绑定，即前向函数和反向函数的绑定。对于原生的算子，官方已有前反向绑定逻辑，插件侧有对应前向算子和反向算子适配即可(只需要在`op_plugin_functions.yaml`里面配置)。对于自定义算子，则需要在插件侧配置前反向自动绑定。
+The automatic differentiation mechanism of PyTorch depends on the forward and backward binding of operators (the mapping between a forward function and its corresponding backward function). For native operators, the official PyTorch framework already provides forward and backward binding logic; the plugin side only needs to adapt the corresponding forward and backward operators and configure them in `op_plugin_functions.yaml`. For custom operators, automatic forward and backward binding must be explicitly configured on the plugin side.
 
-针对需要绑定前反向的算子（包括自定义算子和前反向绑定逻辑与原生不一致的原生算子）提供自动绑定前向算子和反向算子的功能。
+This feature automatically binds forward and backward operators for those requiring forward and backward bindings, including custom operators and native operators whose binding logic differs from the native implementation.
 
-- 适配前向和反向算子： 与上节算子适配开发中一致，分别适配前向算子和反向算子，并在op_plugin_functions.yaml中配置前向和反向算子。
-- 配置前反向绑定，将前向和反向算子进行绑定：
-  OpPlugin与原生PyTorch一致，通过derivatives.yaml，配置算子的前反向绑定关系，如下所示：
+- **Adapt the forward and backward operators**. Adapt the forward and backward operators as described in the previous section and configure them in `op_plugin_functions.yaml`.
+- Configure forward and backward bindings.
+  Bind the forward and backward operators through `derivatives.yaml`, following the same approach used by native PyTorch.
 
 ```yaml
 # derivatives.yaml
@@ -288,20 +288,20 @@ Pytorch的算子自动反向微分依赖于算子的前反向绑定，即前向�
   version: [v2.1, newest]
 ```
 
-所有版本的算子前反向绑定都在同一个derivatives.yaml里面，通过`version`字段来区分版本。
+The forward and backward bindings for all operator versions are maintained in a single `derivatives.yaml` file and distinguished by the `version` field.
 
-## 结构化适配介绍
+## Introduction to Structured Adaptation
 
-结构化适配指通过在`op_plugin_functions.yaml`中进行配置，可自动生成算子实现Kernel。仅支持op_api对应的算子。
+Structured adaptation automatically generates the operator implementation kernel based on the configuration in `op_plugin_functions.yaml`. It is supported only for `op_api` operators.
 
-如何判断是否可结构化：opapi对应的Aclnn算子与Aten IR的语义对齐，适配层除申请output tensor，无其他适配逻辑。
+An operator is eligible for structured adaptation when the corresponding ACLNN operator has semantics consistent with the ATen IR and the adaptation layer performs no logic other than output tensor allocation.
 
-生成的实现分散在`op_plugin/ops/opapi/`下的`StructKernelNpuOpApi_0.cpp`至`StructKernelNpuOpApi_31.cpp`中。如需集中查看全部生成的实现，可打开同一目录下的`StructKernelNpuOpApiEverything.cpp`。
+The generated implementations are split across `StructKernelNpuOpApi_0.cpp` through `StructKernelNpuOpApi_31.cpp` in `op_plugin/ops/opapi/`. To view all generated implementations in one file, open `StructKernelNpuOpApiEverything.cpp` in the same directory.
 
-### Yaml配置说明
+### YAML Configuration
 
-每个结构化适配的函数必须在`op_plugin_functions.yaml`中配置, 具有如下格式：
-方式一（常规场景）：
+Each structured adaptation function must be configured in `op_plugin_functions.yaml`.
+Method 1 (common scenario):
 
 ```yaml
 - func: func_name(ArgType arg0[=default], ArgType arg1[=default], ...) -> Return
@@ -316,62 +316,62 @@ Pytorch的算子自动反向微分依赖于算子的前反向绑定，即前向�
     exec: aclnnFuncName, arg0, arg1, out, arg3
 ```
 
-各个字段的含义如下：
+The fields are described as follows:
 
-- `gen_opapi`: 表示对应API可结构化，其他字段需要配置在此字段下
+- **`gen_opapi`**: Indicates that the API supports structured adaptation. All related fields are configured under this field.
 
-- `out`: 表示函数的输出，此字段下面包含size和dtype字段，如果包含多个输出，可配置成out0、out1等。对于out类接口，此字段不可自定义，需要与Aten IR定义的输出参数名相同。对于inplace类接口，不需要配置此字段。
+- **`out`**: Function outputs. It contains `size` and `dtype` subfields. Multiple outputs can be configured as `out0`, `out1`, and so on. For `out` APIs, this field name must match the output parameter name defined in the ATen IR. It is not required for in-place APIs.
 
-- `size`: 配置输出tensor的shape大小，如果大小和schema中的某个参数相同，可以配置成输入参数的名字。也可配置成自定义infershape函数，infershape函数需在`KernelNpuOutputSize.h`中实现。对于out类接口，如果输出shape不变，可省略此字段。配置方式主要包含以下几种：
+- **`size`**: Output tensor shape during shape deduction. If it is identical to one of the input parameters, specify the input parameter name directly. A custom shape deduction function implemented in `KernelNpuOutputSize.h` can also be specified. For `out` APIs, this field can be omitted if the output shape remains unchanged. The configuration methods are as follows:
 
 ```yaml
-Aten IR定义：
+Aten IR definition:
 - func: func_name(ArgType arg0, ArgType arg1, ...) -> Return
-方式一: 和输入参数相同
+Method 1: Same as the input parameter
   size: arg0
-方式二：枚举每个维度的值
+Method 2: Enumerate the value of each dimension
   size: '{4, arg0.size(0), arg0.size(1), arg1.size(0)}'
-方式三：条件表达式
+Method 3: Conditional expression
   size: 'arg1 == 1? arg0.sizes(): at::ArrayRef<int64_t>()'
-方式四：在KernelNpuOutputSize.h中自定义infershape函数, 例如broadcast_ops_npu_output_size
+Method 4: Custom shape deduction function implemented in KernelNpuOutputSize.h, such as broadcast_ops_npu_output_size
   size: broadcast_ops_npu_output_size(arg0, arg1)
 ```
 
-- `dtype`: 配置输出tensor的dtype大小，如果大小和schema中的某个参数相同，可以配置成输入参数的名字。也可配置成自定义inferdtype函数，inferdtype函数需在`KernelNpuOutputDtype.h`中实现。对于out类接口，如果输出dtype不需要check，可省略此字段。配置方式主要包含以下几种：
+- `dtype`: Output tensor data type. If it matches one of the input parameters, specify the input parameter name directly. A custom data type deduction function implemented in `KernelNpuOutputDtype.h` can also be specified. For `out` APIs, this field can be omitted if data type deduction validation is unnecessary. The configuration methods are as follows:
 
 ```yaml
-Aten IR定义：
+Aten IR definition:
 - func: func_name(ArgType arg0, ArgType arg1, ...) -> Return
-方式一: 和输入参数相同
+Method 1: Same as the input parameter
   dtype: arg0
-方式二：配置成已知的dtype类型
+Method 2: Specify a predefined dtype
   dtype: at::kFloat
-方式三：条件表达式
+Method 3: Conditional expression
   dtype: 'isIntegralType(arg0.scalar_type(), true) ? at::kFloat : arg0.scalar_type()'
-方式四：在KernelNpuOutputDtype.h中自定义inferdtype函数。
+Method 4: Custom `inferdtype` function implemented in KernelNpuOutputDtype.h
   dtype: inferdtype(arg0, arg1)
 ```
 
-- `name`: 输出结果涉及named tensor逻辑，可配置此字段，当前仅支持name和输入参数相同的配置。不涉及可忽略。
+- `name`: Used when the output involves named tensor logic. Currently, only configurations identical to an input parameter are supported. Ignore this field if named tensors are not involved.
 
-- `new_params`: 可选字段，支持新增自定义变量，配置格式如下：
+- `new_params`: Optional field for defining custom variables. The configuration format is as follows:
 
 ```yaml
     new_params:
       arg0: func(arg1)
 ```
 
-- `exec`: 配置`EXEC_NPU_CMD`对应的参数。如果除aclnnname（原函数可排除out参数），其它参数顺序和Aten IR的顺序相同，可只配置aclnnname。以`abs`为例，`exec`字段可以配置成下面两种方式。
+- `exec`: Parameters passed to `EXEC_NPU_CMD`. If all arguments other than `aclnnname` follow the same order as in the ATen IR (excluding the `out` parameter of the original function), only `aclnnname` needs to be configured. For example, the `exec` field of `abs` can be configured in either of the following ways.
 
 ```yaml
     - func: abs.out(Tensor self, *, Tensor(a!) out) -> Tensor(a!)
-      方式一：
+      Method 1:
       exec: aclnnAbs, self, out
-      方式二：
+      Method 2:
       exec: aclnnAbs
 ```
 
-方式二（继承场景）:
+Method 2 (inheritance scenario):
 
 ```yaml
 - func: func_name(ArgType arg0[=default], ArgType arg1[=default], ...) -> Return
@@ -380,8 +380,8 @@ Aten IR定义：
     structured_inherit: func_name.out
 ```
 
-- `structured_inherit`：如果原函数或inplace类接口的字段配置与out类接口的字段配置相同，可通过此字段继承对应的out类接口。
-以`abs`为例，原函数和out类函数的out属性和`exec`相同，可通过`structured_inherit`字段继承。
+- **`structured_inherit`**: If the configuration of an original API or an in-place API is identical to that of the corresponding `out` API, the configuration can be inherited through this field.
+For example, for `abs`, the original API and the in-place API have the same `out` configuration and `exec` definition as the `out` API, so they can inherit these settings through `structured_inherit`.
 
 ```yaml
   - func: abs.out(Tensor self, *, Tensor(a!) out) -> Tensor(a!)
@@ -398,47 +398,47 @@ Aten IR定义：
       structured_inherit: abs.out
 ```
 
-## NPU自定义接口添加废弃告警
+## Adding Deprecation Warnings for Custom NPU APIs
 
-### Yaml配置说明
+### YAML Configuration
 
-当自定义接口的aten需要废弃时，可以通过位于op_plugin/config/deprecated.yaml文件自动添加废弃告警。
+When a custom ATen API needs to be deprecated, deprecation warnings can be generated automatically by configuring `op_plugin/config/deprecated.yaml`.
 
 ```yaml
 deprecated:
-  # 废弃且无替换
+  # Deprecated without replacement
   - name: npu_nms_rotated
-  # 废弃且有替换
+  # Deprecated with replacement
   - name: npu_broadcast
     replace: 'torch.broadcast_to'
   - name: npu_broadcast.out
     replace: 'torch.broadcast_to'
 ```
 
-其中：
+The fields are described as follows:
 
-- `name`表示当前将要废弃的aten名称，需要注意的是该名称需要包括重载名，例如样例中`npu_broadcast.out`即为`npu_broadcast`的out重载变体
-- `replace`表示对应aten的替换方案，例如`torch.broadcast_to`是`npu_broadcast`的替换方案。
+- **`name`**: ATen API to be deprecated. This name must include the overload name. For example, `npu_broadcast.out` represents the `out` overload of `npu_broadcast`.
+- `replace`: Recommended replacement API, such as `torch.broadcast_to` replaces `npu_broadcast`.
 
-当存在`replace`时，生成告警信息格式为：
+If `replace` is specified, the generated warning follows this format:
 
 ```python
 f'TORCH_WARN_ONCE("{name} is deprecated and will be removed in future version. Use {replace} instead.");'
 ```
 
-其中`name`不会包含重载名。以`npu_broadcast.out`为例，生成告警为：
+`name` does not include the overload name. For example, for `npu_broadcast.out`, the generated warning is:
 
 ```python
 'TORCH_WARN_ONCE("npu_broadcast is deprecated and will be removed in future version. Use torch.broadcast_to instead.");'
 ```
 
-当不存在`replace`时，生成告警信息格式为：
+If `replace` is not specified, the generated warning follows this format:
 
 ```python
 f'TORCH_WARN_ONCE("{name} is deprecated and will be removed in future version.");'
 ```
 
-该场景下`name`同样不会包含重载名。以`npu_nms_rotated`为例，生成告警为：
+Likewise, the overload name is omitted from `name`. For example, for `npu_nms_rotated`, the generated warning is:
 
 ```python
 'TORCH_WARN_ONCE("npu_nms_rotated is deprecated and will be removed in future version.");'

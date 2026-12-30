@@ -68,9 +68,9 @@ OpPlugin 随对应版本的 TorchNPU 集成和发布，环境配套和支持策�
 
 | 开发任务 | 参考文档 |
 | --- | --- |
-| 配置算子接口、版本适配、前反向绑定与结构化适配 | [API 适配开发流程](op_plugin/config/README.md) |
+| 配置算子接口、版本适配、前反向绑定与结构化适配 | [API 适配开发流程](op_plugin/config/README.zh-CN.md) |
 | 通过 OpPlugin 适配 Ascend C 自定义算子 | [TorchNPU 算子适配指南](https://gitcode.com/Ascend/pytorch/blob/master/docs/zh/developer_notes/custom_operator_adaptation/opplugin_operator_adaptation/_menu_opplugin_operator_adaptation.md) |
-| 通过 C++ extensions 构建自定义算子扩展 | [自定义算子扩展示例](examples/README.md) |
+| 通过 C++ extensions 构建自定义算子扩展 | [自定义算子扩展示例](examples/README.zh-CN.md) |
 | 查阅和补充算子测试用例 | [测试目录](test) |
 
 ## API 参考

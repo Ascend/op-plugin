@@ -1,48 +1,48 @@
-# OpPlugin 开发镜像
+# OpPlugin Development Images
 
-本目录提供 Dockerfile 及构建脚本，用于生成 OpPlugin 的构建与开发镜像：`builder` 镜像提供包含 OpPlugin 源码的 TorchNPU wheel 编译环境（不含 CANN），`dev` 镜像在此基础上叠加 CANN 运行环境。
+This directory provides the Dockerfile and build scripts for generating the build and development images of OpPlugin: the `builder` image provides a TorchNPU wheel compilation environment that includes the OpPlugin source code (excluding CANN), and the `dev` image adds the CANN runtime environment on top of the builder image.
 
-## 1 镜像介绍
+## 1 Image Introduction
 
-Dockerfile 采用多阶段构建，分为三个阶段：
+The Dockerfile uses multi-stage builds and is divided into three stages:
 
 ```Text
-base        manylinux + Python 软链接 + pip 源 + 基础系统包（curl/wget/git/libgomp...）
-  └── builder   base + gcc-toolset + cmake + PyTorch CPU 依赖（torch/numpy/pyyaml）  ← 编译环境
-        └── dev     builder + CANN（Toolkit + Ops + NNAL 可选）  ← 运行环境
+base        manylinux + Python symlinks + pip sources + basic system packages (curl/wget/git/libgomp...)
+  └── builder   base + gcc-toolset + cmake + PyTorch CPU dependencies (torch/numpy/pyyaml)  ← compilation environment
+        └── dev     builder + CANN (Toolkit + Ops + optional NNAL)  ← runtime environment
 ```
 
-- **builder**（默认）：用于编译包含当前 OpPlugin 源码的 TorchNPU wheel，不含 CANN
-- **dev**：基于 builder，叠加 CANN 运行环境；继承全部编译工具链，可在容器内直接编译和调试 OpPlugin
+- **builder** (default): Used to compile the TorchNPU wheel that includes the current OpPlugin source code, excluding CANN
+- **dev**: Based on builder, adds the CANN runtime environment; inherits the complete compilation toolchain and can compile and debug OpPlugin directly in the container
 
-> Dockerfile会自动根据当前架构（ARM/X86）拉取对应镜像。
-> Driver 不包含在镜像中，用户需在宿主机自行安装。镜像仅提供 CANN 编译环境，运行时需宿主机已安装匹配的 NPU 驱动。
-> 镜像中预装的 PyTorch CPU 版本默认为 v2.13.0 分支对应的版本（`torch==2.13.0`）。可通过构建参数 `TORCH_VERSION` 指定稳定版本（如 `2.7.1`），详见 [构建参数参考](#构建参数参考)。
+> The Dockerfile automatically pulls the corresponding image based on the current architecture (ARM/X86).
+> The driver is not included in the image. Users need to install it on the host machine themselves. The image provides only the CANN compilation environment, and the host machine must have a matching NPU driver installed for running.
+> The preinstalled PyTorch CPU version in the image defaults to the version corresponding to the v2.13.0 branch (`torch==2.13.0`). You can specify a stable version (such as `2.7.1`) through the `TORCH_VERSION` build argument. For details, see [Build Argument Reference](#build-argument-reference).
 
-## 2 镜像构建
+## 2 Image Build
 
 ```Shell
 cd op-plugin/docker/devel
 export DOCKER_BUILDKIT=1
 ```
 
-### 2.1 docker build 构建
+### 2.1 Building with docker build
 
-#### 构建参数参考
+#### Build Argument Reference
 
-| ARG | 默认值 | 说明 | 适用阶段 |
+| ARG | Default | Description | Applicable Stage |
 |-----|--------|------|---------|
-| `PY_VERSION` | `3.10` | Python 版本，仅安装对应版本依赖 | all |
-| `TORCH_VERSION` | `2.13.0` | PyTorch 版本，格式 `x.x.x`（如 `2.13.0`）或 dev 版本（如 `2.13.0.dev20260610`）；dev 版本从 nightly 源安装 | all |
-| `DEVTOOLSET_VERSION` | `13` | GCC toolset 版本 | builder |
-| `CANN_VERSION` | `9.1.0` | CANN 版本号 | dev |
-| `CANN_PRODUCT` | `910b` | CANN 算子包产品类型 | dev |
-| `INSTALL_NNAL` | `0` | 是否安装 NNAL 神经网络加速库 | dev |
-| `CANN_RELEASE_TRAIN` | - | CANN 发布版本号，仅当`CANN_VERSION`与默认值不同时需手动指定 | dev |
+| `PY_VERSION` | `3.10` | Python version. Installs only the dependencies of the corresponding version. | all |
+| `TORCH_VERSION` | `2.13.0` | PyTorch version, in `x.x.x` format (such as `2.13.0`) or a dev version (such as `2.13.0.dev20260610`). Dev versions are installed from the nightly source. | all |
+| `DEVTOOLSET_VERSION` | `13` | GCC toolset version | builder |
+| `CANN_VERSION` | `9.1.0` | CANN version number | dev |
+| `CANN_PRODUCT` | `910b` | CANN operator package product type | dev |
+| `INSTALL_NNAL` | `0` | Whether to install the NNAL neural network acceleration library | dev |
+| `CANN_RELEASE_TRAIN` | - | CANN release version number. Specify it manually only when `CANN_VERSION` differs from the default value. | dev |
 
-#### 使用示例
+#### Usage Examples
 
-##### 场景一：构建 builder 镜像
+##### Scenario 1: Build the builder image
 
 ```Shell
 docker build -t op-plugin-builder:v1 \
@@ -51,7 +51,7 @@ docker build -t op-plugin-builder:v1 \
     .
 ```
 
-##### 场景二：构建 dev 镜像
+##### Scenario 2: Build the dev image
 
 ```Shell
 docker build -t op-plugin-builder:v1 \
@@ -63,62 +63,62 @@ docker build -t op-plugin-builder:v1 \
     .
 ```
 
-> dev 阶段基于 builder，继承全部编译工具和 Python 依赖，再叠加 CANN。
-> 指定 CANN 版本时需同时给出 `CANN_RELEASE_TRAIN`，详见 [构建参数参考](#构建参数参考)。
-> **关于 CANN 版本与 release train**：OBS 上的 CANN `.run` 包按 release train 分目录存放（如 `CANN%209.1.T1`、`CANN%209.1.0`），目录名无法由版本号自动推导。因此当 `CANN_VERSION` 与默认值 `9.1.0` 不同时，必须同时通过 `CANN_RELEASE_TRAIN` 指定对应的发布版本号，否则构建会报错退出。请到 [昇腾官网下载页](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/softwareinst/instg/instg_0008.html?OS=openEuler&InstallType=local) 查找目标版本对应的目录名。
+> The dev stage is based on builder. It inherits all compilation tools and Python dependencies, and then adds CANN.
+> When specifying a CANN version, you must also provide `CANN_RELEASE_TRAIN`. For details, see [Build Argument Reference](#build-argument-reference).
+> **About CANN versions and release trains**: The CANN `.run` packages on OBS are stored in directories by release train (such as `CANN%209.1.T1` and `CANN%209.1.0`). The directory name cannot be automatically derived from the version number. Therefore, when `CANN_VERSION` differs from the default value `9.1.0`, you must specify the corresponding release version through `CANN_RELEASE_TRAIN` at the same time. Otherwise, the build fails and exits. Go to the [Ascend official download page](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/910beta1/softwareinst/instg/instg_0008.html?OS=openEuler&InstallType=local) to find the directory name corresponding to the target version.
 
-#### CANN 产品映射
+#### CANN Product Mapping
 
-| 产品代码 | 对应产品 |
+| Product Code | Corresponding Product |
 |----------|----------|
-| `910b` | Atlas A2 系列 |
-| `910` | Atlas 训练系列 |
-| `310p` | Atlas 推理系列 |
-| `310b` | Atlas 200I/500 A2 推理 |
-| `A3` | Atlas A3 系列 |
-| `950` | Atlas 350 加速卡 |
+| `910b` | Atlas A2 products |
+| `910` | Atlas training products |
+| `310p` | Atlas inference products |
+| `310b` | Atlas 200I/500 A2 inference |
+| `A3` | Atlas A3 products |
+| `950` | Atlas 350 accelerator card |
 
-### 2.2 脚本构建
+### 2.2 Building with the Script
 
-> `builder.sh` 为 **Linux 构建脚本**，自动构建镜像并启动容器。
+> `builder.sh` is a **Linux build script** that automatically builds the image and starts the container.
 
-#### 参数说明
+#### Parameter Description
 
-| 参数 | 说明 |
+| Parameter | Description |
 |------|------|
-| `-p, --python VERSION` | Python 版本：3.10、3.11、3.12、3.13（默认：3.10） |
-| `--torch-version VER` | PyTorch 版本，格式 `x.x.x`（如 `2.13.0`）或 dev 版本（如 `2.13.0.dev20260610`），默认：`2.13.0` |
-| `--no-cache` | 构建镜像时不使用 Docker 缓存 |
-| `--cann` | 构建 dev 镜像（含 CANN 运行环境），默认构建 builder 镜像 |
-| `--cann-version VER` | CANN 版本（默认：9.1.0） |
-| `--cann-product PROD` | CANN 产品类型：950、A3、910b、910、310p、310b（默认：910b） |
-| `--cann-release-train VER` | CANN 发布版本号，如 `CANN%209.1.0`。当 `--cann-version` 与默认值不同时**必填** |
-| `--nnal` | 安装 CANN NNAL 神经网络加速库（需配合 `--cann`） |
-| `-h, --help` | 显示帮助信息 |
+| `-p, --python VERSION` | Python version: 3.10, 3.11, 3.12, 3.13 (default: 3.10) |
+| `--torch-version VER` | PyTorch version, in `x.x.x` format (such as `2.13.0`) or a dev version (such as `2.13.0.dev20260610`). Default: `2.13.0`. |
+| `--no-cache` | Do not use the Docker cache when building the image |
+| `--cann` | Build the dev image (including the CANN runtime environment). Builds the builder image by default. |
+| `--cann-version VER` | CANN version (default: 9.1.0) |
+| `--cann-product PROD` | CANN product type: 950, A3, 910b, 910, 310p, 310b (default: 910b) |
+| `--cann-release-train VER` | CANN release version number, such as `CANN%209.1.0`. **Required** when `--cann-version` differs from the default value. |
+| `--nnal` | Install the CANN NNAL neural network acceleration library (must be used together with `--cann`) |
+| `-h, --help` | Display help information |
 
-#### 使用示例
+#### Usage Examples
 
 ```Shell
-bash builder.sh                                          # 默认：Python 3.10，不含 CANN
-bash builder.sh -p 3.11                                  # 使用 Python 3.11
-bash builder.sh --cann                                   # 含 CANN（默认 910b ops）
-bash builder.sh --cann --cann-product A3                 # 含 CANN for Atlas A3
+bash builder.sh                                          # Default: Python 3.10, excluding CANN
+bash builder.sh -p 3.11                                  # Use Python 3.11
+bash builder.sh --cann                                   # Include CANN (default 910b ops)
+bash builder.sh --cann --cann-product A3                 # Include CANN for Atlas A3
 bash builder.sh --cann --cann-version 9.0.0 \
     --cann-release-train CANN%209.0.0 \
-                                                          # 指定 CANN 版本（须同时给出对应release train）
-bash builder.sh --cann --nnal                            # 含 CANN + NNAL
-bash builder.sh --cann --no-cache                        # 含 CANN 且不使用缓存
+                                                          # Specify a CANN version (the corresponding release train must also be provided)
+bash builder.sh --cann --nnal                            # Include CANN + NNAL
+bash builder.sh --cann --no-cache                        # Include CANN without using the cache
 ```
 
-## 3 启动容器
+## 3 Starting the Container
 
-> TorchNPU **编译**无需 CANN/驱动；CANN 与 NPU 驱动仅在**运行时**（`import torch_npu`、调用 NPU 算子）需要。因此根据镜像类型选择不同的启动方式。
+> TorchNPU **compilation** does not require CANN/driver. CANN and the NPU driver are required only at **runtime** (`import torch_npu` and invoking NPU operators). Therefore, select different startup methods based on the image type.
 >
-> 若已通过 `builder.sh` 构建，脚本会自动构建镜像并启动容器，可直接执行下方的 `docker exec` 命令进入容器；本节其余命令仅适用于手动执行 `docker build` 后需自行启动容器的场景。
+> If the image has already been built through `builder.sh`, the script automatically builds the image and starts the container. You can run the following `docker exec` command to enter the container. The remaining commands in this section apply only to the scenario where you manually run `docker build` and then need to start the container yourself.
 
-### 场景一：builder 镜像
+### Scenario 1: builder image
 
-仅需挂载源码，无需 NPU 驱动透传。以下命令须在 `op-plugin/docker/devel` 目录下执行，与手动构建步骤的工作目录一致：
+Only the source code needs to be mounted. No NPU driver passthrough is required. The following commands must be run in the `op-plugin/docker/devel` directory, which is consistent with the working directory of the manual build steps:
 
 ```Shell
 docker rm -f op-plugin-builder 2>/dev/null
@@ -131,9 +131,9 @@ docker run -d --rm \
     tail -f /dev/null
 ```
 
-### 场景二：dev 镜像
+### Scenario 2: dev image
 
-需透传 NPU 驱动、设备节点与 npu-smi 工具：
+The NPU driver, device nodes, and the npu-smi tool need to be passed through:
 
 ```Shell
 docker rm -f op-plugin-builder 2>/dev/null
@@ -153,61 +153,61 @@ docker run -d --rm \
     tail -f /dev/null
 ```
 
-参数说明：
+Parameter description:
 
-| 参数 | 用途 |
+| Parameter | Purpose |
 |------|------|
-| `--privileged -v /dev:/dev` | 透传全部 NPU 字符设备（davinci*/davinci_manager/devmm_svm/hisi_hdc），避免逐个 `--device` |
-| `-v /usr/local/Ascend/driver` | 宿主机驱动库与 firmware，CANN 运行时依赖 |
-| `-v /usr/local/Ascend/add-ons` | 驱动附加组件（如 profiler） |
-| `-v /usr/local/sbin/npu-smi` | NPU 状态查看工具（依赖 driver/lib64 下的 so） |
-| `-v /var/log/npu` | NPU 日志输出目录 |
-| `-e LD_LIBRARY_PATH=...` | 让 npu-smi 与 CANN 找到 `libc_sec.so`/`libdrvdsmi_host.so` 等依赖 |
+| `--privileged -v /dev:/dev` | Passes through all NPU character devices (davinci*/davinci_manager/devmm_svm/hisi_hdc) to avoid specifying `--device` one by one |
+| `-v /usr/local/Ascend/driver` | Host machine driver library and firmware, required by the CANN runtime |
+| `-v /usr/local/Ascend/add-ons` | Driver add-ons (such as profiler) |
+| `-v /usr/local/sbin/npu-smi` | NPU status viewing tool (depends on the .so files in driver/lib64) |
+| `-v /var/log/npu` | NPU log output directory |
+| `-e LD_LIBRARY_PATH=...` | Enables npu-smi and CANN to find dependencies such as `libc_sec.so`/`libdrvdsmi_host.so` |
 
-验证容器内 NPU 可见：
+Verify that the NPU is visible in the container:
 
 ```Shell
 docker exec op-plugin-builder npu-smi info
 ```
 
-若输出 NPU 卡列表则挂载成功。
+If the NPU card list is displayed, the mounting is successful.
 
-> `--privileged` 仅用于简化设备透传。如需最小权限，可改为显式 `--device=/dev/davinci0 --device=/dev/davinci_manager --device=/dev/devmm_svm --device=/dev/hisi_hdc`（每张卡需单独 `--device`）。
+> `--privileged` is used only to simplify device passthrough. If you need minimum permissions, use explicit `--device=/dev/davinci0 --device=/dev/davinci_manager --device=/dev/devmm_svm --device=/dev/hisi_hdc` instead (each card requires a separate `--device`).
 
-进入容器：
+Enter the container:
 
 ```Shell
 docker exec -it op-plugin-builder bash
 ```
 
-进入容器后，切换到 OpPlugin 源码目录：
+After entering the container, switch to the OpPlugin source code directory:
 
 ```Shell
 cd /home/op-plugin
 ```
 
-执行 OpPlugin 构建：
+Build OpPlugin:
 
 ```Shell
 bash ci/build.sh --python=3.10
 ```
 
-构建完成后，生成的 wheel 位于 dist 目录：
+After the build is complete, the generated wheel is located in the dist directory:
 
 ```Shell
 ls -lh dist/
 ```
 
-## 附录：Windows 环境参考
+## Appendix: Windows Environment Reference
 
-> 本附录仅供 Windows 用户参考。Windows 上 `builder.sh` 依赖的 bash 通常不可用（WSL 入口 `bash.exe` 默认指向 `docker-desktop` 分发，非完整 Linux），且 MSYS 路径转换会导致 `docker run -v` 挂载失败，建议直接使用 PowerShell 等价命令执行前文所述流程。
+> This appendix is for Windows users only. On Windows, the bash that `builder.sh` depends on is usually unavailable (the WSL entry `bash.exe` points to the `docker-desktop` distribution by default, which is not a complete Linux), and MSYS path conversion causes `docker run -v` mounting to fail. It is recommended that you directly use equivalent PowerShell commands to run the process described above.
 
-Windows 下命令格式与 Linux 的主要差异：
+The main differences between the Windows command format and Linux are as follows:
 
-- **工作目录**：需进入 `op-plugin\docker\devel` 目录。
-- **路径分隔符**：使用反斜杠 `\`，而非正斜杠 `/`。
-- **续行符**：PowerShell 使用反引号 `` ` ``，而非反斜杠 `\`。
-- **挂载路径**：使用 Windows 风格（`E:\...`），Docker Desktop for Windows 会自动转换；切勿使用 MSYS 风格（`/e/...`）。
-- **错误重定向**：删除已存在容器时使用 `2>$null` 而非 `2>/dev/null` 屏蔽错误输出。
+- **Working directory**: Enter the `op-plugin\docker\devel` directory.
+- **Path separator**: Use the backslash `\` instead of the forward slash `/`.
+- **Line continuation**: PowerShell uses the backtick `` ` `` instead of the backslash `\`.
+- **Mount path**: Use the Windows style (`E:\...`). Docker Desktop for Windows converts it automatically. Do not use the MSYS style (`/e/...`).
+- **Error redirection**: Use `2>$null` instead of `2>/dev/null` to suppress error output when deleting an existing container.
 
-请参照前文 Linux 流程，将相关命令按上述规则改写为 PowerShell 等价命令执行。
+Refer to the Linux process above and rewrite the relevant commands into equivalent PowerShell commands according to the preceding rules.

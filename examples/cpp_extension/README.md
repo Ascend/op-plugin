@@ -1,59 +1,59 @@
-# 自定义算子C++ 扩展开发示例
+# Custom Operator C++ Extension Development Sample
 
-本样例演示如何用Ascend C编写算子内核，通过pybind11提供Python调用接口，并对比不同的内核启动方式。示例包含扩展包的编译、安装和测试步骤。
+This sample demonstrates how to write operator kernels using Ascend C, provide a Python call interface through pybind11, and compare different kernel launch methods. It covers the steps for compiling, installing, and testing the extension package.
 
-## 目录结构
+## Directory Structure
 
 ```text
 ├── examples
 |   ├── cpp_extension
 |   │   ├── csrc
-|   │   │   ├── add_custom.asc          # Add算子实现（含 5 种正确启动方式对比）
-|   │   │   ├── trig_inplace_custom.asc # 原地三角函数算子实现
-|   │   │   └── pybind11.asc            # 通过pybind11绑定自定义算子
+|   │   │   ├── add_custom.asc          # Add operator implementation (comparison of five correct launch methods)
+|   │   │   ├── trig_inplace_custom.asc # In-place trigonometric operator implementation
+|   │   │   └── pybind11.asc            # Bind custom operators through pybind11
 |   |   ├── op_extension/
-|   |   │   ├── __init__.py             # 扩展加载逻辑
+|   |   │   ├── __init__.py             # Extension loading logic
 |   |   │   └── ops/
-|   |   │       └── __init__.py         # Python API 定义及扩展加载逻辑
+|   |   │       └── __init__.py         # Python API definition and extension loading logic
 |   |   ├── test
-|   │   |   └── test.py                 # 测试脚本
-|   |   ├── setup.py                    # 编译配置
-|   |   └── README.md                   # 说明文档
+|   │   |   └── test.py                 # Test script
+|   |   ├── setup.py                    # Build configuration
+|   |   └── README.md                   # Documentation
 ```
 
-## 新增自定义算子
+## Adding a New Custom Operator
 
-### 1. Kernel 实现
+### 1. Kernel implementation
 
-在 `./csrc/` 下创建 `.asc` 文件，基于 Ascend C 实现算子 Kernel。Ascend C 开发参考[昇腾社区文档](https://www.hiascend.com/ascend-c)。
+Create an `.asc` file in `./csrc/` and implement the operator kernel based on Ascend C. For Ascend C development, see the [Ascend Community documentation](https://www.hiascend.com/ascend-c).
 
-以 `add_custom.asc` 为例，文件包含三部分：
+Taking `add_custom.asc` as an example, the file contains three parts.
 
-| 组成 | 说明 |
+| Component | Description |
 |------|------|
-| `KernelAdd` 类 | 算子设备侧实现，包含 `Init` / `Process` / `CopyIn` / `Compute` / `CopyOut` |
-| `add_custom` 核函数 | `__global__ __vector__` 修饰的设备入口 |
-| `ascendc_add1/2/3/4/5` | 5 种正确的 Host 侧启动方式，对比不同 stream 获取与队列管理策略 |
+| `KernelAdd` class | The device-side implementation of the operator, including `Init`, `Process`, `CopyIn`, `Compute`, and `CopyOut` |
+| `add_custom` kernel function | The device entry point decorated with `__global__ __vector__` |
+| `ascendc_add1/2/3/4/5` | Five correct host-side launch modes, comparing different stream acquisition and queue management strategies |
 
-**5 种启动方式对比**：
+**Comparison of the five launch modes**
 
-| 方式 | 函数 | stream 获取 | 队列管理 | 适用场景 |
+| Mode | Function | stream acquisition | Queue management | Applicable scenario |
 |------|------|------------|---------|---------|
-| 1 | `ascendc_add1` | `NPUStream` 对象 | `<<<>>>` 内部清 queue | 简单同步场景 |
-| 2 | `ascendc_add2` | `stream(true)` | 清 queue 后直接启动 | 等价方式1 |
-| 3 | `ascendc_add3` | `stream(false)` | OpCommand 入 queue | **推荐**，保留流水线性能 |
-| 4 | `ascendc_add4` | `stream(true)` | 清 queue + OpCommand 入 queue | 语义直观 |
-| 5 | `ascendc_add5` | `stream()` | 等待 queue 完成后启动 | 等价方式2 |
+| 1 | `ascendc_add1` | `NPUStream` object | `<<<>>>` clears the queue internally | Simple synchronization scenario |
+| 2 | `ascendc_add2` | `stream(true)` | Starts directly after clearing the queue | Equivalent to mode 1 |
+| 3 | `ascendc_add3` | `stream(false)` | OpCommand is queued | **Recommended**; preserves pipeline performance |
+| 4 | `ascendc_add4` | `stream(true)` | Clears the queue and then queues OpCommand | Intuitive semantics |
+| 5 | `ascendc_add5` | `stream()` | Starts after the queue is complete | Equivalent to mode 2 |
 
-> **推荐方式3**：`stream(false)` 配合 `OpCommand::RunOpApiV2`，保留 TaskQueue 流水线性能，与 TorchNPU 内置算子行为一致。
+> **Recommended: mode 3**: `stream(false)` together with `OpCommand::RunOpApiV2` preserves TaskQueue pipeline performance and behaves the same as the built-in TorchNPU operators.
 
-### 2. Python 模块绑定
+### 2. Python module binding
 
-在 `pybind11.asc` 中使用 pybind11 将 C++ 函数暴露为 Python 接口。Python 侧仅暴露推荐方式3：
+The `pybind11.asc` file uses `pybind11` to expose C++ functions as a Python interface. The Python side exposes only recommended mode 3.
 
 ```cpp
 namespace ascendc_ops {
-// 方式3(推荐): stream(false) + OpCommand::RunOpApiV2
+// Mode 3 (recommended): stream(false) + OpCommand::RunOpApiV2
 at::Tensor ascendc_add3(const at::Tensor &x, const at::Tensor &y);
 at::Tensor run_trig_custom(const at::Tensor &x, const at::Tensor &out_sin, const at::Tensor &out_cos);
 }
@@ -65,9 +65,9 @@ PYBIND11_MODULE(custom_ops_lib, m)
 }
 ```
 
-### 3. ATen IR 实现
+### 3. Aten IR implementation
 
-算子通过 `at_npu::native::OpCommand::RunOpApiV2` 入队到 TorchNPU 的 TaskQueue，实现异步下发。推荐方式3的实现：
+In this project, the `at_npu::native::OpCommand::RunOpApiV2` method is used to enqueue operator execution into the TorchNPU task queue. The code sample is as follows:
 
 ```cpp
 #include "torch_npu/csrc/core/npu/NPUStream.h"
@@ -76,7 +76,7 @@ PYBIND11_MODULE(custom_ops_lib, m)
 namespace ascendc_ops {
 at::Tensor ascendc_add3(const at::Tensor &x, const at::Tensor &y)
 {
-    // stream(false) 返回 ACL stream 但不清 queue
+    // stream(false) returns the ACL stream but does not clear the queue
     auto acl_stream = c10_npu::getCurrentNPUStream().stream(false);
     at::Tensor z = at::empty_like(x);
     uint32_t blockDim = 8;
@@ -99,9 +99,9 @@ at::Tensor ascendc_add3(const at::Tensor &x, const at::Tensor &y)
 }  // namespace ascendc_ops
 ```
 
-上述主要介绍了自定义算子 Kernel 集成的必备流程。完整的5种正确启动方式见`./csrc/add_custom.asc`，Python侧通过`./csrc/pybind11.asc`仅暴露推荐方式3。
+The preceding section describes the mandatory workflow for integrating a custom operator kernel. For the complete set of five correct launch methods, see `./csrc/add_custom.asc`. The Python side exposes only recommended mode 3 through `./csrc/pybind11.asc`.
 
-最后，通过创建ops路径，定义 Python 接口，通过`module_name.ops.custom_add`可以调用自定义算子。测试样例如下：
+Finally, by creating the `ops` path and defining the Python interface, you can call the custom operator through `module_name.ops.custom_add`. The test code sample is as follows:
 
 ```python
 import torch
@@ -117,85 +117,85 @@ y_npu = y.npu()
 output = op_extension.ops.custom_add(x_npu, y_npu)
 ```
 
-## 运行自定义的算子
+## Running the Custom Operator
 
-### 1. 编译 whl 包
+### 1. Compile the whl package
 
-本工程默认使用 CANN 自带的 bisheng 编译器，以 **C++20 标准**（`-std=c++20`）编译。推荐 gcc 使用 **11.4.0** 版本：
+This project uses the bisheng compiler provided by CANN by default and is compiled with the **C++20 standard** (`-std=c++20`). You are advised to use gcc **11.4.0**:
 
       ```bash
       python setup.py bdist_wheel
       ```
 
-`setup.py` 关键逻辑：
+Key logic of `setup.py`
 
-| 步骤 | 实现 | 说明 |
+| Step | Implementation | Description |
 |------|------|------|
-| 源码收集 | `glob.glob("csrc/*.asc")` | 自动收集所有 `.asc` 文件 |
-| 架构识别 | `get_npu_arch()` | 通过 `npu-smi info` 解析芯片型号，映射到 `dav-2201`/`dav-3510` |
-| 依赖路径 | `get_dependency_paths()` | 自动收集 torch / TorchNPU / Python 的 include 与 lib 路径 |
-| ABI 对齐 | `torch._C._GLIBCXX_USE_CXX11_ABI` | 与 PyTorch ABI 保持一致 |
-| 编译器 | `bisheng -x asc` | 使用 CANN 提供的 bisheng 编译器 |
+| Source collection | `glob.glob("csrc/*.asc")` | Automatically collects all `.asc` files |
+| Architecture detection | `get_npu_arch()` | Parses the chip model through `npu-smi info` and maps it to `dav-2201`/`dav-3510` |
+| Dependency paths | `get_dependency_paths()` | Automatically collects the include and lib paths of torch / torch_npu / Python |
+| ABI alignment | `torch._C._GLIBCXX_USE_CXX11_ABI` | Keeps consistent with the PyTorch ABI |
+| Compiler | `bisheng -x asc` | Uses the bisheng compiler provided by CANN |
 
-编译产物位于 `dist/op_extension-0.1-*.whl`。
+The build output is located at `dist/op_extension-0.1-*.whl`.
 
-可选环境变量：
+Optional environment variables:
 
 ```bash
-USE_NINJA=1 python setup.py bdist_wheel  # 启用 ninja 加速
+USE_NINJA=1 python setup.py bdist_wheel  # enable ninja acceleration
 ```
 
-### 2. 安装 whl 包
+### 2. Install the whl package
 
       ```bash
       cd dist
       pip install *.whl
       ```
-  
-  ### 3. 运行样例
+
+  ### 3. Run the sample
 
       ```bash
       cd test
       python test.py
-      ``` 
+      ```
 
-## 常见问题（FAQ）
- 
-### 1. 编译时提示 bisheng command not found
+## Frequently Asked Questions (FAQ)
 
-**问题原因**：系统中未安装 bisheng 编译器或环境变量未正确配置。
-**解决方案**：
+### 1. Compilation Error: "bisheng Command Not Found"
 
-- 确保已正确安装 CANN 工具包
-- 执行 `source /usr/local/Ascend/ascend-toolkit/set_env.sh` 设置环境变量
-- 验证 bisheng 编译器是否可用：`bisheng --version`
- 
-### 2. 运行时提示 ModuleNotFoundError: No module named 'op_extension'
+**Cause**: The `bisheng` compiler is not installed on the system, or environment variables are not correctly configured.
+**Solution**:
 
-**问题原因**：自定义扩展包未正确安装。
-**解决方案**：
+- Ensure that the CANN toolkit is correctly installed.
+- Run `source /usr/local/Ascend/ascend-toolkit/set_env.sh` to configure environment variables.
+- Verify whether the `bisheng` compiler is available by running `bisheng --version`.
 
-- 确保已成功编译并安装了 whl 包
-- 检查安装路径是否在 Python 的搜索路径中
-- 尝试使用 `pip install --force-reinstall *.whl` 重新安装
+### 2. Runtime Error: "ModuleNotFoundError: No module named 'op_extension'"
 
-## 注意事项
- 
-### 1. 数据类型支持
+**Cause**: The custom extension package is not installed correctly.
+**Solution**:
 
-- 当前实现仅支持 `int32` 数据类型
-- 如需支持其他数据类型（如 float32、float16），需修改内核实现
-- 修改时需注意数据类型的字节大小和对齐要求
- 
-### 2. 硬件兼容性
+- Ensure the wheel package has been successfully built and installed.
+- Check whether the installation directory is included in the module search path of Python.
+- Try reinstalling the wheel package through `pip install --force-reinstall *.whl`.
 
-- 本示例基于 Ascend NPU 开发，仅支持 Ascend 系列硬件
-- 不同型号的 Ascend NPU 可能需要调整编译参数
-- 编译时需指定正确的 NPU 架构：`--npu-arch=dav-2201`
- 
-### 3. 版本兼容性
+## Precautions
 
-- **编译器约束**：本工程以 C++20 标准编译。gcc 推荐 **11.4.0**
-- 确保 PyTorch、TorchNPU 和 CANN 版本兼容
-- 版本不匹配可能导致编译或运行时错误
-- 参考 [TorchNPU文档](https://gitcode.com/ascend/pytorch#%E5%AE%89%E8%A3%85) 获取兼容版本信息
+### 1. Data Type Support
+
+- The current implementation only supports the `int32` data type.
+- To support other data types (such as `float32` or `float16`), you must modify the kernel implementation.
+- When modifying the implementation, pay attention to the byte size and alignment requirements for data types.
+
+### 2. Hardware Compatibility
+
+- This sample is developed based on Ascend NPUs and supports only Ascend hardware.
+- Different Ascend NPU models may require adjustments to compilation parameters.
+- You must specify the correct NPU architecture during compilation, such as `--npu-arch=dav-2201`.
+
+### 3. Version Compatibility
+
+- **Compiler constraint**: This project is compiled with the C++20 standard. gcc **11.4.0** is recommended.
+- Ensure that the PyTorch, TorchNPU, and CANN versions are compatible.
+- Version mismatch may cause compilation or runtime errors.
+- Refer to the [TorchNPU Documentation](https://gitcode.com/Ascend/pytorch#installation) for compatible version information.
