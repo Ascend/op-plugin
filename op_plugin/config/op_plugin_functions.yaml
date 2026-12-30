@@ -2476,6 +2476,9 @@ official:
     op_api: [v2.1, newest]
     dvm: all_version
 
+  - func: gelu_backward.grad_input(Tensor grad_output, Tensor self, *, str approximate='none', Tensor(a!) grad_input) -> Tensor(a!)
+    op_api: [v2.1, newest]
+
   - func: glu(Tensor self, int dim=-1) -> Tensor
     acl_op: all_version
     op_api: all_version

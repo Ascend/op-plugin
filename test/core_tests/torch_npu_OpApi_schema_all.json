@@ -2759,6 +2759,9 @@
   "func: gelu_backward(Tensor grad_output, Tensor self, *, str approximate='none') -> Tensor": {
     "version": ["all_version"]
   },
+  "func: gelu_backward.grad_input(Tensor grad_output, Tensor self, *, str approximate='none', Tensor(a!) grad_input) -> Tensor(a!)": {
+    "version": ["all_version"]
+  },
   "func: npu_gelu_mul(Tensor input, *, str approximate='none') -> Tensor": {
     "version": ["v2.6", "newest"]
   },
