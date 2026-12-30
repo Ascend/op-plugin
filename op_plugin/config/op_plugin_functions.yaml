@@ -2728,6 +2728,15 @@ official:
         dtype: self
       exec: aclnnHardtanhBackward
 
+  - func: heaviside(Tensor self, Tensor values) -> Tensor
+    op_api: all_version
+
+  - func: heaviside.out(Tensor self, Tensor values, *, Tensor(a!) out) -> Tensor(a!)
+    op_api: all_version
+
+  - func: heaviside_(Tensor(a!) self, Tensor values) -> Tensor(a!)
+    op_api: all_version
+
   - func: histc(Tensor self, int bins=100, Scalar min=0, Scalar max=0) -> Tensor
     acl_op: all_version
     op_api: all_version

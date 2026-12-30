@@ -2885,6 +2885,15 @@
   "func: hardtanh_backward.grad_input(Tensor grad_output, Tensor self, Scalar min_val, Scalar max_val, *, Tensor(a!) grad_input) -> Tensor(a!)": {
     "version": ["all_version"]
   },
+  "func: heaviside(Tensor self, Tensor values) -> Tensor": {
+    "version": ["all_version"]
+  },
+  "func: heaviside.out(Tensor self, Tensor values, *, Tensor(a!) out) -> Tensor(a!)": {
+    "version": ["all_version"]
+  },
+  "func: heaviside_(Tensor(a!) self, Tensor values) -> Tensor(a!)": {
+    "version": ["all_version"]
+  },
   "func: im2col(Tensor self, int[2] kernel_size, int[2] dilation, int[2] padding, int[2] stride) -> Tensor": {
     "version": ["all_version"]
   },
