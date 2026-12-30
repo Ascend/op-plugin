@@ -1738,16 +1738,37 @@ c10::SmallVector<int64_t, SIZE> infersize_arange(
     const at::Scalar& step,
     at::ScalarType out_type) {
   int64_t size_value = 0;
-  if (out_type == at::kLong) {
-    if (step.toLong() != 0) {
-      size_value = CeilDiv(end.toLong() - start.toLong(), step.toLong());
+  if (out_type == at::kLong &&
+      start.isIntegral(false) && end.isIntegral(false) && step.isIntegral(false)) {
+    int64_t xstart = start.toLong();
+    int64_t xend = end.toLong();
+    int64_t xstep = step.toLong();
+    if (xstep != 0) {
+      bool valid_direction =
+          ((xstep > 0) && (xend >= xstart)) || ((xstep < 0) && (xend <= xstart));
+      if (valid_direction) {
+        uint64_t udiff = (xstep > 0)
+            ? (static_cast<uint64_t>(xend) - static_cast<uint64_t>(xstart))
+            : (static_cast<uint64_t>(xstart) - static_cast<uint64_t>(xend));
+        uint64_t ustep = (xstep > 0)
+            ? static_cast<uint64_t>(xstep)
+            : (uint64_t{0} - static_cast<uint64_t>(xstep));
+        uint64_t usize = (udiff == 0) ? 0 : (1 + (udiff - 1) / ustep);
+        TORCH_CHECK(
+            usize <= static_cast<uint64_t>(std::numeric_limits<int64_t>::max()),
+            "invalid size, possible overflow?",
+            OPS_ERROR(ErrCode::VALUE));
+        size_value = static_cast<int64_t>(usize);
+      }
     }
   } else {
-    if (step.toDouble() != 0) {
-      double size_arange = std::ceil(static_cast<double>(end.toDouble() - start.toDouble()) / step.toDouble());
+    double dstep = step.toDouble();
+    if (dstep != 0) {
+      double size_arange = std::ceil((end.toDouble() - start.toDouble()) / dstep);
       TORCH_CHECK(
-          size_arange >= 0 && size_arange <= static_cast<double>(std::numeric_limits<int64_t>::max()),
-          "invalid size, possible overflow?")
+          size_arange >= 0 && size_arange < static_cast<double>(std::numeric_limits<int64_t>::max()),
+          "invalid size, possible overflow?",
+          OPS_ERROR(ErrCode::VALUE));
       size_value = static_cast<int64_t>(size_arange);
     }
   }

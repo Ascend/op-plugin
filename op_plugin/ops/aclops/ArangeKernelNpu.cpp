@@ -14,8 +14,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include <ATen/AccumulateType.h>
 #include "op_plugin/AclOpsInterface.h"
+#include "op_plugin/utils/ArangeUtils.h"
 #include "op_plugin/utils/OpAdapter.h"
 
 namespace acl_op {
@@ -24,16 +24,6 @@ using npu_compile_type = at_npu::native::CompileType;
 using npu_utils = at_npu::native::NpuUtils;
 
 namespace {
-inline bool allIntegral(
-    std::initializer_list<std::reference_wrapper<at::Scalar>> values) {
-  for (at::Scalar& value : values) {
-    if (!value.isIntegral(true)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 at::Tensor& arange_out_npu_nocheck(
     at::Tensor& result,
     at::Scalar start,
@@ -57,6 +47,81 @@ at::Tensor& arange_out_npu_nocheck(
       .Run();
   return result;
 }
+
+at::Tensor& fill_int64_sequence_npu(
+    at::Tensor& tensor,
+    int64_t xstart,
+    int64_t xstep,
+    int64_t size) {
+  int64_t xend_adj = 0;
+  if (op_plugin::utils::try_compute_adjusted_end(
+          xstart, xstep, size, at::kLong, xend_adj)) {
+    return arange_out_npu_nocheck(
+        tensor, at::Scalar(xstart), at::Scalar(xend_adj), at::Scalar(xstep));
+  }
+
+  arange_out_npu_nocheck(
+      tensor, at::Scalar(0), at::Scalar(size), at::Scalar(1));
+  if (xstep != 1) {
+    acl_op::mul_(tensor, at::Scalar(xstep));
+  }
+  if (xstart != 0) {
+    acl_op::add_(tensor, at::Scalar(xstart), at::Scalar(1));
+  }
+  return tensor;
+}
+
+at::Tensor& arange_out_npu_impl(
+    at::Tensor& result,
+    const at::Scalar& start,
+    const at::Scalar& end,
+    const at::Scalar& step,
+    int64_t size) {
+  if (size == 0) {
+    return result;
+  }
+
+  at::ScalarType out_type = result.scalar_type();
+  if (at::isIntegralType(out_type, false)) {
+    bool all_int =
+        op_plugin::utils::arange_all_integral_no_bool(start, end, step);
+    bool narrow_int = op_plugin::utils::is_narrow_integral_type(out_type);
+    bool int64_span_overflow = all_int && out_type == at::kLong &&
+        op_plugin::utils::arange_int64_span_overflows(start, end, step);
+
+    if (narrow_int || !all_int || int64_span_overflow) {
+      int64_t xstart = start.toLong();
+      int64_t xstep = step.toLong();
+      if (xstep == 0 || size == 1) {
+        return acl_op::fill_(
+            result, op_plugin::utils::truncate_integral_scalar(xstart, out_type));
+      }
+
+      if (out_type == at::kLong) {
+        return fill_int64_sequence_npu(result, xstart, xstep, size);
+      }
+
+      if (!narrow_int) {
+        int64_t xend_adj = 0;
+        if (op_plugin::utils::try_compute_adjusted_end(
+                xstart, xstep, size, out_type, xend_adj)) {
+          return arange_out_npu_nocheck(
+              result, at::Scalar(xstart), at::Scalar(xend_adj), at::Scalar(xstep));
+        }
+      }
+
+      at::Tensor tmp = npu_preparation::apply_tensor_with_format(
+          {size}, result.options().dtype(at::kLong), ACL_FORMAT_ND);
+      fill_int64_sequence_npu(tmp, xstart, xstep, size);
+      at::Tensor src = (result.dim() == 1 && result.size(0) == size)
+          ? tmp
+          : tmp.view(result.sizes());
+      return acl_op::npu_dtype_cast_(result, src);
+    }
+  }
+
+  return arange_out_npu_nocheck(result, start, end, step);
+}
 } // namespace
 
 at::Tensor arange(
@@ -72,53 +137,31 @@ at::Tensor arange(
                                   .device(device)
                                   .layout(layout)
                                   .pinned_memory(pin_memory);
-  bool is_start_neq_end = true;
+  bool set_to_integral_dtype =
+      !option.has_dtype() && op_plugin::utils::arange_all_integral(start, end, step);
+  if (set_to_integral_dtype) {
+    option = option.dtype(at::kLong);
+  }
 
+  at::ScalarType out_type = c10::typeMetaToScalarType(option.dtype());
   AT_DISPATCH_ALL_TYPES_AND2(
-      at::kHalf,
-      at::kBFloat16,
-      c10::typeMetaToScalarType(option.dtype()),
-      "arange_npu_ops",
-      [&]() {
-        using accscalar_type = at::acc_type<scalar_t, false>;
-        auto start_value = start.to<accscalar_type>();
-        auto end_value = end.to<accscalar_type>();
-        auto step_value = step.to<accscalar_type>();
+      at::kHalf, at::kBFloat16, out_type, "arange_npu_ops", [&]() {});
+  op_plugin::utils::arange_check_bounds(start, end, step, out_type);
 
-        TORCH_CHECK(
-            step_value > 0 || step_value < 0,
-            "step must be nonzero" + OPS_ERROR(ErrCode::VALUE));
-        TORCH_CHECK(
-            ((step_value > 0) && (end_value >= start_value)) ||
-                ((step_value < 0) && (end_value <= start_value)),
-            "upper bound and larger bound inconsistent with step sign" +
-                OPS_ERROR(ErrCode::VALUE));
-        at::Scalar start_opt = start;
-        at::Scalar end_opt = end;
-        at::Scalar step_opt = step;
-        bool set_to_integral_dtype =
-            !option.has_dtype() && allIntegral({start_opt, end_opt, step_opt});
-        if (set_to_integral_dtype) {
-          option = option.dtype(at::kLong);
-        }
-        is_start_neq_end = (start_value > end_value || start_value < end_value);
-      });
-
-  if (!is_start_neq_end) {
+  auto output_size = op_infer::infersize_arange(start, end, step, out_type);
+  if (output_size[0] == 0) {
     at::Tensor result_empty =
         npu_preparation::apply_tensor_with_format({0}, option, ACL_FORMAT_ND);
     return result_empty;
   }
 
-  auto output_size = op_infer::infersize_arange(
-      start, end, step, c10::typeMetaToScalarType(option.dtype()));
   bool is_half = option.dtype() == at::kHalf || option.dtype() == at::kBFloat16;
   at::Tensor result = is_half
       ? npu_preparation::apply_tensor_with_format(
             output_size, option.dtype(at::kFloat), ACL_FORMAT_ND)
       : npu_preparation::apply_tensor_with_format(
             output_size, option, ACL_FORMAT_ND);
-  arange_out_npu_nocheck(result, start, end, step);
+  arange_out_npu_impl(result, start, end, step, output_size[0]);
   if (is_half) {
     result = result.to(option.dtype());
   }
@@ -152,21 +195,8 @@ at::Tensor& arange_out(
     const at::Scalar& step,
     at::Tensor& out) {
   AT_DISPATCH_ALL_TYPES_AND2(
-      at::kHalf, at::kBFloat16, out.scalar_type(), "arange_out_npu_ops", [&]() {
-        using accscalar_type = at::acc_type<scalar_t, false>;
-        auto start_value = start.to<accscalar_type>();
-        auto end_value = end.to<accscalar_type>();
-        auto step_value = step.to<accscalar_type>();
-
-        TORCH_CHECK(
-            step_value != 0,
-            "step must be nonzero" + OPS_ERROR(ErrCode::VALUE));
-        TORCH_CHECK(
-            ((step_value > 0) && (end_value >= start_value)) ||
-                ((step_value < 0) && (end_value <= start_value)),
-            "upper bound and larger bound inconsistent with step sign" +
-                OPS_ERROR(ErrCode::VALUE));
-      });
+      at::kHalf, at::kBFloat16, out.scalar_type(), "arange_out_npu_ops", [&]() {});
+  op_plugin::utils::arange_check_bounds(start, end, step, out.scalar_type());
 
   auto output_size =
       op_infer::infersize_arange(start, end, step, out.scalar_type());
@@ -177,12 +207,15 @@ at::Tensor& arange_out(
         ",).");
     out.resize_(output_size);
   }
+  if (output_size[0] == 0) {
+    return out;
+  }
   if (!npu_utils::check_match(&out)) {
     at::Tensor contiguous_result = npu_utils::format_contiguous(out);
-    arange_out_npu_nocheck(contiguous_result, start, end, step);
+    arange_out_npu_impl(contiguous_result, start, end, step, output_size[0]);
     npu_utils::format_fresh_view(out, contiguous_result);
   } else {
-    arange_out_npu_nocheck(out, start, end, step);
+    arange_out_npu_impl(out, start, end, step, output_size[0]);
   }
   return out;
 }
