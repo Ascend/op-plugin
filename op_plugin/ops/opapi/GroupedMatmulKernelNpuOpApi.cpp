@@ -28,6 +28,29 @@ const static int64_t M_SPLIT = 0;
 const static int64_t K_SPLIT = 2;
 using npu_preparation = at_npu::native::OpPreparation;
 
+static bool is_transpose_last_two_dims(const at::Tensor& tensor) {
+  // 不支持维度小于2，大于6
+  if (tensor.dim() < 2 || tensor.dim() > 6) {
+    return false;
+  }
+  int64_t dim1 = tensor.dim() - 1;
+  int64_t dim2 = tensor.dim() - 2;
+  if (tensor.stride(dim2) == 1 && tensor.stride(dim1) == tensor.size(dim2)) {
+    int64_t tmpNxD = tensor.size(dim1) * tensor.size(dim2);
+    for (int64_t batchDim = tensor.dim() - 3; batchDim >= 0; batchDim--) {
+      if (tensor.stride(batchDim) != tmpNxD) {
+        return false;
+      }
+      tmpNxD *= tensor.size(batchDim);
+    }
+    if (tensor.size(dim1) == 1 && tensor.size(dim2) == 1) {
+      return false;
+    }
+    return true;
+  }
+  return false;
+}
+
 void check_dims(int64_t split_item, size_t num_x, size_t num_weight, size_t num_group_list)
 {
     TORCH_CHECK(num_x > 0 && num_weight > 0,
@@ -91,9 +114,9 @@ bool is_weight_trans(const at::Tensor &tensor)
     return tensor.stride(dim2) == 1 && tensor.stride(dim1) == tensor.size(dim2);
 }
 
-size_t restore_k_split_dim_m(size_t dim_m, const at::Tensor &x_tensor, bool mxfp4_valid)
+size_t restore_k_split_dim_m(size_t dim_m, const at::Tensor &x_tensor, bool is_fp4)
 {
-    return (mxfp4_valid && is_weight_trans(x_tensor)) ? dim_m * FP4_IN_INT8 : dim_m;
+    return (is_fp4 && is_transpose_last_two_dims(x_tensor)) ? dim_m * FP4_IN_INT8 : dim_m;
 }
 
 // Motivation for adapting this interface for each Torch version separately:
@@ -209,7 +232,10 @@ std::vector<at::Tensor> npu_grouped_matmul(const at::TensorList x,
             : x[0].scalar_type()));
 
     size_t dim_num_w = weight[0].sizes().size();
+    size_t m0 = static_cast<size_t>(x[0].size(0));
     size_t n0 = static_cast<size_t>(weight[0].size(dim_num_w - 1));
+    // x is trans or not
+    bool x_trans = is_transpose_last_two_dims(x[0]);
     // weight is trans or not
     bool weight_trans = is_weight_trans(weight[0]);
 #if VERSION_BETWEEN(V2R1, V2R7)
@@ -232,12 +258,14 @@ std::vector<at::Tensor> npu_grouped_matmul(const at::TensorList x,
         mxfp4_valid = mxfp4_valid && weight[0].scalar_type() == at::ScalarType::Float4_e2m1fn_x2;
     }
 #endif
-
-    size_t n_new = (mxfp4_valid && !weight_trans) ? (n0 * FP4_IN_INT8) : n0;
-    if (mxfp4_valid) {
-        if (!(group_type_value == K_SPLIT && is_weight_trans(x[0]))) {
-            TORCH_CHECK(x[0].size(1) != 1, "In mxfp4, dim K should not be 2.", OPS_ERROR(ErrCode::VALUE));
-        }
+    bool hifloat4_valid = x_dtype.has_value() && weight_dtype.has_value() &&
+        x_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4) &&
+        weight_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4);
+    const bool is_fp4 = mxfp4_valid || hifloat4_valid;
+    size_t n_new = (is_fp4 && !weight_trans) ? (n0 * FP4_IN_INT8) : n0;
+    size_t m_new = hifloat4_valid && x_trans ? (m0 * FP4_IN_INT8) : m0;
+    if (is_fp4 && !x_trans) {
+        TORCH_CHECK(x[0].size(1) != 1, "In mxfp4 or hif4, dim K should not be 2.", OPS_ERROR(ErrCode::VALUE));
     }
     if (split_item_value == IN_NOT_SPLIT_OUT_NOT_SPLIT || split_item_value == IN_SPLIT_OUT_NOT_SPLIT) {
         if (group_type_value == K_SPLIT) {
@@ -275,7 +303,7 @@ std::vector<at::Tensor> npu_grouped_matmul(const at::TensorList x,
         if (num_x > 1) {
             size_t dim_m = 0;
             for (size_t i = 0; i < num_x; i++) {
-                dim_m += restore_k_split_dim_m(static_cast<size_t>(x[i].size(0)), x[i], mxfp4_valid);
+                dim_m += restore_k_split_dim_m(static_cast<size_t>(x[i].size(0)), x[i], is_fp4);
             }
             weight[0].dtype() == at::ScalarType::Int ?
                 create_new_tensor(y, dim_m, n0 * INT4_NUMS_IN_INT32, options) :
@@ -284,15 +312,15 @@ std::vector<at::Tensor> npu_grouped_matmul(const at::TensorList x,
             if (group_type_value == K_SPLIT) {
                 TORCH_CHECK(num_weight == 1,
                             "When group_list is 2(K_SPLIT) and split_item is 2/3, the length of weight must equal x.");
-                size_t dim_m = restore_k_split_dim_m(static_cast<size_t>(x[0].size(0)), x[0], mxfp4_valid);
+                size_t dim_m = restore_k_split_dim_m(static_cast<size_t>(x[0].size(0)), x[0], is_fp4);
                 weight[0].dtype() == at::ScalarType::Int ?
-                    create_new_tensor_batch(y, num_group_list, dim_m, n0 * INT4_NUMS_IN_INT32, options) :
-                    create_new_tensor_batch(y, num_group_list, dim_m, n_new, options);
+                    create_new_tensor_batch(y, num_group_list, dim_m, n0 * INT4_NUMS_IN_INT32, options)
+                    : create_new_tensor_batch(y, num_group_list, dim_m, n_new, options);
             } else {
                 (weight[0].dtype() == at::ScalarType::Int ||
                  (weight[0].dtype() == at::ScalarType::Float && weight[0].dtype() != x[0].dtype())) && (!weight_trans)
                     ? create_new_tensor(y, x[0].size(0), n0 * INT4_NUMS_IN_INT32, options)
-                    : create_new_tensor(y, x[0].size(0), n_new, options);
+                    : create_new_tensor(y, m_new, n_new, options);
             }
         }
     }
@@ -331,6 +359,8 @@ std::vector<at::Tensor> npu_grouped_matmul(const at::TensorList x,
     TensorListWrapper antiquant_scale_wrapper = {antiquant_scale_real,
         antiquant_scale_real.empty()
             ? aclDataType::ACL_FLOAT16
+            : (weight_wrapper.dtype == aclDataType::ACL_HIFLOAT4)
+            ? aclDataType::ACL_HIFLOAT4_SCALE
             : (antiquant_scale_real[0].scalar_type() == at::ScalarType::Byte ? aclDataType::ACL_FLOAT8_E8M0
             : npu_preparation::convert_to_acl_data_type(antiquant_scale_real[0].scalar_type()))};
 
@@ -386,7 +416,7 @@ std::vector<at::Tensor> npu_grouped_matmul(const at::TensorList x,
         return y;
     }
     const bool useV5 = is_grouped_matmul_V5_available && (dtypeValid || is_mxfp4_k_split);
-    if (!useV5) {
+    if (!useV5 || hifloat4_valid) {
         EXEC_NPU_CMD(aclnnGroupedMatmulV4, x_wrapper, weight_wrapper, bias_real, scale_wrapper, offset_real, antiquant_scale_real,
             antiquant_offset_real, per_token_scale_wrapper, group_list_real, activation_input_real,
             activation_quant_scale_real, activation_quant_offset_real, split_item_value, group_type_value,

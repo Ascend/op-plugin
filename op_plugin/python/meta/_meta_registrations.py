@@ -3622,7 +3622,7 @@ def npu_moe_distribute_dispatch_meta(x, expert_ids, group_ep, ep_world_size, ep_
 
 
 def get_dispatch_dynamic_scales_dtype(x, scales, quant_mode):
-    dynamic_scales_dtype = torch.float32
+    dynamic_scales_dtype = torch.float32  # hifloat_scale使用float32
     if quant_mode == 0:
         if x.dtype != torch.bfloat16 and x.dtype != torch.float16 and scales is not None:
             dynamic_scales_dtype = scales.dtype
@@ -3649,6 +3649,8 @@ def get_dispatch_dynamic_shape(x, scales, quant_mode, a, h):
         shape = tuple([a, math.ceil(h / 128)])
     elif quant_mode == 4 or quant_mode == 5:
         shape = tuple([a, (math.ceil(h / 32) + 1) // 2 * 2])
+    elif quant_mode == 6:
+        shape = tuple([a, math.ceil(h / 64)])
     return shape
 
 
@@ -3739,9 +3741,11 @@ def npu_moe_distribute_dispatch_v2_meta(x, expert_ids, group_ep, ep_world_size, 
         outDtype = TORCH_DTYPE_ENUM_VALUE_TO_SCALAR_TYPE_MAP[y_dtype]
 
     expand_idx = x.new_empty((max(bs * k, a * 128)), dtype=torch.int32)
-    if (y_dtype == 296 or y_dtype == 297) and (scales == None): # float4_e2m1 or float4_e1m2
+    is_fp4 = y_dtype in (296, 297)
+    is_hif4 = y_dtype == torch_npu.hifloat4_x2
+    if (is_fp4 and scales is None) or (is_hif4 and quant_mode != 0):
         if h % 2:
-            raise RuntimeError("If output dtype is float4_e2m1 or float4_e1m2, " \
+            raise RuntimeError("If output dtype is float4_e2m1, float4_e1m2 or hifloat4, " \
                                "the last dim of input must be divisible by 2, " +
                                ops_error(ErrCode.PARAM))
         expand_x = x.new_empty(tuple([max(a, a * tp_world_size), h // 2]), dtype=outDtype)
@@ -3859,23 +3863,25 @@ def npu_grouped_matmul_meta(x, weight, *, bias=None, scale=None, offset=None, an
     )
     if x_dtype is not None:
         torch._check(
-            x_dtype == torch_npu.hifloat8 or x_dtype == torch_npu.float4_e2m1fn_x2 or x_dtype == torch_npu.float4_e1m2fn_x2,
-            lambda: "x_dtype supports hifloat8, mxfp4 for now, but it is " + npu_dtype_to_str(x_dtype),
+            x_dtype in (torch_npu.hifloat8, torch_npu.float4_e2m1fn_x2,
+                        torch_npu.float4_e1m2fn_x2, torch_npu.hifloat4_x2),
+            lambda: "x_dtype supports hifloat8, mxfp4, hifloat4 for now, but it is " + npu_dtype_to_str(x_dtype),
         )
     if weight_dtype is not None:
         torch._check(
-            weight_dtype == torch_npu.hifloat8 or weight_dtype == torch_npu.float4_e2m1fn_x2 or weight_dtype == torch_npu.float4_e1m2fn_x2,
-            lambda: "weight_dtype only supports hifloat8, mxfp4 for now, but it is " + npu_dtype_to_str(weight_dtype),
+            weight_dtype in (torch_npu.hifloat8, torch_npu.float4_e2m1fn_x2,
+                             torch_npu.float4_e1m2fn_x2, torch_npu.hifloat4_x2),
+            lambda: "weight_dtype only supports hifloat8, mxfp4, hifloat4 for now, but it is " + npu_dtype_to_str(weight_dtype),
         )
     if scale_dtype is not None:
         torch._check(
-            scale_dtype == torch_npu.float8_e8m0fnu,
-            lambda: "scale_dtype only supports float8_e8m0fnu for now, but it is " + npu_dtype_to_str(scale_dtype),
+            scale_dtype in (torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale),
+            lambda: "scale_dtype only supports torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale for now, but it is " + npu_dtype_to_str(scale_dtype),
         )
     if per_token_scale_dtype is not None:
         torch._check(
-            per_token_scale_dtype == torch_npu.float8_e8m0fnu,
-            lambda: "per_token_scale_dtype only supports float8_e8m0fnu for now, but it is " + npu_dtype_to_str(per_token_scale_dtype),
+            per_token_scale_dtype in (torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale),
+            lambda: "per_token_scale_dtype only supports torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale for now, but it is " + npu_dtype_to_str(per_token_scale_dtype),
         )
     y = []
     num_x = len(x)
@@ -3894,8 +3900,9 @@ def npu_grouped_matmul_meta(x, weight, *, bias=None, scale=None, offset=None, an
     (weight_dtype == torch_npu.float4_e2m1fn_x2 or weight_dtype == torch_npu.float4_e1m2fn_x2)
     is_a8w8 = x[0].dtype == torch.int8 and weight[0].dtype == torch.int8
     is_hifloat8 = x_dtype == torch_npu.hifloat8 and weight_dtype == torch_npu.hifloat8
+    is_hifloat4 = x_dtype == torch_npu.hifloat4_x2 and weight_dtype == torch_npu.hifloat4_x2
     is_fp8 = (x[0].dtype == torch.float8_e4m3fn or x[0].dtype == torch.float8_e5m2) and (weight[0].dtype == torch.float8_e4m3fn or weight[0].dtype == torch.float8_e5m2)
-    if is_a8w8 or is_a4w4_mxfp or is_fp8 or is_hifloat8:
+    if is_a8w8 or is_a4w4_mxfp or is_fp8 or is_hifloat8 or is_hifloat4:
         torch._check(
             (m <= 0) | (n <= 0) | (k > 0) | (is_a4w4_mxfp and group_type == 2),
             lambda: "k must be a positive integer when m and n are positive, but it is " + str(k) + "." + ops_error(ErrCode.VALUE),
@@ -3934,6 +3941,9 @@ def npu_grouped_matmul_meta(x, weight, *, bias=None, scale=None, offset=None, an
             dim_m += x[i].shape[0]
         if is_a4w4_mxfp:
             dim_n = n if x[0].size(x[0].dim() - 1) == weight[0].size(weight[0].dim() - 2) else n * FP4_IN_INT8
+        elif is_hifloat4:
+            dim_m = dim_m * FP4_IN_INT8 if per_token_scale[0].size(0) != x[0].size(x[0].dim() - 2) else dim_m
+            dim_n = dim_n * FP4_IN_INT8 if scale[0].size(scale[0].dim() - 2) != weight[0].size(weight[0].dim() - 1) else dim_n
         if group_type != 2:
             y.append(x[0].new_empty((dim_m, dim_n), dtype=output_dtype))
         else:
@@ -4209,24 +4219,25 @@ def add_quant_gmm_check(*args):
     )
     if x1_dtype is not None:
         torch._check(
-            x1_dtype == torch_npu.hifloat8 or x1_dtype == torch_npu.float4_e2m1fn_x2,
-            lambda: "x1_dtype only supports hifloat8 or float4_e2m1fn_x2 for now, but it is " + npu_dtype_to_str(x1_dtype),
+            x1_dtype in (torch_npu.float8_e4m3fn, torch_npu.hifloat8, torch_npu.float4_e2m1fn_x2, torch_npu.hifloat4_x2),
+            lambda: "Unsupported x1_dtype: " + npu_dtype_to_str(x1_dtype),
         )
     if x2_dtype is not None:
         torch._check(
-            x2_dtype == torch_npu.hifloat8 or x2_dtype == torch_npu.float4_e2m1fn_x2,
-            lambda: "x2_dtype only supports hifloat8 or float4_e2m1fn_x2 for now, but it is " + npu_dtype_to_str(x2_dtype),
+            x2_dtype in (torch_npu.float4_e2m1fn_x2, torch_npu.hifloat8, torch_npu.hifloat4_x2),
+            lambda: "x2_dtype only supports float4_e2m1fn_x2, hifloat8 and hifloat4_x2 for now, but it is " +
+                    npu_dtype_to_str(x2_dtype),
         )
 
     if x1_scale_dtype is not None:
         torch._check(
-            x1_scale_dtype == torch_npu.float8_e8m0fnu,
-            lambda: "x1_scale_dtype is only supported float8_e8m0fnu for now, but it is " + str(x1_scale_dtype),
+            x1_scale_dtype in (torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale),
+            lambda: "x1_scale_dtype only supports torch_npu.float8_e8m0fnu and torch_npu.hifloat4_scale for now, but it is " + str(x1_scale_dtype),
         )
     if x2_scale_dtype is not None:
         torch._check(
-            x2_scale_dtype == torch_npu.float8_e8m0fnu,
-            lambda: "x2_scale_dtype is only supported float8_e8m0fnu for now, but it is " + str(x2_scale_dtype),
+            x2_scale_dtype in (torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale),
+            lambda: "x2_scale_dtype only supports torch_npu.float8_e8m0fnu and torch_npu.hifloat4_scale for now, but it is " + str(x2_scale_dtype),
         )
 
 
@@ -4374,23 +4385,23 @@ def npu_grouped_matmul_finalize_routing_meta(x, w, group_list, *, scale=None, bi
 
     if x_dtype is not None:
         torch._check(
-            x_dtype == torch_npu.hifloat8 or x_dtype == torch_npu.float4_e2m1fn_x2,
+            x_dtype in (torch_npu.hifloat8, torch_npu.float4_e2m1fn_x2, torch_npu.hifloat4_x2),
             lambda: npu_non_native_tensor_dtype_kwarg_error_message("x", "x_dtype", x_dtype),
         )
     if w_dtype is not None:
         torch._check(
-            w_dtype == torch_npu.hifloat8 or w_dtype == torch_npu.float4_e2m1fn_x2,
+            w_dtype in (torch_npu.hifloat8, torch_npu.float4_e2m1fn_x2, torch_npu.hifloat4_x2),
             lambda: npu_non_native_tensor_dtype_kwarg_error_message("w", "w_dtype", w_dtype),
         )
     if scale_dtype is not None:
         torch._check(
-            scale_dtype == torch_npu.float8_e8m0fnu,
-            lambda: "scale_dtype only supports float8_e8m0fnu for now, but it is " + npu_dtype_to_str(scale_dtype),
+            scale_dtype in (torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale),
+            lambda: "scale_dtype only supports torch_npu.float8_e8m0fnu and torch_npu.hifloat4_scale for now, but it is " + npu_dtype_to_str(scale_dtype),
         )
     if pertoken_scale_dtype is not None:
         torch._check(
-            pertoken_scale_dtype == torch_npu.float8_e8m0fnu,
-            lambda: "pertoken_scale_dtype only supports float8_e8m0fnu for now, but it is " + npu_dtype_to_str(per_token_scale_dtype),
+            pertoken_scale_dtype in (torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale),
+            lambda: "pertoken_scale_dtype only supports torch_npu.float8_e8m0fnu and torch_npu.hifloat4_scale for now, but it is " + npu_dtype_to_str(pertoken_scale_dtype),
         )
 
     dimm = x.size(0)
@@ -4404,6 +4415,12 @@ def npu_grouped_matmul_finalize_routing_meta(x, w, group_list, *, scale=None, bi
         lambda: "x_dim should be 2 and w_dim should be 3." + ops_error(ErrCode.VALUE),
     )
 
+    dtype = {
+        0: torch.float32,
+        2: torch.bfloat16,
+        torch.uint8: torch.float32,
+        torch.int16: torch.bfloat16,
+    }.get(dtype, dtype)
     if dtype is None:
         dtype = torch.float32
     if shared_input is not None and logit is not None:
@@ -4419,22 +4436,32 @@ def npu_grouped_matmul_finalize_routing_meta(x, w, group_list, *, scale=None, bi
 
     FP4_IN_INT8 = 2
     w_trans = x.size(-1) == w.size(-2)
-    is_a4w4_input = False
+    is_fp4_input = False
     if x_dtype is not None and w_dtype is not None:
-        is_a4w4_input = x_dtype == torch_npu.float4_e2m1fn_x2 and w_dtype == torch_npu.float4_e2m1fn_x2
-    has_native_fp4 = hasattr(torch, 'float4_e2m1fn_x2')
-    is_native_mxfp4 = has_native_fp4 and x.dtype == torch.float4_e2m1fn_x2 and has_native_fp4 and w.dtype == torch.float4_e2m1fn_x2
-    if w.dtype == torch.int32:
+        is_fp4_input = ((x_dtype == torch_npu.float4_e2m1fn_x2 and w_dtype == torch_npu.float4_e2m1fn_x2) or
+                        (x_dtype == torch_npu.hifloat4_x2 and w_dtype == torch_npu.hifloat4_x2))
+    native_fp4 = getattr(torch, 'float4_e2m1fn_x2', None)
+    is_native_mxfp4 = x.dtype == native_fp4 and w.dtype == native_fp4
+    is_fp4_weight = (w_dtype == torch_npu.float4_e2m1fn_x2 or
+                     (w_dtype is None and w.dtype == getattr(torch, "float4_e2m1fn_x2", None)))
+    is_a8 = x_dtype is None and x.dtype == torch.float8_e4m3fn
+    is_a8fp4 = is_a8 and is_fp4_weight and get_soc_version() >= _ASCEND960_SOC_VERSION
+    is_a8hif4 = is_a8 and w_dtype == torch_npu.hifloat4_x2
+    if is_a8fp4 or is_a8hif4:
+        # Eager inspects only the final two strides to recover the NZ view's logical N.
+        weight_transposed = w.stride(1) == 1 and w.stride(2) == w.size(1)
+        dim_n = w.size(2 if weight_transposed else 1)
+    elif w.dtype == torch.int32:
         dim_n = dimn * INT4_IN_INT32
-    elif (is_a4w4_input or is_native_mxfp4) and not w_trans:
+    elif (is_fp4_input or is_native_mxfp4) and not w_trans:
         dim_n = dimn * FP4_IN_INT8
     else:
         dim_n = dimn
 
     dim_list = [y_dimm, dim_n]
 
-    if dtype == torch.float32:
-        return x.new_empty(tuple(dim_list), dtype=torch.float32)
+    if dtype == torch.float32 or dtype == torch.bfloat16:
+        return x.new_empty(tuple(dim_list), dtype=dtype)
     else:
         raise RuntimeError("Not supportted output dtype is " + str(dtype))
 
@@ -6637,6 +6664,10 @@ def npu_moe_token_permute_with_routing_map_grad_meta(permuted_token_out_grad, pr
 
 @impl(m, "npu_moe_re_routing")
 def npu_moe_re_routing_meta(tokens, expert_token_num_per_rank, per_token_scales=None, expert_token_num_type=1, idx_type=0, tokens_dtype=None):
+    torch._check(
+        tokens_dtype != torch_npu.hifloat4_x2,
+        lambda: "tokens_dtype does not support hifloat4" + ops_error(ErrCode.VALUE),
+    )
     permute_tokens_size = []
     permute_per_token_scales_size = []
     permute_token_idx_size = []
@@ -6928,6 +6959,12 @@ def npu_grouped_matmul_swiglu_quant_v2_meta(x, weight, weight_scale, x_scale, gr
     weight_assist_matrix=None, bias=None, dequant_mode=0, dequant_dtype=6, quant_mode=0, quant_dtype=1,
     group_list_type=0, tuning_config=None, x_dtype=None, weight_dtype=None, weight_scale_dtype=None, x_scale_dtype=None):
 
+    if dequant_dtype is None or dequant_dtype == 0:
+        dequant_dtype = TORCH_DTYPE_MAP[torch.float32]
+    torch._check(
+        quant_dtype is not None,
+        lambda: "quant_dtype cannot be None." + ops_error(ErrCode.VALUE),
+    )
     torch._check(
         len(weight) == 1,
         lambda: f"The size of weight should be 1, current size is {len(weight)}.",
@@ -6936,6 +6973,31 @@ def npu_grouped_matmul_swiglu_quant_v2_meta(x, weight, weight_scale, x_scale, gr
         len(weight_scale) == 1,
         lambda: f"The size of weight_scale should be 1, current size is {len(weight_scale)}.",
     )
+
+    hif4_x = x_dtype == torch_npu.hifloat4_x2
+    hif4_weight = weight_dtype == torch_npu.hifloat4_x2
+    if hif4_x or hif4_weight:
+        scale = weight_scale[0]
+        torch._check(
+            x.dim() >= 2 and scale.dim() >= 3,
+            lambda: "HiF4 requires x.dim() >= 2 and weight_scale[0].dim() >= 3.",
+        )
+        m, n = x.size(0), scale.size(2)
+        hif4_output = quant_dtype == torch_npu.hifloat4_x2
+        packing = FP4_VALUES_PER_BYTE if hif4_output else 1
+        output_dtype = torch.uint8 if hif4_output else TORCH_DTYPE_ENUM_VALUE_TO_SCALAR_TYPE_MAP.get(
+            quant_dtype, torch.float8_e4m3fn
+        )
+        hif4_scale = (x_scale_dtype == torch_npu.hifloat4_scale) if x_scale_dtype is not None else hif4_x
+        scale_dtype = torch.float32 if hif4_scale else torch.uint8
+        scale_tail = 1 if hif4_scale else 2
+        output_n = n // 2
+        return (x.new_empty((m, output_n // packing), dtype=output_dtype),
+                x.new_empty((m, (output_n + 63) // 64, scale_tail), dtype=scale_dtype))
+
+    native_fp4 = getattr(torch, "float4_e2m1fn_x2", None)
+    x_is_native_fp4 = native_fp4 is not None and x.dtype == native_fp4
+    weight_is_native_fp4 = native_fp4 is not None and weight[0].dtype == native_fp4
 
     if x_dtype is not None:
         torch._check(
@@ -6954,10 +7016,10 @@ def npu_grouped_matmul_swiglu_quant_v2_meta(x, weight, weight_scale, x_scale, gr
             lambda: "The weight_scale_dtype only supports float8_e8m0fnu for now, but the actual value is " + npu_dtype_to_str(weight_scale_dtype),
         )
 
-        torch._check(x.dtype == torch.float8_e5m2 or x.dtype == torch.float8_e4m3fn or x_dtype == torch_npu.float4_e2m1fn_x2 or x_dtype == torch_npu.float4_e1m2fn_x2,
+        torch._check(x_is_native_fp4 or x.dtype == torch.float8_e5m2 or x.dtype == torch.float8_e4m3fn or x_dtype == torch_npu.float4_e2m1fn_x2 or x_dtype == torch_npu.float4_e1m2fn_x2,
             lambda: "The x only supports torch.float8_e5m2/torch.float8_e4m3fn/torch_npu.float4_e2m1fn_x2/torch_npu.float4_e1m2fn_x2 for now, but the actual value is " + npu_dtype_to_str(x.dtype),
         )
-        torch._check(weight[0].dtype == torch.float8_e5m2 or weight[0].dtype == torch.float8_e4m3fn or weight_dtype == torch_npu.float4_e2m1fn_x2 or weight_dtype == torch_npu.float4_e1m2fn_x2,
+        torch._check(weight_is_native_fp4 or weight[0].dtype == torch.float8_e5m2 or weight[0].dtype == torch.float8_e4m3fn or weight_dtype == torch_npu.float4_e2m1fn_x2 or weight_dtype == torch_npu.float4_e1m2fn_x2,
             lambda: "The weight only supports torch.float8_e5m2/torch.float8_e4m3fn/torch_npu.float4_e2m1fn_x2/torch_npu.float4_e1m2fn_x2 for now, but the actual value is " + npu_dtype_to_str(weight[0].dtype),
         )
     if x_scale_dtype is not None:
@@ -6973,28 +7035,33 @@ def npu_grouped_matmul_swiglu_quant_v2_meta(x, weight, weight_scale, x_scale, gr
         lambda: "dequant_dtype only supports torch.int8, torch.float32, torch.bfloat16, torch.float16 for now, but it is " + npu_dtype_to_str(dequant_dtype),
         )
     batch_size = x.size(0)
-    # Meta follows CANN graph infer shape: logical N comes from weightScale, not packed/NZ weight storage.
-    # In MX mode op-plugin normalizes weight to non-transposed layout, so 4D weightScale is
-    # [E, ceil(K/64), N, 2]. The tail axis is fixed to 2 and cannot be used as logical N.
+    # Packed/NZ weight storage cannot be used to infer logical N; use the MX scale axes.
     if weight_scale_dtype is not None:
         torch._check(
             weight_scale[0].dim() == 4,
             lambda: f"The dim of weight_scale[0] should be equal to 4 in MX quant mode, but got {weight_scale[0].dim()}.",
         )
-        n = weight_scale[0].size(2)
+        scale = weight_scale[0]
+        packed_x = x_is_native_fp4 or (x_dtype in (torch_npu.float4_e1m2fn_x2, torch_npu.float4_e2m1fn_x2) and
+                                      x.dtype in (torch.uint8, torch.int8))
+        k_groups = (x.size(1) * (FP4_VALUES_PER_BYTE if packed_x else 1) + 63) // 64
+        k_at_dim1 = scale.size(1) == k_groups
+        k_at_dim2 = scale.size(2) == k_groups
+        scale_trans = (scale.stride(1) == scale.size(3) and
+                       scale.stride(2) == scale.size(1) * scale.size(3))
+        n_at_dim1 = k_at_dim2 and (not k_at_dim1 or scale_trans or is_transpose_last_two_dims(weight[0]))
+        n = scale.size(1 if n_at_dim1 else 2)
     else:
         n = weight_scale[0].size(-1)
     is_a8w8_input = (x.dtype == torch.float8_e5m2 or x.dtype == torch.float8_e4m3fn) and \
                    (weight[0].dtype == torch.float8_e5m2 or weight[0].dtype == torch.float8_e4m3fn)
-    is_a4w4_input = False
-    if x_dtype is not None and weight_dtype is not None:
-        is_a4w4_input = (x_dtype == torch_npu.float4_e1m2fn_x2 or x_dtype == torch_npu.float4_e2m1fn_x2) and \
-                   (weight_dtype == torch_npu.float4_e1m2fn_x2 or weight_dtype == torch_npu.float4_e2m1fn_x2)
+    is_a4w4_input = (x_is_native_fp4 or x_dtype in (torch_npu.float4_e1m2fn_x2, torch_npu.float4_e2m1fn_x2)) and \
+                   (weight_is_native_fp4 or weight_dtype in (torch_npu.float4_e1m2fn_x2, torch_npu.float4_e2m1fn_x2))
 
     mxfp_multi_base_size = 2
     mxfp_divisor_size = 64
     output_n = n // mxfp_multi_base_size
-    output_scale_n = n // mxfp_multi_base_size / mxfp_divisor_size
+    output_scale_n = (output_n + mxfp_divisor_size - 1) // mxfp_divisor_size
     output_shape = None
     output_scale_shape = None
     # SwiGLU splits logical N into equal halves; N=0 produces empty outputs.
@@ -7013,16 +7080,12 @@ def npu_grouped_matmul_swiglu_quant_v2_meta(x, weight, weight_scale, x_scale, gr
         output_scale_shape = torch.empty([batch_size, math.ceil(output_scale_n), mxfp_multi_base_size], dtype=torch.uint8, device=x.device)
     elif (quant_dtype == torch_npu.float4_e2m1fn_x2 or quant_dtype == torch_npu.float4_e1m2fn_x2) and dequant_mode == 2:
         if is_a4w4_input:
-            if hasattr(torch, "float4_e2m1fn_x2"):
-                if quant_dtype == torch_npu.float4_e2m1fn_x2:
-                    output_shape = torch.empty([batch_size, output_n], dtype=torch.uint8, device=x.device)
-                    output_scale_shape = torch.empty([batch_size, math.ceil(output_scale_n), mxfp_multi_base_size], dtype=torch.uint8, device=x.device)
-                else:
-                    output_shape = torch.empty([batch_size, output_n // mxfp_multi_base_size], dtype=torch.uint8, device=x.device)
-                    output_scale_shape = torch.empty([batch_size, math.ceil(output_scale_n), mxfp_multi_base_size], dtype=torch.uint8, device=x.device)
-            else:
-                output_shape = torch.empty([batch_size, output_n // mxfp_multi_base_size], dtype=torch.uint8, device=x.device)
-                output_scale_shape = torch.empty([batch_size, math.ceil(output_scale_n), mxfp_multi_base_size], dtype=torch.uint8, device=x.device)
+            use_native_fp4 = native_fp4 is not None and quant_dtype == torch_npu.float4_e2m1fn_x2
+            output_shape = torch.empty(
+                [batch_size, output_n // FP4_VALUES_PER_BYTE],
+                dtype=native_fp4 if use_native_fp4 else torch.uint8, device=x.device)
+            output_scale_shape = torch.empty(
+                [batch_size, output_scale_n, mxfp_multi_base_size], dtype=torch.uint8, device=x.device)
     elif dequant_mode == 0:
         out_dtype = TORCH_DTYPE_ENUM_VALUE_TO_SCALAR_TYPE_MAP[quant_dtype]
         if out_dtype == torch_npu.hifloat8:

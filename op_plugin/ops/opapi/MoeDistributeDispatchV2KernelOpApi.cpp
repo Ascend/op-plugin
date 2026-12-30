@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include "op_plugin/utils/OpUtils.h"
 #include <vector>
 #include "op_plugin/AclOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
@@ -198,14 +199,17 @@ tensor_list npu_moe_distribute_dispatch_v2(
   char* group_tp_ptr = const_cast<char*>(group_tp_str.c_str());
   at::Tensor expand_x = npu_preparation::apply_tensor_without_format(
       {std::max(a, a * tp_world_size), h}, x.options().dtype(output_dtype));
-  bool special_y_type = (y_dtype.has_value()) &&
+  bool is_fp4 = y_dtype.has_value() &&
       (y_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) ||
        y_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E1M2));
-  if (special_y_type && (!scales.has_value())) {
+  bool is_hif4 = y_dtype.has_value() &&
+      y_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4);
+  if ((is_fp4 && !scales.has_value()) ||
+      (is_hif4 && quant_mode != op_plugin::utils::QuantMode::QUANT_MODE_NO_QUANT)) {
     TORCH_CHECK(
         h % 2 == 0,
         "The last dim input shape must be divisible by 2 if "
-        "y dtype is torch_npu.float4_e2m1 or torch_npu.float4_e1m2" +
+        "y dtype is torch_npu.float4_e2m1, torch_npu.float4_e1m2 or torch_npu.hifloat4_x2" +
             OPS_ERROR(ErrCode::PARAM));
     expand_x = npu_preparation::apply_tensor_without_format(
         {std::max(a, a * tp_world_size), h / 2},

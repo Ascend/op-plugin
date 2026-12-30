@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include "op_plugin/utils/OpUtils.h"
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/op_api_common.h"
 
@@ -21,6 +22,7 @@ constexpr size_t LAST_SECOND_DIM_INDEX = 2;
 constexpr int64_t INT4_NUMS_IN_INT32 = 8;
 constexpr int64_t OUTPUT_DTYPE_FLOAT32 = 0;
 constexpr int64_t OUTPUT_DTYPE_BFLOAT16 = 2;
+constexpr int64_t DIM_2 = 2;
 using npu_preparation = at_npu::native::OpPreparation;
 
 static bool is_nz_format(const at::Tensor& w)
@@ -28,13 +30,14 @@ static bool is_nz_format(const at::Tensor& w)
     const torch_npu::NPUStorageDesc &tensor_desc =
         torch_npu::NPUBridge::GetNpuStorageImpl(w)->npu_desc_;
     return tensor_desc.npu_format_ == ACL_FORMAT_FRACTAL_NZ ||
-           tensor_desc.npu_format_ == ACL_FORMAT_FRACTAL_NZ_C0_16;
+           tensor_desc.npu_format_ == ACL_FORMAT_FRACTAL_NZ_C0_16 ||
+           tensor_desc.npu_format_ == ACL_FORMAT_FRACTAL_NZ_C0_32;
 }
 
 static bool is_weight_trans(const at::Tensor &tensor)
 {
     int64_t dim1 = tensor.dim() - 1;
-    int64_t dim2 = tensor.dim() - 2;
+    int64_t dim2 = tensor.dim() - LAST_SECOND_DIM_INDEX;
     return tensor.stride(dim2) == 1 && tensor.stride(dim1) == tensor.size(dim2);
 }
 
@@ -76,31 +79,47 @@ at::Tensor npu_grouped_matmul_finalize_routing(
                 "x dim is ", EXPECTED_X_DIM, " weight dim is ", EXPECTED_W_DIM,
                 OPS_ERROR(ErrCode::PARAM));
 
+    const bool is_a8hif4 = !x_dtype.has_value() && x.scalar_type() == at::kFloat8_e4m3fn &&
+        w_dtype == static_cast<int64_t>(c10_npu::DType::HIFLOAT4);
+    bool fp4_weight = w_dtype == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1);
+#if VERSION_BETWEEN(V2R8, VERSION_NEWEST)
+    fp4_weight = fp4_weight || (!w_dtype.has_value() && w.scalar_type() == at::ScalarType::Float4_e2m1fn_x2);
+#endif
+    const bool is_a8fp4 = c10_npu::GetSocVersion() >= static_cast<c10_npu::SocVersion>(op_plugin::utils::kAscend960SocVersion) && !x_dtype.has_value() && x.scalar_type() == at::kFloat8_e4m3fn && fp4_weight;
+    const bool a8_weight_view_trans = is_weight_trans(w);
+    const int64_t a8_n = w.size(a8_weight_view_trans ? DIM_2 : 1);
+
     if (x_dtype.has_value()) {
         TORCH_CHECK(x_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) ||
-                        x_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT8),
-            "The optional parameter x_dtype only supports float4_e2m1fn_x2, hifloat8 or None, but now is ",
+                        x_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT8) ||
+                        x_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4),
+            "The optional parameter x_dtype only supports float4_e2m1fn_x2, hifloat8, hifloat4_x2 or None, but now is ",
             c10_npu::CustomDataTypeToString(x_dtype.value()),
             "." + OPS_ERROR(ErrCode::VALUE));
     }
 
     if (w_dtype.has_value()) {
         TORCH_CHECK(w_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) ||
-                        w_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT8),
-            "The optional parameter w_dtype only supports float4_e2m1fn_x2, hifloat8 or None, but now is ",
+                        w_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT8) ||
+                        w_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4),
+            "The optional parameter w_dtype only supports float4_e2m1fn_x2, hifloat8, hifloat4_x2 or None, but now is ",
             c10_npu::CustomDataTypeToString(w_dtype.value()),
             "." + OPS_ERROR(ErrCode::VALUE));
     }
 
     if (scale_dtype.has_value()) {
-        TORCH_CHECK(scale_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT8_E8M0),
-                    "The optional parameter scale_dtype only supports float8_e8m0fnu or None, but now is ",
+        auto scale_acl_type = c10_npu::GetAclDataType(scale_dtype.value());
+        TORCH_CHECK(scale_acl_type == aclDataType::ACL_FLOAT8_E8M0 ||
+                        scale_acl_type == aclDataType::ACL_HIFLOAT4_SCALE,
+                    "The optional parameter scale_dtype only supports torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale or None, but now is ",
                     c10_npu::CustomDataTypeToString(scale_dtype.value()), "." + OPS_ERROR(ErrCode::VALUE));
     }
 
     if (pertoken_scale_dtype.has_value()) {
-        TORCH_CHECK(pertoken_scale_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT8_E8M0),
-                    "The optional parameter pertoken_scale_dtype only supports float8_e8m0fnu or None, but now is ",
+        auto pertoken_scale_acl_type = c10_npu::GetAclDataType(pertoken_scale_dtype.value());
+        TORCH_CHECK(pertoken_scale_acl_type == aclDataType::ACL_FLOAT8_E8M0 ||
+                        pertoken_scale_acl_type == aclDataType::ACL_HIFLOAT4_SCALE,
+                    "The optional parameter pertoken_scale_dtype only supports torch_npu.float8_e8m0fnu, torch_npu.hifloat4_scale or None, but now is ",
                     c10_npu::CustomDataTypeToString(pertoken_scale_dtype.value()), "." + OPS_ERROR(ErrCode::VALUE));
     }
 
@@ -120,25 +139,24 @@ at::Tensor npu_grouped_matmul_finalize_routing(
     bool mxfp4_valid = x_dtype.has_value() && w_dtype.has_value() &&
                                     x_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1) &&
                                     w_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1);
+#else
+    const bool mxfp4_x = x_dtype.has_value() ? x_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1)
+                                             : x.scalar_type() == at::ScalarType::Float4_e2m1fn_x2;
+    const bool mxfp4_w = w_dtype.has_value() ? w_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1)
+                                             : w.scalar_type() == at::ScalarType::Float4_e2m1fn_x2;
+    const bool mxfp4_valid = mxfp4_x && mxfp4_w;
 #endif
-#if VERSION_BETWEEN(V2R8, VERSION_NEWEST)
-    bool mxfp4_valid = false;
-    if(x_dtype.has_value()){
-        mxfp4_valid = (x_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1));
-    } else {
-        mxfp4_valid = x.scalar_type() == at::ScalarType::Float4_e2m1fn_x2;
-    }
-    if(w_dtype.has_value()){
-        mxfp4_valid = mxfp4_valid && (w_dtype.value() == static_cast<int64_t>(c10_npu::DType::FLOAT4_E2M1));
-    } else {
-        mxfp4_valid = mxfp4_valid && (w.scalar_type() == at::ScalarType::Float4_e2m1fn_x2);
-    }
-#endif
-
-    bool weight_trans = is_weight_trans(w);
-    if (w.dtype() == at::kInt) {
+    const bool hifloat4_valid = x_dtype.has_value() && w_dtype.has_value() &&
+        x_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4) &&
+        w_dtype.value() == static_cast<int64_t>(c10_npu::DType::HIFLOAT4);
+    const bool weight_trans = is_weight_trans(w);
+    if (is_a8hif4 || is_a8fp4) {
+        output_size[x_dim_num - 1] = a8_n;
+    } else if (w.dtype() == at::kInt) {
         output_size[x_dim_num - 1] = w_n_dim * INT4_NUMS_IN_INT32;
-    } else if (mxfp4_valid && !weight_trans) {
+    } else if (
+        !weight_trans && (mxfp4_valid ||
+                          (hifloat4_valid && (w.scalar_type() == at::kByte || w.scalar_type() == at::kChar)))) {
         output_size[x_dim_num - 1] = w_n_dim * FP4_IN_INT8;
     } else {
         output_size[x_dim_num - 1] = w_n_dim;
@@ -179,10 +197,14 @@ at::Tensor npu_grouped_matmul_finalize_routing(
     at::Tensor result = npu_preparation::apply_tensor_without_format(output_size, options);
 
     bool transposeX = false;
-    bool transposeW = false;
+    bool transposeW = (is_a8hif4 || is_a8fp4) && !a8_weight_view_trans;
     int64_t dtype_real = is_bfloat16_output ? OUTPUT_DTYPE_BFLOAT16 : OUTPUT_DTYPE_FLOAT32;
     if (is_weight_nz) {
         static const bool is_v2_available = check_aclnn_kernel_available("aclnnGroupedMatmulFinalizeRoutingWeightNzV2");
+        TORCH_CHECK(
+            !(is_a8hif4 || is_a8fp4) || is_v2_available,
+            "A8FP4/A8HiF4 requires aclnnGroupedMatmulFinalizeRoutingWeightNzV2",
+            OPS_ERROR(ErrCode::NOT_SUPPORT));
         if (is_v2_available) {
             EXEC_NPU_CMD(aclnnGroupedMatmulFinalizeRoutingWeightNzV2, x_wrapper, w_wrapper, scale_wrapper, bias_real, offset_real, antiquant_scale_real, antiquant_offset_real, pertoken_scale_wrapper, group_list, shared_input_real, logit_real,
                          row_index_real, dtype_real, shared_input_weight_real, shared_input_offset_real, transposeX, transposeW, group_list_type_real, tuning_config_real, result);

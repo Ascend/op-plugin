@@ -354,7 +354,100 @@ class TestNpuGroupedMatmulSwigluQuant(TestCase):
             weight_assist_matrix=[weight_assist], dequant_mode=1, dequant_dtype=torch.float32)
         self._assert_gmm_swiglu_quant_shape(output, output_scale, (M, N // 2), (M,))
 
-    @SupportedDevices(['Ascend950'])
+    @SupportedDevices(["Ascend910_96", "Ascend960"])
+    def test_npu_grouped_matmul_swiglu_quant_v2_mxfp4_single_weight_nz_a6(self, device="npu"):
+        experts, tokens, k, n = 2, 128, 256, 512
+        packed_elements, block_size, nz_format, mx_mode = 2, 64, 29, 2
+        groups = k // block_size
+        fp4 = torch_npu.float4_e2m1fn_x2
+        e8m0 = torch_npu.float8_e8m0fnu
+        e8m0_one = 127
+        x = torch.zeros((tokens, k // packed_elements), dtype=torch.uint8, device=device)
+        packed_weight = torch.zeros((experts, k, n // packed_elements), dtype=torch.uint8, device=device)
+        weight = torch_npu.npu_format_cast(packed_weight, nz_format, customize_dtype=fp4, input_dtype=fp4)
+        weight_scale = torch.full((experts, groups, n, packed_elements), e8m0_one,
+                                  dtype=torch.uint8, device=device)
+        x_scale = torch.full((tokens, groups, packed_elements), e8m0_one, dtype=torch.uint8, device=device)
+        group_list = torch.tensor([tokens // experts, tokens], dtype=torch.int64, device=device)
+        swiglu_split = 2
+        swiglu_n = n // swiglu_split
+        scale_shape = (tokens, math.ceil(swiglu_n / block_size), packed_elements)
+        fp4_dtype = getattr(torch, "float4_e2m1fn_x2", torch.uint8)
+        cases = ((torch.float8_e4m3fn, swiglu_n, torch.float8_e4m3fn),
+                 (fp4, swiglu_n // packed_elements, fp4_dtype))
+        for quant_dtype, output_n, expected_dtype in cases:
+            with self.subTest(quant_dtype=quant_dtype):
+                output, output_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(
+                    x, [weight], [weight_scale], x_scale, group_list,
+                    dequant_mode=mx_mode, quant_mode=mx_mode, quant_dtype=quant_dtype,
+                    x_dtype=fp4, weight_dtype=fp4, weight_scale_dtype=e8m0, x_scale_dtype=e8m0)
+                torch.npu.synchronize()
+                self._assert_gmm_swiglu_quant_shape(output, output_scale, (tokens, output_n), scale_shape)
+                self.assertEqual(output.dtype, expected_dtype)
+
+    @unittest.skipUnless(hasattr(torch, "float4_e2m1fn_x2"), "Requires native PyTorch FP4.")
+    @SupportedDevices(["Ascend910_96", "Ascend960"])
+    def test_npu_grouped_matmul_swiglu_quant_v2_native_mxfp4_single_weight_nz(self, device="npu"):
+        experts, tokens, k, n = 2, 128, 256, 512
+        native_fp4 = torch.float4_e2m1fn_x2
+        e8m0 = torch_npu.float8_e8m0fnu
+        x = torch.zeros((tokens, k // 2), dtype=torch.uint8).view(native_fp4).to(device)
+        weight = torch.zeros((experts, k, n // 2), dtype=torch.uint8).view(native_fp4).to(device)
+        fp4 = torch_npu.float4_e2m1fn_x2
+        weight = torch_npu.npu_format_cast(weight, 29, customize_dtype=fp4, input_dtype=fp4)
+        self.assertEqual(weight.dtype, native_fp4)
+        self._assert_nz_weight(weight)
+        weight_scale = torch.full((experts, k // 64, n, 2), 127, dtype=torch.uint8, device=device)
+        x_scale = torch.full((tokens, k // 64, 2), 127, dtype=torch.uint8, device=device)
+        group_list = torch.tensor([tokens // experts, tokens], dtype=torch.int64, device=device)
+        output, output_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(
+            x, [weight], [weight_scale], x_scale, group_list,
+            dequant_mode=2, quant_mode=2, quant_dtype=torch.float8_e4m3fn,
+            weight_scale_dtype=e8m0, x_scale_dtype=e8m0)
+        self._assert_gmm_swiglu_quant_shape(
+            output, output_scale, (tokens, n // 2), (tokens, math.ceil((n // 2) / 64), 2))
+        self.assertEqual(output.dtype, torch.float8_e4m3fn)
+        torch.npu.synchronize()
+
+    @SupportedDevices(["Ascend910_96", "Ascend960"])
+    def test_npu_grouped_matmul_swiglu_quant_v2_hif4_a6(self, device="npu"):
+        experts, tokens, k, n = 5, 711, 320, 6272
+        block_size, packed_elements, swiglu_split = 64, 2, 2
+        nz_format, mx_mode, hif4_mode = 29, 2, 3
+        groups = math.ceil(k / block_size)
+        group_list = torch.tensor([142, 284, 426, 568, tokens], dtype=torch.int64, device=device)
+        hif4 = torch_npu.hifloat4_x2
+        hif4_scale = torch_npu.hifloat4_scale
+        for hif4_input in (False, True):
+            with self.subTest(hif4_input=hif4_input):
+                weight = torch.zeros((experts, n, k // packed_elements), dtype=torch.uint8, device=device)
+                if not hif4_input:
+                    weight = torch_npu.npu_format_cast(weight, nz_format, customize_dtype=hif4, input_dtype=hif4)
+                weight = weight.transpose(1, 2)
+                weight_scale = torch.ones((experts, n, groups, 1), dtype=torch.float32,
+                                          device=device).transpose(1, 2)
+                input_width = k // packed_elements if hif4_input else k
+                input_dtype = torch.uint8 if hif4_input else torch.float8_e4m3fn
+                scale_dtype = torch.float32 if hif4_input else torch.uint8
+                scale_tail = 1 if hif4_input else packed_elements
+                x = torch.zeros((tokens, input_width), dtype=torch.uint8, device=device).to(input_dtype)
+                x_scale = torch.ones((tokens, groups, scale_tail), dtype=scale_dtype, device=device)
+                mode = hif4_mode if hif4_input else mx_mode
+                output, output_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(
+                    x, [weight], [weight_scale], x_scale, group_list,
+                    dequant_mode=mode, quant_mode=mode, quant_dtype=hif4 if hif4_input else input_dtype,
+                    x_dtype=hif4 if hif4_input else None, weight_dtype=hif4,
+                    weight_scale_dtype=hif4_scale,
+                    x_scale_dtype=hif4_scale if hif4_input else torch_npu.float8_e8m0fnu)
+                output_n = n // swiglu_split
+                output_width = output_n // packed_elements if hif4_input else output_n
+                self.assertEqual(tuple(output.shape), (tokens, output_width))
+                self.assertEqual(output.dtype, input_dtype)
+                self.assertEqual(tuple(output_scale.shape), (tokens, math.ceil(output_n / block_size), scale_tail))
+                self.assertEqual(output_scale.dtype, scale_dtype)
+                torch.npu.synchronize()
+
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_grouped_matmul_swiglu_quant_v2_nz_mx_shape(self, device="npu"):
         # MX FP8 NZ non-transpose: legal Ascend950 WeightNzV2 path with logical 3D weight and NZ storage.
         E, M, K, N = 8, 2048, 7168, 4096
@@ -399,12 +492,12 @@ class TestNpuGroupedMatmulSwigluQuant(TestCase):
     @unittest.skipIf(
         not hasattr(torch_npu, "float4_e2m1fn_x2"),
         "torch_npu float4 dtype wrappers are required for Ascend950 MXFP4 shape cases.")
-    @SupportedDevices(['Ascend950'])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_grouped_matmul_swiglu_quant_v2_nz_mxfp4_multi_weight_shape(self, device="npu"):
-        # MXFP4 WeightNzV2 multi tensor: 2D viewShape [K, N] is used to distinguish multi tensor.
+        # Each uint8 weight byte packs two FP4 values along the logical N dimension.
         E, M, K, N = 2, 16, 128, 256
         x = torch.empty((M, K // 2), dtype=torch.uint8).npu()
-        weight = [torch_npu.npu_format_cast(torch.empty((K, N), dtype=torch.uint8).npu(), 29) for _ in range(E)]
+        weight = [torch_npu.npu_format_cast(torch.empty((K, N // 2), dtype=torch.uint8).npu(), 29) for _ in range(E)]
         weight_scale = [torch.empty((math.ceil(K / 64), N, 2), dtype=torch.uint8).npu() for _ in range(E)]
         x_scale = torch.empty((M, math.ceil(K / 64), 2), dtype=torch.uint8).npu()
         group_list = torch.tensor([M // 2, M], dtype=torch.int64).npu()

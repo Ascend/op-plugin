@@ -114,7 +114,41 @@ class TestGroupedMatmulFinalizeRouting(TestCase):
         groupList = torch.tensor([M//2, M//2], dtype=torch.int64).npu()
         return x, weight, Scale, pertoken_scale, groupList
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend910_96", "Ascend960"])
+    def test_npu_grouped_matmul_finalize_routing_a8_fp4_nz_a6(self, device="npu"):
+        experts, tokens, k, n = 2, 2178, 896, 3584
+        block_size, packed_elements, nz_format = 64, 2, 29
+        groups = k // block_size
+        x = torch.zeros((tokens, k), dtype=torch.uint8, device=device).to(torch.float8_e4m3fn)
+        group_list = torch.tensor([tokens // experts] * experts, dtype=torch.int64, device=device)
+        row_index = torch.arange(tokens, dtype=torch.int64, device=device)
+        logit = torch.ones((tokens,), dtype=torch.float32, device=device)
+        bias = torch.zeros((experts, n), dtype=torch.bfloat16, device=device)
+        mx_scale = torch_npu.float8_e8m0fnu
+        pertoken_scale = torch.full((tokens, groups, packed_elements), 127, dtype=torch.uint8, device=device)
+        for hif4_weight in (False, True):
+            with self.subTest(hif4_weight=hif4_weight):
+                weight_dtype = torch_npu.hifloat4_x2 if hif4_weight else torch_npu.float4_e2m1fn_x2
+                weight = torch.zeros((experts, n, k // packed_elements), dtype=torch.uint8, device=device)
+                weight = torch_npu.npu_format_cast(
+                    weight, nz_format, customize_dtype=weight_dtype, input_dtype=weight_dtype)
+                if hif4_weight:
+                    scale = torch.ones((experts, n, groups, 1), dtype=torch.float32, device=device)
+                    scale_dtype = torch_npu.hifloat4_scale
+                else:
+                    scale = torch.full((experts, n, groups, packed_elements), 127, dtype=torch.uint8, device=device)
+                    scale_dtype = mx_scale
+                scale_views = (scale, scale.transpose(1, 2)) if hif4_weight else (scale,)
+                for scale_view in scale_views:
+                    result = torch_npu.npu_grouped_matmul_finalize_routing(
+                        x, weight, group_list, scale=scale_view, bias=bias, pertoken_scale=pertoken_scale,
+                        logit=logit, row_index=row_index, output_bs=tokens,
+                        w_dtype=weight_dtype, scale_dtype=scale_dtype, pertoken_scale_dtype=mx_scale)
+                    self.assertEqual(tuple(result.shape), (tokens, n))
+                    self.assertEqual(result.dtype, torch.float32)
+                    torch.npu.synchronize()
+
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_grouped_matmul_finalize_routing_mxfp4(self, device="npu"):
         m, k, n, batch, topK, group_num = 72, 32, 7168, 72, 1, 1
         k1 = k * 2
@@ -147,7 +181,7 @@ class TestGroupedMatmulFinalizeRouting(TestCase):
             logit=logit_clone, row_index=row_index_clone, shared_input_offset=shared_input_offset, output_bs=output_bs,
             group_list_type=group_list_type,x_dtype=x_dtype, w_dtype=w_dtype, scale_dtype=scale_dtype, pertoken_scale_dtype=pertoken_scale_dtype)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_grouped_matmul_finalize_routing_mxfp8_wtrans(self, device="npu"):
         m, k, n, batch, topK, group_num = 72, 512, 7168, 72, 1, 1
         w_transpose = True
@@ -178,7 +212,7 @@ class TestGroupedMatmulFinalizeRouting(TestCase):
             logit=logit_clone, row_index=row_index_clone, shared_input_offset=shared_input_offset, output_bs=output_bs,
             group_list_type=group_list_type,x_dtype=x_dtype, w_dtype=w_dtype, scale_dtype=scale_dtype, pertoken_scale_dtype=pertoken_scale_dtype)
 
-    @SupportedDevices(["Ascend950"])
+    @SupportedDevices(["Ascend950", "Ascend910_96", "Ascend960"])
     def test_npu_grouped_matmul_finalize_routing_mxfp8(self, device="npu"):
         m, k, n, batch, topK, group_num = 128, 1024, 4096, 32, 4, 4
         w_transpose = False

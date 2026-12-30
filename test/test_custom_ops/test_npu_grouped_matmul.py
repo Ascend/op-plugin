@@ -264,6 +264,27 @@ class TestGroupedMatmul(TestCase):
                 self.assertTrue(np.all(actual[gi] == 0), f"空组 g={gi} 输出不全为 0")
         self.assertRtolEqual(golden_np, actual, 0.01, 0.01)
 
+    def custom_op_exec_hif4(self, x, weight, *, bias=None, scale=None, offset=None, antiquantScale=None, pertoken_scale=None,
+                       antiquantOffset=None, group_list=None, split_item=0, group_type=None,
+                       output_dtype=None, tuning_config=None, group_list_type=None):
+        if group_type is not None:
+            return torch_npu.npu_grouped_matmul(x, weight, bias=bias, scale=scale, offset=offset,
+                                                antiquant_scale=antiquantScale, antiquant_offset=antiquantOffset,
+                                                group_list=group_list, split_item=split_item,
+                                                group_type=group_type, output_dtype=output_dtype,
+                                                per_token_scale=pertoken_scale,
+                                                group_list_type=group_list_type,
+                                                x_dtype=torch_npu.hifloat4_x2, weight_dtype=torch_npu.hifloat4_x2,
+                                                scale_dtype=torch_npu.hifloat4_scale, per_token_scale_dtype=torch_npu.hifloat4_scale)
+        else:
+            return torch_npu.npu_grouped_matmul(x, weight, bias=bias, scale=scale, offset=offset,
+                                                antiquant_scale=antiquantScale, antiquant_offset=antiquantOffset,
+                                                per_token_scale=pertoken_scale,
+                                                group_list=group_list, split_item=split_item, output_dtype=output_dtype,
+                                                group_list_type=group_list_type,
+                                                x_dtype=torch_npu.hifloat4_x2, weight_dtype=torch_npu.hifloat4_x2,
+                                                scale_dtype=torch_npu.hifloat4_scale, per_token_scale_dtype=torch_npu.hifloat4_scale)
+
     def get_group_list(self, m, g):
         step = (m - 0) // (g - 1)
         data = [i * step for i in range(g)]
@@ -1227,6 +1248,30 @@ class TestGroupedMatmul(TestCase):
                                                       group_type=group_type, output_dtype=output_dtype)
 
             self.assertRtolEqual(supported_output[0], custom_output[0].cpu().numpy(), 0.001)
+
+    @SupportedDevices(['Ascend910_96', 'Ascend960'])
+    def test_npu_grouped_matmul_quant_950_hifp4(self): # 量化 单单单
+        torch.manual_seed(0)
+        group_list = torch.tensor([40, 111]).to(torch.int64).npu()
+        split_item = 2
+        group_type = 0
+
+        x1 = torch.randint(2, 3, size=(111, 40), dtype=torch.int8).view(torch.int8)
+        weight = torch.randint(2, 3, size=(2, 80, 1756), dtype=torch.int8).view(torch.int8)
+        scale = torch.randint(128, 130, size=(2, 2, 1756 * 2, 1), dtype=torch.int32).view(torch.int32)
+        pertoken_scale = torch.randint(128, 130, size=(111, 2, 1), dtype=torch.int32).view(torch.int32)
+        output_dtype = torch.bfloat16
+        x = [x1.npu()]
+        weight = [weight.npu()]
+        scales_npu = [scale.npu()]
+        pertoken_scale_npu = [pertoken_scale.npu()]
+        group_list_type = 0
+        custom_output = self.custom_op_exec_hif4(x, weight, bias=None, scale=scales_npu, pertoken_scale=pertoken_scale_npu,
+                                                    group_list=group_list, split_item=split_item, group_list_type=group_list_type,
+                                                    group_type=group_type, output_dtype=output_dtype)
+
+        self.assertEqual(custom_output[0].shape, (111, 3512))
+        self.assertEqual(custom_output[0].dtype, output_dtype)
 
     @SupportedDevices(['Ascend950'])
     def test_npu_grouped_matmul_quant_950_mxfp4_k_split(self): # 全量化 mx + K轴分组

@@ -3582,6 +3582,75 @@ class TestMoeFinalizeRouting(TestCase):
 
 
 class TestGMMFinalizeRouting(TestCase):
+    @unittest.skipUnless(hasattr(torch_npu, "hifloat4_x2"), "Requires TorchNPU HiF4 dtype")
+    def test_npu_grouped_matmul_finalize_routing_hifloat4_meta(self):
+        with FakeTensorMode():
+            m, packed_k, packed_n, group_num = 16, 32, 24, 2
+            x = torch.randint(-128, 127, (m, packed_k), dtype=torch.int8).npu()
+            weight = torch.randint(-128, 127, (group_num, packed_k * 2, packed_n), dtype=torch.int8).npu()
+            scale = torch.randint(0, 255, (group_num, 2, packed_n * 2, 1), dtype=torch.int32).npu()
+            pertoken_scale = torch.randint(0, 255, (m, 2, 1), dtype=torch.int32).npu()
+            group_list = torch.tensor([m // 2, m], dtype=torch.int64).npu()
+
+            result = torch_npu.npu_grouped_matmul_finalize_routing(
+                x, weight, group_list, scale=scale, pertoken_scale=pertoken_scale,
+                x_dtype=torch_npu.hifloat4_x2, w_dtype=torch_npu.hifloat4_x2,
+                scale_dtype=torch_npu.hifloat4_scale,
+                pertoken_scale_dtype=torch_npu.hifloat4_scale,
+            )
+
+            self.assertEqual(result.shape, (m, packed_n * 2))
+            self.assertEqual(result.dtype, torch.float32)
+
+    @unittest.skipUnless(
+        all(hasattr(torch_npu, name) for name in ("hifloat4_x2", "hifloat4_scale", "float8_e8m0fnu")),
+        "Requires TorchNPU HiF4 and E8M0 dtypes")
+    def test_npu_grouped_matmul_finalize_routing_a8hif4_nz_views(self):
+        experts, tokens, k, n = 2, 16, 256, 512
+        hif4 = torch_npu.hifloat4_x2
+        with FakeTensorMode():
+            x = torch.empty((tokens, k), device="npu", dtype=torch.float8_e4m3fn)
+            weight = torch.empty((experts, n, k // 2), device="npu", dtype=torch.uint8)
+            weight = torch.ops.npu._npu_format_cast.input_dtype(weight, 29, hif4, hif4)
+            scale = torch.empty((experts, n, k // 64, 1), device="npu", dtype=torch.float32)
+            pertoken_scale = torch.empty((tokens, k // 64, 2), device="npu", dtype=torch.uint8)
+            group_list = torch.full((experts,), tokens // experts, device="npu", dtype=torch.int64)
+            row_index = torch.arange(tokens, device="npu", dtype=torch.int64)
+            logit = torch.ones((tokens,), device="npu", dtype=torch.float32)
+            bias = torch.empty((experts, n), device="npu", dtype=torch.bfloat16)
+            for transpose in (False, True):
+                with self.subTest(transpose=transpose):
+                    weight_view = weight.transpose(1, 2) if transpose else weight
+                    scale_view = scale.transpose(1, 2) if transpose else scale
+                    output = torch_npu.npu_grouped_matmul_finalize_routing(
+                        x, weight_view, group_list, scale=scale_view, bias=bias, pertoken_scale=pertoken_scale,
+                        logit=logit, row_index=row_index, output_bs=tokens, w_dtype=hif4,
+                        scale_dtype=torch_npu.hifloat4_scale, pertoken_scale_dtype=torch_npu.float8_e8m0fnu)
+                    self.assertEqual(output.shape, (tokens, n))
+                    self.assertEqual(output.dtype, torch.float32)
+
+    def test_npu_grouped_matmul_finalize_routing_dtype_codes(self):
+        experts, tokens, k, n = 2, 16, 64, 128
+        with FakeTensorMode():
+            x = torch.empty((tokens, k), device="npu", dtype=torch.int8)
+            weight = torch.empty((experts, k, n), device="npu", dtype=torch.int8)
+            scale = torch.empty((experts, n), device="npu", dtype=torch.float32)
+            pertoken_scale = torch.empty((tokens,), device="npu", dtype=torch.float32)
+            group_list = torch.full((experts,), tokens // experts, device="npu", dtype=torch.int64)
+            for dtype_arg, expected_dtype in (
+                (None, torch.float32),
+                (0, torch.float32),
+                (2, torch.bfloat16),
+                (torch.float32, torch.float32),
+                (torch.bfloat16, torch.bfloat16),
+            ):
+                with self.subTest(dtype=dtype_arg):
+                    output = torch_npu.npu_grouped_matmul_finalize_routing(
+                        x, weight, group_list, scale=scale, pertoken_scale=pertoken_scale,
+                        dtype=dtype_arg, output_bs=tokens)
+                    self.assertEqual(output.shape, (tokens, n))
+                    self.assertEqual(output.dtype, expected_dtype)
+
     def test_npu_grouped_matmul_finalise_routing_meta(self):
         with FakeTensorMode():
             m, k, n, batch, topK, group_num = 576, 2048, 7168, 72, 8, 8
@@ -4897,6 +4966,91 @@ class TestGroupedMatmulSwigluQuantV2(TestCase):
                 weight_scale_dtype=torch_npu.float8_e8m0fnu,
                 x_scale_dtype=torch_npu.float8_e8m0fnu)
 
+    @unittest.skipUnless(
+        all(hasattr(torch_npu, name) for name in ("float4_e2m1fn_x2", "float8_e8m0fnu")),
+        "MXFP4 and E8M0 dtype wrappers are required")
+    def test_npu_grouped_matmul_swiglu_quant_v2_nz_mx_scale_layouts(self):
+        experts, tokens, logical_k, logical_n = 2, 8, 256, 512
+        mx_block_size = 64
+        scale_groups = logical_k // mx_block_size
+        mx_mode = 2
+        fp8_e4m3fn_dtype = 24
+        for packed_fp4 in (False, True):
+            for transpose_weight in (False, True):
+                with self.subTest(packed_fp4=packed_fp4, transpose_weight=transpose_weight), FakeTensorMode():
+                    input_dtype = torch.uint8 if packed_fp4 else torch.float8_e4m3fn
+                    input_k = logical_k // 2 if packed_fp4 else logical_k
+                    custom_dtype = torch_npu.float4_e2m1fn_x2 if packed_fp4 else None
+                    x = torch.empty((tokens, input_k), dtype=input_dtype)
+                    weight = torch.empty((experts, input_k, logical_n), dtype=input_dtype)
+                    scale = torch.empty((experts, scale_groups, logical_n, 2), dtype=torch.uint8)
+                    if transpose_weight:
+                        weight = weight.transpose(1, 2)
+                        scale = scale.transpose(1, 2)
+                    x_scale = torch.empty((tokens, scale_groups, 2), dtype=torch.uint8)
+                    group_list = torch.zeros(experts, dtype=torch.int64)
+                    output_n = logical_n // 2
+                    self._assert_npu_grouped_matmul_swiglu_quant_v2_shape(
+                        x, weight, scale, x_scale, group_list,
+                        torch.Size((tokens, output_n)), torch.Size((tokens, output_n // mx_block_size, 2)),
+                        dequant_mode=mx_mode, quant_mode=mx_mode, quant_dtype=fp8_e4m3fn_dtype,
+                        x_dtype=custom_dtype, weight_dtype=custom_dtype,
+                        x_scale_dtype=torch_npu.float8_e8m0fnu, weight_scale_dtype=torch_npu.float8_e8m0fnu)
+
+    @unittest.skipUnless(
+        hasattr(torch, "float4_e2m1fn_x2") and hasattr(torch_npu, "float8_e8m0fnu"),
+        "Requires native FP4 and TorchNPU E8M0 dtype")
+    def test_npu_grouped_matmul_swiglu_quant_v2_native_fp4_x_scale_layout(self):
+        experts, tokens, k, n = 2, 8, 256, 512
+        native_fp4 = torch.float4_e2m1fn_x2
+        e8m0 = torch_npu.float8_e8m0fnu
+        with FakeTensorMode():
+            x = torch.empty((tokens, k // 2), device="npu", dtype=native_fp4)
+            weight = torch.empty((experts, n, k // 2), device="npu", dtype=native_fp4).transpose(1, 2)
+            weight_scale = torch.empty((experts, n, k // 64, 2), device="npu", dtype=torch.uint8)
+            x_scale = torch.empty((tokens, k // 64, 2), device="npu", dtype=torch.uint8)
+            group_list = torch.tensor([tokens // experts, tokens], device="npu", dtype=torch.int64)
+            output, _ = torch_npu.npu_grouped_matmul_swiglu_quant_v2(
+                x, [weight], [weight_scale], x_scale, group_list,
+                dequant_mode=2, quant_mode=2, quant_dtype=24,  # float8_e4m3fn
+                weight_scale_dtype=e8m0, x_scale_dtype=e8m0)
+            self.assertEqual(output.shape, (tokens, n // 2))
+            self.assertEqual(output.dtype, torch.float8_e4m3fn)
+
+    @unittest.skipUnless(
+        all(hasattr(torch_npu, name) for name in ("hifloat4_x2", "hifloat4_scale", "float8_e8m0fnu")),
+        "Requires TorchNPU HiF4 and E8M0 dtypes")
+    def test_npu_grouped_matmul_swiglu_quant_v2_hif4_paths(self):
+        experts, tokens, k, n = 5, 711, 320, 6272
+        block_size = 64
+        groups = math.ceil(k / block_size)
+        hif4, hif4_scale = torch_npu.hifloat4_x2, torch_npu.hifloat4_scale
+        for hif4_input, quant_dtype in ((False, 24), (False, 292), (True, hif4)):
+            with self.subTest(hif4_input=hif4_input, quant_dtype=quant_dtype), FakeTensorMode():
+                group_list = torch.tensor([142, 284, 426, 568, tokens], device="npu", dtype=torch.int64)
+                weight = torch.empty((experts, n, k // 2), device="npu", dtype=torch.uint8)
+                if not hif4_input:
+                    weight = torch.ops.npu._npu_format_cast.input_dtype(weight, 29, hif4, hif4)
+                weight = weight.transpose(1, 2)
+                weight_scale = torch.empty((experts, n, groups, 1), device="npu", dtype=torch.float32).transpose(1, 2)
+                packing = 2 if hif4_input else 1
+                x_dtype = torch.uint8 if hif4_input else torch.float8_e4m3fn
+                scale_dtype = torch.float32 if hif4_input else torch.uint8
+                scale_tail = 1 if hif4_input else 2
+                mode = 3 if hif4_input else 2
+                x = torch.empty((tokens, k // packing), device="npu", dtype=x_dtype)
+                x_scale = torch.empty((tokens, groups, scale_tail), device="npu", dtype=scale_dtype)
+                output, output_scale = torch_npu.npu_grouped_matmul_swiglu_quant_v2(
+                    x, [weight], [weight_scale], x_scale, group_list,
+                    dequant_mode=mode, quant_mode=mode, quant_dtype=quant_dtype,
+                    x_dtype=hif4 if hif4_input else None, weight_dtype=hif4, weight_scale_dtype=hif4_scale,
+                    x_scale_dtype=hif4_scale if hif4_input else torch_npu.float8_e8m0fnu)
+                output_n = n // 2
+                self.assertEqual(output.shape, (tokens, output_n // packing))
+                self.assertEqual(output.dtype, x_dtype)
+                self.assertEqual(output_scale.shape, (tokens, math.ceil(output_n / block_size), scale_tail))
+                self.assertEqual(output_scale.dtype, scale_dtype)
+
     def _assert_npu_grouped_matmul_swiglu_quant_v2_ascend950_mxfp4_shape(
             self, case_name, e, m, k, n, output_tensor_dtype, group_list_type,
             expected_output_shape, expected_output_scale_shape):
@@ -4905,9 +5059,6 @@ class TestGroupedMatmulSwigluQuantV2(TestCase):
             "float8_e4m3fn": 24,
             "float4_e2m1": torch_npu.float4_e2m1fn_x2,
         }
-        # Without native torch FP4, public FP4 output is represented as packed uint8.
-        if output_tensor_dtype == "float4_e2m1" and not hasattr(torch, "float4_e2m1fn_x2"):
-            expected_output_shape = (expected_output_shape[0], expected_output_shape[1] // 2)
         x = torch.empty((m, k), dtype=torch.uint8)
         weight = torch.empty((e, k, n), dtype=torch.uint8)
         weight_scale = torch.empty((e, math.ceil(k / 64), n, 2), dtype=torch.uint8)
@@ -4934,9 +5085,9 @@ class TestGroupedMatmulSwigluQuantV2(TestCase):
             cases = [
                 ("fp8_e4m3fn_unaligned_shape", 2, 1775, 980, 4352, "float8_e4m3fn", 0, (1775, 2176), (1775, 34, 2)),
                 ("fp8_e5m2_large_n", 4, 2048, 1024, 7168, "float8_e5m2", 0, (2048, 3584), (2048, 56, 2)),
-                ("fp4_e2m1_grouped_shape", 4, 534, 130, 3200, "float4_e2m1", 1, (534, 1600), (534, 25, 2)),
-                ("fp4_e2m1_large_n", 16, 2048, 128, 7168, "float4_e2m1", 1, (2048, 3584), (2048, 56, 2)),
-                ("fp4_e2m1_large_shape", 4, 7168, 4096, 4096, "float4_e2m1", 1, (7168, 2048), (7168, 32, 2)),
+                ("fp4_e2m1_grouped_shape", 4, 534, 130, 3200, "float4_e2m1", 1, (534, 800), (534, 25, 2)),
+                ("fp4_e2m1_large_n", 16, 2048, 128, 7168, "float4_e2m1", 1, (2048, 1792), (2048, 56, 2)),
+                ("fp4_e2m1_large_shape", 4, 7168, 4096, 4096, "float4_e2m1", 1, (7168, 1024), (7168, 32, 2)),
             ]
             for case in cases:
                 self._assert_npu_grouped_matmul_swiglu_quant_v2_ascend950_mxfp4_shape(*case)
@@ -4975,6 +5126,49 @@ class TestQuantGroupedMatmulInplaceAdd(TestCase):
 
             with self.assertRaisesRegex(RuntimeError, r"y must be contiguous\."):
                 torch_npu.npu_add_quant_gmm_(y, x1, x2, x2_scale, group_list)
+
+    @unittest.skipUnless(hasattr(torch_npu, "hifloat4_x2"), "Requires TorchNPU HiF4 dtype")
+    def test_npu_quant_grouped_matmul_inplace_add_hifloat4_meta(self):
+        with FakeTensorMode():
+            expert_num, m, k, n = 2, 16, 32, 24
+            y = torch.zeros((expert_num, m, n), dtype=torch.float32).npu()
+            x1 = torch.randint(-128, 127, (k, m // 2), dtype=torch.int8).npu()
+            x2 = torch.randint(-128, 127, (k, n // 2), dtype=torch.int8).npu()
+            x2_scale = torch.randint(0, 255, (1, n, 1), dtype=torch.int32).npu()
+            x1_scale = torch.randint(0, 255, (1, m, 1), dtype=torch.int32).npu()
+            group_list = torch.tensor([m // 2, m], dtype=torch.int64).npu()
+
+            result = torch_npu.npu_add_quant_gmm_(
+                y, x1, x2, x2_scale, group_list, x1_scale=x1_scale,
+                x1_dtype=torch_npu.hifloat4_x2, x2_dtype=torch_npu.hifloat4_x2,
+                x1_scale_dtype=torch_npu.hifloat4_scale,
+                x2_scale_dtype=torch_npu.hifloat4_scale,
+            )
+
+            self.assertEqual(result.shape, y.shape)
+            self.assertEqual(result.dtype, y.dtype)
+
+    @unittest.skipUnless(hasattr(torch_npu, "hifloat4_x2"), "Requires TorchNPU HiF4 dtype")
+    def test_npu_quant_grouped_matmul_inplace_add_float8_e4m3_hifloat4_meta(self):
+        with FakeTensorMode():
+            expert_num, m, k, n = 2, 16, 32, 24
+            y = torch.zeros((expert_num, m, n), dtype=torch.float32).npu()
+            x1 = torch.randint(-128, 127, (k, m), dtype=torch.float8_e4m3fn).npu()
+            x2 = torch.randint(-128, 127, (k, n // 2), dtype=torch.int8).npu()
+            x2_scale = torch.randint(-128, 127, (1, n, 1), dtype=torch.float8_e8m0fnu).npu()
+            x1_scale = torch.randint(-128, 127, (1, m, 1), dtype=torch.float8_e8m0fnu).npu()
+            group_list = torch.tensor([m // 2, m], dtype=torch.int64).npu()
+
+            result = torch_npu.npu_add_quant_gmm_(
+                y, x1, x2, x2_scale, group_list, x1_scale=x1_scale,
+                x1_dtype=torch_npu.float8_e4m3fn,
+                x2_dtype=torch_npu.hifloat4_x2,
+                x1_scale_dtype=torch_npu.float8_e8m0fnu,
+                x2_scale_dtype=torch_npu.float8_e8m0fnu,
+            )
+
+            self.assertEqual(result.shape, y.shape)
+            self.assertEqual(result.dtype, y.dtype)
 
     def test_npu_quant_grouped_matmul_inplace_add_meta_0(self):
         with FakeTensorMode():
