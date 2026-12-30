@@ -138,6 +138,9 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
 
     ```python
@@ -204,3 +207,4 @@ torch_npu.npu_dynamic_mx_quant(input, *, axis=-1, round_mode="rint", dst_type=to
     )
     # y: uint8, shape (2, 9); mxscale: E4M3FN原始位，以uint8返回，shape (2, 1, 2)。
     ```
+<!-- end id2 -->

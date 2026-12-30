@@ -100,6 +100,9 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
 
     ```python
@@ -162,3 +165,4 @@ torch_npu.npu_dynamic_block_mx_quant(input, *, round_mode="rint", dst_type=torch
     if __name__ == "__main__":
         dynamic_block_mx_quant_test(torch.bfloat16, "rint", torch_npu.float4_e2m1fn_x2, 0, 0.0)
     ```
+<!-- end id2 -->

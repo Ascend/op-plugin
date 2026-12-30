@@ -81,6 +81,9 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
 
     ```python
@@ -127,3 +130,4 @@ torch_npu.npu_dynamic_dual_level_mx_quant(input, *, smooth_scale=None, round_mod
     if __name__ == "__main__":
         dynamic_dual_level_mx_quant_test()
     ```
+<!-- end id2 -->

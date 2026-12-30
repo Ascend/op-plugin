@@ -138,7 +138,8 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
     print(quant_scale)
     ```
 
-  - 输出为`torch_npu.float4_e2m1fn_x2`类型
+  <!-- npu="950" id2 -->
+  - 输出为`torch_npu.float4_e2m1fn_x2`类型（适用于<term>Ascend 950PR&950DT系列产品</term>）
 
     ```python
     import torch
@@ -156,6 +157,7 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
     print(out.cpu())
     print(quant_scale.cpu())
     ```
+  <!-- end id2 -->
 
 - 图模式调用
 
@@ -190,7 +192,8 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
     print(quant_scale)
     ```
 
-  - 输出为`torch_npu.float4_e2m1fn_x2`类型
+  <!-- npu="950" id3 -->
+  - 输出为`torch_npu.float4_e2m1fn_x2`类型（适用于<term>Ascend 950PR&950DT系列产品</term>）
 
     ```python
     import torch
@@ -221,3 +224,4 @@ torch_npu.npu_kronecker_quant(x, kronecker_p1, kronecker_p2, clip_ratio=None, ds
     print(out.cpu())
     print(quant_scale.cpu())
     ```
+  <!-- end id3 -->

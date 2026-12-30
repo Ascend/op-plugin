@@ -139,6 +139,9 @@ torch_npu.npu_rms_norm_dynamic_mx_quant(x, gamma, *, beta=None, epsilon=1e-06, s
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
 
     ```python
@@ -184,3 +187,4 @@ torch_npu.npu_rms_norm_dynamic_mx_quant(x, gamma, *, beta=None, epsilon=1e-06, s
     print(f"mxscale dtype = {mxscale.dtype}, mxscale shape = {mxscale.shape}")
     print(f"rstd dtype = {rstd.dtype}, rstd shape = {rstd.shape}")
     ```
+<!-- end id2 -->

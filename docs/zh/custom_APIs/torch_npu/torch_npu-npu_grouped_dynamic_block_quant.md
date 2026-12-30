@@ -52,6 +52,9 @@ torch_npu.npu_grouped_dynamic_block_quant(input, group_list, *, min_scale=0.0, r
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
 
     ```python
@@ -109,3 +112,4 @@ torch_npu.npu_grouped_dynamic_block_quant(input, group_list, *, min_scale=0.0, r
     if __name__ == "__main__":
         grouped_dynamic_block_quant_test(torch.float16, torch.float8_e5m2)
     ```
+<!-- end id2 -->

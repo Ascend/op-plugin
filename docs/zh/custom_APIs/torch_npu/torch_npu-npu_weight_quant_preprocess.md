@@ -152,6 +152,9 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - MM_MX_A8W4数据流场景
 
   ```python
@@ -487,3 +490,4 @@ torch_npu.npu_weight_quant_preprocess(weight, weight_scale, x_dtype, weight_dtyp
       y_scale=y_scale, group_sizes=[0, 0, k_group_size], output_dtype=torch.float16
   )
   ```
+<!-- end id2 -->

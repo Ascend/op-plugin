@@ -333,6 +333,9 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 - 单算子模式调用
   - prefill场景：
 
@@ -810,4 +813,4 @@ torch_npu.npu_fused_causal_conv1d(x, weight, conv_states, *, query_start_loc=Non
                         cache_indices, num_computed_tokens, num_accepted_tokens)
     print(f"output shape: {out.shape}")
     ```
-    
+<!-- end id2 -->

@@ -56,6 +56,9 @@ torch_npu.npu_dual_level_quant_matmul(x1, x2, x1_level0_scale, x2_level0_scale, 
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950PR&950DT系列产品</term>。
+
 单算子模式调用
 
 ```python
@@ -94,3 +97,4 @@ def main():
 if __name__ == '__main__':
     main()
 ```
+<!-- end id2 -->

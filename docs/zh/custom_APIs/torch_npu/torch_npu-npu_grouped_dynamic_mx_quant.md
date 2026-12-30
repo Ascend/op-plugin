@@ -151,6 +151,9 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
 
 ## 调用示例
 
+<!-- npu="950" id2 -->
+以下示例适用于<term>Ascend 950DT系列产品</term>。
+
 - 单算子模式调用，float8量化（`scale_alg`使用默认值0）
 
     ```python
@@ -248,3 +251,4 @@ torch_npu.npu_grouped_dynamic_mx_quant(x, group_index, *, round_mode="rint", dst
              [  0,   0],
              [  0,   0]]], device='npu:0', dtype=torch.uint8)
     ```
+<!-- end id2 -->
