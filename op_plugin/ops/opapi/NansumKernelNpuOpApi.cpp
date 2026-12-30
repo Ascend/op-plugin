@@ -43,6 +43,11 @@ at::Tensor& nansum_out(
     bool keepdim,
     c10::optional<c10::ScalarType> dtype,
     at::Tensor& out) {
+  // For integral types, use existing sum as integral types don't have `Nan`.
+  if (c10::isIntegralType(self.scalar_type(), /*includeBool=*/true)) {
+    return at::sum_out(out, self, dim, keepdim, dtype);
+  }
+
   at::IntArrayRef dimArray;
   c10::SmallVector<int64_t, N> dimlist;
   if (dim.has_value()) {
@@ -74,9 +79,10 @@ at::Tensor nansum(
     at::OptionalIntArrayRef dim,
     bool keepdim,
     c10::optional<c10::ScalarType> dtype) {
-  // create result tensor with int64 if dtype has no value and self is integral
-  c10::ScalarType promoteInteSelf = isIntegralType(self.scalar_type(), true) ? at::kLong : self.scalar_type();
-  c10::ScalarType dstType = dtype.has_value() ? dtype.value() : promoteInteSelf;
+  if (c10::isIntegralType(self.scalar_type(), /*includeBool=*/true)) {
+    return at::sum(self, dim, keepdim, dtype);
+  }
+  c10::ScalarType dstType = dtype.has_value() ? dtype.value() : self.scalar_type();
   at::IntArrayRef dimArray;
   c10::SmallVector<int64_t, N> dimlist;
   if (dim.has_value()) {
