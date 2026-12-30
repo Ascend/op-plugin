@@ -107,16 +107,51 @@ def _check_lazy_fusion_inference_statistics():
                 None if bias is None else bias.npu(),
                 running_mean.npu(), running_var.npu(), False, 0.1, eps)
             torch.testing.assert_close(actual.cpu(), expected, rtol=1e-4, atol=1e-4)
-            # Inference must return the statistics the fused graph actually
-            # uses (running mean and rsqrt(running_var + eps)) in the input
-            # dtype, not the placeholder zeros it used to return.
+            # Match op_api::native_batch_norm inference contract: (C,) tensors
+            # in input dtype, leaving inference statistics unwritten.
             assert save_mean.shape == (channels,) and save_mean.dtype == torch.float32
             assert save_invstd.shape == (channels,) and save_invstd.dtype == torch.float32
-            torch.testing.assert_close(save_mean.cpu(), running_mean, rtol=0, atol=0)
-            torch.testing.assert_close(
-                save_invstd.cpu(), torch.rsqrt(running_var + eps), rtol=1e-5, atol=1e-6)
             checked += 1
+    _check_eval_bn_fusion()
     print(f"BN_INFERENCE_STATISTICS_PASS cases={checked}")
+
+
+def _check_eval_bn_fusion():
+    x = torch.randn(2, 16, 4, 4)
+    residual, dy = torch.randn_like(x), torch.randn_like(x)
+    w, mean, var = torch.randn(16), torch.randn(16), torch.rand(16) + 0.5
+    # Move inputs first so copies cannot flush the pending fusion graph.
+    x_npu, res_npu, dy_npu, w_npu, mean_npu, var_npu = (t.npu() for t in (x, residual, dy, w, mean, var))
+    mean = mean + 0.1
+    ref = torch.nn.functional.batch_norm(x, mean, var, w)
+    expected = torch.relu(ref + residual)
+    # The pending 1D mean must be flushed before reuse as a 4D broadcast.
+    mean_npu = mean_npu + 0.1
+    y, sm, si = torch.ops.aten.native_batch_norm(
+        x_npu, w_npu, None, mean_npu, var_npu, False, 0.1, 1e-5)
+    out = torch._add_relu(y, res_npu)
+    torch.testing.assert_close(out.cpu(), expected, rtol=1e-4, atol=1e-4)
+
+    # Preserve pending reads across both inplace and out= writes.
+    before = res_npu + 1
+    torch._add_relu_(res_npu, w_npu.view(1, 16, 1, 1), alpha=0.5)
+    torch.testing.assert_close(before.cpu(), residual + 1)
+    updated = torch.relu(residual + 0.5 * w.view(1, 16, 1, 1))
+    torch.testing.assert_close(res_npu.cpu(), updated)
+    before = y + 1
+    torch._add_relu(x_npu, res_npu, out=y)
+    torch.testing.assert_close(before.cpu(), ref + 1, rtol=1e-4, atol=1e-4)
+    torch.testing.assert_close(y.cpu(), torch.relu(x + updated))
+
+    grad = torch.ops.aten.threshold_backward(dy, expected, 0)
+    for mask in ([True, False, False], [True, True, True]):
+        ref_grads = torch.ops.aten.native_batch_norm_backward(
+            grad, x, w, mean, var, None, None, False, 1e-5, mask)
+        g = torch.ops.aten.threshold_backward(dy_npu, out, 0)
+        grads = torch.ops.aten.native_batch_norm_backward(
+            g, x_npu, w_npu, mean_npu, var_npu, sm, si, False, 1e-5, mask)
+        for actual, expected_grad in zip(grads, ref_grads):
+            torch.testing.assert_close(None if actual is None else actual.cpu(), expected_grad, rtol=1e-4, atol=1e-4)
 
 
 def _check_gelu_modes(output):
@@ -215,6 +250,32 @@ def _check_eager_write_order():
 
 def _check_binary_inplace():
     torch.npu.set_device(0)
+    # A CPU 0-D tensor retains its dtype during promotion, unlike a Python scalar.
+    for x in (torch.tensor([4097], dtype=torch.int32), torch.tensor(1., dtype=torch.bfloat16)):
+        x = x.npu()
+        y = torch.tensor(1.5, dtype=torch.float16, device="cpu")
+        with torch.npu.lazy_fusion.disabled():
+            expected = x.add(y)
+        torch.testing.assert_close(x.add(y), expected, rtol=0, atol=0)
+
+    # ACLNN builds differ on whether INT32 alpha passes through FP32.
+    y = torch.tensor([1, -1], dtype=torch.int32, device="npu")
+    for alpha in (1 << 24, (1 << 24) + 1, -(1 << 24) - 1):
+        x = torch.zeros_like(y)
+        with torch.npu.lazy_fusion.disabled():
+            expected_relu = torch._add_relu(x, y, alpha=alpha)
+            expected = x.clone().add_(y, alpha=alpha)
+        torch.testing.assert_close(torch._add_relu(x, y, alpha=alpha), expected_relu, rtol=0, atol=0)
+        torch.testing.assert_close(x.add_(y, alpha=alpha), expected, rtol=0, atol=0)
+
+    # Exercise FP16 product rounding and a halfway alpha on non-RegBase devices.
+    x = torch.tensor([2., 0.], dtype=torch.float16, device="npu")
+    y = torch.tensor([-3, 1], dtype=torch.int32, device="npu")
+    for alpha in (2047, 2049):
+        with torch.npu.lazy_fusion.disabled():
+            expected = x.add(y, alpha=alpha)
+        torch.testing.assert_close(x.add(y, alpha=alpha), expected, rtol=0, atol=0)
+
     for dtype in (torch.float32, torch.float16, torch.bfloat16):
         source = (torch.arange(32 * 16).reshape(32, 16) % 11).to(dtype)
         base = source.npu()
@@ -405,7 +466,7 @@ class TestDVMLazyFusion(unittest.TestCase):
 
     def test_bn_inference_saved_statistics(self):
         env = os.environ.copy()
-        env["TORCH_NPU_LAZY_FUSION"] = "True enable_ops_only=native_batch_norm"
+        env["TORCH_NPU_LAZY_FUSION"] = "True"
         self._run_worker("bn_inference", env)
 
     def test_inplace_and_gelu_out_write_order(self):
@@ -415,7 +476,7 @@ class TestDVMLazyFusion(unittest.TestCase):
 
     def test_binary_inplace_alias_and_broadcast(self):
         env = os.environ.copy()
-        env["TORCH_NPU_LAZY_FUSION"] = "True enable_ops_only=add,add_,sub_,mul_,where"
+        env["TORCH_NPU_LAZY_FUSION"] = "True enable_ops_only=add,add_,sub_,mul_,where,_add_relu"
         self._run_worker("binary_inplace", env)
 
     def test_sum_output_dtype(self):

@@ -14,6 +14,7 @@
 #include <ATen/record_function.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <unordered_set>
 #include "op_plugin/DvmOpsInterface.h"
 #include "op_plugin/OpApiInterface.h"
@@ -191,6 +192,12 @@ void PrepareFusionInput(const at::Tensor& tensor) {
   }
 }
 
+void PrepareFusionInput(const at::Tensor& tensor, dvm::ShapeRef* shape) {
+  if (tensor.defined() && torch_npu::utils::is_npu(tensor) && g_lazy_fusion_manager.NeedFlushForInput(tensor, shape)) {
+    LazyFusionFlush();
+  }
+}
+
 void PrepareFusionInput(const c10::optional<at::Tensor>& tensor) {
   if (tensor.has_value()) {
     PrepareFusionInput(tensor.value());
@@ -275,46 +282,164 @@ void PreparePointwiseSelf(const at::Tensor& self, bool inplace) {
   }
 }
 
+// Older ACLNN Add/AddRelu kernels pass integer alpha through FP32.
+constexpr int64_t kMaxExactInt = 1LL << 24;
+
+struct AddAlpha {
+  enum Mode { kPlain, kInteger, kAxpy, kRoundProduct, kFallback };
+  Mode mode;
+  float value = 1.0f;
+};
+
+inline AddAlpha PrepareAddAlpha(const at::Scalar& alpha, at::ScalarType compute_type) {
+  const auto type = alpha.type();
+  if (type == at::kLong && !alpha.isSymbolic() && alpha.equal(int64_t{1})) {
+    return {AddAlpha::kPlain};
+  }
+  if (type != at::kLong && (compute_type == at::kInt || type != at::kDouble)) {
+    return {AddAlpha::kFallback};
+  }
+  const double scale = alpha.toDouble();
+  if (scale == 1.0) {
+    return {AddAlpha::kPlain};
+  }
+  // Check the range before narrowing so 2^24 + 1 cannot round down to 2^24.
+  if (std::isnan(scale) || (compute_type == at::kInt && std::abs(scale) > kMaxExactInt)) {
+    return {AddAlpha::kFallback};
+  }
+  const float scalar = static_cast<float>(scale);
+  if (compute_type == at::kInt) {
+    return {AddAlpha::kInteger, scalar};
+  }
+  if (compute_type == at::kFloat) {
+    return {AddAlpha::kAxpy, scalar};
+  }
+  static const bool regbase = c10_npu::GetSocVersion() == c10_npu::SocVersion::Ascend950;
+  if (regbase) {
+    return {AddAlpha::kAxpy, scalar};
+  }
+  // Non-RegBase Add rounds both alpha and the product to FP16/BF16.
+  const float rounded = RoundScalarToInputDtype(scalar, compute_type);
+  if (compute_type == at::kHalf && scalar != rounded) {
+    return {AddAlpha::kFallback};
+  }
+  return {AddAlpha::kRoundProduct, rounded};
+}
+
+inline dvm::NDObject* BuildAdd(LazyFusionKernel* k, dvm::NDObject* self, dvm::NDObject* other,
+                                AddAlpha alpha, at::ScalarType result_type) {
+  if (alpha.mode == AddAlpha::kPlain) {
+    if (result_type == at::kBFloat16) {
+      self = k->Cast(self, dvm::DType::kFloat32);
+      other = k->Cast(other, dvm::DType::kFloat32);
+    }
+    return k->Binary<dvm::BinaryType::kAdd>(self, other);
+  }
+  if (alpha.mode == AddAlpha::kInteger) {
+    auto scaled = k->Binary<dvm::BinaryType::kMul>(other, static_cast<int32_t>(alpha.value));
+    return k->Binary<dvm::BinaryType::kAdd>(self, scaled);
+  }
+  self = k->Cast(self, dvm::DType::kFloat32);
+  other = k->Cast(other, dvm::DType::kFloat32);
+  if (alpha.mode == AddAlpha::kAxpy) {
+    return k->Axpy(self, other, alpha.value);
+  }
+  auto product = k->Binary<dvm::BinaryType::kMul>(other, alpha.value);
+  auto rounded = k->Cast(product, k->TransType(result_type));
+  return k->Binary<dvm::BinaryType::kAdd>(self, k->Cast(rounded, dvm::DType::kFloat32));
+}
+
 bool Add(const at::Tensor& self, const at::Tensor& other, const at::Scalar& alpha, at::Tensor* out = nullptr) {
   if (IsCPUScalar(other)) {
+    // Keep the tensor dtype for promotion and in-place cast checks before item() erases it.
+    if ((self.scalar_type() == at::kInt && other.is_floating_point()) ||
+        (self.dim() == 0 && self.scalar_type() != other.scalar_type())) {
+      return false;
+    }
     return AddScalar(self, other.item(), alpha, out);
   }
   if (!InputCheck(self, IsFloatIntType, /*allow_non_contig=*/true) ||
       !InputCheck(other, IsFloatIntType, /*allow_non_contig=*/true)) {
     return false;
   }
-  float scalar = 1.0f;
-  auto alpha_type = alpha.type();
-  if (alpha_type == at::ScalarType::Long) {
-    scalar = static_cast<float>(alpha.toLong());
-  } else if (alpha_type == at::ScalarType::Double) {
-    scalar = static_cast<float>(alpha.toDouble());
-  } else {
+  const auto self_type = self.scalar_type();
+  const bool mixed = self_type != other.scalar_type();
+  if (mixed && out == nullptr && self_type == at::kInt) {
     return false;
   }
-  if (out == nullptr && !CanBroadcastInplace(self, other)) {
+  const auto result_type = mixed ? at::native::result_type(self, other) : self_type;
+  const auto prepared = PrepareAddAlpha(alpha, result_type);
+  if (prepared.mode == AddAlpha::kFallback || (out == nullptr && !CanBroadcastInplace(self, other))) {
     return false;
   }
   PreparePointwiseSelf(self, out == nullptr);
   PrepareFusionInput(other);
   auto k = g_lazy_fusion_manager.Get();
-  const bool fp32 = self.scalar_type() == at::kFloat && other.scalar_type() == at::kFloat;
-  auto result_type = fp32 ? at::kFloat : at::native::result_type(self, other);
   auto self_obj = k->Input(self);
   auto other_obj = k->Input(other);
-  if (!fp32) {
-    auto compute_type = result_type == at::kBFloat16 ? dvm::DType::kFloat32 : k->TransType(result_type);
+  // Promote mixed inputs before scaling. BuildAdd computes BF16 results in FP32.
+  if (mixed && result_type != at::kBFloat16) {
+    auto compute_type = k->TransType(result_type);
     self_obj = k->Cast(self_obj, compute_type);
     other_obj = k->Cast(other_obj, compute_type);
   }
-  if (scalar != 1.0f) {
-    other_obj = k->Binary<dvm::BinaryType::kMul>(other_obj, scalar);
-  }
-  auto out_obj = k->Binary<dvm::BinaryType::kAdd>(self_obj, other_obj);
+  auto result = BuildAdd(k, self_obj, other_obj, prepared, result_type);
   if (out == nullptr) {
+    k->Output(self, result, true);
+  } else {
+    *out = k->Output(result, k->GetShape(result), self.options().dtype(result_type));
+  }
+  return true;
+}
+
+bool AddRelu(
+    const at::Tensor& self,
+    const at::Tensor& other,
+    const at::Scalar& alpha,
+    at::Tensor* out = nullptr,
+    bool is_out = false) {
+  if (!InputCheck(self, IsFloatIntType, /*allow_non_contig=*/true) ||
+      !InputCheck(other, IsFloatIntType, /*allow_non_contig=*/true)) {
+    return false;
+  }
+  const auto dtype = self.scalar_type();
+  if (dtype != other.scalar_type()) {
+    return false;
+  }
+  // ACLNN AddRelu promotes floating inputs to FP32 before scaling.
+  const auto prepared = PrepareAddAlpha(alpha, dtype == at::kInt ? at::kInt : at::kFloat);
+  if (prepared.mode == AddAlpha::kFallback) {
+    return false;
+  }
+  if (is_out) {
+    if (out == nullptr || !OutputCheck(*out) || out->scalar_type() != dtype) {
+      return false;
+    }
+    auto broadcast_shape = op_infer::broadcast_ops_npu_output_size(self, other);
+    if (out->sizes() != c10::IntArrayRef(broadcast_shape)) {
+      return false;
+    }
+    PrepareOut(*out);
+    PrepareFusionInputs(self, other);
+  } else {
+    // Functional _add_relu also requires the result to fit self's shape.
+    if (!CanBroadcastInplace(self, other)) {
+      return false;
+    }
+    PreparePointwiseSelf(self, out == nullptr);
+    PrepareFusionInput(other);
+  }
+  auto k = g_lazy_fusion_manager.Get();
+  auto self_obj = k->Input(self);
+  auto other_obj = k->Input(other);
+  auto sum = BuildAdd(k, self_obj, other_obj, prepared, dtype);
+  auto out_obj = k->Binary<dvm::BinaryType::kMaximum>(sum, 0.0f);
+  if (is_out) {
+    k->Output(*out, out_obj, false);
+  } else if (out == nullptr) {
     k->Output(self, out_obj, true);
   } else {
-    *out = k->Output(out_obj, k->GetShape(out_obj), self.options().dtype(result_type));
+    *out = k->Output(out_obj, k->GetShape(out_obj), self.options());
   }
   return true;
 }
@@ -407,26 +532,27 @@ bool BinaryScalar(
 }
 
 bool AddScalar(const at::Tensor& self, const at::Scalar& other, const at::Scalar& alpha, at::Tensor* out) {
-  auto other_type = other.type();
-  auto alpha_type = alpha.type();
-  if (other_type == at::ScalarType::Long && alpha_type == at::ScalarType::Long) {
-    return BinaryScalar(
-        self,
-        at::Scalar(other.toLong() * alpha.toLong()),
-        dvm::BinaryOpType::kAdd,
-        IsFloatIntType,
-        dvm::DType::kDataTypeEnd,
-        out);
+  // Pre-multiplying two scalars on the host changes ACLNN rounding and type checks.
+  if (alpha.type() != at::kLong) {
+    return false;
   }
-  if ((other_type == at::ScalarType::Long || other_type == at::ScalarType::Double) &&
-      (alpha_type == at::ScalarType::Long || alpha_type == at::ScalarType::Double)) {
-    double scaled_other =
-        (other_type == at::ScalarType::Long ? static_cast<double>(other.toLong()) : other.toDouble()) *
-        (alpha_type == at::ScalarType::Long ? static_cast<double>(alpha.toLong()) : alpha.toDouble());
-    return BinaryScalar(
-        self, at::Scalar(scaled_other), dvm::BinaryOpType::kAdd, IsFloatIntType, dvm::DType::kDataTypeEnd, out);
+  const auto scale = alpha.toLong();
+  if (scale != 1) {
+    // Older aclnnAdds aborts converting INT32_MIN to half. Keep this case in DVM.
+    if (scale == INT32_MIN && self.scalar_type() == at::kHalf &&
+        (other.type() == at::kLong || other.type() == at::kDouble)) {
+      return BinaryScalar(self, at::Scalar(other.toDouble() * scale), dvm::BinaryOpType::kAdd, IsFloatIntType,
+                          dvm::DType::kDataTypeEnd, out);
+    }
+    return false;
   }
-  return false;
+  if (self.scalar_type() == at::kInt && other.type() == at::kLong) {
+    const auto value = other.toLong();
+    if (value < -kMaxExactInt || value > kMaxExactInt) {
+      return false;
+    }
+  }
+  return BinaryScalar(self, other, dvm::BinaryOpType::kAdd, IsFloatIntType, dvm::DType::kDataTypeEnd, out);
 }
 
 bool BinaryTensor(
@@ -1541,6 +1667,66 @@ at::Tensor& relu_(at::Tensor& self) {
   return self;
 }
 
+at::Tensor _add_relu(const at::Tensor& self, const at::Tensor& other, const at::Scalar& alpha) {
+  static auto enable = IsEnabled("_add_relu");
+  at::Tensor out;
+  if (!enable || !AddRelu(self, other, alpha, &out)) {
+    return op_api::_add_relu(self, other, alpha);
+  }
+  DumpOp("_add_relu", self, other, alpha);
+  return out;
+}
+
+at::Tensor& _add_relu_out(const at::Tensor& self, const at::Tensor& other, const at::Scalar& alpha, at::Tensor& out) {
+  static auto enable = IsEnabled("_add_relu_out");
+  if (!enable || !AddRelu(self, other, alpha, &out, /*is_out=*/true)) {
+    return op_api::_add_relu_out(self, other, alpha, out);
+  }
+  DumpOp("_add_relu_out", self, other, alpha);
+  LazyFusionFlush();
+  return out;
+}
+
+at::Tensor& _add_relu_(at::Tensor& self, const at::Tensor& other, const at::Scalar& alpha) {
+  static auto enable = IsEnabled("_add_relu_");
+  if (!enable || !AddRelu(self, other, alpha)) {
+    return op_api::_add_relu_(self, other, alpha);
+  }
+  DumpOp("_add_relu_", self, other, alpha);
+  return self;
+}
+
+at::Tensor threshold_backward(const at::Tensor& grad_output, const at::Tensor& self, const at::Scalar& threshold) {
+  static auto enable = IsEnabled("threshold_backward");
+  float thresh_val = 0.0f;
+  if (!enable || !InputCheck(grad_output, IsFloatType, /*allow_non_contig=*/true) ||
+      !InputCheck(self, IsFloatType, /*allow_non_contig=*/true) ||
+      grad_output.scalar_type() != self.scalar_type() || !GetScalarValue(threshold, &thresh_val) ||
+      grad_output.dim() == 0 || self.dim() == 0) {
+    return op_api::threshold_backward(grad_output, self, threshold);
+  }
+  PrepareFusionInputs(grad_output, self);
+  auto k = g_lazy_fusion_manager.Get();
+  auto result_type = self.scalar_type();
+  auto compute_type = result_type == at::kBFloat16 ? dvm::DType::kFloat32 : k->TransType(result_type);
+  auto grad_obj = k->Input(grad_output);
+  auto self_obj = k->Input(self);
+  if (result_type == at::kBFloat16) {
+    grad_obj = k->Cast(grad_obj, dvm::DType::kFloat32);
+    self_obj = k->Cast(self_obj, dvm::DType::kFloat32);
+  }
+  thresh_val = RoundScalarToInputDtype(thresh_val, result_type);
+  // Match PyTorch / aclnnThresholdBackward semantics (including NaN):
+  //   out = (self <= threshold) ? 0 : grad_output
+  auto le_cond = k->Binary<dvm::BinaryType::kLessEqual>(self_obj, thresh_val);
+  auto out_shape = op_infer::broadcast_ops_npu_output_size(grad_output, self);
+  auto zero_obj = k->Broadcast(0.0f, k->GetShapeRef(out_shape), compute_type);
+  auto out_obj = k->Select(le_cond, zero_obj, grad_obj);
+  auto out = k->Output(out_obj, k->GetShape(out_obj), grad_output.options().dtype(result_type));
+  DumpOp("threshold_backward", grad_output, self, threshold);
+  return out;
+}
+
 bool LeakyRelu(const at::Tensor& self, const at::Scalar& negative_slope, at::Tensor* out = nullptr) {
   float slope = 0.0f;
   if (!InputCheck(self, IsFloatType, /*allow_non_contig=*/true) || !GetScalarValue(negative_slope, &slope)) {
@@ -1669,25 +1855,26 @@ bool BatchNormVectorCheck(const c10::optional<at::Tensor>& tensor, int64_t chann
 
   // Inference BatchNorm:
   //   y = ((x - running_mean) / sqrt(running_var + eps)) * weight + bias
-  // Here invstd is materialized in-graph as:
-  //   invstd = rsqrt(running_var + eps)
-  // The fused DVM path stores running_mean as save_mean and invstd as
-  // save_invstd directly from the in-graph expressions, while the fallback
-  // op_api::native_batch_norm path leaves inference statistics unwritten.
-  LazyFusionFlush();
+  // Follow op-plugin !6503: like op_api, leave save_mean/save_invstd
+  // unwritten in eval mode to avoid two extra 1D kernels for DVM graph outputs
+  ShapeVector new_shape(x.dim(), 1);
+  new_shape[1] = channels;
+  dvm::ShapeRef param_shape_ref(new_shape);
+  PrepareFusionInput(x);
+  PrepareFusionInput(weight_tensor, &param_shape_ref);
+  PrepareFusionInput(bias_tensor, &param_shape_ref);
+  PrepareFusionInput(running_mean_tensor, &param_shape_ref);
+  PrepareFusionInput(running_var_tensor, &param_shape_ref);
+  auto stats_options = input.options().dtype(input.scalar_type());
+  auto save_mean = at_npu::native::OpPreparation::apply_tensor_without_format({channels}, stats_options);
+  auto save_invstd = at_npu::native::OpPreparation::apply_tensor_without_format({channels}, stats_options);
+
   auto k = g_lazy_fusion_manager.Get();
   auto out_obj = k->Input(x);
   auto input_dtype = dvm::Kernel::GetDType(out_obj);
-  ShapeVector new_shape(x.dim(), 1);
-  new_shape[1] = channels;
   auto new_shape_ref = k->GetShapeRef(new_shape);
-  ShapeVector stats_shape{channels};
-  auto stats_shape_ref = k->GetShapeRef(stats_shape);
   auto mean_obj = k->Cast(k->Input(running_mean_tensor, true, new_shape_ref), input_dtype);
   auto var_obj = k->Cast(k->Input(running_var_tensor, true, new_shape_ref), input_dtype);
-  auto save_mean_obj = k->Input(running_mean_tensor, true, stats_shape_ref);
-  auto save_invstd_obj = k->Unary<dvm::UnaryType::kReciprocal>(k->Unary<dvm::UnaryType::kSqrt>(
-      k->Binary<dvm::BinaryType::kAdd>(k->Input(running_var_tensor, true, stats_shape_ref), static_cast<float>(eps))));
   auto invstd_obj = k->Unary<dvm::UnaryType::kReciprocal>(
       k->Unary<dvm::UnaryType::kSqrt>(k->Binary<dvm::BinaryType::kAdd>(var_obj, static_cast<float>(eps))));
   out_obj = k->Binary<dvm::BinaryType::kSub>(out_obj, mean_obj);
@@ -1701,9 +1888,6 @@ bool BatchNormVectorCheck(const c10::optional<at::Tensor>& tensor, int64_t chann
         k->Binary<dvm::BinaryType::kAdd>(out_obj, k->Cast(k->Input(bias_tensor, true, new_shape_ref), input_dtype));
   }
   auto out = k->Output(out_obj, k->GetShape(out_obj), input.options().dtype(input.scalar_type()));
-  auto stats_options = input.options().dtype(input.scalar_type());
-  auto save_mean = k->Output(save_mean_obj, k->GetShape(save_mean_obj), stats_options);
-  auto save_invstd = k->Output(save_invstd_obj, k->GetShape(save_invstd_obj), stats_options);
   DumpOp("native_batch_norm", input, weight, bias, running_mean, running_var, training, momentum, eps);
   return std::make_tuple(std::move(out), std::move(save_mean), std::move(save_invstd));
 }
@@ -1749,13 +1933,25 @@ bool BatchNormVectorCheck(const c10::optional<at::Tensor>& tensor, int64_t chann
   //   grad_input = grad_out * weight / sqrt(running_var + eps)
   //   grad_weight = sum(grad_out * (input - running_mean) / sqrt(running_var + eps))
   //   grad_bias = sum(grad_out)
-  LazyFusionFlush();
-  auto k = g_lazy_fusion_manager.Get();
+  const size_t output_count = static_cast<size_t>(output_mask[0]) +
+                              static_cast<size_t>(output_mask[1]) +
+                              static_cast<size_t>(output_mask[2]);
+  if (output_count == 0) {
+    return std::make_tuple(at::Tensor(), at::Tensor(), at::Tensor());
+  }
+  ShapeVector broadcast_shape(x.dim(), 1);
+  broadcast_shape[1] = channels;
+  dvm::ShapeRef param_shape_ref(broadcast_shape);
+  PrepareFusionInput(x);
+  PrepareFusionInput(dy);
+  PrepareFusionInput(weight_tensor, &param_shape_ref);
+  PrepareFusionInput(running_mean_tensor, &param_shape_ref);
+  PrepareFusionInput(running_var_tensor, &param_shape_ref);
+
+  auto k = g_lazy_fusion_manager.Get(output_count);
   auto x_obj = k->Input(x);
   auto dy_obj = k->Input(dy);
   auto input_dtype = dvm::Kernel::GetDType(x_obj);
-  ShapeVector broadcast_shape(x.dim(), 1);
-  broadcast_shape[1] = channels;
   auto broadcast_shape_ref = k->GetShapeRef(broadcast_shape);
   ShapeVector reduce_axis;
   reduce_axis.reserve(x.dim() - 1);
