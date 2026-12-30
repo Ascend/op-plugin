@@ -2852,6 +2852,9 @@
   "func: hardsigmoid_backward(Tensor grad_output, Tensor self) -> Tensor": {
     "version": ["all_version"]
   },
+  "func: hardsigmoid_backward.grad_input(Tensor grad_output, Tensor self, *, Tensor(a!) grad_input) -> Tensor(a!)": {
+    "version": ["all_version"]
+  },
   "func: hardswish(Tensor self) -> Tensor": {
     "version": ["all_version"]
   },

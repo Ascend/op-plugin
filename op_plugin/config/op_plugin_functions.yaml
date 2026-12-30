@@ -2645,11 +2645,9 @@ official:
   - func: hardsigmoid_backward(Tensor grad_output, Tensor self) -> Tensor
     acl_op: all_version
     op_api: all_version
-    gen_opapi:
-      out:
-        size: self
-        dtype: at::native::result_type(grad_output, self)
-      exec: aclnnHardsigmoidBackward
+
+  - func: hardsigmoid_backward.grad_input(Tensor grad_output, Tensor self, *, Tensor(a!) grad_input) -> Tensor(a!)
+    op_api: all_version
 
   - func: hardswish(Tensor self) -> Tensor
     acl_op: all_version
