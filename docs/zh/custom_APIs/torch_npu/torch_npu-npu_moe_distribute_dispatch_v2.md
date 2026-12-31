@@ -421,7 +421,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         <!-- end id76 -->
         <!-- npu="950" id77 -->
         - <term>Ascend 950DT系列产品</term>：
-            - ""：默认值，使用fullmesh\_v2模板。
+            - ""：默认值，通信窗口满足`fullmesh\_v2`容量要求时选择`fullmesh\_v2`，否则选择`fullmesh\_v1`。
         <!-- end id77 -->
     <!-- end id34 -->
 
@@ -584,7 +584,7 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
         - <term>Atlas A3系列产品</term>：取值范围为0<BS≤512；`comm_alg`取值"fullmesh\_v2"时，取值范围为0<BS≤256。
         <!-- end id61 -->
         <!-- npu="950" id62 -->
-        - <term>Ascend 950DT系列产品</term>：取值范围为0<BS≤512。
+        - <term>Ascend 950DT系列产品</term>：BS > 0。使用分层通信（`comm_alg="hierarchy"`）时，`max_bs`不能超过512。GE图模式暂不支持 BS > 512。
         <!-- end id62 -->
 
     - K：表示选取的专家数。使用`fullmesh_v2`模板时，取值范围见下方各产品说明。其他场景下，0<K≤16。K还需满足`K ≤ moe_expert_num + zero_expert_num + copy_expert_num + const_expert_num`。
@@ -662,11 +662,17 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
     <!-- end id68 -->
     <!-- npu="950" id69 -->
     - <term>Ascend 950DT系列产品</term>：要求\>=2。每个通信域实际占用一组2 \* HCCL\_BUFFSIZE大小的内存，其中前1MB为状态区，数据窗口还需预留ep\_world\_size \* 1KB的rank偏移区。需满足：
-        - ep通信域内，`comm_alg`配置为"fullmesh\_v1"：2 \* HCCL\_BUFFSIZE \* 1MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1KB + 1MB。
-        - ep通信域内，`comm_alg`配置为"fullmesh\_v2"或""：2 \* HCCL\_BUFFSIZE \* 1MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*480Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1KB + 1MB。
-        - `comm_alg`为空值""时，使用默认值"fullmesh\_v2"。
-        - 其中480Align512(x) = ((x+480-1)/480)\*512，Align512(x) = ((x+512-1)/512)\*512，Align32(x) = ((x+32-1)/32)\*32。
-        - 当`quant_mode`为0（非量化）且`scales`传入有效数据时，式中每个token的长度取max\(Align32\(2\*H\)+44, Align32\(Align32\(2\*H\)+4\*H\)+16\)，再按fullmesh_v1的512B或fullmesh_v2的480B对齐。
+        - 当`max_bs ≤ 512`时：
+            - ep通信域内，`comm_alg`配置为"fullmesh\_v1"：2 \* HCCL\_BUFFSIZE \* 1MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1KB + 1MB。
+            - ep通信域内，`comm_alg`配置为"fullmesh\_v2"：2 \* HCCL\_BUFFSIZE \* 1MB \>= 2 \* \(local\_expert\_num\*max\_bs\*ep\_world\_size\*480Align512\(Align32\(2\*H\)+44\)+\(K+shared\_expert\_num\)\*max\_bs\*480Align512\(2\*H\)\) + ep\_world\_size \* 1KB + 1MB。
+            - 当`comm_alg`为空值""时，根据HCCL\_BUFFSIZE容量判断：满足fullmesh\_v2公式时使用fullmesh\_v2，否则按fullmesh\_v1公式校验。
+            - 其中480Align512(x) = ((x+480-1)/480)\*512，Align512(x) = ((x+512-1)/512)\*512，Align32(x) = ((x+32-1)/32)\*32。
+            - 当`quant_mode`为0（非量化）且`scales`传入有效数据时，式中每个token的长度取max\(Align32\(2\*H\)+44, Align32\(Align32\(2\*H\)+4\*H\)+16\)，再按fullmesh_v1的512B或fullmesh_v2的480B对齐。
+        - 当`max_bs > 512`时：
+            - dispatch\_window\_size = Align512(1MB + 32KB + peers \* (768 \* H + 20KB))
+            - combine\_window\_size = Align512(max(32 \* rows, 64 \* ep\_world\_size \* Ceil(rows, 1024) + 32 \* peers \* Ceil(rows, 128) + 4 \* rows \* peers)) + rows \* Align32(2 \* H)
+            - HCCL\_BUFFSIZE = Ceil(dispatch\_window\_size + combine\_window\_size + ep\_world\_size \* 1KB, 2 \* 1MB)
+            - 其中，rows = max\_bs \* (K + shared\_expert\_num)，peers = ep\_world\_size - 1，Align512(x) = ((x + 512 - 1) / 512) \* 512，Align32(x) = ((x + 32 - 1) / 32) \* 32，Ceil(x, N) = (x + N - 1) // N；HCCL\_BUFFSIZE为通信缓存区配置容量（单位MB，实际窗口大小为该值的2倍）。
     <!-- end id69 -->
 
 <!-- npu="910b" id70 -->
@@ -675,6 +681,9 @@ torch_npu.npu_moe_distribute_dispatch_v2(x, expert_ids, group_ep, ep_world_size,
 - 通信域使用约束：
     - 一个模型中的`npu_moe_distribute_dispatch_v2`和`npu_moe_distribute_combine_v2`算子仅支持相同EP通信域，且该通信域中不允许有其他算子。
     - 一个模型中的`npu_moe_distribute_dispatch_v2`和`npu_moe_distribute_combine_v2`算子仅支持相同TP通信域或都不支持TP通信域，有TP通信域时该通信域中不允许有其他算子。
+    <!-- npu="950" id84 -->
+    - 对于<term>Ascend 950DT系列产品</term>，同一EP通信域内，Dispatch和Combine各次调用的`max_bs`必须始终满足`max_bs ≤ 512`，或始终满足`max_bs > 512`。
+    <!-- end id84 -->
 
     <!-- npu="A3" id71 -->
     - <term>Atlas A3系列产品</term>：一个通信域内的节点需在一个超节点内，不支持跨超节点。
