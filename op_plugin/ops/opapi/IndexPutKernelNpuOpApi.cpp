@@ -120,7 +120,16 @@ at::Tensor& _index_put_impl_(
         if (masked_fill_dtypes.count(self.scalar_type()) && masked_fill_dtypes.count(value.scalar_type())) {
             auto masked_fill_dispatch = canDispatchToMaskedFill(self, indices, value);
             if (std::get<0>(masked_fill_dispatch)) {
-                return self.masked_fill_(std::get<1>(masked_fill_dispatch), value.item());
+                const at::Tensor& mask = std::get<1>(masked_fill_dispatch);
+                // The tensor overload keeps the fill asynchronous. Values on
+                // another device or aliasing self use the scalar path below,
+                // which snapshots the value before writing and avoids overlap.
+                if (value.device() == self.device() &&
+                    at_npu::native::get_overlap_status(self, value) ==
+                        at_npu::native::MemOverlapStatus::NO) {
+                    return self.masked_fill_(mask, value.reshape({}));
+                }
+                return self.masked_fill_(mask, value.item());
             }
         }
     }

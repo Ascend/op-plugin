@@ -127,6 +127,33 @@ class TestIndexPut(TestCase):
         npu_input1[npu_mask_index] = npu_input2.detach()[npu_mask_index]
         self.assertEqual(cpu_input1, npu_input1.to("cpu"))
 
+    def test_index_put_bool_mask_scalar_value(self):
+        # Single bool mask + single-element value dispatches to
+        # masked_fill_; cover 0-dim and 1-element NPU values, CPU scalar
+        # values (0-dim and shape [1]), a mismatched dtype and an aliased value.
+        cpu_input = torch.tensor([[0, 123, 129279, -1, -1, -1]],
+                                 dtype=torch.int32)
+        for make_value in (
+                lambda dev: torch.tensor(0, dtype=torch.int32, device=dev),
+                lambda dev: torch.tensor([0], dtype=torch.int32, device=dev),
+                lambda dev: torch.tensor(0, dtype=torch.int32),
+                lambda dev: torch.tensor([0], dtype=torch.int32),
+                lambda dev: torch.tensor(0, dtype=torch.int64, device=dev)):
+            cpu_output = cpu_input.clone()
+            cpu_output[cpu_output == -1] = make_value("cpu")
+            npu_output = cpu_input.to("npu")
+            npu_output[npu_output == -1] = make_value("npu")
+            self.assertEqual(cpu_output, npu_output.to("cpu"))
+
+        # Aliased value whose own element is inside the mask and gets
+        # overwritten; item() must snapshot it before any write.
+        cpu_mask = torch.tensor([[True, True, False]])
+        cpu_aliased = torch.tensor([[7, 8, 9]], dtype=torch.int32)
+        npu_aliased = cpu_aliased.to("npu")
+        cpu_aliased[cpu_mask] = cpu_aliased[0, 1]
+        npu_aliased[cpu_mask.to("npu")] = npu_aliased[0, 1]
+        self.assertEqual(cpu_aliased, npu_aliased.to("cpu"))
+
     def test_index_put_undefined_fp32(self):
         cinput = torch.randn(4, 3, 2, 3)
         ninput = cinput.npu()
