@@ -13,6 +13,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+#include <limits>
 #include <vector>
 #include "op_plugin/OpApiInterface.h"
 #include "op_plugin/utils/MxScaleUtils.h"
@@ -23,6 +24,9 @@ namespace op_api {
 constexpr size_t LAST_SECOND_DIM_INDEX = 2;
 constexpr int64_t PERGROUP_DIM_NUM = 2;
 constexpr int64_t INT4_NUMS_IN_INT32 = 8;
+constexpr int64_t MX_BLOCK_SIZE = 32;      // ScalingType::BlockWise1x32
+constexpr int64_t SWIZZLE_TILE_ROWS = 128; // rows per SWIZZLE_32_4_4 tile
+constexpr int64_t SWIZZLE_TILE_COLS = 4;   // blocks per SWIZZLE_32_4_4 tile
 static const uint64_t GROUP_MAX = 65535UL;
 static const size_t A8W4_GROUP_DIM = 3;
 static const size_t A8W4_INPUT_DIM = 2;
@@ -166,6 +170,67 @@ static c10::optional<int64_t> ToIntType(const std::optional<c10::ScalarType>& to
     }
   }
   return int_type;
+}
+
+// SWIZZLE_32_4_4 packs every E8M0 scale byte of a 128-row x 4-block tile at
+// (row % 32) * 16 + ((row / 32) % 4) * 4 + block (see
+// QuantizeTensorKernelNpuOpApi.cpp::pack_swizzled_scale_bytes). This is the
+// inverse: a packed (1, L) scale becomes the compact (rows, K / 32) layout.
+// All moves stay on uint8 and the float8_e8m0fnu tensor is only viewed, because
+// contiguous copies of that dtype fault in aicpu.
+static at::Tensor unswizzle_e8m0_scale_bytes(const at::Tensor& scale, int64_t rows, int64_t blocks)
+{
+  TORCH_CHECK(
+      scale.dim() == 2,
+      "blockwise _scaled_mm requires a 2D E8M0 scale, but got dim ",
+      scale.dim(),
+      OPS_ERROR(ErrCode::PARAM));
+  TORCH_CHECK(
+      scale.is_contiguous(),
+      "blockwise _scaled_mm requires a contiguous E8M0 scale",
+      OPS_ERROR(ErrCode::PARAM));
+  if (scale.sizes()[1] == blocks) {
+    return scale.view(at::ScalarType::Byte);
+  }
+  const int64_t row_tiles = (rows + SWIZZLE_TILE_ROWS - 1) / SWIZZLE_TILE_ROWS;
+  const int64_t col_tiles = (blocks + SWIZZLE_TILE_COLS - 1) / SWIZZLE_TILE_COLS;
+  const int64_t packed_bytes = row_tiles * col_tiles * SWIZZLE_TILE_ROWS * SWIZZLE_TILE_COLS;
+  TORCH_CHECK(
+      scale.size(0) == 1 && scale.size(1) == packed_bytes,
+      "blockwise _scaled_mm expects an E8M0 scale in compact (rows, K/32) or "
+      "SWIZZLE_32_4_4 packed (1, L) layout, but got ",
+      scale.size(0),
+      "x",
+      scale.size(1),
+      " with L=",
+      packed_bytes,
+      OPS_ERROR(ErrCode::PARAM));
+  return scale.view(at::ScalarType::Byte)
+      .view({row_tiles * col_tiles, 32, SWIZZLE_TILE_COLS, SWIZZLE_TILE_COLS})
+      .permute({0, 2, 1, 3})
+      .reshape({row_tiles, col_tiles, SWIZZLE_TILE_ROWS, SWIZZLE_TILE_COLS})
+      .permute({0, 2, 1, 3})
+      .reshape({row_tiles * SWIZZLE_TILE_ROWS, col_tiles * SWIZZLE_TILE_COLS})
+      .narrow(0, 0, rows)
+      .narrow(1, 0, blocks)
+      .contiguous();
+}
+
+// Exact inverse of the 1x32 block quantization: decode each E8M0 byte
+// (2^(code - 127), code 0 -> 0, code 255 -> NaN), repeat it over its 32-element
+// block and multiply with the fp8 operand in fp32. That product is the value
+// the CUDA MX GEMM accumulates.
+static at::Tensor dequantize_e8m0_blockscaled(const at::Tensor& qdata, const at::Tensor& compact)
+{
+  at::Tensor codes = compact.to(at::ScalarType::Int);
+  at::Tensor scale_f = at::exp2((codes - 127).to(at::ScalarType::Float));
+  scale_f = at::where(codes.eq(0), at::scalar_tensor(0.0, scale_f.options()), scale_f);
+  scale_f = at::where(
+      codes.eq(255),
+      at::scalar_tensor(std::numeric_limits<float>::quiet_NaN(), scale_f.options()),
+      scale_f);
+  at::Tensor expanded = scale_f.repeat_interleave(MX_BLOCK_SIZE, 1);
+  return qdata.to(at::ScalarType::Float) * expanded;
 }
 
 at::Tensor _scaled_mm(
@@ -340,6 +405,69 @@ at::Tensor _scaled_mm(
       mat_b.sizes()[1],
       ")",
       OPS_ERROR(ErrCode::PARAM));
+
+  //////////////blockwise MXFP8 path//////////////
+  // _quantize_tensor with SWIZZLE_32_4_4 emits E8M0 block scales; per-token and
+  // rowwise fp32 scales keep going through aclnnQuantMatmulV5 below. CANN has
+  // no blockwise MX QuantMatmul yet, so reproduce the CUDA MX GEMM semantics:
+  // dequantize both operands in fp32 (exact for MXFP8 data: a 3-bit-mantissa
+  // fp8 value times a power-of-two scale), saturate to the bf16 finite range
+  // and accumulate a bf16 GEMM (the CANN kernel accumulates in fp32, like
+  // CUDA). bf16 represents every fp8-derived value exactly, so numerics match
+  // the fp32 path; the result is rounded to bf16 (8-bit mantissa) once, which
+  // sits ~30 dB below the fp8 quantization noise floor and leaves the >15 dB
+  // SNR contract untouched.
+  const auto e8m0_scalar_type = npu_preparation::convert_to_scalar_type(
+      c10_npu::GetAclDataType(c10_npu::DType::FLOAT8_E8M0));
+  const bool scale_a_e8m0 = scale_a.scalar_type() == e8m0_scalar_type;
+  const bool scale_b_e8m0 = scale_b.scalar_type() == e8m0_scalar_type;
+  TORCH_CHECK(
+      scale_a_e8m0 == scale_b_e8m0,
+      "Mixing scale types is not supported: scale_a is ",
+      scale_a.scalar_type(),
+      " and scale_b is ",
+      scale_b.scalar_type(),
+      OPS_ERROR(ErrCode::TYPE));
+  if (scale_a_e8m0) {
+    const int64_t m = mat_a.sizes()[0];
+    const int64_t k = mat_a.sizes()[1];
+    const int64_t n = mat_b.sizes()[1];
+    TORCH_CHECK(
+        k % MX_BLOCK_SIZE == 0,
+        "blockwise _scaled_mm requires the inner dimension to be divisible by ",
+        MX_BLOCK_SIZE,
+        ", but got ",
+        k,
+        OPS_ERROR(ErrCode::PARAM));
+    // CUDA's blockwise path supports fp16 / bf16 output only, fp16 by default.
+    const at::ScalarType blockwise_out = out_dtype.value_or(at::ScalarType::Half);
+    TORCH_CHECK(
+        blockwise_out == at::ScalarType::Half || blockwise_out == at::ScalarType::BFloat16,
+        "blockwise _scaled_mm supports only fp16 or bf16 output, but got ",
+        blockwise_out,
+        OPS_ERROR(ErrCode::TYPE));
+    const int64_t blocks = k / MX_BLOCK_SIZE;
+    // scale_a matches the rows of mat_a (M, K); scale_b matches the rows of
+    // mat_b.t() (N, K), which is how _quantize_tensor(dim=(0, 1)) packs them.
+    at::Tensor compact_a = unswizzle_e8m0_scale_bytes(scale_a, m, blocks);
+    at::Tensor compact_b = unswizzle_e8m0_scale_bytes(scale_b, n, blocks);
+    // bf16 finite max; saturation only fires on blocks whose values approach
+    // the physical fp32/bf16 limit (where CUDA's MX GEMM is equally
+    // unspecified) and keeps one extreme block from poisoning the whole GEMM
+    // with inf inputs.
+    const double kBF16Max = 3.3895313892515355e38;
+    at::Tensor dequant_a = at::clamp(
+        dequantize_e8m0_blockscaled(mat_a, compact_a), -kBF16Max, kBF16Max)
+        .to(at::ScalarType::BFloat16);
+    at::Tensor dequant_b = at::clamp(
+        dequantize_e8m0_blockscaled(mat_b.t(), compact_b), -kBF16Max, kBF16Max)
+        .to(at::ScalarType::BFloat16);
+    at::Tensor out_bf16 = at::matmul(dequant_a, dequant_b.t());
+    if (bias.has_value()) {
+      out_bf16 = out_bf16.to(at::ScalarType::Float) + bias->to(at::ScalarType::Float);
+    }
+    return out_bf16.to(blockwise_out).contiguous();
+  }
 
   //////////////rowwise transfer//////////////
   at::Tensor processed_scale_a = scale_a;

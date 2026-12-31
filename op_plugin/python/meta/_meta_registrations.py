@@ -8094,3 +8094,109 @@ def repeat_interleave_backward_tensor_meta(grad, self, repeats, dim=None):
         else grad.dtype
     )
     return grad.new_empty(self.shape, dtype=dtype)
+
+
+# Meta implementations for torch.nn.functional.quantize_tensor, added in PyTorch
+# 2.16. They override the upstream CUDA-only meta so fake tensor / compile work
+# on NPU too. The validation order and messages mirror
+# torch/_meta_registrations.py and torch/utils/_quantize_tensor_validation.py.
+if hasattr(torch.ops.aten, "_quantize_tensor"):
+    @impl(m_aten, "_quantize_tensor")
+    def _quantize_tensor_meta(input, dim, scaling_type, qdata_dtype, scaling_algorithm,
+                              swizzle_type, scaling_type_use_square_block_size=False):
+        if input.dtype not in (torch.float16, torch.bfloat16, torch.float32):
+            raise ValueError("quantize_tensor supports only fp16, bf16, and fp32 input")
+        if not (qdata_dtype == torch.float8_e4m3fn and scaling_algorithm == 0 and scaling_type == 3):
+            raise ValueError(
+                "unsupported quantization format for qdata_dtype={0}, scaling_algorithm={1}, "
+                "scaling_type={2}".format(qdata_dtype, scaling_algorithm, scaling_type))
+        ndim = input.dim()
+        if (ndim < 2 or not isinstance(dim, (tuple, list)) or len(dim) != 2 or
+                any(type(axis) is not int or axis < -ndim or axis >= ndim for axis in dim)):
+            raise ValueError("unsupported quantization dim: {0} for {1}D input".format(dim, ndim))
+        first, second = (axis % ndim for axis in dim)
+        if first == second:
+            raise ValueError("expected two distinct quantization axes, got {0}".format(dim))
+        if swizzle_type not in (0, 1):
+            raise ValueError("unsupported swizzle type")
+        if swizzle_type == 0 and scaling_type_use_square_block_size:
+            raise ValueError("compact scales do not support square scaling")
+        row_axis = first
+        quant_axis = second
+        if scaling_type_use_square_block_size and input.shape[row_axis] % 32 != 0:
+            raise ValueError(
+                "32x32 scaling requires input axis {0} to be divisible by 32; got size {1}".format(
+                    row_axis, input.shape[row_axis]))
+        quant_size = input.shape[quant_axis]
+        if quant_size % 32 != 0:
+            raise ValueError(
+                "quantized axis {0} must be divisible by 32; got size {1}".format(
+                    quant_axis, quant_size))
+        # qdata keeps the input shape; the scale matches it with the quantized
+        # axis reduced to one float8_e8m0fnu per 32-element block (or to the
+        # packed SWIZZLE_32_4_4 byte count when swizzled, with the row axis
+        # collapsed to 1).
+        qdata = input.new_empty(input.shape, dtype=torch.float8_e4m3fn)
+        scale_shape = list(input.shape)
+        if swizzle_type == 1:
+            row_size = input.shape[row_axis]
+            scale_shape[row_axis] = 1
+            scale_shape[quant_axis] = (
+                (row_size + 127) // 128 * ((quant_size // 32 + 3) // 4) * 512)
+        else:
+            scale_shape[quant_axis] = quant_size // 32
+        scale = input.new_empty(scale_shape, dtype=torch.float8_e8m0fnu)
+        return [qdata, scale]
+
+
+if hasattr(torch.ops.aten, "_quantize_tensor_dual"):
+    @impl(m_aten, "_quantize_tensor_dual")
+    def _quantize_tensor_dual_meta(input, dim, scaling_type, qdata_dtype, scaling_algorithm,
+                                   swizzle_type, scaling_type_use_square_block_size=False):
+        # Validation mirrors torch/_meta_registrations.py meta_quantize_tensor_dual
+        # and torch/utils/_quantize_tensor_validation.py (dual-only branches).
+        if input.dtype not in (torch.float16, torch.bfloat16, torch.float32):
+            raise ValueError("quantize_tensor_dual supports only fp16, bf16, and fp32 input")
+        if not (qdata_dtype == torch.float8_e4m3fn and scaling_algorithm == 0 and scaling_type == 3):
+            raise ValueError(
+                "unsupported quantization format for qdata_dtype={0}, scaling_algorithm={1}, "
+                "scaling_type={2}".format(qdata_dtype, scaling_algorithm, scaling_type))
+        ndim = input.dim()
+        if (ndim < 2 or not isinstance(dim, (tuple, list)) or len(dim) != 2 or
+                any(type(axis) is not int or axis < -ndim or axis >= ndim for axis in dim)):
+            raise ValueError("unsupported quantization dim: {0} for {1}D input".format(dim, ndim))
+        first, second = (axis % ndim for axis in dim)
+        if first == second:
+            raise ValueError("expected two distinct quantization axes, got {0}".format(dim))
+        if swizzle_type != 1:
+            raise ValueError("dual mxfp8 quantization currently requires SWIZZLE_32_4_4")
+        if scaling_type_use_square_block_size:
+            raise ValueError("dual mxfp8 quantization does not yet support 32x32 MXFP8 scaling")
+        row_axis = first
+        quant_axis = second
+        row_size = input.shape[row_axis]
+        quant_size = input.shape[quant_axis]
+        if row_size % 32 != 0:
+            raise ValueError(
+                "quantized axis {0} must be divisible by 32; got size {1}".format(
+                    row_axis, row_size))
+        if quant_size % 32 != 0:
+            raise ValueError(
+                "quantized axis {0} must be divisible by 32; got size {1}".format(
+                    quant_axis, quant_size))
+        # First pair quantizes along dim[1], second pair along dim[0]; each scale
+        # matches the input shape with the quantized axis set to the packed
+        # SWIZZLE_32_4_4 byte count and the row axis collapsed to 1.
+        qdata_k = input.new_empty(input.shape, dtype=torch.float8_e4m3fn)
+        qdata_m = input.new_empty(input.shape, dtype=torch.float8_e4m3fn)
+        scale_k_shape = list(input.shape)
+        scale_k_shape[row_axis] = 1
+        scale_k_shape[quant_axis] = (
+            (row_size + 127) // 128 * ((quant_size // 32 + 3) // 4) * 512)
+        scale_m_shape = list(input.shape)
+        scale_m_shape[quant_axis] = 1
+        scale_m_shape[row_axis] = (
+            (quant_size + 127) // 128 * ((row_size // 32 + 3) // 4) * 512)
+        scale_k = input.new_empty(scale_k_shape, dtype=torch.float8_e8m0fnu)
+        scale_m = input.new_empty(scale_m_shape, dtype=torch.float8_e8m0fnu)
+        return [qdata_k, scale_k, qdata_m, scale_m]
